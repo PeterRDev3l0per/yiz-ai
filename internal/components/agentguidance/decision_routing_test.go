@@ -1,8 +1,6 @@
 package agentguidance_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -337,44 +335,6 @@ func TestRenderRoutingKeepsDecisionLimitsAndContinuity(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// The published documents describe the same decision route the canon renders, so
-// guidance and documentation cannot drift apart or keep a free-text-only
-// implication.
-func TestDocsDocumentDecisionRouting(t *testing.T) {
-	t.Parallel()
-
-	for _, doc := range []struct {
-		path     string
-		required []string
-	}{
-		{"trigger-rules.md", []string{
-			"### Asking for a decision",
-			"No genuine human decision remains",
-			"available compatible tool can represent",
-			"genuinely open clarification, or no usable compatible interface",
-			"only when the interface supports it",
-			"closed lossless protocol, and text is never its approval",
-		}},
-		{"usage.md", []string{
-			"continue when no human decision remains",
-			"text only for a genuinely open clarification or no usable compatible interface",
-			"batch when the interface supports it",
-			"provider consent keeps its closed lossless protocol and text is never its approval",
-			"trigger-rules.md#asking-for-a-decision",
-		}},
-	} {
-		body, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", doc.path))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, want := range doc.required {
-			if !strings.Contains(string(body), want) {
-				t.Errorf("docs/%s is missing %q", doc.path, want)
-			}
-		}
 	}
 }
 

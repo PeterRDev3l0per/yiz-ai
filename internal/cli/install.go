@@ -46,7 +46,7 @@ FLAGS
   --force-community-tools            Reinstall the selected community tools at @latest and re-run their reconcile
                                      even when the installed CLI is already current and reconciled; nothing is uninstalled first
   --claude-orchestrator-modules      No effect, kept for existing scripts: global Claude already loads the review
-                                     lifecycle on demand by default (see docs/rollback.md)
+                                     lifecycle on demand by default
   --dry-run                          Preview plan without executing
   --help, -h                         Show this help
 
