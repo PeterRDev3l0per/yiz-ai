@@ -154,6 +154,14 @@ func buildOpenCodeOverlayJSON() []byte {
 		ask(git + "push *")
 		ask(git + "rebase *")
 		ask(git + "branch -D *")
+		for _, command := range []string{"commit", "push"} {
+			deny(git + command + " --no-verify*")
+			deny(git + command + " * --no-verify*")
+		}
+		deny(git + "commit -n*")
+		deny(git + "commit * -n")
+		deny(git + "commit * -n *")
+		deny(git + "commit -an*")
 		deny(git + "reset --hard")
 		deny(git + "reset --hard *")
 		deny(git + "reset * --hard*")
@@ -177,6 +185,8 @@ func buildOpenCodeOverlayJSON() []byte {
 			deny(git + "push * " + cluster + "*")
 		}
 	}
+	deny("git -c core.hooksPath*")
+	ask("yiz-ai guardia off*")
 	ask("npm publish")
 	ask("npm publish *")
 	// #4324 deny policy: the remote shell utilities are denied by default in

@@ -220,6 +220,11 @@ func TestOpenCodePermissionsMirrorPiSafetyModel(t *testing.T) {
 		{"bash", "git reset HEAD~1", "allow"},
 		// Pi hard deny.
 		{"bash", "rm -rf /", "deny"},
+		{"bash", "git commit -m x --no-verify", "deny"},
+		{"bash", "git push --no-verify origin main", "deny"},
+		{"bash", "git -c core.hooksPath=/dev/null commit -m x", "deny"},
+		{"bash", "git commit --amend --no-edit", "allow"},
+		{"bash", "yiz-ai guardia off", "ask"},
 		{"bash", "rm -rf ~", "deny"},
 		{"bash", "rm -rf ~/projects", "deny"},
 		{"bash", "rm -rf $HOME", "deny"},
@@ -857,6 +862,64 @@ func TestInjectClaudeCodeAsksBeforeDelicateActions(t *testing.T) {
 	for _, rule := range []string{"Bash(git push *)", "Bash(rm *)", "Bash(npm install *)", "Bash(sudo *)", "Bash(ssh *)"} {
 		if !slices.Contains(ask, any(rule)) {
 			t.Errorf("ask rules miss %q: %v", rule, ask)
+		}
+	}
+}
+
+// The rules added after a release reach whoever kept the released lists whole;
+// a list the user edited stays as it is.
+func TestInjectClaudeCodeAddsTheGuardRulesToAnUntouchedList(t *testing.T) {
+	const skip, off = "Bash(git * --no-verify*)", "Bash(yiz-ai guardia off*)"
+	for _, edited := range []bool{false, true} {
+		home := t.TempDir()
+		path := filepath.Join(home, ".claude", "settings.json")
+		if _, err := Inject(home, claudeAdapter()); err != nil {
+			t.Fatal(err)
+		}
+		lists := func() (ask, deny []string) {
+			t.Helper()
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var settings struct {
+				Permissions struct{ Ask, Deny []string }
+			}
+			if err := json.Unmarshal(raw, &settings); err != nil {
+				t.Fatal(err)
+			}
+			return settings.Permissions.Ask, settings.Permissions.Deny
+		}
+		ask, deny := lists()
+		if !slices.Contains(deny, skip) || !slices.Contains(ask, off) {
+			t.Fatalf("a new installation misses the guard rules: %v %v", ask, deny)
+		}
+		old := func(rules, added []string) []string {
+			return slices.DeleteFunc(rules, func(rule string) bool { return slices.Contains(added, rule) || edited && rule == rules[0] })
+		}
+		raw, err := json.Marshal(map[string]any{"permissions": map[string]any{
+			"ask": append(old(ask, addedClaudeCodeRules["ask"]), "Bash(mine *)"), "deny": append(old(deny, addedClaudeCodeRules["deny"]), "Bash(other *)")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, raw, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if removed, changed, err := RemoveClaudeCodeDefaults(raw); err != nil || changed == edited || edited != strings.Contains(string(removed), "Bash(npm publish *)") {
+			t.Errorf("edited %v: uninstall left %s, %v", edited, removed, err)
+		}
+		if _, err := Inject(home, claudeAdapter()); err != nil {
+			t.Fatal(err)
+		}
+		ask, deny = lists()
+		if slices.Contains(deny, skip) == edited || slices.Contains(ask, off) == edited {
+			t.Errorf("edited %v: ask %v deny %v", edited, ask, deny)
+		}
+		if !slices.Contains(ask, "Bash(mine *)") || !slices.Contains(deny, "Bash(other *)") {
+			t.Errorf("edited %v: the user's rules were lost", edited)
+		}
+		if again, err := Inject(home, claudeAdapter()); err != nil || again.Changed {
+			t.Errorf("edited %v: second run changed the file, %v", edited, err)
 		}
 	}
 }

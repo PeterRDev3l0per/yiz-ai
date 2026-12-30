@@ -17,7 +17,7 @@ import (
 // only when that runtime's assets or rendering intentionally change.
 var installedHashes = map[model.AgentID]map[string]string{
 	model.AgentClaudeCode: {
-		"jd-fix-agent.md": "8cd0adf2fdad479e330e1f8e374e50c78756bcab76f7cc93b92df2f3f12ac7ab", "jd-judge-a.md": "ce461533868f66bd10d706e2b182ea8b59e7b091994d6925d7e846d8bb5467d9", "jd-judge-b.md": "fe50728ccce134a53b38821617e4e1be4740c845c841b2705653da237cf43518",
+		"jd-fix-agent.md": "862868c6b50a08f4588a4e5378bc6c9a5fab42bc3832e91439c561e1d481762b", "jd-judge-a.md": "f907a5d2d733820b6d5b1e021dc56ea2275dafaacfe7e1074e61968227f4f365", "jd-judge-b.md": "de4b1f7c1e9309b4437286520f2249ebbdb57b06fb5005afe128b682737f7061",
 	},
 }
 

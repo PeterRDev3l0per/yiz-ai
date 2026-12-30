@@ -10,7 +10,7 @@
 | Barra de estado | `statusline` | Modelo, contexto y uso de tu suscripción bajo la caja de texto. |
 | Temas yiz-ai | `claude-theme` | Acero y Cromo. Acero queda activo si no habías elegido un tema; cámbialo con `/theme`. |
 
-El método ODD, los agentes de apoyo y las reglas para trabajar en servidores remotos se instalan siempre.
+El método ODD, los agentes de apoyo, las [reglas de seguridad](uso.md#reglas-de-seguridad) y las reglas para trabajar en servidores remotos se instalan siempre.
 
 El guardia de commits viene incluido, apagado. Lo enciendes en cada proyecto con `yiz-ai guardia on`; cómo funciona está en [Uso](uso.md#guardia-de-commits).
 
@@ -45,12 +45,12 @@ El guardia de commits viene incluido, apagado. Lo enciendes en cada proyecto con
 Esta pieza escribe tres cosas en `~/.claude/settings.json`:
 
 - **Modo `auto`:** Claude lee, edita y corre pruebas sin preguntarte. Un revisor de Claude Code bloquea las acciones que considera riesgosas.
-- **Lo que pregunta:** publicar (`git push`, pull requests, paquetes), borrar (`rm`, `git clean`, `git reset --hard`), instalar (`npm install`, `pip install`, `sudo` y similares) y trabajar en servidores (`ssh`, `scp`, `kubectl apply`).
-- **Lo que bloquea:** leer o editar archivos `.env`, llaves privadas, credenciales de AWS y GitHub, `~/.ssh` y carpetas `secrets`, y borrar tu carpeta personal o el disco completo.
+- **Lo que pregunta:** publicar (`git push`, pull requests, paquetes), borrar (`rm`, `git clean`, `git reset --hard`), instalar (`npm install`, `pip install`, `sudo` y similares) trabajar en servidores (`ssh`, `scp`, `kubectl apply`) y apagar el guardia.
+- **Lo que bloquea:** saltarse el guardia (`--no-verify`), leer o editar archivos `.env`, llaves privadas, credenciales de AWS y GitHub, `~/.ssh` y carpetas `secrets`, y borrar tu carpeta personal o el disco completo.
 
 Las reglas reconocen la forma común de cada comando, no todas las maneras de lograr lo mismo. Ayudan a que no se te pase algo; no sustituyen a un entorno aislado.
 
-Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo agrega lo que falta.
+Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo agrega lo que falta. Una lista que conserva todo lo que yiz-ai puso recibe también las reglas nuevas.
 
 ## Dónde queda todo
 

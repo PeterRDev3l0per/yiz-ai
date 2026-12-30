@@ -85,7 +85,8 @@ var claudeCodeOverlayJSON = []byte(`{
       "Bash(kubectl apply *)",
       "Bash(kubectl delete *)",
       "Bash(terraform apply *)",
-      "Bash(terraform destroy *)"
+      "Bash(terraform destroy *)",
+      "Bash(yiz-ai guardia off*)"
     ],
     "deny": [
       "Bash(rm -rf /)",
@@ -111,11 +112,36 @@ var claudeCodeOverlayJSON = []byte(`{
       "Read(**/*.key)",
       "Edit(**/*.key)",
       "Read(**/secrets/*)",
-      "Edit(**/secrets/*)"
+      "Edit(**/secrets/*)",
+      "Bash(git * --no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n)",
+      "Bash(git commit * -n *)",
+      "Bash(git commit -an*)",
+      "Bash(git -c core.hooksPath*)"
     ]
   }
 }
 `)
+
+// addedClaudeCodeRules are the rules that arrived after the first release. They
+// reach an existing installation only while its list still has every other
+// default, that is, while the user did not narrow it. Someone who removes all of
+// them and no other default gets them back; there is no record of that choice.
+var addedClaudeCodeRules = map[string][]string{
+	"ask": {"Bash(yiz-ai guardia off*)"},
+	"deny": {
+		"Bash(git * --no-verify*)", "Bash(git commit -n*)", "Bash(git commit * -n)", "Bash(git commit * -n *)",
+		"Bash(git commit -an*)", "Bash(git -c core.hooksPath*)",
+	},
+}
+
+// untouched reports whether rules has every default of the first release.
+func untouched(rules []any, key string, defaults []string) bool {
+	return !slices.ContainsFunc(defaults, func(rule string) bool {
+		return !slices.Contains(rules, any(rule)) && !slices.Contains(addedClaudeCodeRules[key], rule)
+	})
+}
 
 // geminiCLIOverlayJSON sets Gemini CLI to "auto_edit" mode (auto-approve edit tools).
 var geminiCLIOverlayJSON = []byte(`{
@@ -228,11 +254,23 @@ func mergeClaudeCodePermissionsForPath(path string, base, overlay []byte) ([]byt
 		return nil, err
 	}
 	if defaultPermissions, ok := defaults["permissions"].(map[string]any); ok {
-		for key := range permissions {
-			delete(defaultPermissions, key)
-		}
 		if deny, ok := permissions["deny"].([]any); ok {
-			defaultPermissions["deny"] = anchorStaleClaudeCodeDenyRules(deny)
+			permissions["deny"] = anchorStaleClaudeCodeDenyRules(deny)
+		}
+		for key := range permissions {
+			ours := ruleNames(defaultPermissions[key])
+			delete(defaultPermissions, key)
+			rules, isList := permissions[key].([]any)
+			if !isList || len(ours) == 0 {
+				continue
+			}
+			added := addedClaudeCodeRules[key]
+			if untouched(rules, key, ours) && !slices.ContainsFunc(added, func(rule string) bool { return slices.Contains(rules, any(rule)) }) {
+				for _, rule := range added {
+					rules = append(rules, rule)
+				}
+			}
+			defaultPermissions[key] = rules
 		}
 	}
 	overlay, err = json.Marshal(defaults)
@@ -240,6 +278,17 @@ func mergeClaudeCodePermissionsForPath(path string, base, overlay []byte) ([]byt
 		return nil, err
 	}
 	return filemerge.MergeJSONObjectsForPath(path, base, overlay)
+}
+
+func ruleNames(value any) []string {
+	rules, _ := value.([]any)
+	var names []string
+	for _, rule := range rules {
+		if name, ok := rule.(string); ok {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 func anchorStaleClaudeCodeDenyRules(deny []any) []any {
@@ -491,7 +540,7 @@ func RemoveClaudeCodeDefaults(raw []byte) ([]byte, bool, error) {
 		}
 		// A list that misses one of our rules was written or edited by the
 		// user, so all of it stays.
-		if slices.ContainsFunc(ours, func(rule string) bool { return !slices.Contains(rules, any(rule)) }) {
+		if !untouched(rules, key, ours) {
 			continue
 		}
 		kept := slices.DeleteFunc(slices.Clone(rules), func(rule any) bool {

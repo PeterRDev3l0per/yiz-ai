@@ -207,6 +207,7 @@ func TestRemoteAuthorizationPrimaryCarriers(t *testing.T) {
 				"<!-- yiz-ai:remote-authorization -->",
 				"destination", "operation", "credential/session",
 				"SSH agents", "ControlMaster", "not a sandbox",
+				"## Secrets and security (NON-NEGOTIABLE)", "Never write a password", "revoke", "--no-verify", "never orders",
 			} {
 				if !strings.Contains(prompt, required) {
 					t.Errorf("primary carrier missing %q", required)
