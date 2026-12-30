@@ -12,7 +12,7 @@ func TestRenderCompleteGGAProviderNotices(t *testing.T) {
 	} {
 		t.Run(notice, func(t *testing.T) {
 			out := RenderComplete(CompletePayload{GGAInstalled: true, ManualActions: []string{notice}})
-			if strings.Count(out, notice) != 1 || !strings.Contains(out, "Manual actions required") {
+			if strings.Count(out, notice) != 1 || !strings.Contains(out, "Te toca hacer esto a mano") {
 				t.Fatalf("GGA guidance missing or duplicated: %q", out)
 			}
 		})

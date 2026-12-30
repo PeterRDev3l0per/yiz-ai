@@ -30,7 +30,7 @@ func TestRenderABComplete_SuccessIndicatorPresent(t *testing.T) {
 		Title: "My Agent",
 	}
 	out := RenderABComplete(agent, nil)
-	if !strings.Contains(out, "Agent Created") {
+	if !strings.Contains(out, "Agente creado") {
 		t.Errorf("success indicator not found; output:\n%s", out)
 	}
 }
@@ -88,7 +88,7 @@ func TestRenderABComplete_TriggerHintShown(t *testing.T) {
 	if !strings.Contains(out, "When you want to lint CSS") {
 		t.Errorf("trigger hint not shown; output:\n%s", out)
 	}
-	if !strings.Contains(out, "How to use") {
+	if !strings.Contains(out, "Cómo usarlo") {
 		t.Errorf("'How to use' section not found; output:\n%s", out)
 	}
 }
@@ -99,7 +99,7 @@ func TestRenderABComplete_DoneOptionPresent(t *testing.T) {
 		Title: "My Agent",
 	}
 	out := RenderABComplete(agent, nil)
-	if !strings.Contains(out, "Done") {
+	if !strings.Contains(out, "Listo") {
 		t.Errorf("Done option not found; output:\n%s", out)
 	}
 }

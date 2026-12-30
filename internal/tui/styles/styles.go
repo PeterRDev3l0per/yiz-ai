@@ -4,19 +4,19 @@ import "github.com/charmbracelet/lipgloss"
 
 // Rose Pine color palette.
 var (
-	ColorBase     = lipgloss.Color("#191724")
-	ColorSurface  = lipgloss.Color("#1f1d2e")
-	ColorOverlay  = lipgloss.Color("#6e6a86")
-	ColorText     = lipgloss.Color("#e0def4")
-	ColorSubtext  = lipgloss.Color("#908caa")
-	ColorLavender = lipgloss.Color("#c4a7e7")
-	ColorGreen    = lipgloss.Color("#9ccfd8")
-	ColorPeach    = lipgloss.Color("#f6c177")
-	ColorRed      = lipgloss.Color("#eb6f92")
-	ColorBlue     = lipgloss.Color("#31748f")
-	ColorMauve    = lipgloss.Color("#ebbcba")
-	ColorYellow   = lipgloss.Color("#f1ca93")
-	ColorTeal     = lipgloss.Color("#9ccfd8")
+	ColorBase     = lipgloss.Color("#05080e")
+	ColorSurface  = lipgloss.Color("#0b111b")
+	ColorOverlay  = lipgloss.Color("#3d5068")
+	ColorText     = lipgloss.Color("#dbe8f5")
+	ColorSubtext  = lipgloss.Color("#8ea3ba")
+	ColorLavender = lipgloss.Color("#f7fbff")
+	ColorGreen    = lipgloss.Color("#b3c7dc")
+	ColorPeach    = lipgloss.Color("#f7fbff")
+	ColorRed      = lipgloss.Color("#d98a94")
+	ColorBlue     = lipgloss.Color("#5f87b5")
+	ColorMauve    = lipgloss.Color("#86a9cf")
+	ColorYellow   = lipgloss.Color("#b3c7dc")
+	ColorTeal     = lipgloss.Color("#86a9cf")
 )
 
 // Cursor is the prefix used for the currently focused item.
@@ -24,7 +24,7 @@ const Cursor = "▸ "
 
 // Tagline returns the welcome screen tagline with the given version.
 func Tagline(version string) string {
-	return "yiz-ai " + version + " — Ecosystem, Frameworks, Workflows"
+	return "yiz-ai " + version + " — tu arnés de desarrollo con IA"
 }
 
 // Pre-built reusable styles.
@@ -60,8 +60,8 @@ var (
 			Foreground(ColorYellow)
 
 	FrameStyle = lipgloss.NewStyle().
-			Border(lipgloss.DoubleBorder()).
-			BorderForeground(ColorLavender).
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(ColorOverlay).
 			Padding(1, 2)
 
 	PanelStyle = lipgloss.NewStyle().

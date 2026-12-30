@@ -17,7 +17,7 @@ func TestRenderUninstallResultIncludesManualCleanup(t *testing.T) {
 		},
 	}, nil, "", model.EngramUninstallScopeGlobal, false, nil, nil)
 
-	if !strings.Contains(out, "Manual cleanup required") {
+	if !strings.Contains(out, "Te toca quitar a mano") {
 		t.Fatalf("RenderUninstallResult() should include manual cleanup heading; got:\n%s", out)
 	}
 	if !strings.Contains(out, "/tmp/skills") {
@@ -31,12 +31,12 @@ func TestRenderUninstallResultFailureShowsManualActions(t *testing.T) {
 		result := componentuninstall.Result{FailedAgents: []model.AgentID{model.AgentClaudeCode}, ManualActions: actions}
 		result.Manifest.ID = "backup-test"
 		out := RenderUninstallResult(result, errors.New("retire Claude orchestrator modules"), "", "", false, nil, nil)
-		for _, want := range []string{"✗ Uninstall failed", "retire Claude orchestrator modules", "Backup created before failure", "backup-test"} {
+		for _, want := range []string{"✗ No se pudo desinstalar", "retire Claude orchestrator modules", "Respaldo guardado antes de la falla", "backup-test"} {
 			if !strings.Contains(out, want) {
 				t.Fatalf("RenderUninstallResult() missing %q:\n%s", want, out)
 			}
 		}
-		if strings.Contains(out, "Manual cleanup required") != (actions != nil) || strings.Contains(out, action) != (actions != nil) {
+		if strings.Contains(out, "Te toca quitar a mano") != (actions != nil) || strings.Contains(out, action) != (actions != nil) {
 			t.Fatalf("RenderUninstallResult() manual actions %v rendered incorrectly:\n%s", actions, out)
 		}
 	}
@@ -54,10 +54,10 @@ func TestRenderUninstallConfirmIncludesEngramProjectScopeDetails(t *testing.T) {
 		0,
 	)
 
-	if !strings.Contains(out, "Engram cleanup scope") {
+	if !strings.Contains(out, "Memoria:") {
 		t.Fatalf("RenderUninstallConfirm() should include Engram cleanup scope heading; got:\n%s", out)
 	}
-	if !strings.Contains(out, "Project-only") {
+	if !strings.Contains(out, "Solo este proyecto") {
 		t.Fatalf("RenderUninstallConfirm() should include project-only scope label; got:\n%s", out)
 	}
 	if !strings.Contains(out, ".engram/") {
@@ -70,7 +70,7 @@ func TestRenderUninstallResultIncludesEngramScopeSummary(t *testing.T) {
 		RemovedDirectories: []string{"/tmp/workspace/.engram"},
 	}, nil, model.UninstallModePartial, model.EngramUninstallScopeProject, true, nil, nil)
 
-	if !strings.Contains(out, "Engram scope: Project-only") {
+	if !strings.Contains(out, "Memoria: se borró .engram/ de este proyecto") {
 		t.Fatalf("RenderUninstallResult() should include Engram project scope summary; got:\n%s", out)
 	}
 }

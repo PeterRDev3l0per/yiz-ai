@@ -12,35 +12,49 @@ func PersonaOptions() []model.PersonaID {
 }
 
 var personaDescriptions = map[model.PersonaID]string{
-	model.PersonaGentleman: "Voseo conversation; English technical artifacts",
+	model.PersonaGentleman: "Conversación con voseo; lo técnico en inglés",
 	// The legacy alias is remapped at normalization time and no longer offered
 	// in the picker; the entry stays so the review screen can label persisted
 	// state that has not been migrated yet.
-	model.PersonaGentlemanNeutralArtifacts: "No regional conversation tone; English technical artifacts (legacy alias, remapped)",
-	model.PersonaNeutral:                   "No regional conversation tone; English technical artifacts",
-	model.PersonaCustom:                    "Do not install a managed persona; choose themes/logo on the next screens",
+	model.PersonaGentlemanNeutralArtifacts: "Sin tono regional; lo técnico en inglés (nombre anterior)",
+	model.PersonaNeutral:                   "Sin tono regional; lo técnico en inglés",
+	model.PersonaCustom:                    "No instala persona y respeta la tuya",
+}
+
+var personaLabels = map[model.PersonaID]string{
+	model.PersonaGentleman:                 "Gentleman",
+	model.PersonaGentlemanNeutralArtifacts: "Neutral",
+	model.PersonaNeutral:                   "Neutral",
+	model.PersonaCustom:                    "La que ya tengo",
+}
+
+func PersonaLabel(persona model.PersonaID) string {
+	if label, ok := personaLabels[persona]; ok {
+		return label
+	}
+	return string(persona)
 }
 
 func RenderPersona(selected model.PersonaID, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Choose your Persona"))
+	b.WriteString(styles.TitleStyle.Render("Cómo te habla"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Your own Gentleman! teaches before it solves."))
+	b.WriteString(styles.SubtextStyle.Render("La persona define el tono de la conversación, no las reglas de trabajo."))
 	b.WriteString("\n\n")
 
 	for idx, persona := range PersonaOptions() {
 		isSelected := persona == selected
 		focused := idx == cursor
-		b.WriteString(renderRadio(string(persona), isSelected, focused))
+		b.WriteString(renderRadio(PersonaLabel(persona), isSelected, focused))
 		b.WriteString(styles.SubtextStyle.Render("    " + personaDescriptions[persona]))
 		b.WriteString("\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(renderOptions([]string{"Back"}, cursor-len(PersonaOptions())))
+	b.WriteString(renderOptions([]string{"Volver"}, cursor-len(PersonaOptions())))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }

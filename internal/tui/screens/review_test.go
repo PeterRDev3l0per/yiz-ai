@@ -27,7 +27,7 @@ func TestRenderReviewShowsSkillNames(t *testing.T) {
 
 	out := RenderReview(payload, 0)
 
-	for _, skillName := range []string{"sdd-apply", "sdd-spec", "go-testing"} {
+	for _, skillName := range []string{"sdd-apply", "sdd-spec", "Pruebas en Go"} {
 		if !strings.Contains(out, skillName) {
 			t.Errorf("RenderReview output missing skill %q; output:\n%s", skillName, out)
 		}
@@ -79,10 +79,10 @@ func TestRenderReviewClarifiesCustomPersonaAndPreset(t *testing.T) {
 
 	out := RenderReview(payload, 0)
 
-	if !strings.Contains(out, "keep existing persona unmanaged") {
+	if !strings.Contains(out, "se respeta la que ya tienes") {
 		t.Fatalf("RenderReview missing custom persona clarification; output:\n%s", out)
 	}
-	if !strings.Contains(out, "choose components and skills manually") {
+	if !strings.Contains(out, "A la medida") {
 		t.Fatalf("RenderReview missing custom preset clarification; output:\n%s", out)
 	}
 	if strings.Contains(out, "Persona  custom") {
@@ -99,9 +99,9 @@ func TestRenderReviewSummarizesPersonaConversationAndArtifacts(t *testing.T) {
 		persona model.PersonaID
 		want    string
 	}{
-		{name: "Gentleman", persona: model.PersonaGentleman, want: "Voseo conversation; English technical artifacts"},
-		{name: "Gentleman with English artifacts", persona: model.PersonaGentlemanNeutralArtifacts, want: "No regional conversation tone; English technical artifacts (legacy alias, remapped)"},
-		{name: "Neutral", persona: model.PersonaNeutral, want: "No regional conversation tone; English technical artifacts"},
+		{name: "Gentleman", persona: model.PersonaGentleman, want: "Conversación con voseo; lo técnico en inglés"},
+		{name: "Gentleman with English artifacts", persona: model.PersonaGentlemanNeutralArtifacts, want: "Sin tono regional; lo técnico en inglés (nombre anterior)"},
+		{name: "Neutral", persona: model.PersonaNeutral, want: "Sin tono regional; lo técnico en inglés"},
 	}
 
 	for _, tt := range tests {

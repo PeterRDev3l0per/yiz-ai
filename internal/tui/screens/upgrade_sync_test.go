@@ -18,10 +18,10 @@ func TestRenderUpgradeSync_ConfirmState(t *testing.T) {
 
 	lower := strings.ToLower(out)
 	// Must mention both operations.
-	if !strings.Contains(lower, "upgrade") {
+	if !strings.Contains(lower, "actualizar") {
 		t.Errorf("RenderUpgradeSync(confirm) should mention 'upgrade'; got:\n%s", out)
 	}
-	if !strings.Contains(lower, "sync") {
+	if !strings.Contains(lower, "sincroniza") {
 		t.Errorf("RenderUpgradeSync(confirm) should mention 'sync'; got:\n%s", out)
 	}
 	// Must show a prompt.
@@ -37,7 +37,7 @@ func TestRenderUpgradeSync_RunningUpgradePhase(t *testing.T) {
 	out := RenderUpgradeSync(nil, nil, nil, nil, nil, true /*operationRunning*/, true, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "upgrading") && !strings.Contains(lower, "please wait") {
+	if !strings.Contains(lower, "actualizando") && !strings.Contains(lower, "un momento") {
 		t.Errorf("RenderUpgradeSync(upgrading) should show progress; got:\n%s", out)
 	}
 }
@@ -56,11 +56,11 @@ func TestRenderUpgradeSync_RunningSyncPhase(t *testing.T) {
 
 	lower := strings.ToLower(out)
 	// Upgrade done indicator.
-	if !strings.Contains(lower, "upgrade complete") {
+	if !strings.Contains(lower, "actualizado") {
 		t.Errorf("RenderUpgradeSync(sync phase) should show 'upgrade complete'; got:\n%s", out)
 	}
 	// Sync in progress.
-	if !strings.Contains(lower, "syncing") && !strings.Contains(lower, "please wait") {
+	if !strings.Contains(lower, "sincronizando") && !strings.Contains(lower, "un momento") {
 		t.Errorf("RenderUpgradeSync(sync phase) should show sync progress; got:\n%s", out)
 	}
 }
@@ -79,10 +79,10 @@ func TestRenderUpgradeSync_CombinedResult(t *testing.T) {
 	out := RenderUpgradeSync(nil, report, syncFiles, nil, nil, false /*operationRunning*/, true, 0, 0)
 
 	// Must mention both result sections.
-	if !strings.Contains(out, "Upgrade Results") {
+	if !strings.Contains(out, "Actualización") {
 		t.Errorf("RenderUpgradeSync(combined) should show 'Upgrade Results'; got:\n%s", out)
 	}
-	if !strings.Contains(out, "Sync Results") {
+	if !strings.Contains(out, "Sincronización") {
 		t.Errorf("RenderUpgradeSync(combined) should show 'Sync Results'; got:\n%s", out)
 	}
 	// Sync file count.
@@ -134,13 +134,13 @@ func TestRenderUpgradeSync_CombinedResultEmptyUpgradeReport(t *testing.T) {
 	out := RenderUpgradeSync(nil, report, nil, nil, nil, false, true, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "up to date") {
+	if !strings.Contains(lower, "al día") {
 		t.Errorf("RenderUpgradeSync(empty upgrade report) should contain 'up to date'; got:\n%s", out)
 	}
-	if !strings.Contains(out, "Sync Results") {
+	if !strings.Contains(out, "Sincronización") {
 		t.Errorf("RenderUpgradeSync(empty upgrade report) should show 'Sync Results'; got:\n%s", out)
 	}
-	if !strings.Contains(lower, "no files needed updating") {
+	if !strings.Contains(lower, "ya estaba todo al día") {
 		t.Errorf("RenderUpgradeSync(empty upgrade report) should preserve sync results path; got:\n%s", out)
 	}
 }
@@ -156,7 +156,7 @@ func TestRenderUpgradeSync_CombinedResultWithSyncError(t *testing.T) {
 	out := RenderUpgradeSync(nil, report, nil, nil, syncErr, false, true, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "fail") && !strings.Contains(lower, "error") {
+	if !strings.Contains(lower, "no se pudo sincronizar") {
 		t.Errorf("RenderUpgradeSync(sync error) should show failure indicator; got:\n%s", out)
 	}
 	if !strings.Contains(out, syncErr.Error()) {
@@ -171,13 +171,13 @@ func TestRenderUpgradeSync_CombinedResultWithUpgradeError(t *testing.T) {
 
 	out := RenderUpgradeSync(nil, nil, []string{"a", "b"}, upgradeErr, nil, false, true, 0, 0)
 
-	if !strings.Contains(out, "Upgrade Results") {
+	if !strings.Contains(out, "Actualización") {
 		t.Errorf("RenderUpgradeSync(upgradeErr) should show 'Upgrade Results'; got:\n%s", out)
 	}
 	if !strings.Contains(out, upgradeErr.Error()) {
 		t.Errorf("RenderUpgradeSync(upgradeErr) should show error text %q; got:\n%s", upgradeErr.Error(), out)
 	}
-	if !strings.Contains(out, "Sync Results") {
+	if !strings.Contains(out, "Sincronización") {
 		t.Errorf("RenderUpgradeSync(upgradeErr) should show 'Sync Results'; got:\n%s", out)
 	}
 }
@@ -192,13 +192,13 @@ func TestRenderUpgradeSync_TitleAlwaysPresent(t *testing.T) {
 	}{
 		{"confirm", nil, false, true},
 		{"checking", nil, false, false},
-		{"upgrading", nil, true, true},
+		{"actualizando", nil, true, true},
 	}
 
 	for _, s := range states {
 		t.Run(s.name, func(t *testing.T) {
 			out := RenderUpgradeSync(nil, s.report, nil, nil, nil, s.operationRunning, s.updateCheckDone, 0, 0)
-			if !strings.Contains(out, "Upgrade + Sync") {
+			if !strings.Contains(out, "Actualizar y sincronizar") {
 				t.Errorf("RenderUpgradeSync state=%q should contain 'Upgrade + Sync'; got:\n%s", s.name, out)
 			}
 		})
@@ -212,7 +212,7 @@ func TestRenderUpgradeSync_CheckingState(t *testing.T) {
 	out := RenderUpgradeSync(results, nil, nil, nil, nil, false, false /*updateCheckDone=false*/, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "check") {
+	if !strings.Contains(lower, "consulta de versiones") {
 		t.Errorf("RenderUpgradeSync(!updateCheckDone) should show 'check'; got:\n%s", out)
 	}
 }
@@ -235,7 +235,7 @@ func TestRenderUpgradeSync_TruncatesLargeFileList(t *testing.T) {
 	if !strings.Contains(out, "file-0.txt") {
 		t.Errorf("should render first file; got:\n%s", out)
 	}
-	if !strings.Contains(out, "and 3 more") {
+	if !strings.Contains(out, "y 3 más") {
 		t.Errorf("should show truncation message; got:\n%s", out)
 	}
 }

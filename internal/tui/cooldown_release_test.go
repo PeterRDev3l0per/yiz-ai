@@ -27,7 +27,7 @@ func TestCooldownReleaseWelcomeDoesNotClaimCurrent(t *testing.T) {
 	next, _ := m.Update(commands[0]())
 	m = next.(Model)
 	view := m.View()
-	if strings.Contains(view, "Upgrade tools (up to date)") {
+	if strings.Contains(view, "Actualizar herramientas (al día)") {
 		t.Fatalf("a skipped check must not claim the tools are current: %s", view)
 	}
 	saved, err := state.Read(home)
@@ -39,7 +39,7 @@ func TestCooldownReleaseWelcomeDoesNotClaimCurrent(t *testing.T) {
 func TestFailedUpdateCheckDoesNotClaimCurrent(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "1.0.0")
 	next, _ := m.Update(UpdateCheckResultMsg{Results: []update.UpdateResult{{Status: update.CheckFailed}}})
-	if strings.Contains(next.(Model).View(), "Upgrade tools (up to date)") {
+	if strings.Contains(next.(Model).View(), "Actualizar herramientas (al día)") {
 		t.Fatal("failed check rendered as up to date")
 	}
 }
@@ -73,7 +73,7 @@ func TestCooldownReleaseRefreshOnUpgradeEntry(t *testing.T) {
 			m.Cursor = cursor
 			next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			m = next.(Model)
-			if m.UpdateCheckDone || !strings.Contains(m.View(), "Checking for updates") {
+			if m.UpdateCheckDone || !strings.Contains(m.View(), "Buscando actualizaciones") {
 				t.Fatal("upgrade entry did not start fresh check")
 			}
 			commands := cmd().(tea.BatchMsg)
@@ -85,7 +85,7 @@ func TestCooldownReleaseRefreshOnUpgradeEntry(t *testing.T) {
 			if cursor == 1 && (!strings.Contains(m.View(), "yiz-ai") || !strings.Contains(m.View(), "2.0.0")) {
 				t.Fatal("upgrade target not rendered")
 			}
-			if cursor == 3 && !strings.Contains(m.View(), "Updates available") {
+			if cursor == 3 && !strings.Contains(m.View(), "Hay actualizaciones") {
 				t.Fatal("combined upgrade confirmation did not offer updates")
 			}
 			saved, err := state.Read(home)
@@ -139,7 +139,7 @@ func TestCooldownReleaseLateFailedStartupRefreshesOnce(t *testing.T) {
 				wantScreen := map[int]Screen{1: ScreenUpgrade, 3: ScreenUpgradeSync}[cursor]
 				next, cmd := m.Update(startup())
 				m = next.(Model)
-				if calls != 1 || m.Screen != wantScreen || m.UpdateCheckDone || cmd == nil || !strings.Contains(m.View(), "Checking for updates") {
+				if calls != 1 || m.Screen != wantScreen || m.UpdateCheckDone || cmd == nil || !strings.Contains(m.View(), "Buscando actualizaciones") {
 					t.Fatal("late startup failure did not start one fresh check")
 				}
 				forced := cmd().(tea.BatchMsg)[1]
@@ -169,7 +169,7 @@ func TestCooldownReleaseVerifiedCheckRemainsCurrent(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "1.0.0")
 	next, _ := m.Update(UpdateCheckResultMsg{Results: []update.UpdateResult{makeUpdateResult(update.UpToDate, "")}})
 	m = next.(Model)
-	if !strings.Contains(m.View(), "Upgrade tools (up to date)") {
+	if !strings.Contains(m.View(), "Actualizar herramientas (al día)") {
 		t.Fatal("verified up-to-date label disappeared")
 	}
 	m.Cursor = 1

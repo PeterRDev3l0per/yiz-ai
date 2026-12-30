@@ -36,22 +36,22 @@ func RenderUpgrade(results []update.UpdateResult, report *upgrade.UpgradeReport,
 func RenderUpgradeWithWidth(results []update.UpdateResult, report *upgrade.UpgradeReport, upgradeErr error, operationRunning bool, updateCheckDone bool, cursor int, spinnerFrame int, width int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Upgrade Tools"))
+	b.WriteString(styles.TitleStyle.Render("Actualizar herramientas"))
 	b.WriteString("\n\n")
 
 	// State 1: upgrade is running
 	if operationRunning && report == nil {
-		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Upgrading tools..."))
+		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Actualizando…"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Please wait..."))
+		b.WriteString(styles.HelpStyle.Render("Un momento…"))
 		return b.String()
 	}
 
 	// State 2: update check still running
 	if !updateCheckDone {
-		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Checking for updates..."))
+		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Buscando actualizaciones…"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Fetching latest version info..."))
+		b.WriteString(styles.HelpStyle.Render("Consultando las versiones más recientes…"))
 		return b.String()
 	}
 
@@ -62,9 +62,9 @@ func RenderUpgradeWithWidth(results []update.UpdateResult, report *upgrade.Upgra
 
 	// State 4: upgrade error — show error and allow returning
 	if upgradeErr != nil {
-		b.WriteString(styles.ErrorStyle.Render("✗ Upgrade failed: " + upgradeErr.Error()))
+		b.WriteString(styles.ErrorStyle.Render("✗ No se pudo actualizar: " + upgradeErr.Error()))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("enter: return • esc: back • q: quit"))
+		b.WriteString(styles.HelpStyle.Render("enter regresar   q salir"))
 		return b.String()
 	}
 
@@ -86,19 +86,19 @@ func renderUpgradeReady(b *strings.Builder, results []update.UpdateResult) strin
 			)
 			b.WriteString("  " + styles.WarningStyle.Render("↑") + "  " + line)
 		case update.UpToDate:
-			line := styles.SelectedStyle.Render(r.Tool.Name) + "  " + styles.SuccessStyle.Render("✓ up to date")
+			line := styles.SelectedStyle.Render(r.Tool.Name) + "  " + styles.SuccessStyle.Render("✓ al día")
 			if r.InstalledVersion != "" {
 				line += "  " + styles.SubtextStyle.Render(r.InstalledVersion)
 			}
 			b.WriteString("  " + line)
 		case update.NotInstalled:
-			line := r.Tool.Name + "  " + styles.SubtextStyle.Render("(not installed)")
+			line := r.Tool.Name + "  " + styles.SubtextStyle.Render("(no instalada)")
 			b.WriteString("  " + styles.SubtextStyle.Render(line))
 		case update.DevBuild:
-			line := r.Tool.Name + "  " + styles.SubtextStyle.Render("(dev build — skip)")
+			line := r.Tool.Name + "  " + styles.SubtextStyle.Render("(versión de desarrollo, se omite)")
 			b.WriteString("  " + styles.SubtextStyle.Render(line))
 		default:
-			line := r.Tool.Name + "  " + styles.SubtextStyle.Render("(unknown)")
+			line := r.Tool.Name + "  " + styles.SubtextStyle.Render("(desconocida)")
 			b.WriteString("  " + styles.SubtextStyle.Render(line))
 		}
 		b.WriteString("\n")
@@ -107,16 +107,16 @@ func renderUpgradeReady(b *strings.Builder, results []update.UpdateResult) strin
 	b.WriteString("\n")
 
 	if hasUpdates {
-		b.WriteString(styles.HeadingStyle.Render("Press enter to upgrade all"))
+		b.WriteString(styles.HeadingStyle.Render("Presiona enter para actualizar todo"))
 	} else {
-		b.WriteString(styles.SuccessStyle.Render("✓ All tools are up to date"))
+		b.WriteString(styles.SuccessStyle.Render("✓ Todo está al día"))
 	}
 
 	b.WriteString("\n\n")
 	if hasUpdates {
-		b.WriteString(styles.HelpStyle.Render("enter: upgrade • esc: back • q: quit"))
+		b.WriteString(styles.HelpStyle.Render("enter actualizar   esc volver   q salir"))
 	} else {
-		b.WriteString(styles.HelpStyle.Render("esc: back • q: quit"))
+		b.WriteString(styles.HelpStyle.Render("esc volver   q salir"))
 	}
 
 	return b.String()
@@ -124,9 +124,9 @@ func renderUpgradeReady(b *strings.Builder, results []update.UpdateResult) strin
 
 func renderUpgradeResult(b *strings.Builder, report *upgrade.UpgradeReport, width int) string {
 	if len(report.Results) == 0 {
-		b.WriteString("  " + styles.SuccessStyle.Render("✓ All tools are up to date"))
+		b.WriteString("  " + styles.SuccessStyle.Render("✓ Todo está al día"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("enter: return • esc: back • q: quit"))
+		b.WriteString(styles.HelpStyle.Render("enter regresar   q salir"))
 		return b.String()
 	}
 
@@ -151,7 +151,7 @@ func renderUpgradeResult(b *strings.Builder, report *upgrade.UpgradeReport, widt
 			}
 		case upgrade.UpgradeSkipped:
 			skipped++
-			line := r.ToolName + "  " + styles.SubtextStyle.Render("(skipped)")
+			line := r.ToolName + "  " + styles.SubtextStyle.Render("(omitida)")
 			b.WriteString("  " + styles.SubtextStyle.Render("-") + "  " + styles.SubtextStyle.Render(line))
 			if r.ManualHint != "" {
 				writeManualHint(b, r.ManualHint, width)
@@ -165,26 +165,26 @@ func renderUpgradeResult(b *strings.Builder, report *upgrade.UpgradeReport, widt
 	// Summary line
 	parts := []string{}
 	if succeeded > 0 {
-		parts = append(parts, styles.SuccessStyle.Render(fmt.Sprintf("%d upgraded", succeeded)))
+		parts = append(parts, styles.SuccessStyle.Render(fmt.Sprintf("%d actualizadas", succeeded)))
 	}
 	if failed > 0 {
-		parts = append(parts, styles.ErrorStyle.Render(fmt.Sprintf("%d failed", failed)))
+		parts = append(parts, styles.ErrorStyle.Render(fmt.Sprintf("%d con falla", failed)))
 	}
 	if skipped > 0 {
-		parts = append(parts, styles.SubtextStyle.Render(fmt.Sprintf("%d skipped", skipped)))
+		parts = append(parts, styles.SubtextStyle.Render(fmt.Sprintf("%d omitidas", skipped)))
 	}
 
 	if len(parts) > 0 {
-		b.WriteString(styles.HeadingStyle.Render("Summary: ") + strings.Join(parts, "  "))
+		b.WriteString(styles.HeadingStyle.Render("Resumen: ") + strings.Join(parts, "  "))
 	}
 
 	if report.BackupWarning != "" {
 		b.WriteString("\n")
-		b.WriteString(styles.WarningStyle.Render("⚠ Backup warning: " + report.BackupWarning))
+		b.WriteString(styles.WarningStyle.Render("⚠ Sobre el respaldo: " + report.BackupWarning))
 	}
 
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("enter: return • esc: back • q: quit"))
+	b.WriteString(styles.HelpStyle.Render("enter regresar   q salir"))
 
 	return b.String()
 }

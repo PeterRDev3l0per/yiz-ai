@@ -555,9 +555,9 @@ func renderCodexMainPicker(state CodexModelPickerState, cursor int) string {
 	b.WriteString(styles.SubtextStyle.Render("    Assign a specific model and effort to ODD and JD roles") + "\n")
 
 	b.WriteString("\n")
-	b.WriteString(renderOptions([]string{"← Back"}, cursor-len(codexPresetOrder)-1))
+	b.WriteString(renderOptions([]string{"← Volver"}, cursor-len(codexPresetOrder)-1))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -674,7 +674,7 @@ func renderCodexCustomEffortSelect(state CodexModelPickerState) string {
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -701,7 +701,7 @@ func renderCodexServiceTierSelect(state CodexModelPickerState) string {
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }

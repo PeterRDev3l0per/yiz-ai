@@ -24,7 +24,7 @@ type InstallProgress struct {
 func RenderInstalling(progress InstallProgress, spinner string) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Installing"))
+	b.WriteString(styles.TitleStyle.Render("Instalando"))
 	b.WriteString("\n\n")
 	b.WriteString(renderBar(progress.Percent))
 	b.WriteString(" ")
@@ -32,22 +32,23 @@ func RenderInstalling(progress InstallProgress, spinner string) string {
 	b.WriteString("\n")
 
 	if progress.CurrentStep != "" {
-		b.WriteString(styles.SubtextStyle.Render("Current: " + progress.CurrentStep))
+		b.WriteString(styles.SubtextStyle.Render("Ahora: " + StepLabel(progress.CurrentStep)))
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
 
 	for _, item := range progress.Items {
+		item.Label = StepLabel(item.Label)
 		var icon string
 		switch item.Status {
 		case "succeeded":
 			icon = styles.SuccessStyle.Render("✓")
 		case "skipped":
 			icon = styles.SubtextStyle.Render("−")
-			item.Label += " (skipped)"
+			item.Label += " (omitido)"
 		case "rolled-back":
 			icon = styles.SubtextStyle.Render("↶")
-			item.Label += " (rolled back)"
+			item.Label += " (revertido)"
 		case "failed":
 			icon = styles.ErrorStyle.Render("✗")
 		case "running":
@@ -60,7 +61,7 @@ func RenderInstalling(progress InstallProgress, spinner string) string {
 
 	if len(progress.Logs) > 0 {
 		b.WriteString("\n")
-		b.WriteString(styles.HeadingStyle.Render("Logs"))
+		b.WriteString(styles.HeadingStyle.Render("Registro"))
 		b.WriteString("\n")
 		start := 0
 		if len(progress.Logs) > 5 {
@@ -84,15 +85,15 @@ func RenderInstalling(progress InstallProgress, spinner string) string {
 			}
 		}
 		if progress.Failed {
-			b.WriteString(styles.WarningStyle.Render(fmt.Sprintf("Completed with errors: %d succeeded, %d failed", succeeded, failed)))
+			b.WriteString(styles.WarningStyle.Render(fmt.Sprintf("Terminó con errores: %d bien, %d con falla", succeeded, failed)))
 			b.WriteString("\n")
 		} else if skipped > 0 {
-			b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("Completed: %d succeeded, %d skipped\n", succeeded, skipped)))
+			b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("Terminó: %d bien, %d omitidos\n", succeeded, skipped)))
 		} else {
-			b.WriteString(styles.SuccessStyle.Render(fmt.Sprintf("All %d steps completed successfully.", succeeded)))
+			b.WriteString(styles.SuccessStyle.Render(fmt.Sprintf("Los %d pasos terminaron bien.", succeeded)))
 			b.WriteString("\n")
 		}
-		b.WriteString(styles.HelpStyle.Render("Press Enter to continue."))
+		b.WriteString(styles.HelpStyle.Render("Presiona enter para continuar."))
 		b.WriteString("\n")
 	}
 

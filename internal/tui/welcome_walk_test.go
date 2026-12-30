@@ -16,16 +16,16 @@ func TestWelcomeMenu_EveryOptionOpensItsOwnScreen(t *testing.T) {
 		label  string
 		screen Screen
 	}{
-		{"Start installation", ScreenDetection},
-		{"Upgrade tools", ScreenUpgrade},
-		{"Sync configs", ScreenSync},
-		{"Upgrade + Sync", ScreenUpgradeSync},
-		{"Configure models", ScreenModelConfig},
-		{"Manage Custom Agents", ScreenCustomAgents},
-		{"Manage backups", ScreenBackups},
-		{"Managed uninstall", ScreenUninstallMode},
-		{"Community Tools", ScreenCommunityTools},
-		{"Quit", ScreenWelcome},
+		{"Instalar", ScreenDetection},
+		{"Actualizar herramientas", ScreenUpgrade},
+		{"Sincronizar", ScreenSync},
+		{"Actualizar y sincronizar", ScreenUpgradeSync},
+		{"Modelos", ScreenModelConfig},
+		{"Agentes propios", ScreenCustomAgents},
+		{"Respaldos", ScreenBackups},
+		{"Desinstalar", ScreenUninstallMode},
+		{"Herramientas extra", ScreenCommunityTools},
+		{"Salir", ScreenWelcome},
 	}
 
 	m := NewModel(system.DetectionResult{}, "dev")
@@ -46,7 +46,7 @@ func TestWelcomeMenu_EveryOptionOpensItsOwnScreen(t *testing.T) {
 			if got := updated.(Model).Screen; got != tc.screen {
 				t.Fatalf("cursor %d (%s): screen = %v, want %v", cursor, tc.label, got, tc.screen)
 			}
-			if tc.label == "Quit" {
+			if tc.label == "Salir" {
 				if cmd == nil {
 					t.Fatal("Quit returned no command")
 				}

@@ -9,15 +9,15 @@ type Component struct {
 }
 
 var mvpComponents = []Component{
-	{ID: model.ComponentEngram, Name: "Engram", Description: "Persistent cross-session memory"},
-	{ID: model.ComponentSkills, Name: "Skills", Description: "Curated coding skill library"},
-	{ID: model.ComponentContext7, Name: "Context7", Description: "Latest framework and library docs"},
-	{ID: model.ComponentPersona, Name: "Persona", Description: "Managed agent behavior and conversation tone"},
-	{ID: model.ComponentPermission, Name: "Permissions", Description: "Security-first defaults and guardrails"},
-	{ID: model.ComponentGGA, Name: "GGA", Description: "Gentleman Guardian Angel — AI provider switcher"},
-	{ID: model.ComponentTheme, Name: "OpenCode Theme", Description: "Visual polish: OpenCode color theme"},
-	{ID: model.ComponentClaudeTheme, Name: "Gentleman Visual Themes", Description: "Visual polish: Gentleman and Gentleman Cute theme assets"},
-	{ID: model.ComponentOpenCodeGentleLogo, Name: "OpenCode Logo", Description: "Visual polish: OpenCode home logo plugin"},
+	{ID: model.ComponentEngram, Name: "Memoria", Description: "Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (Engram)"},
+	{ID: model.ComponentSkills, Name: "Skills", Description: "Commits, revisión adversarial, documentación, issues y más"},
+	{ID: model.ComponentContext7, Name: "Documentación al día", Description: "Consulta la versión actual de cada librería (Context7)"},
+	{ID: model.ComponentPersona, Name: "Persona", Description: "El tono con el que te habla"},
+	{ID: model.ComponentPermission, Name: "Permisos", Description: "Claude trabaja solo y te pregunta en lo delicado; bloquea llaves y contraseñas"},
+	{ID: model.ComponentGGA, Name: "Revisión con GGA", Description: "Revisa tus cambios antes de cada commit"},
+	{ID: model.ComponentTheme, Name: "Tema de OpenCode", Description: "Colores para OpenCode"},
+	{ID: model.ComponentClaudeTheme, Name: "Temas Gentleman", Description: "Los temas de color originales de Gentle AI"},
+	{ID: model.ComponentOpenCodeGentleLogo, Name: "Logo de OpenCode", Description: "Cambia el logo de inicio de OpenCode"},
 }
 
 func MVPComponents() []Component {

@@ -23,7 +23,7 @@ func TestClaudeShortTerminalShowsFocusedRDDRowsAndConfirm(t *testing.T) {
 		}
 	}
 	view := RenderClaudeModelPicker(picker, len(claudePhases), 12)
-	if !strings.Contains(view, "Confirm") || len(strings.Split(view, "\n")) > 12 {
+	if !strings.Contains(view, "Confirmar") || len(strings.Split(view, "\n")) > 12 {
 		t.Errorf("Confirm not visible within 12 lines: %q", view)
 	}
 }
@@ -45,7 +45,7 @@ func TestClaudePickerOffersOnlyActiveRoles(t *testing.T) {
 	picker := NewClaudeModelPickerState()
 	picker.InCustomMode = true
 	rows := RenderClaudeModelPicker(picker, 0)
-	for _, role := range []string{"ODD Explorer", "ODD Worker", "ODD Verify", "JD Judge A", "JD Fix Agent", "General delegation"} {
+	for _, role := range []string{"Explorador", "Escritor", "Verificador", "Juez A", "Corrector", "Los demás"} {
 		if !strings.Contains(rows, role) {
 			t.Errorf("missing active role %q: %s", role, rows)
 		}
@@ -286,7 +286,7 @@ func TestRenderClaudeModelPicker_CustomModeRendersFable(t *testing.T) {
 	if !strings.Contains(out, "[fable]") {
 		t.Errorf("expected [fable] tag in custom mode render, got:\n%s", out)
 	}
-	if !strings.Contains(out, "choose its model, then choose a supported effort") {
+	if !strings.Contains(out, "luego su modelo y su esfuerzo") {
 		t.Errorf("expected explicit model/effort help text, got:\n%s", out)
 	}
 }
@@ -300,22 +300,22 @@ func TestRenderClaudeModelPicker_ShowsCurrentPreset(t *testing.T) {
 		{
 			name:        "balanced default shows balanced",
 			assignments: nil,
-			wantLabel:   "Current: balanced",
+			wantLabel:   "Ahora: Equilibrado",
 		},
 		{
 			name:        "performance preset shows performance",
 			assignments: model.ClaudeModelPresetPerformance(),
-			wantLabel:   "Current: performance",
+			wantLabel:   "Ahora: Máxima calidad",
 		},
 		{
 			name:        "economy preset shows economy",
 			assignments: model.ClaudeModelPresetEconomy(),
-			wantLabel:   "Current: economy",
+			wantLabel:   "Ahora: Económico",
 		},
 		{
 			name:        "custom assignments shows custom",
 			assignments: map[string]model.ClaudeModelAlias{"sdd-apply": model.ClaudeModelHaiku},
-			wantLabel:   "Current: custom",
+			wantLabel:   "Ahora: A la medida",
 		},
 	}
 

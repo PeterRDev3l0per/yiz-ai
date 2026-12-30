@@ -11,17 +11,17 @@ import (
 func RenderABComplete(agent *agentbuilder.GeneratedAgent, results []agentbuilder.InstallResult) string {
 	var b strings.Builder
 
-	b.WriteString(styles.SuccessStyle.Render("✓ Agent Created!"))
+	b.WriteString(styles.SuccessStyle.Render("✓ Agente creado"))
 	b.WriteString("\n\n")
 
 	if agent != nil {
-		b.WriteString(styles.HeadingStyle.Render("Agent: ") + styles.UnselectedStyle.Render(agent.Title))
+		b.WriteString(styles.HeadingStyle.Render("Agente: ") + styles.UnselectedStyle.Render(agent.Title))
 		b.WriteString("\n\n")
 	}
 
 	// Per-agent install status lines.
 	if len(results) > 0 {
-		b.WriteString(styles.HeadingStyle.Render("Installed to:"))
+		b.WriteString(styles.HeadingStyle.Render("Instalado en:"))
 		b.WriteString("\n")
 		for _, r := range results {
 			if r.Success {
@@ -43,17 +43,17 @@ func RenderABComplete(agent *agentbuilder.GeneratedAgent, results []agentbuilder
 
 	// Usage hint.
 	if agent != nil && agent.Trigger != "" {
-		b.WriteString(styles.HeadingStyle.Render("How to use:"))
+		b.WriteString(styles.HeadingStyle.Render("Cómo usarlo:"))
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("  Your agent is active. Trigger it with:"))
+		b.WriteString(styles.SubtextStyle.Render("  Ya está activo. Se usa así:"))
 		b.WriteString("\n")
 		b.WriteString(styles.SelectedStyle.Render("  " + agent.Trigger))
 		b.WriteString("\n\n")
 	}
 
-	b.WriteString(renderOptions([]string{"Done"}, 0))
+	b.WriteString(renderOptions([]string{"Listo"}, 0))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("enter: return to menu • q: quit"))
+	b.WriteString(styles.HelpStyle.Render("enter menú   q salir"))
 
 	return b.String()
 }

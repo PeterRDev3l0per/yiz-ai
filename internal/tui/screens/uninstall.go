@@ -26,23 +26,23 @@ func UninstallModeOptions() []UninstallModeOption {
 	return []UninstallModeOption{
 		{
 			Mode:        model.UninstallModePartial,
-			Label:       "Partial Uninstall",
-			Description: "Select specific agents and components to remove",
+			Label:       "Quitar solo una parte",
+			Description: "Eliges qué piezas quitar",
 		},
 		{
 			Mode:        model.UninstallModeFull,
-			Label:       "Full Uninstall",
-			Description: "Remove all yiz-ai managed configuration from all agents",
+			Label:       "Quitar todo",
+			Description: "Quita lo que instaló yiz-ai y deja lo tuyo",
 		},
 		{
 			Mode:        model.UninstallModeFullRemove,
-			Label:       "Full Uninstall & Remove Binary",
-			Description: "Remove all configuration AND delete the yiz-ai binary itself",
+			Label:       "Quitar todo y borrar el programa",
+			Description: "Además elimina el comando yiz-ai",
 		},
 		{
 			Mode:        model.UninstallModeCleanInstall,
-			Label:       "Full Uninstall + Clean Install",
-			Description: "Remove all configuration, then re-sync all managed assets from scratch",
+			Label:       "Quitar todo y reinstalar",
+			Description: "Para empezar limpio si algo quedó mal",
 		},
 	}
 }
@@ -50,9 +50,9 @@ func UninstallModeOptions() []UninstallModeOption {
 func RenderUninstallMode(cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Uninstall Mode Selection"))
+	b.WriteString(styles.TitleStyle.Render("Desinstalar"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Choose how you want to uninstall yiz-ai:"))
+	b.WriteString(styles.SubtextStyle.Render("Elige qué quieres quitar:"))
 	b.WriteString("\n\n")
 
 	options := UninstallModeOptions()
@@ -67,35 +67,35 @@ func RenderUninstallMode(cursor int) string {
 		b.WriteString(styles.SubtextStyle.Render("  " + opt.Description))
 		b.WriteString("\n")
 		if opt.Mode == model.UninstallModeFullRemove {
-			b.WriteString(styles.ErrorStyle.Render("  ⚠ WARNING: This cannot be undone without reinstalling"))
+			b.WriteString(styles.ErrorStyle.Render("  ⚠ Para recuperarlo hay que volver a instalar"))
 			b.WriteString("\n")
 		}
 		b.WriteString("\n")
 	}
 
-	b.WriteString(renderOptions([]string{"Back"}, cursor-len(options)))
+	b.WriteString(renderOptions([]string{"Volver"}, cursor-len(options)))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
 
 func UninstallAgentOptions() []catalog.Agent {
-	return catalog.AllAgents()
+	return catalog.OfferedAgents()
 }
 
 func UninstallComponentOptions() []catalog.Component {
-	return catalog.MVPComponents()
+	return AllComponents()
 }
 
 func RenderUninstall(selected []model.AgentID, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Uninstall Managed Configs"))
+	b.WriteString(styles.TitleStyle.Render("Quitar configuración"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("Use j/k to move, space to toggle, enter to continue."))
+	b.WriteString(styles.HelpStyle.Render("Muévete con ↑↓, marca con espacio y continúa con enter."))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Select the agents whose yiz-ai managed configuration should be removed."))
+	b.WriteString(styles.SubtextStyle.Render("Elige de qué agentes se quita la configuración de yiz-ai."))
 	b.WriteString("\n\n")
 
 	selectedSet := make(map[model.AgentID]struct{}, len(selected))
@@ -115,16 +115,16 @@ func RenderUninstall(selected []model.AgentID, cursor int) string {
 	if len(selected) == 0 {
 		// Render Continue as dimmed with an inline hint when nothing is selected.
 		if relCursor == 0 {
-			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+styles.SubtextStyle.Render("Continue")+" "+styles.HelpStyle.Render("(select at least one agent)")) + "\n")
+			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+styles.SubtextStyle.Render("Continuar")+" "+styles.HelpStyle.Render("(elige al menos un agente)")) + "\n")
 		} else {
-			b.WriteString(styles.SubtextStyle.Render("  Continue") + "\n")
+			b.WriteString(styles.SubtextStyle.Render("  Continuar") + "\n")
 		}
-		b.WriteString(renderOptions([]string{"Back"}, relCursor-1))
+		b.WriteString(renderOptions([]string{"Volver"}, relCursor-1))
 	} else {
-		b.WriteString(renderOptions([]string{"Continue", "Back"}, relCursor))
+		b.WriteString(renderOptions([]string{"Continuar", "Volver"}, relCursor))
 	}
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("space: toggle • enter: confirm • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("espacio marcar   enter confirmar   esc volver"))
 
 	return b.String()
 }
@@ -132,11 +132,11 @@ func RenderUninstall(selected []model.AgentID, cursor int) string {
 func RenderUninstallComponents(selected []model.ComponentID, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Uninstall Managed Components"))
+	b.WriteString(styles.TitleStyle.Render("Quitar piezas"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("Use j/k to move, space to toggle, enter to continue."))
+	b.WriteString(styles.HelpStyle.Render("Muévete con ↑↓, marca con espacio y continúa con enter."))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Select which yiz-ai managed components should be removed from the selected agents."))
+	b.WriteString(styles.SubtextStyle.Render("Elige qué piezas quitar."))
 	b.WriteString("\n\n")
 
 	selectedSet := make(map[model.ComponentID]struct{}, len(selected))
@@ -157,16 +157,16 @@ func RenderUninstallComponents(selected []model.ComponentID, cursor int) string 
 	if len(selected) == 0 {
 		// Render Continue as dimmed with an inline hint when nothing is selected.
 		if relCursor == 0 {
-			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+styles.SubtextStyle.Render("Continue")+" "+styles.HelpStyle.Render("(select at least one component)")) + "\n")
+			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+styles.SubtextStyle.Render("Continuar")+" "+styles.HelpStyle.Render("(elige al menos una pieza)")) + "\n")
 		} else {
-			b.WriteString(styles.SubtextStyle.Render("  Continue") + "\n")
+			b.WriteString(styles.SubtextStyle.Render("  Continuar") + "\n")
 		}
-		b.WriteString(renderOptions([]string{"Back"}, relCursor-1))
+		b.WriteString(renderOptions([]string{"Volver"}, relCursor-1))
 	} else {
-		b.WriteString(renderOptions([]string{"Continue", "Back"}, relCursor))
+		b.WriteString(renderOptions([]string{"Continuar", "Volver"}, relCursor))
 	}
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("space: toggle • enter: continue • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("espacio marcar   enter continuar   esc volver"))
 
 	return b.String()
 }
@@ -176,14 +176,14 @@ func uninstallEngramScopeOptions(projectScopeAvailable bool) []UninstallEngramSc
 	if projectScopeAvailable {
 		options = append(options, UninstallEngramScopeOption{
 			Scope:       model.EngramUninstallScopeProject,
-			Label:       "Project-only cleanup",
-			Description: "Delete only .engram/ in the current project",
+			Label:       "Solo este proyecto",
+			Description: "Borra la carpeta .engram/ del proyecto actual",
 		})
 	}
 	options = append(options, UninstallEngramScopeOption{
 		Scope:       model.EngramUninstallScopeGlobal,
-		Label:       "Global cleanup",
-		Description: "Remove global Engram MCP/system prompt integration",
+		Label:       "En todo el equipo",
+		Description: "Desconecta Engram de Claude Code",
 	})
 	return options
 }
@@ -191,16 +191,16 @@ func uninstallEngramScopeOptions(projectScopeAvailable bool) []UninstallEngramSc
 func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngramScope model.EngramUninstallScope, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Uninstall Scope Selection"))
+	b.WriteString(styles.TitleStyle.Render("Alcance"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("Use j/k to move, space to toggle/select, enter to continue."))
+	b.WriteString(styles.HelpStyle.Render("Muévete con ↑↓, elige con espacio y continúa con enter."))
 	b.WriteString("\n\n")
 
 	engramScopeOptions := uninstallEngramScopeOptions(engramProjectScopeAvailable)
 	engramScopeDisplayed := 0
 	if len(engramScopeOptions) > 1 {
 		engramScopeDisplayed = len(engramScopeOptions)
-		b.WriteString(styles.SubtextStyle.Render("Select Engram cleanup scope:"))
+		b.WriteString(styles.SubtextStyle.Render("Hasta dónde quitar la memoria:"))
 		b.WriteString("\n")
 		for idx, option := range engramScopeOptions {
 			focused := idx == cursor
@@ -213,9 +213,9 @@ func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngram
 
 	b.WriteString("\n")
 	relCursor := cursor - engramScopeDisplayed
-	b.WriteString(renderOptions([]string{"Continue", "Back"}, relCursor))
+	b.WriteString(renderOptions([]string{"Continuar", "Volver"}, relCursor))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("space: toggle/select • enter: continue • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("espacio elegir   enter continuar   esc volver"))
 
 	return b.String()
 }
@@ -223,13 +223,13 @@ func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngram
 func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, components []model.ComponentID, engramScope model.EngramUninstallScope, engramProjectScopeAvailable bool, cursor int, operationRunning bool, spinnerFrame int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Confirm Uninstall"))
+	b.WriteString(styles.TitleStyle.Render("Confirma"))
 	b.WriteString("\n\n")
 
 	if operationRunning {
-		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Removing managed configuration..."))
+		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Quitando la configuración…"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Please wait..."))
+		b.WriteString(styles.HelpStyle.Render("Un momento…"))
 		return b.String()
 	}
 
@@ -237,60 +237,60 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 	switch mode {
 	case model.UninstallModePartial:
 		if len(selected) == 0 {
-			b.WriteString(styles.WarningStyle.Render("No agents selected."))
+			b.WriteString(styles.WarningStyle.Render("No elegiste ningún agente."))
 			b.WriteString("\n\n")
-			b.WriteString(styles.HelpStyle.Render("enter: back • esc: back"))
+			b.WriteString(styles.HelpStyle.Render("enter volver"))
 			return b.String()
 		}
-		b.WriteString(styles.SubtextStyle.Render("Mode: Partial Uninstall"))
+		b.WriteString(styles.SubtextStyle.Render("Quitar solo una parte"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.SubtextStyle.Render("Agents:"))
+		b.WriteString(styles.SubtextStyle.Render("Agentes:"))
 		b.WriteString("\n")
 		for _, label := range uninstallAgentLabels(selected) {
 			b.WriteString(styles.UnselectedStyle.Render("  • " + label))
 			b.WriteString("\n")
 		}
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("Components:"))
+		b.WriteString(styles.SubtextStyle.Render("Piezas:"))
 		b.WriteString("\n")
 		for _, label := range uninstallComponentLabels(components) {
 			b.WriteString(styles.UnselectedStyle.Render("  • " + label))
 			b.WriteString("\n")
 		}
 	case model.UninstallModeFull:
-		b.WriteString(styles.SubtextStyle.Render("Mode: Full Uninstall"))
+		b.WriteString(styles.SubtextStyle.Render("Quitar todo"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.UnselectedStyle.Render("This will remove all yiz-ai managed configuration from all supported agents."))
+		b.WriteString(styles.UnselectedStyle.Render("Se quita todo lo que instaló yiz-ai. Lo que tú agregaste se queda."))
 		b.WriteString("\n")
 	case model.UninstallModeFullRemove:
-		b.WriteString(styles.ErrorStyle.Render("Mode: Full Uninstall & Remove Binary"))
+		b.WriteString(styles.ErrorStyle.Render("Quitar todo y borrar el programa"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.UnselectedStyle.Render("This will remove all yiz-ai managed configuration from all agents"))
+		b.WriteString(styles.UnselectedStyle.Render("Se quita todo lo que instaló yiz-ai"))
 		b.WriteString("\n")
-		b.WriteString(styles.ErrorStyle.Render("AND delete the yiz-ai binary itself."))
+		b.WriteString(styles.ErrorStyle.Render("y se borra el comando yiz-ai."))
 		b.WriteString("\n\n")
-		b.WriteString(styles.ErrorStyle.Render("⚠ WARNING: This action cannot be undone without reinstalling!"))
+		b.WriteString(styles.ErrorStyle.Render("⚠ Para recuperarlo hay que volver a instalar."))
 		b.WriteString("\n")
 	case model.UninstallModeCleanInstall:
-		b.WriteString(styles.SuccessStyle.Render("Mode: Full Uninstall + Clean Install"))
+		b.WriteString(styles.SuccessStyle.Render("Quitar todo y reinstalar"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.UnselectedStyle.Render("This will remove all yiz-ai managed configuration from all agents"))
+		b.WriteString(styles.UnselectedStyle.Render("Se quita todo lo que instaló yiz-ai"))
 		b.WriteString("\n")
-		b.WriteString(styles.SuccessStyle.Render("and immediately re-sync all managed assets from scratch."))
+		b.WriteString(styles.SuccessStyle.Render("y se vuelve a instalar desde cero."))
 		b.WriteString("\n\n")
-		b.WriteString(styles.SubtextStyle.Render("Use this to fix broken configurations or reset to a clean state."))
+		b.WriteString(styles.SubtextStyle.Render("Sirve cuando la configuración quedó mal."))
 		b.WriteString("\n")
 	}
 
 	if hasSelectedComponent(components, model.ComponentEngram) {
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("Engram cleanup scope:"))
+		b.WriteString(styles.SubtextStyle.Render("Memoria:"))
 		b.WriteString("\n")
-		scopeLabel := "Global"
-		detail := "  • Removes global Engram MCP/system prompt configuration"
+		scopeLabel := "En todo el equipo"
+		detail := "  • Desconecta Engram de Claude Code"
 		if engramScope == model.EngramUninstallScopeProject && engramProjectScopeAvailable {
-			scopeLabel = "Project-only"
-			detail = "  • Deletes .engram/ in the current project only"
+			scopeLabel = "Solo este proyecto"
+			detail = "  • Borra la carpeta .engram/ del proyecto actual"
 		}
 		b.WriteString(styles.UnselectedStyle.Render("  • " + scopeLabel))
 		b.WriteString("\n")
@@ -309,23 +309,23 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 		}
 	}
 	if (mode == model.UninstallModeFull || mode == model.UninstallModeFullRemove) || hasWorkspaceAssets {
-		b.WriteString(styles.WarningStyle.Render("⚠ Workspace Assets Warning:"))
+		b.WriteString(styles.WarningStyle.Render("⚠ Archivos del proyecto:"))
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("  Removing Skills will delete workspace-scoped files like:"))
+		b.WriteString(styles.SubtextStyle.Render("  Al quitar las skills también se borran:"))
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("  • .engram/ (persistent memory context)"))
+		b.WriteString(styles.SubtextStyle.Render("  • .engram/ (memoria del proyecto)"))
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("  • Skills directories"))
+		b.WriteString(styles.SubtextStyle.Render("  • Carpetas de skills"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.ErrorStyle.Render("  If you commit these deletions, ALL collaborators will lose this context!"))
+		b.WriteString(styles.ErrorStyle.Render("  Si subes ese cambio, el resto del equipo también las pierde."))
 		b.WriteString("\n\n")
 	}
 
-	b.WriteString(styles.WarningStyle.Render("A backup snapshot will be created before any file is modified."))
+	b.WriteString(styles.WarningStyle.Render("Antes de cambiar algo se guarda un respaldo."))
 	b.WriteString("\n\n")
-	b.WriteString(renderOptions([]string{"Uninstall", "Cancel"}, cursor))
+	b.WriteString(renderOptions([]string{"Desinstalar", "Cancelar"}, cursor))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -333,18 +333,18 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 func RenderUninstallResult(result componentuninstall.Result, err error, mode model.UninstallMode, engramScope model.EngramUninstallScope, engramProjectScopeAvailable bool, syncFiles []string, syncErr error) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Uninstall Result"))
+	b.WriteString(styles.TitleStyle.Render("Resultado"))
 	b.WriteString("\n\n")
 
 	if err != nil {
-		b.WriteString(styles.ErrorStyle.Render("✗ Uninstall failed"))
+		b.WriteString(styles.ErrorStyle.Render("✗ No se pudo desinstalar"))
 		b.WriteString("\n\n")
 		b.WriteString(styles.HeadingStyle.Render("Error:"))
 		b.WriteString("\n")
 		b.WriteString(styles.ErrorStyle.Render("  " + err.Error()))
 		b.WriteString("\n\n")
 		if result.Manifest.ID != "" {
-			b.WriteString(styles.SubtextStyle.Render("Backup created before failure: "))
+			b.WriteString(styles.SubtextStyle.Render("Respaldo guardado antes de la falla: "))
 			b.WriteString(styles.SelectedStyle.Render(result.Manifest.ID))
 			b.WriteString("\n")
 			b.WriteString(styles.SubtextStyle.Render(result.Manifest.DisplayLabel()))
@@ -352,32 +352,32 @@ func RenderUninstallResult(result componentuninstall.Result, err error, mode mod
 		// A failed uninstall can still leave files to inspect before a retry.
 		writeManualActions(&b, result.ManualActions)
 	} else {
-		b.WriteString(styles.SuccessStyle.Render("✓ Uninstall complete"))
+		b.WriteString(styles.SuccessStyle.Render("✓ Desinstalado"))
 		b.WriteString("\n\n")
 		if result.Manifest.ID != "" {
-			b.WriteString(styles.SubtextStyle.Render("Backup: "))
+			b.WriteString(styles.SubtextStyle.Render("Respaldo: "))
 			b.WriteString(styles.SelectedStyle.Render(result.Manifest.ID))
 			b.WriteString("\n")
 			b.WriteString(styles.SubtextStyle.Render(result.Manifest.DisplayLabel()))
 			b.WriteString("\n\n")
 		}
-		b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Rewritten files: %d", len(result.ChangedFiles))))
+		b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Archivos modificados: %d", len(result.ChangedFiles))))
 		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Deleted files: %d", len(result.RemovedFiles))))
+		b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Archivos borrados: %d", len(result.RemovedFiles))))
 		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Deleted directories: %d", len(result.RemovedDirectories))))
+		b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Carpetas borradas: %d", len(result.RemovedDirectories))))
 		if len(result.AgentsRemovedFromState) > 0 {
 			b.WriteString("\n")
-			b.WriteString(styles.UnselectedStyle.Render("Updated state.json: " + strings.Join(uninstallAgentLabels(result.AgentsRemovedFromState), ", ")))
+			b.WriteString(styles.UnselectedStyle.Render("Estado actualizado: " + strings.Join(uninstallAgentLabels(result.AgentsRemovedFromState), ", ")))
 		}
 		writeManualActions(&b, result.ManualActions)
 
 		if hasEngramArtifacts(result) {
 			b.WriteString("\n\n")
 			if engramScope == model.EngramUninstallScopeProject && engramProjectScopeAvailable {
-				b.WriteString(styles.UnselectedStyle.Render("Engram scope: Project-only (.engram/ removed from current workspace)"))
+				b.WriteString(styles.UnselectedStyle.Render("Memoria: se borró .engram/ de este proyecto"))
 			} else {
-				b.WriteString(styles.UnselectedStyle.Render("Engram scope: Global (MCP/system prompt integration removed)"))
+				b.WriteString(styles.UnselectedStyle.Render("Memoria: Engram quedó desconectado"))
 			}
 		}
 
@@ -385,21 +385,21 @@ func RenderUninstallResult(result componentuninstall.Result, err error, mode mod
 		if mode == model.UninstallModeCleanInstall {
 			b.WriteString("\n\n")
 			if syncErr != nil {
-				b.WriteString(styles.ErrorStyle.Render("✗ Clean install sync failed"))
+				b.WriteString(styles.ErrorStyle.Render("✗ No se pudo reinstalar"))
 				b.WriteString("\n")
 				b.WriteString(styles.ErrorStyle.Render("  " + syncErr.Error()))
 				b.WriteString("\n\n")
-				b.WriteString(styles.WarningStyle.Render("You can run 'yiz-ai sync' manually to retry."))
+				b.WriteString(styles.WarningStyle.Render("Puedes intentarlo otra vez con yiz-ai sync."))
 			} else {
-				b.WriteString(styles.SuccessStyle.Render("✓ Clean install sync complete"))
+				b.WriteString(styles.SuccessStyle.Render("✓ Reinstalado"))
 				b.WriteString("\n")
-				b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Synced files: %d", len(syncFiles))))
+				b.WriteString(styles.UnselectedStyle.Render(fmt.Sprintf("Archivos aplicados: %d", len(syncFiles))))
 			}
 		}
 	}
 
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("enter: return • esc: back • q: quit"))
+	b.WriteString(styles.HelpStyle.Render("enter regresar   q salir"))
 	return b.String()
 }
 
@@ -408,7 +408,7 @@ func writeManualActions(b *strings.Builder, actions []string) {
 		return
 	}
 	b.WriteString("\n\n")
-	b.WriteString(styles.WarningStyle.Render("Manual cleanup required:"))
+	b.WriteString(styles.WarningStyle.Render("Te toca quitar a mano:"))
 	for _, item := range actions {
 		b.WriteString("\n")
 		b.WriteString(styles.UnselectedStyle.Render("  • " + item))

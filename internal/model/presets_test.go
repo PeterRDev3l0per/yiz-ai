@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestComponentsForPresetFullGentlemanUsesInstallSafeVisualInventory(t *testing.T) {
+func TestNoPresetInstallsThemes(t *testing.T) {
 	tests := []struct {
 		name    string
 		persona PersonaID
@@ -18,13 +18,13 @@ func TestComponentsForPresetFullGentlemanUsesInstallSafeVisualInventory(t *testi
 		t.Run(tt.name, func(t *testing.T) {
 			got := ComponentsForPreset(PresetFullGentleman, tt.persona)
 
-			if slices.Contains(got, ComponentTheme) {
-				t.Fatalf("ComponentsForPreset() includes generic ComponentTheme: %v", got)
-			}
-			for _, want := range []ComponentID{ComponentClaudeTheme, ComponentOpenCodeGentleLogo} {
-				if !slices.Contains(got, want) {
-					t.Errorf("ComponentsForPreset() missing safe visual component %q: %v", want, got)
+			for _, theme := range VisualPolishComponents() {
+				if slices.Contains(got, theme) {
+					t.Errorf("ComponentsForPreset() includes theme %q: %v", theme, got)
 				}
+			}
+			if !slices.Contains(got, ComponentPermission) {
+				t.Errorf("ComponentsForPreset() misses permissions: %v", got)
 			}
 		})
 	}

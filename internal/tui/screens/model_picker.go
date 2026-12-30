@@ -701,7 +701,7 @@ func renderEffortSelect(state ModelPickerState) string {
 	}
 
 	if state.EffortScroll > 0 {
-		b.WriteString(styles.SubtextStyle.Render("  ↑ more"))
+		b.WriteString(styles.SubtextStyle.Render("  ↑ más"))
 		b.WriteString("\n")
 	}
 
@@ -717,12 +717,12 @@ func renderEffortSelect(state ModelPickerState) string {
 	}
 
 	if end < len(opts) {
-		b.WriteString(styles.SubtextStyle.Render("  ↓ more"))
+		b.WriteString(styles.SubtextStyle.Render("  ↓ más"))
 		b.WriteString("\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -779,7 +779,7 @@ func renderPhaseList(
 		b.WriteString("\n")
 		b.WriteString(styles.SubtextStyle.Render("Using default model assignments for now."))
 		b.WriteString("\n\n")
-		b.WriteString(renderOptions([]string{"Continue with defaults", "← Back"}, cursor))
+		b.WriteString(renderOptions([]string{"Continue with defaults", "← Volver"}, cursor))
 		b.WriteString("\n")
 		b.WriteString(styles.HelpStyle.Render("enter: confirm • esc: back"))
 		return b.String()
@@ -851,7 +851,7 @@ func renderPhaseList(
 
 	b.WriteString("\n")
 	actionIdx := cursor - len(rows)
-	b.WriteString(renderOptions([]string{"Continue", "← Back"}, actionIdx))
+	b.WriteString(renderOptions([]string{"Continuar", "← Volver"}, actionIdx))
 	b.WriteString("\n")
 	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: change model / confirm • esc: back"))
 
@@ -876,7 +876,7 @@ func renderProviderSelect(state ModelPickerState) string {
 	}
 
 	if state.ProviderScroll > 0 {
-		b.WriteString(styles.SubtextStyle.Render("  ↑ more"))
+		b.WriteString(styles.SubtextStyle.Render("  ↑ más"))
 		b.WriteString("\n")
 	}
 
@@ -893,12 +893,12 @@ func renderProviderSelect(state ModelPickerState) string {
 	}
 
 	if end < len(entries) {
-		b.WriteString(styles.SubtextStyle.Render("  ↓ more"))
+		b.WriteString(styles.SubtextStyle.Render("  ↓ más"))
 		b.WriteString("\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -938,7 +938,7 @@ func renderModelSelect(state ModelPickerState) string {
 	}
 
 	if state.ModelScroll > 0 {
-		b.WriteString(styles.SubtextStyle.Render("  ↑ more"))
+		b.WriteString(styles.SubtextStyle.Render("  ↑ más"))
 		b.WriteString("\n")
 	}
 
@@ -958,7 +958,7 @@ func renderModelSelect(state ModelPickerState) string {
 	}
 
 	if end < len(models) {
-		b.WriteString(styles.SubtextStyle.Render("  ↓ more"))
+		b.WriteString(styles.SubtextStyle.Render("  ↓ más"))
 		b.WriteString("\n")
 	}
 

@@ -49,38 +49,40 @@ func RenderComplete(data CompletePayload) string {
 func renderCompleteSuccess(data CompletePayload) string {
 	var b strings.Builder
 
-	b.WriteString(styles.SuccessStyle.Render("Done! Your AI agents are ready."))
+	b.WriteString(styles.SuccessStyle.Render("Listo, ya puedes trabajar con yiz-ai."))
 	b.WriteString("\n\n")
 
-	b.WriteString("  " + styles.HeadingStyle.Render("Configured agents") + "  " + styles.SuccessStyle.Render(fmt.Sprintf("%d", data.ConfiguredAgents)) + "\n")
-	b.WriteString("  " + styles.HeadingStyle.Render("Installed components") + "  " + styles.SuccessStyle.Render(fmt.Sprintf("%d", data.InstalledComponents)) + "\n")
+	if data.ConfiguredAgents > 1 {
+		b.WriteString("  " + styles.HeadingStyle.Render("Agentes configurados") + "  " + styles.SuccessStyle.Render(fmt.Sprintf("%d", data.ConfiguredAgents)) + "\n")
+	}
+	b.WriteString("  " + styles.HeadingStyle.Render("Piezas instaladas") + "  " + styles.SuccessStyle.Render(fmt.Sprintf("%d", data.InstalledComponents)) + "\n")
 	b.WriteString("\n")
 
 	renderMissingDeps(&b, data.MissingDeps)
 	renderAvailableUpdates(&b, data.AvailableUpdates)
 	renderManualActions(&b, data.ManualActions)
 
-	b.WriteString(styles.HeadingStyle.Render("Next steps"))
+	b.WriteString(styles.HeadingStyle.Render("Qué sigue"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  1. Set your API keys"))
+	b.WriteString(styles.UnselectedStyle.Render("  1. Abre Claude Code en tu proyecto"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  2. Run your selected agent"))
+	b.WriteString(styles.UnselectedStyle.Render("  2. Describe el cambio que quieres"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  3. Describe a change; ODD keeps small work small"))
+	b.WriteString(styles.UnselectedStyle.Render("  3. Si es pequeño lo hace directo; si es grande, lleva bitácora"))
 	b.WriteString("\n\n")
 
 	if data.GGAInstalled {
-		b.WriteString(styles.HeadingStyle.Render("GGA (per project)"))
+		b.WriteString(styles.HeadingStyle.Render("GGA, por proyecto"))
 		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render("  GGA was installed globally."))
+		b.WriteString(styles.UnselectedStyle.Render("  GGA quedó instalado en tu equipo."))
 		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render("  In each repo run: gga init"))
+		b.WriteString(styles.UnselectedStyle.Render("  En cada repositorio corre: gga init"))
 		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render("  Then run: gga install"))
+		b.WriteString(styles.UnselectedStyle.Render("  Después: gga install"))
 		b.WriteString("\n\n")
 	}
 
-	b.WriteString(styles.HelpStyle.Render("Press Enter to exit."))
+	b.WriteString(styles.HelpStyle.Render("Presiona enter para salir."))
 
 	return b.String()
 }
@@ -89,7 +91,7 @@ func renderManualActions(b *strings.Builder, actions []string) {
 	if len(actions) == 0 {
 		return
 	}
-	b.WriteString(styles.WarningStyle.Render("Manual actions required"))
+	b.WriteString(styles.WarningStyle.Render("Te toca hacer esto a mano"))
 	b.WriteString("\n")
 	for _, action := range actions {
 		b.WriteString("  " + styles.WarningStyle.Render(action) + "\n")
@@ -102,7 +104,7 @@ func renderMissingDeps(b *strings.Builder, deps []MissingDep) {
 		return
 	}
 
-	b.WriteString(styles.WarningStyle.Render(fmt.Sprintf("Missing %d dependency(ies):", len(deps))))
+	b.WriteString(styles.WarningStyle.Render(fmt.Sprintf("Faltan %d dependencias:", len(deps))))
 	b.WriteString("\n")
 	for _, dep := range deps {
 		b.WriteString("  " + styles.WarningStyle.Render(dep.Name) + "  " + styles.SubtextStyle.Render(dep.InstallHint))
@@ -116,7 +118,7 @@ func renderAvailableUpdates(b *strings.Builder, updates []UpdateInfo) {
 		return
 	}
 
-	b.WriteString(styles.HeadingStyle.Render("Available Updates"))
+	b.WriteString(styles.HeadingStyle.Render("Actualizaciones disponibles"))
 	b.WriteString("\n")
 	for _, u := range updates {
 		line := fmt.Sprintf("  %s %s -> %s", u.Name, u.InstalledVersion, u.LatestVersion)
@@ -132,18 +134,18 @@ func renderAvailableUpdates(b *strings.Builder, updates []UpdateInfo) {
 func renderCompleteFailed(data CompletePayload) string {
 	var b strings.Builder
 
-	b.WriteString(styles.ErrorStyle.Render("Installation completed with errors."))
+	b.WriteString(styles.ErrorStyle.Render("La instalación terminó con errores."))
 	b.WriteString("\n\n")
 
-	b.WriteString(styles.HeadingStyle.Render("Failed steps"))
+	b.WriteString(styles.HeadingStyle.Render("Pasos con falla"))
 	b.WriteString("\n")
 	for _, step := range data.FailedSteps {
-		b.WriteString("  " + styles.ErrorStyle.Render("✗ "+step.ID))
+		b.WriteString("  " + styles.ErrorStyle.Render("✗ "+StepLabel(step.ID)))
 		b.WriteString("\n")
 		lines := strings.Split(step.Error, "\n")
 		if len(lines) > maxErrorLines {
 			lines = lines[:maxErrorLines]
-			lines = append(lines, "... (truncated)")
+			lines = append(lines, "… (recortado)")
 		}
 		for _, line := range lines {
 			b.WriteString("    " + styles.SubtextStyle.Render(line))
@@ -153,9 +155,9 @@ func renderCompleteFailed(data CompletePayload) string {
 	b.WriteString("\n")
 
 	if data.RollbackPerformed {
-		message := "Rollback completed — previous configuration restored."
+		message := "Se deshizo todo y tu configuración quedó como estaba."
 		if !data.RollbackComplete {
-			message = "Rollback partially completed — manual recovery may be required."
+			message = "Solo se pudo deshacer una parte. Restaura un respaldo desde el menú."
 		}
 		b.WriteString(styles.WarningStyle.Render(message))
 		b.WriteString("\n\n")
@@ -165,16 +167,16 @@ func renderCompleteFailed(data CompletePayload) string {
 	renderMissingDeps(&b, data.MissingDeps)
 	renderAvailableUpdates(&b, data.AvailableUpdates)
 
-	b.WriteString(styles.HeadingStyle.Render("What to do"))
+	b.WriteString(styles.HeadingStyle.Render("Qué hacer"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  1. Check the error messages above"))
+	b.WriteString(styles.UnselectedStyle.Render("  1. Lee los errores de arriba"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  2. Fix the underlying issue (missing deps, permissions, etc.)"))
+	b.WriteString(styles.UnselectedStyle.Render("  2. Corrige la causa: dependencias, permisos u otra"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  3. Run yiz-ai again to retry"))
+	b.WriteString(styles.UnselectedStyle.Render("  3. Vuelve a correr yiz-ai"))
 	b.WriteString("\n\n")
 
-	b.WriteString(styles.HelpStyle.Render("Press Enter to exit."))
+	b.WriteString(styles.HelpStyle.Render("Presiona enter para salir."))
 
 	return b.String()
 }

@@ -11,30 +11,30 @@ import (
 func RenderABPrompt(ta textarea.Model) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Describe Your Agent"))
+	b.WriteString(styles.TitleStyle.Render("Describe tu agente"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("What should your custom agent do? Some ideas:"))
+	b.WriteString(styles.SubtextStyle.Render("¿Qué debe hacer? Algunas ideas:"))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render("  • Review CSS for a11y issues"))
+	b.WriteString(styles.SubtextStyle.Render("  • Revisar la accesibilidad del CSS"))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render("  • Generate API docs from code"))
+	b.WriteString(styles.SubtextStyle.Render("  • Documentar una API a partir del código"))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render("  • Validate DB migrations"))
+	b.WriteString(styles.SubtextStyle.Render("  • Validar migraciones de base de datos"))
 	b.WriteString("\n\n")
 
 	b.WriteString(ta.View())
 	b.WriteString("\n\n")
 
 	if ta.Value() == "" {
-		b.WriteString(styles.SubtextStyle.Render("(type a description to continue)"))
+		b.WriteString(styles.SubtextStyle.Render("(escribe una descripción para continuar)"))
 	} else {
-		b.WriteString(styles.SuccessStyle.Render("tab: continue (enter adds a new line)"))
+		b.WriteString(styles.SuccessStyle.Render("tab continuar (enter agrega una línea)"))
 	}
 	b.WriteString("\n\n")
 
-	b.WriteString(renderOptions([]string{"Back"}, -1))
+	b.WriteString(renderOptions([]string{"Volver"}, -1))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("type your description • ctrl+enter or tab to continue • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("tab continuar   esc volver"))
 
 	return b.String()
 }

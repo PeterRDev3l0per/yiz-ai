@@ -55,13 +55,13 @@ func TestPresetSelectionNextScreenFlowMatrix(t *testing.T) {
 			if state.Screen != tt.want {
 				t.Fatalf("screen = %v, want %v", state.Screen, tt.want)
 			}
-			title := "Install Plan"
+			title := "Plan de instalación"
 			if tt.preset == model.PresetCustom {
-				title = "Select Components"
+				title = "Elige las piezas"
 			}
 			assertInstallerView(t, state, title)
 			if tt.want == ScreenDependencyTree && tt.preset != model.PresetCustom {
-				assertViewSections(t, state.View(), "Components to install", "included", "Continue", "Back")
+				assertViewSections(t, state.View(), "Se va a instalar", "  1. ", "Continuar", "Volver")
 			}
 			if tt.preset == model.PresetCustom {
 				assertInstallerSnapshot(t, state, customComponentsSnapshot)
@@ -168,73 +168,73 @@ func applyFlowAction(t *testing.T, state Model, action flowAction) Model {
 
 // These snapshots inline representative screens; the TUI keeps no golden
 // fixture files.
-const customComponentsSnapshot = `Select Components
+const customComponentsSnapshot = `Elige las piezas
 
-Toggle components with enter or space.
+Marca o desmarca con espacio o enter.
 
-▸ [ ] engram
-    Persistent cross-session memory
-  [ ] skills
-    Curated coding skill library
-  [ ] context7
-    Latest framework and library docs
-  [ ] persona
-    Managed agent behavior and conversation tone
-  [ ] permissions
-    Security-first defaults and guardrails
-  [ ] gga
-    Gentleman Guardian Angel — AI provider switcher
-  [ ] theme
-    Visual polish: OpenCode color theme
-  [ ] claude-theme
-    Visual polish: Gentleman and Gentleman Cute theme assets
-  [ ] opencode-gentle-logo
-    Visual polish: OpenCode home logo plugin
+▸ [ ] Memoria
+    Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (Engram)
+  [ ] Skills
+    Commits, revisión adversarial, documentación, issues y más
+  [ ] Documentación al día
+    Consulta la versión actual de cada librería (Context7)
+  [ ] Persona
+    El tono con el que te habla
+  [ ] Permisos
+    Claude trabaja solo y te pregunta en lo delicado; bloquea llaves y contraseñas
+  [ ] Revisión con GGA
+    Revisa tus cambios antes de cada commit
+  [ ] Tema de OpenCode
+    Colores para OpenCode
+  [ ] Temas Gentleman
+    Los temas de color originales de Gentle AI
+  [ ] Logo de OpenCode
+    Cambia el logo de inicio de OpenCode
 
-  Continue
-  Back
+  Continuar
+  Volver
 
-j/k: navigate • space/enter: toggle • esc: back
+↑↓ mover   espacio marcar   esc volver
 `
 
-const minimalPlanSnapshot = `Install Plan
+const minimalPlanSnapshot = `Plan de instalación
 
-Components to install
-  1. persona included
-     Managed agent behavior and conversation tone
-  2. engram included
-     Persistent cross-session memory
+Se va a instalar
+  1. Persona
+     El tono con el que te habla
+  2. Memoria
+     Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (Engram)
 
-▸ Continue
-  Back
+▸ Continuar
+  Volver
 
-j/k: navigate • enter: select • esc: back
+↑↓ mover   enter elegir   esc volver
 `
 
-const skillPickerSnapshot = `Select Skills
+const skillPickerSnapshot = `Elige las skills
 
-Toggle skills with enter or space. All are pre-selected by default.
+Vienen todas marcadas. Marca o desmarca con espacio o enter.
 
-Review Skills
+De revisión
 ▸ [x] Judgment Day
 
-Foundation Skills
-  [x] Go Testing
-  [x] Skill Creator
-  [x] Skill Improver
-  [x] Branch & PR
-  [x] Issue Creation
-  [x] Skill Registry
-  [x] Chained PR
-  [x] Cognitive Doc Design
-  [x] Comment Writer
-  [x] Work Unit Commits
-  [x] Systemic Issue Triage
+De trabajo diario
+  [x] Pruebas en Go
+  [x] Crear skills
+  [x] Mejorar skills
+  [x] Ramas y PR
+  [x] Crear issues
+  [x] Índice de skills
+  [x] PR encadenados
+  [x] Documentación clara
+  [x] Redactar comentarios
+  [x] Commits por unidad de trabajo
+  [x] Triage de issues
 
-  Continue
-  Back
+  Continuar
+  Volver
 
-j/k: navigate • space/enter: toggle • esc: back
+↑↓ mover   espacio marcar   esc volver
 `
 
 func assertInstallerSnapshot(t *testing.T, state Model, want string) {

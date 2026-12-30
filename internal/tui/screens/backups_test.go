@@ -77,7 +77,7 @@ func TestRenderRestoreConfirmShowsConfirmAndCancelOptions(t *testing.T) {
 	output := RenderRestoreConfirm(manifest, 0)
 
 	// Must show a restore/confirm action.
-	if !strings.Contains(strings.ToLower(output), "restore") {
+	if !strings.Contains(strings.ToLower(output), "restaurar") {
 		t.Errorf("RenderRestoreConfirm missing restore option; got:\n%s", output)
 	}
 
@@ -100,7 +100,7 @@ func TestRenderRestoreResultSuccessShowsSuccessMessage(t *testing.T) {
 
 	// Must include a success indicator.
 	lower := strings.ToLower(output)
-	if !strings.Contains(lower, "success") && !strings.Contains(lower, "restored") && !strings.Contains(lower, "complete") {
+	if !strings.Contains(lower, "respaldo restaurado") {
 		t.Errorf("RenderRestoreResult(nil err) should show success; got:\n%s", output)
 	}
 
@@ -147,27 +147,27 @@ func TestRenderBackups_WithScroll(t *testing.T) {
 	t.Run("no scroll indicators when all items visible", func(t *testing.T) {
 		// Only 5 items — all fit, no scroll needed.
 		output := RenderBackups(manifests[:5], 0, 0, nil)
-		if strings.Contains(output, "↑ more") {
+		if strings.Contains(output, "↑ más") {
 			t.Errorf("should not show ↑ more indicator when scrollOffset=0")
 		}
-		if strings.Contains(output, "↓ more") {
+		if strings.Contains(output, "↓ más") {
 			t.Errorf("should not show ↓ more indicator when all items fit")
 		}
 	})
 
 	t.Run("shows down indicator when more items below", func(t *testing.T) {
 		output := RenderBackups(manifests, 0, 0, nil)
-		if !strings.Contains(output, "↓ more") {
+		if !strings.Contains(output, "↓ más") {
 			t.Errorf("should show ↓ more indicator when list exceeds BackupMaxVisible; got:\n%s", output)
 		}
-		if strings.Contains(output, "↑ more") {
+		if strings.Contains(output, "↑ más") {
 			t.Errorf("should not show ↑ more indicator when scrollOffset=0; got:\n%s", output)
 		}
 	})
 
 	t.Run("shows up indicator when scrolled down", func(t *testing.T) {
 		output := RenderBackups(manifests, 5, 5, nil)
-		if !strings.Contains(output, "↑ more") {
+		if !strings.Contains(output, "↑ más") {
 			t.Errorf("should show ↑ more indicator when scrolled down; got:\n%s", output)
 		}
 	})
@@ -175,10 +175,10 @@ func TestRenderBackups_WithScroll(t *testing.T) {
 	t.Run("shows both indicators when in middle of long list", func(t *testing.T) {
 		// 15 items, scrolled to offset 3, cursor at 3 — 10 items visible (3..12), more above and below.
 		output := RenderBackups(manifests, 3, 3, nil)
-		if !strings.Contains(output, "↑ more") {
+		if !strings.Contains(output, "↑ más") {
 			t.Errorf("should show ↑ more indicator; got:\n%s", output)
 		}
-		if !strings.Contains(output, "↓ more") {
+		if !strings.Contains(output, "↓ más") {
 			t.Errorf("should show ↓ more indicator; got:\n%s", output)
 		}
 	})
@@ -200,7 +200,7 @@ func TestRenderDeleteConfirm(t *testing.T) {
 	}
 
 	lower := strings.ToLower(output)
-	if !strings.Contains(lower, "delete") {
+	if !strings.Contains(lower, "borrar") {
 		t.Errorf("RenderDeleteConfirm should show 'delete' option; got:\n%s", output)
 	}
 	if !strings.Contains(lower, "cancel") {
@@ -223,7 +223,7 @@ func TestRenderDeleteResult_Success(t *testing.T) {
 	}
 
 	lower := strings.ToLower(output)
-	if !strings.Contains(lower, "deleted") && !strings.Contains(lower, "success") {
+	if !strings.Contains(lower, "respaldo borrado") {
 		t.Errorf("RenderDeleteResult(nil err) should show success message; got:\n%s", output)
 	}
 }
@@ -302,7 +302,7 @@ func TestRenderBackups_PinIndicator(t *testing.T) {
 
 		output := RenderBackups(manifests, 0, 0, nil)
 
-		if !strings.Contains(output, "p:") {
+		if !strings.Contains(output, "p fijar") {
 			t.Errorf("RenderBackups help text should include 'p:' key binding; got:\n%s", output)
 		}
 	})

@@ -48,7 +48,7 @@ func TestPersonaDescriptionsSeparateToneFromArtifactLanguage(t *testing.T) {
 		if !ok {
 			t.Fatalf("persona %q has no description", persona)
 		}
-		if !strings.Contains(strings.ToLower(description), "english technical artifacts") {
+		if !strings.Contains(strings.ToLower(description), "lo técnico en inglés") {
 			t.Fatalf("persona %q must state that technical artifacts are English: %q", persona, description)
 		}
 		mentionsVoseo := strings.Contains(strings.ToLower(description), "voseo")
@@ -80,20 +80,17 @@ func TestRenderPersonaShowsEveryManagedDescription(t *testing.T) {
 	}
 }
 
-// TestReviewPersonaLabelKeepsThePersonaID guards the confirm-before-write
-// screen: the reader must be able to see the exact persona value that will be
-// written to state.json, not only its prose description. The two Gentleman
-// variants share a description apart from the alias suffix, so dropping the ID
-// would make them indistinguishable at the point of no return.
-func TestReviewPersonaLabelKeepsThePersonaID(t *testing.T) {
+// TestReviewPersonaLabelKeepsThePersonaName guards the confirm-before-write
+// screen: the reader sees which persona was chosen, not only its description.
+func TestReviewPersonaLabelKeepsThePersonaName(t *testing.T) {
 	for _, persona := range []model.PersonaID{
 		model.PersonaGentleman,
 		model.PersonaGentlemanNeutralArtifacts,
 		model.PersonaNeutral,
 	} {
 		label := reviewPersonaLabel(persona)
-		if !strings.Contains(label, string(persona)) {
-			t.Fatalf("reviewPersonaLabel(%q) = %q, must contain the persona ID", persona, label)
+		if !strings.Contains(label, PersonaLabel(persona)) {
+			t.Fatalf("reviewPersonaLabel(%q) = %q, must contain the persona name", persona, label)
 		}
 		if !strings.Contains(label, personaDescriptions[persona]) {
 			t.Fatalf("reviewPersonaLabel(%q) = %q, must contain the description", persona, label)

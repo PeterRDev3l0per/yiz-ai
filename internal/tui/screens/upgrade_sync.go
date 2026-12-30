@@ -25,32 +25,32 @@ func RenderUpgradeSync(results []update.UpdateResult, upgradeReport *upgrade.Upg
 func RenderUpgradeSyncWithWidth(results []update.UpdateResult, upgradeReport *upgrade.UpgradeReport, syncFiles []string, upgradeErr error, syncErr error, operationRunning bool, updateCheckDone bool, cursor int, spinnerFrame int, width int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Upgrade + Sync"))
+	b.WriteString(styles.TitleStyle.Render("Actualizar y sincronizar"))
 	b.WriteString("\n\n")
 
 	// State 1: upgrade is running (report not yet available)
 	if operationRunning && upgradeReport == nil && upgradeErr == nil {
 		if !updateCheckDone {
-			b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Checking for updates..."))
+			b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Buscando actualizaciones…"))
 		} else {
-			b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Upgrading tools..."))
+			b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Actualizando…"))
 		}
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Please wait..."))
+		b.WriteString(styles.HelpStyle.Render("Un momento…"))
 		return b.String()
 	}
 
 	// State 2: upgrade done, sync now running
 	if operationRunning && (upgradeReport != nil || upgradeErr != nil) {
 		if upgradeErr != nil {
-			b.WriteString(styles.ErrorStyle.Render("✗ Upgrade failed"))
+			b.WriteString(styles.ErrorStyle.Render("✗ No se pudo actualizar"))
 		} else {
-			b.WriteString(styles.SuccessStyle.Render("✓ Upgrade complete"))
+			b.WriteString(styles.SuccessStyle.Render("✓ Actualizado"))
 		}
 		b.WriteString("\n\n")
-		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Syncing configurations..."))
+		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Sincronizando…"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Please wait..."))
+		b.WriteString(styles.HelpStyle.Render("Un momento…"))
 		return b.String()
 	}
 
@@ -70,23 +70,23 @@ func renderUpgradeSyncConfirm(results []update.UpdateResult, updateCheckDone boo
 	var b strings.Builder
 
 	if !updateCheckDone {
-		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Checking for updates..."))
+		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Buscando actualizaciones…"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Waiting for version check to complete..."))
+		b.WriteString(styles.HelpStyle.Render("Esperando a que termine la consulta de versiones…"))
 		return b.String()
 	}
 
-	b.WriteString(styles.UnselectedStyle.Render("This will perform two operations in sequence:"))
+	b.WriteString(styles.UnselectedStyle.Render("Se hacen dos cosas, una tras otra:"))
 	b.WriteString("\n\n")
 
-	b.WriteString("  " + styles.WarningStyle.Render("1.") + " " + styles.HeadingStyle.Render("Upgrade tools"))
+	b.WriteString("  " + styles.WarningStyle.Render("1.") + " " + styles.HeadingStyle.Render("Actualizar herramientas"))
 	b.WriteString("\n")
 	b.WriteString("     " + styles.SubtextStyle.Render("Updates yiz-ai, engram, and gga to latest versions"))
 	b.WriteString("\n\n")
 
-	b.WriteString("  " + styles.WarningStyle.Render("2.") + " " + styles.HeadingStyle.Render("Sync configurations"))
+	b.WriteString("  " + styles.WarningStyle.Render("2.") + " " + styles.HeadingStyle.Render("Sincronizar"))
 	b.WriteString("\n")
-	b.WriteString("     " + styles.SubtextStyle.Render("Re-applies dotfile configs to all detected agents"))
+	b.WriteString("     " + styles.SubtextStyle.Render("Vuelve a aplicar la configuración en Claude Code"))
 	b.WriteString("\n\n")
 
 	// Show tool update summary if available
@@ -99,16 +99,16 @@ func renderUpgradeSyncConfirm(results []update.UpdateResult, updateCheckDone boo
 			}
 		}
 		if hasUpdates {
-			b.WriteString(styles.WarningStyle.Render("Updates available — tools will be upgraded"))
+			b.WriteString(styles.WarningStyle.Render("Hay actualizaciones; se van a instalar"))
 		} else {
-			b.WriteString(styles.SubtextStyle.Render("All tools are already up to date (sync will still run)"))
+			b.WriteString(styles.SubtextStyle.Render("Las herramientas están al día; de todos modos se sincroniza"))
 		}
 		b.WriteString("\n\n")
 	}
 
-	b.WriteString(styles.HeadingStyle.Render("Press enter to begin"))
+	b.WriteString(styles.HeadingStyle.Render("Presiona enter para empezar"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("enter: confirm • esc: back • q: quit"))
+	b.WriteString(styles.HelpStyle.Render("enter confirmar   esc volver   q salir"))
 
 	return b.String()
 }
@@ -117,15 +117,15 @@ func renderUpgradeSyncResult(report *upgrade.UpgradeReport, syncFiles []string, 
 	var b strings.Builder
 
 	// --- Upgrade section ---
-	b.WriteString(styles.HeadingStyle.Render("Upgrade Results"))
+	b.WriteString(styles.HeadingStyle.Render("Actualización"))
 	b.WriteString("\n\n")
 
 	if upgradeErr != nil {
-		b.WriteString(styles.ErrorStyle.Render("✗ Upgrade failed: " + upgradeErr.Error()))
+		b.WriteString(styles.ErrorStyle.Render("✗ No se pudo actualizar: " + upgradeErr.Error()))
 		b.WriteString("\n")
 	} else if report != nil {
 		if len(report.Results) == 0 {
-			b.WriteString("  " + styles.SuccessStyle.Render("✓ All tools are up to date"))
+			b.WriteString("  " + styles.SuccessStyle.Render("✓ Todo está al día"))
 			b.WriteString("\n")
 		}
 
@@ -149,7 +149,7 @@ func renderUpgradeSyncResult(report *upgrade.UpgradeReport, syncFiles []string, 
 				}
 			case upgrade.UpgradeSkipped:
 				upgradeSkipped++
-				b.WriteString("  " + styles.SubtextStyle.Render("-") + "  " + styles.SubtextStyle.Render(r.ToolName+" (skipped)"))
+				b.WriteString("  " + styles.SubtextStyle.Render("-") + "  " + styles.SubtextStyle.Render(r.ToolName+" (omitido)"))
 				if r.ManualHint != "" {
 					writeManualHint(&b, r.ManualHint, width)
 				}
@@ -160,13 +160,13 @@ func renderUpgradeSyncResult(report *upgrade.UpgradeReport, syncFiles []string, 
 		// Upgrade summary
 		parts := []string{}
 		if upgradeSucceeded > 0 {
-			parts = append(parts, styles.SuccessStyle.Render(fmt.Sprintf("%d upgraded", upgradeSucceeded)))
+			parts = append(parts, styles.SuccessStyle.Render(fmt.Sprintf("%d actualizadas", upgradeSucceeded)))
 		}
 		if upgradeFailed > 0 {
-			parts = append(parts, styles.ErrorStyle.Render(fmt.Sprintf("%d failed", upgradeFailed)))
+			parts = append(parts, styles.ErrorStyle.Render(fmt.Sprintf("%d con falla", upgradeFailed)))
 		}
 		if upgradeSkipped > 0 {
-			parts = append(parts, styles.SubtextStyle.Render(fmt.Sprintf("%d skipped", upgradeSkipped)))
+			parts = append(parts, styles.SubtextStyle.Render(fmt.Sprintf("%d omitidas", upgradeSkipped)))
 		}
 		if len(parts) > 0 {
 			b.WriteString("  " + strings.Join(parts, "  "))
@@ -182,21 +182,21 @@ func renderUpgradeSyncResult(report *upgrade.UpgradeReport, syncFiles []string, 
 	b.WriteString("\n")
 
 	// --- Sync section ---
-	b.WriteString(styles.HeadingStyle.Render("Sync Results"))
+	b.WriteString(styles.HeadingStyle.Render("Sincronización"))
 	b.WriteString("\n\n")
 
 	if syncErr != nil {
-		b.WriteString("  " + styles.ErrorStyle.Render("✗ Sync failed: "+syncErr.Error()))
+		b.WriteString("  " + styles.ErrorStyle.Render("✗ No se pudo sincronizar: "+syncErr.Error()))
 	} else if len(syncFiles) == 0 {
-		b.WriteString("  " + styles.SubtextStyle.Render("No files needed updating"))
+		b.WriteString("  " + styles.SubtextStyle.Render("Ya estaba todo al día"))
 	} else {
-		b.WriteString("  " + styles.SuccessStyle.Render("✓") + "  " + fmt.Sprintf("%s synchronized", styles.HeadingStyle.Render(fmt.Sprintf("%d file(s)", len(syncFiles)))))
+		b.WriteString("  " + styles.SuccessStyle.Render("✓") + "  " + fmt.Sprintf("%s synchronized", styles.HeadingStyle.Render(fmt.Sprintf("%d archivos", len(syncFiles)))))
 		b.WriteString("\n")
 		b.WriteString(renderChangedFiles(syncFiles))
 	}
 
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("enter: return • esc: back • q: quit"))
+	b.WriteString(styles.HelpStyle.Render("enter regresar   q salir"))
 
 	return b.String()
 }

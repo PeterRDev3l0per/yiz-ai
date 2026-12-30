@@ -20,6 +20,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
 	opencodeagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
@@ -398,7 +399,9 @@ func DiscoverAgents(homeDir string) []model.AgentID {
 	installed := agents.DiscoverInstalled(reg, homeDir)
 	ids := make([]model.AgentID, 0, len(installed))
 	for _, a := range installed {
-		ids = append(ids, a.ID)
+		if catalog.IsOfferedAgent(a.ID) {
+			ids = append(ids, a.ID)
+		}
 	}
 	return ids
 }

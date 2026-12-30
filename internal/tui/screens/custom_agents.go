@@ -12,9 +12,9 @@ import (
 func RenderCustomAgents(agents []agentbuilder.RegistryEntry, cursor int, err error, hasEngines bool) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Manage Custom Agents"))
+	b.WriteString(styles.TitleStyle.Render("Agentes propios"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Create or remove custom agents installed across your configured AI tools."))
+	b.WriteString(styles.SubtextStyle.Render("Crea o quita agentes hechos por ti."))
 	b.WriteString("\n\n")
 
 	if err != nil {
@@ -23,7 +23,7 @@ func RenderCustomAgents(agents []agentbuilder.RegistryEntry, cursor int, err err
 	}
 
 	if len(agents) == 0 && err == nil {
-		msg := "No custom agents created yet."
+		msg := "Todavía no creas ninguno."
 		b.WriteString(styles.SubtextStyle.Render(msg))
 		b.WriteString("\n\n")
 	}
@@ -37,18 +37,18 @@ func RenderCustomAgents(agents []agentbuilder.RegistryEntry, cursor int, err err
 		options = append(options, label)
 	}
 
-	createLabel := "Create new agent"
+	createLabel := "Crear agente"
 	if !hasEngines {
-		createLabel = "Create new agent (no engine available)"
+		createLabel = "Crear agente (hace falta Claude Code)"
 	}
 	options = append(options, createLabel)
-	options = append(options, "Back")
+	options = append(options, "Volver")
 
 	b.WriteString(renderOptions(options, cursor))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select/create • d: delete • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   d borrar   esc volver"))
 
-	return styles.FrameStyle.Render(b.String())
+	return b.String()
 }
 
 // CustomAgentsOptionCount returns the number of selectable options on the screen.
@@ -60,14 +60,14 @@ func CustomAgentsOptionCount(agents []agentbuilder.RegistryEntry) int {
 func RenderCustomAgentDelete(agents []agentbuilder.RegistryEntry, selected map[string]bool, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Delete Custom Agents"))
+	b.WriteString(styles.TitleStyle.Render("Borrar agentes propios"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Select custom agents to delete. Use space to toggle, enter on 'Delete Selected' to confirm."))
+	b.WriteString(styles.SubtextStyle.Render("Marca con espacio los que quieras borrar y confirma con enter."))
 	b.WriteString("\n\n")
 
 	if len(agents) == 0 {
-		b.WriteString(styles.SubtextStyle.Render("No custom agents installed.\n\n") + renderOptions([]string{"Back"}, cursor) + "\n" + styles.HelpStyle.Render("enter/esc: back"))
-		return styles.FrameStyle.Render(b.String())
+		b.WriteString(styles.SubtextStyle.Render("No tienes agentes propios.\n\n") + renderOptions([]string{"Volver"}, cursor) + "\n" + styles.HelpStyle.Render("enter volver"))
+		return b.String()
 	}
 
 	for idx, a := range agents {
@@ -81,12 +81,12 @@ func RenderCustomAgentDelete(agents []agentbuilder.RegistryEntry, selected map[s
 	}
 
 	b.WriteString("\n")
-	actions := []string{"Delete Selected", "Cancel"}
+	actions := []string{"Borrar los marcados", "Cancelar"}
 	b.WriteString(renderOptions(actions, cursor-len(agents)))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("space: toggle • enter: confirm/cancel • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("espacio marcar   enter confirmar   esc volver"))
 
-	return styles.FrameStyle.Render(b.String())
+	return b.String()
 }
 
 // CustomAgentDeleteOptionCount returns the number of options on the deletion screen.

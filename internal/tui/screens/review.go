@@ -9,19 +9,19 @@ import (
 )
 
 func ReviewOptions() []string {
-	return []string{"Install", "Back"}
+	return []string{"Instalar", "Volver"}
 }
 
 // RenderReview renders the final installation confirmation.
 func RenderReview(payload planner.ReviewPayload, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Review and Confirm"))
+	b.WriteString(styles.TitleStyle.Render("Revisa y confirma"))
 	b.WriteString("\n\n")
 
-	b.WriteString("  " + styles.HeadingStyle.Render("Agents") + "  " + styles.UnselectedStyle.Render(joinIDs(payload.Agents)) + "\n")
+	b.WriteString("  " + styles.HeadingStyle.Render("Agente") + "   " + styles.UnselectedStyle.Render(agentLabels(payload.Agents)) + "\n")
 	b.WriteString("  " + styles.HeadingStyle.Render("Persona") + "  " + styles.UnselectedStyle.Render(reviewPersonaLabel(payload.Persona)) + "\n")
-	b.WriteString("  " + styles.HeadingStyle.Render("Preset") + "  " + styles.UnselectedStyle.Render(reviewPresetLabel(payload.Preset)) + "\n")
+	b.WriteString("  " + styles.HeadingStyle.Render("Paquete") + "  " + styles.UnselectedStyle.Render(reviewPresetLabel(payload.Preset)) + "\n")
 	b.WriteString("\n")
 
 	if len(payload.Components) > 0 {
@@ -30,22 +30,22 @@ func RenderReview(payload planner.ReviewPayload, cursor int) string {
 			autoSet[dep] = struct{}{}
 		}
 
-		b.WriteString(styles.HeadingStyle.Render("Components"))
+		b.WriteString(styles.HeadingStyle.Render("Piezas"))
 		b.WriteString("\n")
 		for _, comp := range payload.Components {
-			badge := styles.SubtextStyle.Render("selected")
+			badge := ""
 			if _, isAuto := autoSet[comp.ID]; isAuto {
-				badge = styles.WarningStyle.Render("auto-dependency")
+				badge = styles.SubtextStyle.Render(" (la necesita otra pieza)")
 			}
-			b.WriteString("  " + styles.UnselectedStyle.Render(string(comp.ID)) + " " + badge + "\n")
+			b.WriteString("  " + styles.UnselectedStyle.Render(componentLabel(comp.ID)) + badge + "\n")
 		}
 
 		// Issue #145: show individual skill names when the Skills component is selected.
 		if len(payload.Skills) > 0 {
-			b.WriteString(styles.HeadingStyle.Render("  Skills"))
+			b.WriteString(styles.HeadingStyle.Render("Skills elegidas"))
 			b.WriteString("\n")
 			for _, skill := range payload.Skills {
-				b.WriteString("    " + styles.SubtextStyle.Render(string(skill)) + "\n")
+				b.WriteString("  " + styles.SubtextStyle.Render(skillLabelFor(skill)) + "\n")
 			}
 		}
 
@@ -53,48 +53,33 @@ func RenderReview(payload planner.ReviewPayload, cursor int) string {
 	}
 
 	if len(payload.UnsupportedAgents) > 0 {
-		b.WriteString(styles.WarningStyle.Render("Unsupported agents: " + joinIDs(payload.UnsupportedAgents)))
+		b.WriteString(styles.WarningStyle.Render("Agentes no disponibles: " + agentLabels(payload.UnsupportedAgents)))
 		b.WriteString("\n\n")
 	}
 
 	b.WriteString(renderOptions(ReviewOptions(), cursor))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("enter: install • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("enter instalar   esc volver"))
 
 	return b.String()
 }
 
-func joinIDs[T ~string](values []T) string {
-	if len(values) == 0 {
-		return "none"
-	}
-
-	parts := make([]string, 0, len(values))
-	for _, value := range values {
-		parts = append(parts, string(value))
-	}
-
-	return strings.Join(parts, ", ")
-}
-
 func reviewPersonaLabel(persona model.PersonaID) string {
 	if persona == model.PersonaCustom {
-		return "keep existing persona unmanaged"
+		return "se respeta la que ya tienes"
 	}
-	// Keep the persona ID visible: this is the confirm-before-write screen, so
-	// the reader must be able to see the exact value that lands in state.json,
-	// not only its prose description. The two Gentleman variants differ solely
-	// by the "(legacy alias)" suffix, which is too easy to miss on its own.
 	if description, ok := personaDescriptions[persona]; ok {
-		return string(persona) + " — " + description
+		return PersonaLabel(persona) + " (" + description + ")"
 	}
-	return string(persona)
+	return PersonaLabel(persona)
 }
 
 func reviewPresetLabel(preset model.PresetID) string {
 	if preset == model.PresetCustom {
-		return "choose components and skills manually"
+		return "A la medida"
 	}
-
+	if label, ok := presetLabels[preset]; ok {
+		return label
+	}
 	return string(preset)
 }

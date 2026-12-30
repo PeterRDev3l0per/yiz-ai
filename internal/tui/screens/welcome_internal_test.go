@@ -35,8 +35,8 @@ func TestRenderWelcome_StaysWithinViewport(t *testing.T) {
 		{name: "short viewport", width: 120, height: 19},
 		{name: "below compact height", width: 120, height: 2, minimum: true},
 		{name: "below compact width", width: 18, height: 16, minimum: true},
-		{name: "below frame border width", width: 2, height: 20, minimum: true, wantPrimary: "Go"},
-		{name: "tiny viewport uses atomic labels", width: 2, height: 2, minimum: true, wantPrimary: "Go", wantControl: "q"},
+		{name: "below frame border width", width: 2, height: 20, minimum: true, wantPrimary: "Ir"},
+		{name: "tiny viewport uses atomic labels", width: 2, height: 2, minimum: true, wantPrimary: "Ir", wantControl: "q"},
 		{name: "single column tiny viewport uses atomic labels", width: 1, height: 2, minimum: true, wantPrimary: ">", wantControl: "q"},
 		{
 			name:         "short viewport with optional content",
@@ -48,7 +48,7 @@ func TestRenderWelcome_StaysWithinViewport(t *testing.T) {
 			name:         "compact viewport with optional content",
 			width:        120,
 			height:       17,
-			updateBanner: "Updates available",
+			updateBanner: "Hay actualizaciones",
 		},
 		{name: "wide resize", width: 160, height: 50},
 	}
@@ -69,7 +69,7 @@ func TestRenderWelcome_StaysWithinViewport(t *testing.T) {
 			}
 			primary := tc.wantPrimary
 			if primary == "" {
-				primary = "Start installation"
+				primary = "Instalar"
 			}
 			if !strings.Contains(content, primary) {
 				t.Fatalf("welcome lost primary action %q after fitting viewport\nview:\n%s", primary, view)
@@ -77,7 +77,7 @@ func TestRenderWelcome_StaysWithinViewport(t *testing.T) {
 			if tc.minimum {
 				control := tc.wantControl
 				if control == "" {
-					control = "j/k"
+					control = "↑↓"
 				}
 				for _, want := range []string{primary, control} {
 					if !strings.Contains(content, want) {
@@ -85,7 +85,7 @@ func TestRenderWelcome_StaysWithinViewport(t *testing.T) {
 					}
 				}
 			} else {
-				for _, want := range []string{"Quit", "j/k: navigate • enter: select • q: quit"} {
+				for _, want := range []string{"Salir", "↑↓ mover   enter elegir   q salir"} {
 					if !strings.Contains(view, want) {
 						t.Fatalf("welcome lost %q after fitting viewport\nview:\n%s", want, view)
 					}

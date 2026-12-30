@@ -1,6 +1,10 @@
 package catalog
 
-import "github.com/PeterRDev3l0per/yiz-ai/internal/model"
+import (
+	"slices"
+
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+)
 
 type Agent struct {
 	ID         model.AgentID
@@ -20,6 +24,33 @@ var allAgents = []Agent{
 var mvpAgents = []Agent{
 	{ID: model.AgentClaudeCode, Name: "Claude Code", Tier: model.TierFull, ConfigPath: "~/.claude"},
 	{ID: model.AgentOpenCode, Name: "OpenCode", Tier: model.TierFull, ConfigPath: "~/.config/opencode"},
+}
+
+// offeredAgents are the agents yiz-ai offers today. The rest keep their code
+// and tests; adding an ID here is all it takes to offer it.
+var offeredAgents = []model.AgentID{model.AgentClaudeCode}
+
+// OfferedAgents returns the agents the menus show and the commands use when
+// no agent is named.
+func OfferedAgents() []Agent {
+	agents := make([]Agent, 0, len(offeredAgents))
+	for _, agent := range allAgents {
+		if IsOfferedAgent(agent.ID) {
+			agents = append(agents, agent)
+		}
+	}
+	return agents
+}
+
+func IsOfferedAgent(agent model.AgentID) bool {
+	return slices.Contains(offeredAgents, agent)
+}
+
+// OfferAgentsForTest replaces the offered agents and returns the undo.
+func OfferAgentsForTest(agents ...model.AgentID) func() {
+	previous := offeredAgents
+	offeredAgents = agents
+	return func() { offeredAgents = previous }
 }
 
 func AllAgents() []Agent {

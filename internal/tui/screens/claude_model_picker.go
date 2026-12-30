@@ -19,13 +19,21 @@ const (
 	ClaudePresetCustom      ClaudeModelPreset = "custom"
 )
 
+var claudePresetLabels = map[ClaudeModelPreset]string{
+	ClaudePresetBalanced:    "Equilibrado",
+	ClaudePresetPerformance: "Máxima calidad",
+	ClaudePresetEconomy:     "Económico",
+	ClaudePresetDiversity:   "Jueces distintos",
+	ClaudePresetCustom:      "A la medida",
+}
+
 // claudePresetDescriptions describes each preset.
 var claudePresetDescriptions = map[ClaudeModelPreset]string{
-	ClaudePresetBalanced:    "Smart defaults for ODD delegation and judge roles",
-	ClaudePresetPerformance: "Maximum quality for delegation and judge roles",
-	ClaudePresetEconomy:     "Cost-optimised delegation and judge roles",
-	ClaudePresetDiversity:   "Diversity: Opus for Judge A, Haiku for Judge B, Sonnet for fixes",
-	ClaudePresetCustom:      "Pick model and supported effort for ODD and JD roles individually",
+	ClaudePresetBalanced:    "Buena calidad sin gastar de más",
+	ClaudePresetPerformance: "La mejor calidad en todos los papeles",
+	ClaudePresetEconomy:     "El menor costo",
+	ClaudePresetDiversity:   "Opus y Haiku revisan, Sonnet corrige",
+	ClaudePresetCustom:      "Elige modelo y esfuerzo para cada papel",
 }
 
 // claudePresetOrder is the display order for presets.
@@ -51,13 +59,13 @@ var claudePhases = []string{
 // claudePhaseLabels are the human-readable labels for each configurable
 // agent role (ODD, JD, and the general delegation row).
 var claudePhaseLabels = map[string]string{
-	"odd-explorer": "ODD Explorer",
-	"odd-worker":   "ODD Worker",
-	"odd-verify":   "ODD Verify",
-	"jd-judge-a":   "JD Judge A",
-	"jd-judge-b":   "JD Judge B",
-	"jd-fix-agent": "JD Fix Agent",
-	"default":      "General delegation",
+	"odd-explorer": "Explorador",
+	"odd-worker":   "Escritor",
+	"odd-verify":   "Verificador",
+	"jd-judge-a":   "Juez A",
+	"jd-judge-b":   "Juez B",
+	"jd-fix-agent": "Corrector",
+	"default":      "Los demás",
 }
 
 // claudeAliasOrder defines the display order in the model selection screen.
@@ -385,24 +393,24 @@ func RenderClaudeModelPicker(state ClaudeModelPickerState, cursor int, height ..
 func renderPresetList(state ClaudeModelPickerState, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Claude Model Assignments"))
+	b.WriteString(styles.TitleStyle.Render("Modelos de Claude"))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render("Current: " + string(state.Preset)))
+	b.WriteString(styles.SubtextStyle.Render("Ahora: " + claudePresetLabels[state.Preset]))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Choose how Claude models are assigned to ODD and judge roles:"))
+	b.WriteString(styles.SubtextStyle.Render("Elige con qué modelo trabaja cada agente de apoyo:"))
 	b.WriteString("\n\n")
 
 	for idx, preset := range claudePresetOrder {
 		isSelected := preset == state.Preset
 		focused := idx == cursor
-		b.WriteString(renderRadio(string(preset), isSelected, focused))
+		b.WriteString(renderRadio(claudePresetLabels[preset], isSelected, focused))
 		b.WriteString(styles.SubtextStyle.Render("    "+claudePresetDescriptions[preset]) + "\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(renderOptions([]string{"← Back"}, cursor-len(claudePresetOrder)))
+	b.WriteString(renderOptions([]string{"← Volver"}, cursor-len(claudePresetOrder)))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -433,9 +441,9 @@ func renderCustomPhaseList(state ClaudeModelPickerState, cursor, height int) str
 	}
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Custom Claude Assignments"))
+	b.WriteString(styles.TitleStyle.Render("Modelos a la medida"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Select a role to choose its model, then choose a supported effort level."))
+	b.WriteString(styles.SubtextStyle.Render("Elige un papel, luego su modelo y su esfuerzo."))
 	b.WriteString("\n\n")
 
 	for idx, phase := range claudePhases {
@@ -460,14 +468,14 @@ func renderCustomPhaseList(state ClaudeModelPickerState, cursor, height int) str
 		}
 	}
 
-	for idx, label := range []string{"Confirm", "← Back"} {
+	for idx, label := range []string{"Confirmar", "← Volver"} {
 		row := len(claudePhases) + idx
 		if row >= start && row < end {
 			b.WriteString(renderOptions([]string{label}, cursor-row))
 		}
 	}
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: edit role / confirm • esc: back to presets"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter cambiar o confirmar   esc volver"))
 
 	return b.String()
 }
@@ -476,9 +484,9 @@ func renderCustomModelSelect(state ClaudeModelPickerState, cursor int) string {
 	var b strings.Builder
 	phase := state.SelectedPhase
 	current := state.CustomAssignments[phase]
-	b.WriteString(styles.TitleStyle.Render("Select Claude model"))
+	b.WriteString(styles.TitleStyle.Render("Elige el modelo"))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render(claudePhaseLabels[phase] + " — current " + string(current.Model)))
+	b.WriteString(styles.SubtextStyle.Render(claudePhaseLabels[phase] + " ahora " + string(current.Model)))
 	b.WriteString("\n\n")
 	for idx, alias := range claudeAliasOrder {
 		focused := idx == cursor
@@ -490,9 +498,9 @@ func renderCustomModelSelect(state ClaudeModelPickerState, cursor int) string {
 		}
 	}
 	b.WriteString("\n")
-	b.WriteString(renderOptions([]string{"← Back"}, cursor-len(claudeAliasOrder)))
+	b.WriteString(renderOptions([]string{"← Volver"}, cursor-len(claudeAliasOrder)))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select model • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 	return b.String()
 }
 
@@ -501,9 +509,9 @@ func renderCustomEffortSelect(state ClaudeModelPickerState, cursor int) string {
 	phase := state.SelectedPhase
 	assignment := state.CustomAssignments[phase]
 	levels := model.ClaudeEffortsForModel(assignment.Model)
-	b.WriteString(styles.TitleStyle.Render("Select Claude effort"))
+	b.WriteString(styles.TitleStyle.Render("Elige el esfuerzo"))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("%s — model %s", claudePhaseLabels[phase], assignment.Model)))
+	b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("%s con %s", claudePhaseLabels[phase], assignment.Model)))
 	b.WriteString("\n\n")
 	for idx, effort := range levels {
 		focused := idx == cursor
@@ -515,9 +523,9 @@ func renderCustomEffortSelect(state ClaudeModelPickerState, cursor int) string {
 		}
 	}
 	b.WriteString("\n")
-	b.WriteString(renderOptions([]string{"← Back"}, cursor-len(levels)))
+	b.WriteString(renderOptions([]string{"← Volver"}, cursor-len(levels)))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select effort • esc: back to model"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 	return b.String()
 }
 

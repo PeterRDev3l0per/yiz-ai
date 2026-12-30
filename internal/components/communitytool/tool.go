@@ -96,7 +96,7 @@ var definitions = []Definition{
 		PackageName: "@colbymchenry/codegraph@latest",
 		CommandName: "codegraph",
 		RepoURL:     "https://github.com/colbymchenry/codegraph",
-		Description: "Code graph indexing and MCP wiring for supported coding agents",
+		Description: "Mapa del código, para que Claude encuentre lo que busca sin leer todo",
 	},
 }
 

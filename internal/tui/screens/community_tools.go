@@ -11,16 +11,16 @@ import (
 
 func RenderCommunityTools(selected []model.CommunityToolID, cursor int, statuses []communitytool.Status, loading bool, statusErr error) string {
 	var b strings.Builder
-	b.WriteString(styles.TitleStyle.Render("Community Tools"))
+	b.WriteString(styles.TitleStyle.Render("Herramientas extra"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Optional cross-agent tools yiz-ai can install and wire for you."))
+	b.WriteString(styles.SubtextStyle.Render("Opcionales. yiz-ai las instala y las conecta con Claude Code."))
 	b.WriteString("\n\n")
 
 	if loading {
-		b.WriteString(styles.SelectedStyle.Render("⠋ Detecting installed tool and agent wiring…"))
+		b.WriteString(styles.SelectedStyle.Render("⠋ Revisando qué ya tienes instalado…"))
 		b.WriteString("\n\n")
 	} else if statusErr != nil {
-		b.WriteString(styles.WarningStyle.Render("Could not detect current community tool status: " + statusErr.Error()))
+		b.WriteString(styles.WarningStyle.Render("No se pudo revisar el estado actual: " + statusErr.Error()))
 		b.WriteString("\n\n")
 	} else if len(statuses) > 0 {
 		for _, status := range statuses {
@@ -40,25 +40,25 @@ func RenderCommunityTools(selected []model.CommunityToolID, cursor int, statuses
 		if selectedSet[def.ID] {
 			checkbox = "[x]"
 		}
-		line := fmt.Sprintf("%s %s — %s", checkbox, def.Name, def.Description)
+		line := fmt.Sprintf("%s %s: %s", checkbox, def.Name, def.Description)
 		if cursor == row {
-			b.WriteString(styles.SelectedStyle.Render("> "+line) + "\n")
+			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+line) + "\n")
 		} else {
 			b.WriteString(styles.UnselectedStyle.Render("  "+line) + "\n")
 		}
 		row++
-		repoLine := fmt.Sprintf("View repo: %s", def.RepoURL)
+		repoLine := fmt.Sprintf("Ver repositorio: %s", def.RepoURL)
 		if cursor == row {
-			b.WriteString(styles.SelectedStyle.Render("> "+repoLine) + "\n")
+			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+repoLine) + "\n")
 		} else {
 			b.WriteString(styles.SubtextStyle.Render("  "+repoLine) + "\n")
 		}
 		row++
 	}
 
-	for _, action := range []string{"Continue", "Back"} {
+	for _, action := range []string{"Continuar", "Volver"} {
 		if cursor == row {
-			b.WriteString(styles.SelectedStyle.Render("> "+action) + "\n")
+			b.WriteString(styles.SelectedStyle.Render(styles.Cursor+action) + "\n")
 		} else {
 			b.WriteString(styles.UnselectedStyle.Render("  "+action) + "\n")
 		}
@@ -66,8 +66,8 @@ func RenderCommunityTools(selected []model.CommunityToolID, cursor int, statuses
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("space/enter: toggle • repo row: open browser • esc: back"))
-	return styles.FrameStyle.Render(b.String())
+	b.WriteString(styles.HelpStyle.Render("espacio marcar   enter elegir   esc volver"))
+	return b.String()
 }
 
 func CommunityToolsOptionCount() int {
@@ -76,24 +76,24 @@ func CommunityToolsOptionCount() int {
 
 func RenderCommunityToolInstalling(selected []model.CommunityToolID, spinner string, statuses []communitytool.Status) string {
 	var b strings.Builder
-	b.WriteString(styles.TitleStyle.Render("Community Tools"))
+	b.WriteString(styles.TitleStyle.Render("Herramientas extra"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SelectedStyle.Render(fmt.Sprintf("%s Installing community tools…", spinner)))
+	b.WriteString(styles.SelectedStyle.Render(fmt.Sprintf("%s Instalando herramientas extra…", spinner)))
 	b.WriteString("\n")
-	b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("%d selected.", len(selected))))
+	b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("%d elegidas.", len(selected))))
 	b.WriteString("\n")
 
 	if len(selected) > 0 {
 		selectedNames := selectedCommunityToolNames(selected)
-		b.WriteString(styles.SubtextStyle.Render("Installing: " + strings.Join(selectedNames, ", ")))
+		b.WriteString(styles.SubtextStyle.Render("Instalando: " + strings.Join(selectedNames, ", ")))
 		b.WriteString("\n")
 	}
 	if len(statuses) > 0 {
 		for _, status := range statuses {
 			detected, configured, missing := status.DetectedConfiguredMissingCounts()
-			line := fmt.Sprintf("Current %s state: %d configured, %d missing detected agent wiring", statusName(status.Tool), configured, missing)
+			line := fmt.Sprintf("Estado de %s: %d conectadas, %d por conectar", statusName(status.Tool), configured, missing)
 			if pending := detected - configured - missing; pending > 0 {
-				line += fmt.Sprintf(", %d pending", pending)
+				line += fmt.Sprintf(", %d pendientes", pending)
 			}
 			b.WriteString(styles.SubtextStyle.Render(line))
 			b.WriteString("\n")
@@ -101,24 +101,28 @@ func RenderCommunityToolInstalling(selected []model.CommunityToolID, spinner str
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("Please wait — setup is still running."))
-	return styles.FrameStyle.Render(b.String())
+	b.WriteString(styles.HelpStyle.Render("Un momento, todavía está instalando."))
+	return b.String()
+}
+
+func cliLabel(availability communitytool.Availability) string {
+	if availability == communitytool.AvailabilityAvailable {
+		return "disponible"
+	}
+	return "no está"
 }
 
 func renderCommunityToolStatus(b *strings.Builder, status communitytool.Status) {
-	cli := "missing"
-	if status.CLI == communitytool.AvailabilityAvailable {
-		cli = "available"
-		if status.CLIPath != "" {
-			cli += " at " + status.CLIPath
-		}
+	cli := cliLabel(status.CLI)
+	if status.CLI == communitytool.AvailabilityAvailable && status.CLIPath != "" {
+		cli += " en " + status.CLIPath
 	}
-	b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("%s CLI: %s", statusName(status.Tool), cli)))
+	b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("Programa %s: %s", statusName(status.Tool), cli)))
 	b.WriteString("\n")
 	detected, configured, missing := status.DetectedConfiguredMissingCounts()
-	summary := fmt.Sprintf("Agent wiring: %d detected • %d configured • %d missing", detected, configured, missing)
+	summary := fmt.Sprintf("Agentes: %d encontrados, %d conectados, %d por conectar", detected, configured, missing)
 	if pending := detected - configured - missing; pending > 0 {
-		summary += fmt.Sprintf(" • %d pending", pending)
+		summary += fmt.Sprintf(", %d pendientes", pending)
 	}
 	b.WriteString(styles.SubtextStyle.Render(summary))
 	b.WriteString("\n")
@@ -126,11 +130,11 @@ func renderCommunityToolStatus(b *strings.Builder, status communitytool.Status) 
 		if !agent.Detected {
 			continue
 		}
-		marker := "missing"
+		marker := "por conectar"
 		if agent.Configured {
-			marker = "configured"
+			marker = "conectado"
 		} else if agent.Status == communitytool.AgentStatusPending {
-			marker = "pending"
+			marker = "pendiente"
 		}
 		line := fmt.Sprintf("  - %s: %s", agent.Name, marker)
 		if agent.Path != "" {

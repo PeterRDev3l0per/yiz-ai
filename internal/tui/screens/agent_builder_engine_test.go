@@ -18,7 +18,7 @@ func TestRenderABEngine_NonEmpty(t *testing.T) {
 func TestRenderABEngine_HeadingPresent(t *testing.T) {
 	engines := []model.AgentID{model.AgentClaudeCode}
 	out := RenderABEngine(engines, 0)
-	if !strings.Contains(out, "Choose Your AI Engine") {
+	if !strings.Contains(out, "Quién lo escribe") {
 		t.Errorf("heading not found; output:\n%s", out)
 	}
 }
@@ -37,14 +37,14 @@ func TestRenderABEngine_EngineLabelsPresent(t *testing.T) {
 func TestRenderABEngine_BackOptionPresent(t *testing.T) {
 	engines := []model.AgentID{model.AgentClaudeCode}
 	out := RenderABEngine(engines, 0)
-	if !strings.Contains(out, "Back") {
+	if !strings.Contains(out, "Volver") {
 		t.Errorf("Back option not found; output:\n%s", out)
 	}
 }
 
 func TestRenderABEngine_EmptyEngines_ShowsWarning(t *testing.T) {
 	out := RenderABEngine([]model.AgentID{}, 0)
-	if !strings.Contains(out, "No supported AI agent") {
+	if !strings.Contains(out, "No se encontró Claude Code") {
 		t.Errorf("expected warning for no engines; output:\n%s", out)
 	}
 }
@@ -55,7 +55,7 @@ func TestABEngineOptions_IncludesBack(t *testing.T) {
 	if len(opts) != 3 { // 2 engines + Back
 		t.Errorf("len(opts) = %d, want 3", len(opts))
 	}
-	if opts[len(opts)-1] != "Back" {
+	if opts[len(opts)-1] != "Volver" {
 		t.Errorf("last option = %q, want 'Back'", opts[len(opts)-1])
 	}
 }

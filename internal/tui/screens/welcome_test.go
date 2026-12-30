@@ -19,7 +19,7 @@ func TestWelcomeOmitsExternalPluginActions(t *testing.T) {
 
 func TestWelcomeOptions_NoLegacyProfilesEntry(t *testing.T) {
 	opts := screens.WelcomeOptions(nil, true, true)
-	if !containsOption(opts, "Configure models") {
+	if !containsOption(opts, "Modelos") {
 		t.Fatalf("unexpected menu: %v", opts)
 	}
 	for _, opt := range opts {
@@ -41,7 +41,7 @@ func TestWelcomeOptions_OptionCount(t *testing.T) {
 // TestWelcomeOptions_ManageCustomAgents verifies the entry is present at index 5.
 func TestWelcomeOptions_ManageCustomAgents(t *testing.T) {
 	opts := screens.WelcomeOptions(nil, true, false)
-	if opts[5] != "Manage Custom Agents" {
+	if opts[5] != "Agentes propios" {
 		t.Errorf("opts[5] = %q, want 'Manage Custom Agents'", opts[5])
 	}
 }
@@ -50,7 +50,7 @@ func TestWelcomeOptions_ManageCustomAgents(t *testing.T) {
 func TestWelcomeOptions_AgentBuilderBeforeManageBackups(t *testing.T) {
 	opts := screens.WelcomeOptions(nil, true, true)
 
-	if opts[5] != "Manage Custom Agents" || opts[6] != "Manage backups" {
+	if opts[5] != "Agentes propios" || opts[6] != "Respaldos" {
 		t.Fatalf("retained actions are not adjacent: %v", opts)
 	}
 }
@@ -69,7 +69,7 @@ func TestWelcomeOptions_IncludesManagedUninstall(t *testing.T) {
 
 	found := false
 	for _, opt := range opts {
-		if opt == "Managed uninstall" {
+		if opt == "Desinstalar" {
 			found = true
 			break
 		}
