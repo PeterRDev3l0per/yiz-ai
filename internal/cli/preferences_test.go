@@ -31,6 +31,7 @@ func preferencesHome(t *testing.T) string {
 		"skills/vault/SKILL.md":         "mi cuaderno",
 		"skills/skill-creator/SKILL.md": "la mía",
 		"skills/_shared/entrega.md":     "entrega",
+		"archivo/viejo/nota.md":         "nota",
 	} {
 		path := filepath.Join(home, "yiz", name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

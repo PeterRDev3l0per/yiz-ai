@@ -39,7 +39,7 @@ func linkTo(t *testing.T, destination, path string) {
 // However the owner arranges links between ~/yiz and a program, nothing that
 // yiz-ai does may change what the owner's folder holds.
 func TestNothingChangesTheOwnersFilesWhateverTheLinks(t *testing.T) {
-	own := []string{"reglas/evidencia.md", "skills/vault/SKILL.md", "skills/skill-creator/SKILL.md", "skills/_shared/entrega.md"}
+	own := []string{"reglas/evidencia.md", "skills/vault/SKILL.md", "skills/skill-creator/SKILL.md", "skills/_shared/entrega.md", "archivo/viejo/nota.md"}
 	layouts := map[string]func(t *testing.T, yiz, claude, home string){
 		"plain":                     func(*testing.T, string, string, string) {},
 		"skill kept in the program": func(t *testing.T, yiz, claude, _ string) { relocate(t, yiz+"/skills/vault", claude+"/skills/vault") },
@@ -62,10 +62,19 @@ func TestNothingChangesTheOwnersFilesWhateverTheLinks(t *testing.T) {
 		"instructions are a rule": func(t *testing.T, yiz, claude, _ string) {
 			relocate(t, yiz+"/reglas/evidencia.md", claude+"/CLAUDE.md")
 		},
+		"link behind another link": func(t *testing.T, yiz, claude, home string) {
+			relocate(t, yiz+"/archivo", home+"/dot/archivo")
+			relocate(t, home+"/dot/archivo/viejo", claude+"/skills/go-testing")
+		},
+		"links that lead nowhere": func(t *testing.T, yiz, _, _ string) {
+			linkTo(t, "loop", yiz+"/skills/vault/loop")
+			linkTo(t, "SKILL.md/x", yiz+"/skills/vault/through-a-file")
+			linkTo(t, "missing", yiz+"/reglas/missing")
+		},
 		"shared root is the owner's": func(t *testing.T, yiz, _, home string) { relocate(t, yiz+"/skills", home+"/.agents/skills") },
 	}
 	// These links stay away from the programs, so everything must work.
-	valid := []string{"plain", "core name kept elsewhere", "skills kept elsewhere", "folder kept elsewhere"}
+	valid := []string{"plain", "links that lead nowhere", "core name kept elsewhere", "skills kept elsewhere", "folder kept elsewhere"}
 	for name, arrange := range layouts {
 		// "early" links exist before the first install; "late" ones appear
 		// after it, when backups already hold the program's own files.

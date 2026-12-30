@@ -12,51 +12,48 @@ import (
 // Guard knows where the owner's files really are. The owner may link ~/yiz, or
 // parts of it, to other folders; writing or deleting there would destroy the
 // only copy, whatever path leads to it.
-type Guard struct{ places []string }
+type Guard struct{ places []held }
 
-// NewGuard follows every link of the owner's folder. Without that folder the
-// guard blocks nothing.
+// held is a real location, and the link of the owner's folder that leads
+// there; link is empty when ~/yiz itself is a plain folder.
+type held struct{ real, link string }
+
+// NewGuard follows every link of the owner's folder, and the links behind
+// them. Without that folder the guard blocks nothing.
 func NewGuard(home string) (Guard, error) {
 	var guard Guard
-	root := Dir(home)
-	folders := []string{root, filepath.Join(root, rulesName), filepath.Join(root, skillsName), filepath.Join(root, skillsName, sharedName)}
-	entries, err := os.ReadDir(filepath.Join(root, skillsName))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	follow := func(path string) error {
+		real, err := filepath.EvalSymlinks(path)
+		if errors.Is(err, fs.ErrPermission) {
+			return err
+		}
+		// A link that leads nowhere holds no files.
+		if err == nil && !guard.holds(real) {
+			found := held{real: real}
+			if info, err := os.Lstat(path); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+				found.link = path
+			}
+			guard.places = append(guard.places, found)
+		}
+		return nil
+	}
+	if err := follow(Dir(home)); err != nil {
 		return Guard{}, err
 	}
-	for _, entry := range entries {
-		folders = append(folders, filepath.Join(root, skillsName, entry.Name()))
-	}
-	for _, folder := range folders {
-		place, err := filepath.EvalSymlinks(folder)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
+	for i := 0; i < len(guard.places); i++ { // It grows while it is walked.
+		if within(Canonical(home), guard.places[i].real) {
+			break // It holds the whole home: everything is blocked already.
 		}
-		if err != nil {
-			return Guard{}, err
-		}
-		if guard.holds(place) {
-			continue // Already walked with the folder that contains it.
-		}
-		guard.places = append(guard.places, place)
-		err = filepath.WalkDir(place, func(path string, entry fs.DirEntry, err error) error {
-			if err != nil {
+		err := filepath.WalkDir(guard.places[i].real, func(path string, entry fs.DirEntry, err error) error {
+			switch {
+			case err != nil:
 				return err
-			}
-			if entry.IsDir() && entry.Name() == ".git" {
+			case entry.IsDir() && entry.Name() == ".git":
 				return filepath.SkipDir
+			case entry.Type()&fs.ModeSymlink != 0:
+				return follow(path)
 			}
-			if entry.Type()&fs.ModeSymlink == 0 {
-				return nil
-			}
-			destination, err := filepath.EvalSymlinks(path)
-			if errors.Is(err, fs.ErrNotExist) {
-				return nil
-			}
-			if err == nil && !guard.holds(destination) {
-				guard.places = append(guard.places, destination)
-			}
-			return err
+			return nil
 		})
 		if err != nil {
 			return Guard{}, err
@@ -67,7 +64,7 @@ func NewGuard(home string) (Guard, error) {
 
 func (g Guard) holds(real string) bool {
 	for _, place := range g.places {
-		if within(real, place) {
+		if within(real, place.real) {
 			return true
 		}
 	}
@@ -76,22 +73,25 @@ func (g Guard) holds(real string) bool {
 
 // Blocks reports whether writing or deleting path would reach the owner's
 // files: through a link, or because path contains them.
-func (g Guard) Blocks(path string) bool { return g.reached(path) != "" }
+func (g Guard) Blocks(path string) bool {
+	_, blocked := g.reached(path)
+	return blocked
+}
 
 // reached returns the owner's place that path leads to.
-func (g Guard) reached(path string) string {
+func (g Guard) reached(path string) (held, bool) {
 	if len(g.places) == 0 {
-		return ""
+		return held{}, false
 	}
 	// A write may follow a final link or replace it; both have to be safe.
 	for _, real := range []string{Canonical(path), filepath.Join(Canonical(filepath.Dir(path)), filepath.Base(path))} {
 		for _, place := range g.places {
-			if within(real, place) || within(place, real) {
-				return place
+			if within(real, place.real) || within(place.real, real) {
+				return place, true
 			}
 		}
 	}
-	return ""
+	return held{}, false
 }
 
 // Verify fails when any path would reach the owner's files. Callers run it
@@ -106,9 +106,15 @@ func (g Guard) Verify(paths []string) error {
 }
 
 func (g Guard) problem(path string) Problem {
+	if found, _ := g.reached(path); found.link != "" {
+		return Problem{
+			"El enlace " + found.link + " lleva a " + found.real + ", y yiz-ai también escribe ahí, en " + path + ". Para no dañar tus archivos, no cambié nada",
+			"Cambia ese enlace por los archivos a los que lleva y repite el comando",
+		}
+	}
 	return Problem{
-		"Un enlace une " + path + " con " + g.reached(path) + ", que es parte de tu carpeta ~/yiz. yiz-ai escribiría sobre tus archivos, así que no cambié nada",
-		"Deja tus archivos en ~/yiz, sin enlaces hacia las carpetas de tus programas ni desde ellas, y repite el comando",
+		"La ruta " + path + " lleva por un enlace a tu carpeta ~/yiz, y yiz-ai escribiría ahí. Para no dañar tus archivos, no cambié nada",
+		"Quita el enlace de esa ruta, sin borrar su contenido, y repite el comando",
 	}
 }
 

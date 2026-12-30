@@ -23,7 +23,7 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - [x] P2 (S1, S4, S8) Core protection: skill writer, backup, restore, uninstall. Inline.
 - [x] P3 (S2, S3, S5) Install and sync steps, with rollback and messages. Inline.
 - [x] P4 (S6, S7) Command, doctor, help and docs. Inline.
-- [ ] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
+- [x] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
 
 ## Log
 
@@ -37,3 +37,7 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - **L8 Independent check, first round: FAIL**. With hand-made links between `~/yiz` and a program, sync could delete the only copy of a skill, and install, restore and uninstall could write or delete there. Separate checks at each writer kept leaving gaps, so one guard (`guard.go`) now finds where the owner's files really are and stops install, sync and uninstall before their first write; restore skips those entries. `preferences_layouts_test.go` runs 14 link layouts, before and after the first install; 12 of them failed before the guard.
 - **L9** An alias the owner made by hand is no longer removed as a stale link. The skill list used for backups no longer includes linked skills.
 - **L10 Left out, existed before**: text in `CLAUDE.md` that quotes a pair of managed markers inline loses what is between them.
+- **L11 Independent check, second round**: the first cases held; it found one more, a link behind a linked folder, and false alarms with links that lead nowhere. The guard now follows links to the end and ignores the ones that lead nowhere. Both are layouts of the test.
+- **L12 Accepted**: if the owner links yiz-ai's own state (`~/.yiz-ai/backups` or `panel`) into `~/yiz`, yiz-ai keeps writing its own files there. They are not the owner's files.
+- **L13 Final checks**: the reviewer's cases rerun against the last build, all with the owner's files identical. Two sweeps in throwaway homes, 206 program paths moved into `~/yiz` and 191 linked from a skill, each through sync, persona change and uninstall: only yiz-ai's own state (L12) and Go's telemetry changed. Full suite: 57 packages, 0 failures. The menu was not rehearsed; it runs the same steps.
+- **Next**: owner's OK to move stage 1 to `main`; then stage 2, moving his texts.
