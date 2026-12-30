@@ -2530,7 +2530,7 @@ func TestInstallerPlanBackReturnsToPreset(t *testing.T) {
 		t.Run(key.String(), func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
 			m.Screen = ScreenDependencyTree
-			m.Selection.Preset = model.PresetFullGentleman
+			m.Selection.Preset = model.PresetFullYiz
 			m.Selection.Agents = []model.AgentID{model.AgentOpenCode, model.AgentCodex, model.AgentClaudeCode}
 			m.Cursor = 1 // Back
 			updated, _ := m.Update(tea.KeyMsg{Type: key})
@@ -2561,7 +2561,7 @@ func TestPresetConfirmEntersDependencyTreeForPickerAgents(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
 			m.Screen = ScreenPreset
 			m.Selection.Agents = tt.agents
-			m.Cursor = presetCursor(t, model.PresetFullGentleman)
+			m.Cursor = presetCursor(t, model.PresetFullYiz)
 
 			updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			state := updated.(Model)
@@ -3438,7 +3438,7 @@ func TestNewModel_StateAgentsArePreselected(t *testing.T) {
 func TestDependencyTreeEnterBackNavigatesToPreset(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenDependencyTree
-	m.Selection.Preset = model.PresetFullGentleman // non-custom
+	m.Selection.Preset = model.PresetFullYiz // non-custom
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
 	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Selection.SDDMode = model.SDDModeSingle
@@ -3457,7 +3457,7 @@ func TestDependencyTreeEnterBackNavigatesToPreset(t *testing.T) {
 func TestModelPickerEnterBackNavigatesToConfig(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenModelPicker
-	m.Selection.Preset = model.PresetFullGentleman // non-custom
+	m.Selection.Preset = model.PresetFullYiz // non-custom
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
 	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Selection.SDDMode = model.SDDModeMulti
@@ -3479,7 +3479,7 @@ func TestModelPickerEnterBackNavigatesToConfig(t *testing.T) {
 func TestModelPickerContinueReturnsToConfig(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenModelPicker
-	m.Selection.Preset = model.PresetFullGentleman // non-custom
+	m.Selection.Preset = model.PresetFullYiz // non-custom
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
 	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Selection.SDDMode = model.SDDModeMulti
@@ -3501,7 +3501,7 @@ func TestPresetClaudeSkipsInstallerPhasePickers(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode}
-	m.Cursor = presetCursor(t, model.PresetFullGentleman)
+	m.Cursor = presetCursor(t, model.PresetFullYiz)
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if got := updated.(Model).Screen; got != ScreenDependencyTree {
 		t.Fatalf("screen = %v, want DependencyTree", got)
@@ -4197,25 +4197,25 @@ func TestComponentsForPreset_PersonaMatrix(t *testing.T) {
 		wantNil          bool
 	}{
 		{
-			name:            "full-gentleman + gentleman includes persona and safe agent visuals",
-			preset:          model.PresetFullGentleman,
+			name:            "full-yiz + mexicana includes persona and safe agent visuals",
+			preset:          model.PresetFullYiz,
 			wantClaudeTheme: true,
-			persona:         model.PersonaGentleman,
+			persona:         model.PersonaMexicana,
 			wantPersona:     true,
 			wantTheme:       false,
 		},
 		{
-			name:            "full-gentleman + custom excludes persona but keeps safe agent visuals",
-			preset:          model.PresetFullGentleman,
+			name:            "full-yiz + custom excludes persona but keeps safe agent visuals",
+			preset:          model.PresetFullYiz,
 			wantClaudeTheme: true,
 			persona:         model.PersonaCustom,
 			wantPersona:     false,
 			wantTheme:       false,
 		},
 		{
-			name:        "minimal + gentleman includes persona",
+			name:        "minimal + mexicana includes persona",
 			preset:      model.PresetMinimal,
-			persona:     model.PersonaGentleman,
+			persona:     model.PersonaMexicana,
 			wantPersona: true,
 		},
 		{
@@ -4239,9 +4239,9 @@ func TestComponentsForPreset_PersonaMatrix(t *testing.T) {
 			wantPersona:     false,
 		},
 		{
-			name:    "custom preset returns nil regardless of persona (gentleman)",
+			name:    "custom preset returns nil regardless of persona (mexicana)",
 			preset:  model.PresetCustom,
-			persona: model.PersonaGentleman,
+			persona: model.PersonaMexicana,
 			wantNil: true,
 		},
 		{
@@ -4305,13 +4305,13 @@ func TestComponentsForPreset_PersonaMatrix(t *testing.T) {
 // the persona on the Persona screen recomputes the component list when a non-custom
 // preset has already been selected.
 func TestPersonaScreenRecomputesComponentsWhenPresetAlreadySet(t *testing.T) {
-	// Start with a model that has already picked full-gentleman preset and
-	// gentleman persona (the default), then go back to Persona screen and pick custom.
+	// Start with a model that has already picked full-yiz preset and
+	// mexicana persona (the default), then go back to Persona screen and pick custom.
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPersona
-	m.Selection.Preset = model.PresetFullGentleman
-	m.Selection.Persona = model.PersonaGentleman
-	m.Selection.Components = componentsForPreset(model.PresetFullGentleman, model.PersonaGentleman)
+	m.Selection.Preset = model.PresetFullYiz
+	m.Selection.Persona = model.PersonaMexicana
+	m.Selection.Components = componentsForPreset(model.PresetFullYiz, model.PersonaMexicana)
 
 	// Confirm that the managed persona is initially included.
 	hasPersonaBefore := false
@@ -4355,10 +4355,10 @@ func TestPersonaScreenDoesNotRecomputeForCustomPreset(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPersona
 	m.Selection.Preset = model.PresetCustom
-	m.Selection.Persona = model.PersonaGentleman
+	m.Selection.Persona = model.PersonaMexicana
 	m.Selection.Components = nil
 
-	m.Cursor = 0 // PersonaGentleman
+	m.Cursor = 0 // PersonaMexicana
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
@@ -4445,7 +4445,7 @@ func TestCodexOnly_InstallFlowReachesCodexPicker(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Agents = []model.AgentID{model.AgentCodex}
-	m.Cursor = 0 // PresetFullGentleman (includes SDD)
+	m.Cursor = 0 // PresetFullYiz (includes SDD)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
@@ -4460,7 +4460,7 @@ func TestClaudeAndCodex_InstallFlowReachesCodexPickerAfterClaude(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode, model.AgentCodex}
-	m.Cursor = presetCursor(t, model.PresetFullGentleman)
+	m.Cursor = presetCursor(t, model.PresetFullYiz)
 
 	// Confirm the full preset.
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -4476,7 +4476,7 @@ func TestKiroAndCodex_InstallFlowReachesCodexPickerAfterKiro(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Agents = []model.AgentID{model.AgentCodex}
-	m.Cursor = presetCursor(t, model.PresetFullGentleman)
+	m.Cursor = presetCursor(t, model.PresetFullYiz)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
@@ -4492,7 +4492,7 @@ func TestClaudeKiroCodex_InstallFlowSequence(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode, model.AgentCodex}
-	m.Cursor = presetCursor(t, model.PresetFullGentleman)
+	m.Cursor = presetCursor(t, model.PresetFullYiz)
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 	if state.Screen != ScreenDependencyTree {
@@ -4506,9 +4506,9 @@ func TestCodexPicker_EscBackNavToKiroWhenKiroSelected(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenCodexModelPicker
 	m.ModelConfigMode = false
-	m.Selection.Preset = model.PresetFullGentleman
+	m.Selection.Preset = model.PresetFullYiz
 	m.Selection.Agents = []model.AgentID{model.AgentCodex}
-	m.Selection.Components = componentsForPreset(model.PresetFullGentleman, model.PersonaGentleman)
+	m.Selection.Components = componentsForPreset(model.PresetFullYiz, model.PersonaMexicana)
 	m.CodexModelPicker = screens.NewCodexModelPickerStateFromAssignments(m.Selection.CodexModelAssignments)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4525,9 +4525,9 @@ func TestCodexPicker_EscBackNavToClaudeWhenClaudeSelectedNoKiro(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenCodexModelPicker
 	m.ModelConfigMode = false
-	m.Selection.Preset = model.PresetFullGentleman
+	m.Selection.Preset = model.PresetFullYiz
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode, model.AgentCodex}
-	m.Selection.Components = componentsForPreset(model.PresetFullGentleman, model.PersonaGentleman)
+	m.Selection.Components = componentsForPreset(model.PresetFullYiz, model.PersonaMexicana)
 	m.CodexModelPicker = screens.NewCodexModelPickerStateFromAssignments(m.Selection.CodexModelAssignments)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -4545,9 +4545,9 @@ func TestCodexPicker_EscBackNavToPresetWhenNeitherClaudeNorKiro(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenCodexModelPicker
 	m.ModelConfigMode = false
-	m.Selection.Preset = model.PresetFullGentleman
+	m.Selection.Preset = model.PresetFullYiz
 	m.Selection.Agents = []model.AgentID{model.AgentCodex}
-	m.Selection.Components = componentsForPreset(model.PresetFullGentleman, model.PersonaGentleman)
+	m.Selection.Components = componentsForPreset(model.PresetFullYiz, model.PersonaMexicana)
 	m.CodexModelPicker = screens.NewCodexModelPickerStateFromAssignments(m.Selection.CodexModelAssignments)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
@@ -5630,7 +5630,7 @@ func TestPickerFlowSlice(t *testing.T) {
 			name: "non-custom all agents skip installer phase pickers",
 			setup: func(t *testing.T) Model {
 				m := NewModel(system.DetectionResult{}, "dev")
-				m.Selection.Preset = model.PresetFullGentleman
+				m.Selection.Preset = model.PresetFullYiz
 				m.Selection.Agents = allPickerAgents
 				m.Selection.Components = []model.ComponentID{model.ComponentBrain}
 				return m
@@ -5641,7 +5641,7 @@ func TestPickerFlowSlice(t *testing.T) {
 			name: "legacy multi mode cannot restore installer model picker",
 			setup: func(t *testing.T) Model {
 				m := NewModel(system.DetectionResult{}, "dev")
-				m.Selection.Preset = model.PresetFullGentleman
+				m.Selection.Preset = model.PresetFullYiz
 				m.Selection.Agents = allPickerAgents
 				m.Selection.SDDMode = model.SDDModeMulti
 				return m
@@ -5673,7 +5673,7 @@ func TestPickerFlowSlice(t *testing.T) {
 			name: "Configure models mode does not add generic picker to installer slice",
 			setup: func(t *testing.T) Model {
 				m := NewModel(system.DetectionResult{}, "dev")
-				m.Selection.Preset = model.PresetFullGentleman
+				m.Selection.Preset = model.PresetFullYiz
 				m.Selection.Agents = allPickerAgents
 				m.ModelConfigMode = true
 				return m
@@ -5703,7 +5703,7 @@ func TestPickerNextScreen(t *testing.T) {
 	newFullChainModel := func(t *testing.T) Model {
 		t.Helper()
 		m := NewModel(system.DetectionResult{}, "dev")
-		m.Selection.Preset = model.PresetFullGentleman
+		m.Selection.Preset = model.PresetFullYiz
 		m.Selection.Agents = []model.AgentID{model.AgentClaudeCode, model.AgentCodex, model.AgentOpenCode}
 		return m
 	}
@@ -5812,7 +5812,7 @@ func TestPickerPreviousScreen(t *testing.T) {
 	newFullChainModel := func(t *testing.T) Model {
 		t.Helper()
 		m := NewModel(system.DetectionResult{}, "dev")
-		m.Selection.Preset = model.PresetFullGentleman
+		m.Selection.Preset = model.PresetFullYiz
 		m.Selection.Agents = []model.AgentID{
 			model.AgentClaudeCode,
 
@@ -6145,7 +6145,7 @@ func TestPickerBackRowRegression(t *testing.T) {
 				m.ModelConfigMode = true
 				m.Selection.Agents = []model.AgentID{model.AgentCodex}
 				m.Selection.Components = components
-				m.Selection.Preset = model.PresetFullGentleman
+				m.Selection.Preset = model.PresetFullYiz
 				m.CodexModelPicker = screens.NewCodexModelPickerState()
 				m.Cursor = codexBackRow
 				return m
@@ -6160,7 +6160,7 @@ func TestPickerBackRowRegression(t *testing.T) {
 				m.ModelConfigMode = true
 				m.Selection.Agents = []model.AgentID{model.AgentCodex}
 				m.Selection.Components = components
-				m.Selection.Preset = model.PresetFullGentleman
+				m.Selection.Preset = model.PresetFullYiz
 				m.CodexModelPicker = screens.NewCodexModelPickerState()
 				m.Cursor = codexBackRow
 				return m
@@ -6189,7 +6189,7 @@ func TestPickerBackRowRegression(t *testing.T) {
 				m.Screen = ScreenDependencyTree
 				m.Selection.Agents = []model.AgentID{model.AgentCodex}
 				m.Selection.Components = components
-				m.Selection.Preset = model.PresetFullGentleman
+				m.Selection.Preset = model.PresetFullYiz
 				m.Cursor = depTreeBackRow
 				return m
 			},
@@ -6487,7 +6487,7 @@ func TestInstallerShowsAntigravityModelPickerOnlyWhenAntigravitySelected(t *test
 			m := NewModel(system.DetectionResult{}, "dev")
 			m.Screen = ScreenPreset
 			m.Selection.Agents = tt.agents
-			m.Cursor = presetCursor(t, model.PresetFullGentleman)
+			m.Cursor = presetCursor(t, model.PresetFullYiz)
 			updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 			if got := updated.(Model).Screen; got != tt.want {
 				t.Fatalf("Preset confirm: screen = %v, want %v", got, tt.want)
@@ -6535,9 +6535,10 @@ func TestPersonaScreenStartsOnSavedPersona(t *testing.T) {
 		saved string
 		want  model.PersonaID
 	}{
-		{"", model.PersonaGentleman},
-		{"unknown", model.PersonaGentleman},
-		{string(model.PersonaGentleman), model.PersonaGentleman},
+		{"", model.PersonaMexicana},
+		{"unknown", model.PersonaMexicana},
+		{string(model.PersonaMexicana), model.PersonaMexicana},
+		{"gentleman", model.PersonaMexicana},
 		{string(model.PersonaNeutral), model.PersonaNeutral},
 		{string(model.PersonaGentlemanNeutralArtifacts), model.PersonaNeutral},
 		{string(model.PersonaCustom), model.PersonaCustom},

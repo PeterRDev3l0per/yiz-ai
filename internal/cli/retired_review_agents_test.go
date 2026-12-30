@@ -64,7 +64,7 @@ func TestFreshInstallShipsNoReviewAgents(t *testing.T) {
 // agents and adds no review agent.
 func TestFreshInstallShipsOpenCodeJudgmentDayAgentsOnly(t *testing.T) {
 	home := installTestHome(t)
-	if _, err := RunInstall([]string{"--agent", "opencode", "--preset", "full-gentleman"}, system.DetectionResult{}); err != nil {
+	if _, err := RunInstall([]string{"--agent", "opencode", "--preset", "full-yiz"}, system.DetectionResult{}); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile(filepath.Join(home, ".config", "opencode", "opencode.json"))

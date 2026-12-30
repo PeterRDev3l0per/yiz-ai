@@ -8,11 +8,11 @@ import (
 )
 
 func PersonaOptions() []model.PersonaID {
-	return []model.PersonaID{model.PersonaGentleman, model.PersonaNeutral, model.PersonaCustom}
+	return []model.PersonaID{model.PersonaMexicana, model.PersonaNeutral, model.PersonaCustom}
 }
 
 var personaDescriptions = map[model.PersonaID]string{
-	model.PersonaGentleman: "Conversación con voseo; lo técnico en inglés",
+	model.PersonaMexicana: "Te habla de tú, como un colega de aquí; lo técnico en inglés",
 	// The legacy alias is remapped at normalization time and no longer offered
 	// in the picker; the entry stays so the review screen can label persisted
 	// state that has not been migrated yet.
@@ -22,7 +22,7 @@ var personaDescriptions = map[model.PersonaID]string{
 }
 
 var personaLabels = map[model.PersonaID]string{
-	model.PersonaGentleman:                 "Gentleman",
+	model.PersonaMexicana:                  "Mexicana",
 	model.PersonaGentlemanNeutralArtifacts: "Neutral",
 	model.PersonaNeutral:                   "Neutral",
 	model.PersonaCustom:                    "La que ya tengo",

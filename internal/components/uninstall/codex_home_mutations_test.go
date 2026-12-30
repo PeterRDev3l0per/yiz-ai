@@ -79,9 +79,9 @@ func TestCodexMutationsValidateHome(t *testing.T) {
 						return skills.InjectWithCapability(home, adapter, []model.SkillID{"issue-creation"}, "")
 					}
 				case "persona":
-					call = func() (any, error) { return persona.Inject(home, adapter, model.PersonaGentleman) }
+					call = func() (any, error) { return persona.Inject(home, adapter, model.PersonaMexicana) }
 				case "persona sync":
-					call = func() (any, error) { return persona.InjectForSync(home, adapter, model.PersonaGentleman) }
+					call = func() (any, error) { return persona.InjectForSync(home, adapter, model.PersonaMexicana) }
 				case "registry hooks":
 					call = func() (any, error) { return agenthooks.InstallSkillRegistry(home, adapter) }
 				case "routing":

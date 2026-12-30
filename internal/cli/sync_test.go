@@ -863,7 +863,7 @@ func TestComponentSyncStepRunsPersonaInjectForSync(t *testing.T) {
 		component: model.ComponentPersona,
 		homeDir:   home,
 		agents:    []model.AgentID{model.AgentOpenCode},
-		selection: model.Selection{Persona: model.PersonaGentleman},
+		selection: model.Selection{Persona: model.PersonaMexicana},
 	}
 
 	if err := step.Run(); err != nil {
@@ -1067,7 +1067,7 @@ func TestSyncRollbackRestoresOpenCodeSettingsAfterManagedToolsCleanup(t *testing
 	}
 }
 
-func TestSyncPersonaOnlyRollbackRestoresOpenCodeSettingsAfterGentlemanCleanup(t *testing.T) {
+func TestSyncPersonaOnlyRollbackRestoresOpenCodeSettingsAfterOpenCodeAgentCleanup(t *testing.T) {
 	home := t.TempDir()
 	setOpenCodeTestHome(t, home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
@@ -1080,7 +1080,7 @@ func TestSyncPersonaOnlyRollbackRestoresOpenCodeSettingsAfterGentlemanCleanup(t 
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
 		Components: []model.ComponentID{model.ComponentPersona, model.ComponentID("later-failure")},
-		Persona:    model.PersonaGentleman,
+		Persona:    model.PersonaMexicana,
 	}
 	targets, err := syncBackupTargetsScoped(home, "", ScopeGlobal, selection, resolveAdapters(selection.Agents))
 	if err != nil {
@@ -3649,7 +3649,7 @@ func TestRunSyncRestoresConfiguredSelectionAndExplicitOverrides(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := RunSync([]string{"--dry-run"})
-	if err != nil || result.Selection.Preset != model.PresetFullGentleman || !result.Selection.HasComponent(model.ComponentSkills) {
+	if err != nil || result.Selection.Preset != model.PresetFullYiz || !result.Selection.HasComponent(model.ComponentSkills) {
 		t.Fatalf("legacy sync selection = %#v, err = %v", result.Selection, err)
 	}
 }
@@ -4071,10 +4071,10 @@ func TestSyncBackupManifestIncludesCodexHooksJSON(t *testing.T) {
 	t.Fatalf("snapshot manifest omitted %q: %#v", hooksPath, manifest.Entries)
 }
 
-func TestSyncCodexGentlemanConvergesWithHooksJSON(t *testing.T) {
+func TestSyncCodexMexicanaConvergesWithHooksJSON(t *testing.T) {
 	home := t.TempDir()
 	selection := BuildSyncSelection(SyncFlags{}, []model.AgentID{model.AgentCodex, model.AgentClaudeCode})
-	selection.Persona = model.PersonaGentleman
+	selection.Persona = model.PersonaMexicana
 	if selection.HasComponent(model.ComponentSDD) {
 		t.Fatal("default sync selected legacy SDD")
 	}
@@ -4153,7 +4153,7 @@ func TestSyncPersonaPathsExcludeOpenCodeAgentJson(t *testing.T) {
 	reg, _ := agents.NewDefaultRegistry()
 	a, _ := reg.Get(model.AgentOpenCode)
 
-	paths := syncPersonaPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{Persona: model.PersonaGentleman}, []agents.Adapter{a})
+	paths := syncPersonaPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{Persona: model.PersonaMexicana}, []agents.Adapter{a})
 
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	for _, p := range paths {
@@ -4176,9 +4176,9 @@ func TestSyncPersonaPathsDeclareManagedClaudeOutputStyle(t *testing.T) {
 		wantConfig string
 	}{
 		{
-			name:       "gentleman",
-			persona:    model.PersonaGentleman,
-			wantStyle:  filepath.Join(home, ".claude", "output-styles", "gentleman.md"),
+			name:       "yiz",
+			persona:    model.PersonaMexicana,
+			wantStyle:  filepath.Join(home, ".claude", "output-styles", "yiz.md"),
 			unwanted:   filepath.Join(home, ".claude", "output-styles", "neutral.md"),
 			wantConfig: filepath.Join(home, ".claude", "settings.json"),
 		},
@@ -4186,14 +4186,14 @@ func TestSyncPersonaPathsDeclareManagedClaudeOutputStyle(t *testing.T) {
 			name:       "neutral",
 			persona:    model.PersonaNeutral,
 			wantStyle:  filepath.Join(home, ".claude", "output-styles", "neutral.md"),
-			unwanted:   filepath.Join(home, ".claude", "output-styles", "gentleman.md"),
+			unwanted:   filepath.Join(home, ".claude", "output-styles", "yiz.md"),
 			wantConfig: filepath.Join(home, ".claude", "settings.json"),
 		},
 		{
 			name:       "legacy neutral alias",
 			persona:    model.PersonaGentlemanNeutralArtifacts,
 			wantStyle:  filepath.Join(home, ".claude", "output-styles", "neutral.md"),
-			unwanted:   filepath.Join(home, ".claude", "output-styles", "gentleman.md"),
+			unwanted:   filepath.Join(home, ".claude", "output-styles", "yiz.md"),
 			wantConfig: filepath.Join(home, ".claude", "settings.json"),
 		},
 	}
@@ -4225,18 +4225,18 @@ func TestSyncBackupTargetsCaptureBothManagedOutputStyles(t *testing.T) {
 	reg, _ := agents.NewDefaultRegistry()
 	a, _ := reg.Get(model.AgentClaudeCode)
 
-	gentleman := filepath.Join(home, ".claude", "output-styles", "gentleman.md")
+	yiz := filepath.Join(home, ".claude", "output-styles", "yiz.md")
 	neutral := filepath.Join(home, ".claude", "output-styles", "neutral.md")
 
-	for _, persona := range []model.PersonaID{model.PersonaGentleman, model.PersonaNeutral} {
+	for _, persona := range []model.PersonaID{model.PersonaMexicana, model.PersonaNeutral} {
 		selection := model.Selection{Persona: persona, Components: []model.ComponentID{model.ComponentPersona}}
 		targets, err := syncBackupTargetsScoped(home, "", ScopeGlobal, selection, []agents.Adapter{a})
 		if err != nil {
 			t.Fatalf("syncBackupTargets(%q) error = %v", persona, err)
 		}
 
-		if !containsPath(targets, gentleman) {
-			t.Errorf("syncBackupTargets(%q) missing gentleman.md; got %v", persona, targets)
+		if !containsPath(targets, yiz) {
+			t.Errorf("syncBackupTargets(%q) missing yiz.md; got %v", persona, targets)
 		}
 		if !containsPath(targets, neutral) {
 			t.Errorf("syncBackupTargets(%q) missing neutral.md; got %v", persona, targets)
@@ -4251,13 +4251,13 @@ func TestPersonaSyncOutputStyleSwitchIsIdempotent(t *testing.T) {
 		Components: []model.ComponentID{model.ComponentPersona},
 		Persona:    model.PersonaGentlemanNeutralArtifacts,
 	}
-	gentleman := filepath.Join(home, ".claude", "output-styles", "gentleman.md")
+	yiz := filepath.Join(home, ".claude", "output-styles", "yiz.md")
 
-	if _, err := persona.Inject(home, claude.NewAdapter(), model.PersonaGentleman); err != nil {
-		t.Fatalf("Inject(gentleman) error = %v", err)
+	if _, err := persona.Inject(home, claude.NewAdapter(), model.PersonaMexicana); err != nil {
+		t.Fatalf("Inject(yiz) error = %v", err)
 	}
-	if _, err := os.Stat(gentleman); err != nil {
-		t.Fatalf("precondition: gentleman output style missing: %v", err)
+	if _, err := os.Stat(yiz); err != nil {
+		t.Fatalf("precondition: yiz output style missing: %v", err)
 	}
 
 	first, err := RunSyncWithSelection(home, selection)
@@ -4267,8 +4267,8 @@ func TestPersonaSyncOutputStyleSwitchIsIdempotent(t *testing.T) {
 	if first.FilesChanged == 0 || first.NoOp {
 		t.Fatalf("first sync archivos modificados = %d, no-op = %t; want output-style switch", first.FilesChanged, first.NoOp)
 	}
-	if _, err := os.Stat(gentleman); !os.IsNotExist(err) {
-		t.Fatalf("first sync left retired gentleman output style: %v", err)
+	if _, err := os.Stat(yiz); !os.IsNotExist(err) {
+		t.Fatalf("first sync left retired yiz output style: %v", err)
 	}
 
 	second, err := RunSyncWithSelection(home, selection)
@@ -4284,10 +4284,10 @@ func TestPersonaSyncOutputStyleSwitchIsIdempotent(t *testing.T) {
 func TestBackupTargetsCaptureBothManagedOutputStyles(t *testing.T) {
 	home := t.TempDir()
 
-	gentleman := filepath.Join(home, ".claude", "output-styles", "gentleman.md")
+	yiz := filepath.Join(home, ".claude", "output-styles", "yiz.md")
 	neutral := filepath.Join(home, ".claude", "output-styles", "neutral.md")
 
-	for _, persona := range []model.PersonaID{model.PersonaGentleman, model.PersonaNeutral} {
+	for _, persona := range []model.PersonaID{model.PersonaMexicana, model.PersonaNeutral} {
 		selection := model.Selection{Persona: persona, Components: []model.ComponentID{model.ComponentPersona}}
 		resolved := planner.ResolvedPlan{
 			Agents:            []model.AgentID{model.AgentClaudeCode},
@@ -4298,8 +4298,8 @@ func TestBackupTargetsCaptureBothManagedOutputStyles(t *testing.T) {
 			t.Fatalf("backupTargets(%q) error = %v", persona, err)
 		}
 
-		if !containsPath(targets, gentleman) {
-			t.Errorf("backupTargets(%q) missing gentleman.md; got %v", persona, targets)
+		if !containsPath(targets, yiz) {
+			t.Errorf("backupTargets(%q) missing yiz.md; got %v", persona, targets)
 		}
 		if !containsPath(targets, neutral) {
 			t.Errorf("backupTargets(%q) missing neutral.md; got %v", persona, targets)
@@ -4355,7 +4355,7 @@ func TestRunSyncRegeneratesPersonaBlockBetweenMarkers(t *testing.T) {
 }
 
 // TestRunSyncReadsPersonaFromState verifies that sync uses the persona the
-// user installed (from state.json) rather than always defaulting to Gentleman.
+// user installed (from state.json) rather than always defaulting to the default.
 func TestRunSyncReadsPersonaFromState(t *testing.T) {
 	home := t.TempDir()
 	setSyncTestHome(t, home)
@@ -4381,7 +4381,7 @@ func TestRunSyncReadsPersonaFromState(t *testing.T) {
 
 // TestRunSyncFallsBackToNeutralWhenStateLacksPersona verifies missing persona
 // state resolves to neutral/default-safe behavior instead of reactivating
-// Gentleman regional voice.
+// Mexican regional voice.
 func TestRunSyncFallsBackToNeutralWhenStateLacksPersona(t *testing.T) {
 	home := t.TempDir()
 	setSyncTestHome(t, home)
@@ -4413,8 +4413,8 @@ func TestRunSyncWithSelectionScopeUsesCapturedPersistedState(t *testing.T) {
 		want                  model.PersonaID
 		scope                 InstallScope
 	}{
-		{name: "global", captured: `{"persona":"gentleman"}`, later: `{"persona":"custom"}`, want: model.PersonaGentleman, scope: ScopeGlobal},
-		{name: "workspace", captured: `{"persona":"gentleman"}`, later: `{"persona":"custom"}`, want: model.PersonaGentleman, scope: ScopeWorkspace},
+		{name: "global", captured: `{"persona":"gentleman"}`, later: `{"persona":"custom"}`, want: model.PersonaMexicana, scope: ScopeGlobal},
+		{name: "workspace", captured: `{"persona":"gentleman"}`, later: `{"persona":"custom"}`, want: model.PersonaMexicana, scope: ScopeWorkspace},
 		{name: "alias migration keeps latest persona", captured: `{"persona":"gentleman-neutral-artifacts"}`, later: `{"persona":"custom"}`, want: model.PersonaNeutral, scope: ScopeGlobal},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -4459,7 +4459,7 @@ func TestRunSyncWithSelectionScopeKeepsCapturedReadError(t *testing.T) {
 
 // TestRunSyncWithSelection_PersonaResolvesFromStateNeutral verifies that when
 // the TUI calls RunSyncWithSelection with an empty persona, the persisted
-// persona from state.json is used — not the Gentleman default.
+// persona from state.json is used — not the Mexicana default.
 func TestRunSyncWithSelection_PersonaResolvesFromStateNeutral(t *testing.T) {
 	home := t.TempDir()
 	setSyncTestHome(t, home)
@@ -5417,7 +5417,7 @@ func TestSyncOpenCodeSettingsWritersUseSelectedJSONC(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaMexicana}
 			paths, err := syncBackupTargetsScoped(home, workspace, ScopeGlobal, selection, resolveAdapters(selection.Agents))
 			if err != nil || !slices.Contains(paths, selected) {
 				t.Fatalf("sync backup targets = %v, %v", paths, err)
@@ -5470,7 +5470,7 @@ func TestSyncOpenCodeSettingsWritersRollbackSelectedJSONC(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaMexicana}
 			targets, err := syncBackupTargetsScoped(home, workspace, ScopeGlobal, selection, resolveAdapters(selection.Agents))
 			if err != nil || !slices.Contains(targets, selected) {
 				t.Fatalf("snapshot targets = %v, %v", targets, err)
@@ -5629,7 +5629,7 @@ func TestSyncDeliversRoutingGuidanceWithoutSDDComponent(t *testing.T) {
 	runSyncInjectionSteps(t, home, model.Selection{
 		Agents:     []model.AgentID{model.AgentClaudeCode},
 		Components: []model.ComponentID{model.ComponentPersona},
-		Persona:    model.PersonaGentleman,
+		Persona:    model.PersonaMexicana,
 	})
 
 	prompt := readTextFile(t, systemPromptFileFor(t, home, model.AgentClaudeCode))
@@ -5644,7 +5644,7 @@ func TestSyncRoutingGuidanceIsIndependentOfSDDSelection(t *testing.T) {
 		selection model.Selection
 	}{
 		{"no components", model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}}},
-		{"persona selected", model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentPersona}, Persona: model.PersonaGentleman}},
+		{"persona selected", model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentPersona}, Persona: model.PersonaMexicana}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()

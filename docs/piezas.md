@@ -5,7 +5,7 @@
 | Memoria | `brain` | Conecta yiz-brain para que Claude recuerde decisiones, errores resueltos y convenciones entre sesiones. |
 | Skills | `skills` | Instrucciones especializadas que Claude carga solo cuando las necesita. |
 | Documentación al día | `context7` | Consulta la documentación vigente de librerías y frameworks. |
-| Persona | `persona` | Define el tono de la conversación. |
+| Persona | `persona` | Define el tono de la conversación. `mexicana` te habla de tú, como un colega de aquí; `neutral` no tiene tono regional. Lo técnico queda en inglés. |
 | Permisos | `permissions` | Modo de trabajo y archivos bloqueados. |
 | Revisión con GGA | `gga` | Revisa los cambios antes de cada commit, en los proyectos donde la actives. |
 | Barra de estado | `statusline` | Modelo, contexto y uso de tu suscripción bajo la caja de texto. |
@@ -17,7 +17,7 @@ El método ODD, los agentes de apoyo y las reglas para trabajar en servidores re
 
 | Paquete | ID | Incluye |
 | --- | --- | --- |
-| Completo | `full-gentleman` | Todas las piezas |
+| Completo | `full-yiz` | Todas las piezas |
 | Desarrollo | `ecosystem-only` | Todas, menos permisos |
 | Solo memoria | `minimal` | Memoria y persona |
 | A la medida | `custom` | Lo que elijas |

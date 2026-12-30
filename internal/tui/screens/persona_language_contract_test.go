@@ -33,13 +33,13 @@ func TestPersonaDescriptionsNeverReuseNeutral(t *testing.T) {
 }
 
 // TestPersonaDescriptionsSeparateToneFromArtifactLanguage asserts the two axes
-// stay distinguishable: only the Gentleman personas claim a regional
+// stay distinguishable: only the Mexican persona claims a regional
 // conversational tone, and every managed persona states that technical
 // artifacts are English. Collapsing the descriptions into each other, or giving
 // the neutral persona a regional tone, fails here.
 func TestPersonaDescriptionsSeparateToneFromArtifactLanguage(t *testing.T) {
 	managed := []model.PersonaID{
-		model.PersonaGentleman,
+		model.PersonaMexicana,
 		model.PersonaGentlemanNeutralArtifacts,
 		model.PersonaNeutral,
 	}
@@ -51,11 +51,11 @@ func TestPersonaDescriptionsSeparateToneFromArtifactLanguage(t *testing.T) {
 		if !strings.Contains(strings.ToLower(description), "lo técnico en inglés") {
 			t.Fatalf("persona %q must state that technical artifacts are English: %q", persona, description)
 		}
-		mentionsVoseo := strings.Contains(strings.ToLower(description), "voseo")
-		isGentleman := persona == model.PersonaGentleman
-		if mentionsVoseo != isGentleman {
-			t.Fatalf("persona %q voseo claim = %v, want %v (only Gentleman personas carry a regional tone): %q",
-				persona, mentionsVoseo, isGentleman, description)
+		claimsVoice := strings.Contains(description, "Te habla de tú")
+		isMexicana := persona == model.PersonaMexicana
+		if claimsVoice != isMexicana {
+			t.Fatalf("persona %q regional voice claim = %v, want %v (only the Mexican persona carries a regional tone): %q",
+				persona, claimsVoice, isMexicana, description)
 		}
 	}
 
@@ -69,7 +69,7 @@ func TestPersonaDescriptionsSeparateToneFromArtifactLanguage(t *testing.T) {
 // screen.
 func TestRenderPersonaShowsEveryManagedDescription(t *testing.T) {
 	for _, persona := range []model.PersonaID{
-		model.PersonaGentleman,
+		model.PersonaMexicana,
 		model.PersonaNeutral,
 	} {
 		out := RenderPersona(persona, 0)
@@ -84,7 +84,7 @@ func TestRenderPersonaShowsEveryManagedDescription(t *testing.T) {
 // screen: the reader sees which persona was chosen, not only its description.
 func TestReviewPersonaLabelKeepsThePersonaName(t *testing.T) {
 	for _, persona := range []model.PersonaID{
-		model.PersonaGentleman,
+		model.PersonaMexicana,
 		model.PersonaGentlemanNeutralArtifacts,
 		model.PersonaNeutral,
 	} {

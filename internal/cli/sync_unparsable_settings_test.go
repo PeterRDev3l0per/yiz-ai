@@ -31,7 +31,7 @@ func TestRunSyncRefusesUnparsableSettings(t *testing.T) {
 			content: `{"permissions":{"deny":["Read(~/private/**)"]},`,
 		},
 	} {
-		for _, persona := range []string{"gentleman", "neutral"} {
+		for _, persona := range []string{"mexicana", "neutral"} {
 			t.Run(tc.name+"/"+persona, func(t *testing.T) {
 				home := t.TempDir()
 				restoreHome, restoreBackupHome := osUserHomeDir, backup.UserHomeDirFn

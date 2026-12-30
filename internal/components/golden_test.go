@@ -39,7 +39,7 @@ func TestGoldenConfigs(t *testing.T) {
 	}
 
 	presets := []presetMapping{
-		{Preset: "full-gentleman", Skills: toStringSlice(skills.SkillsForPreset("full-gentleman"))},
+		{Preset: "full-yiz", Skills: toStringSlice(skills.SkillsForPreset("full-yiz"))},
 		{Preset: "ecosystem-only", Skills: toStringSlice(skills.SkillsForPreset("ecosystem-only"))},
 		{Preset: "minimal", Skills: toStringSlice(skills.SkillsForPreset("minimal"))},
 	}
@@ -70,25 +70,25 @@ func TestGoldenConfigs(t *testing.T) {
 // Persona Injector golden tests
 // ---------------------------------------------------------------------------
 
-func TestGoldenPersona_Claude_Gentleman(t *testing.T) {
+func TestGoldenPersona_Claude_Mexicana(t *testing.T) {
 	home := t.TempDir()
 
-	result, err := persona.Inject(home, claudeAdapter(), model.PersonaGentleman)
+	result, err := persona.Inject(home, claudeAdapter(), model.PersonaMexicana)
 	if err != nil {
-		t.Fatalf("persona.Inject(claude, gentleman) error = %v", err)
+		t.Fatalf("persona.Inject(claude, mexicana) error = %v", err)
 	}
 	if !result.Changed {
-		t.Fatalf("persona.Inject(claude, gentleman) changed = false")
+		t.Fatalf("persona.Inject(claude, mexicana) changed = false")
 	}
 
 	claudeMD := readTestFile(t, filepath.Join(home, ".claude", "CLAUDE.md"))
-	assertGolden(t, "persona-claude-gentleman.golden", claudeMD)
+	assertGolden(t, "persona-claude-mexicana.golden", claudeMD)
 
-	outputStyle := readTestFile(t, filepath.Join(home, ".claude", "output-styles", "gentleman.md"))
-	assertGolden(t, "persona-claude-gentleman-outputstyle.golden", outputStyle)
+	outputStyle := readTestFile(t, filepath.Join(home, ".claude", "output-styles", "yiz.md"))
+	assertGolden(t, "persona-claude-mexicana-outputstyle.golden", outputStyle)
 
 	settingsJSON := readTestFile(t, filepath.Join(home, ".claude", "settings.json"))
-	assertGolden(t, "persona-claude-gentleman-settings.golden", settingsJSON)
+	assertGolden(t, "persona-claude-mexicana-settings.golden", settingsJSON)
 }
 
 func TestGoldenPersona_Claude_Neutral(t *testing.T) {
@@ -111,19 +111,19 @@ func TestGoldenPersona_Claude_Neutral(t *testing.T) {
 	assertGolden(t, "persona-claude-neutral-outputstyle.golden", outputStyle)
 }
 
-func TestGoldenPersona_OpenCode_Gentleman(t *testing.T) {
+func TestGoldenPersona_OpenCode_Mexicana(t *testing.T) {
 	home := t.TempDir()
 
-	result, err := persona.Inject(home, opencodeAdapter(), model.PersonaGentleman)
+	result, err := persona.Inject(home, opencodeAdapter(), model.PersonaMexicana)
 	if err != nil {
-		t.Fatalf("persona.Inject(opencode, gentleman) error = %v", err)
+		t.Fatalf("persona.Inject(opencode, mexicana) error = %v", err)
 	}
 	if !result.Changed {
-		t.Fatalf("persona.Inject(opencode, gentleman) changed = false")
+		t.Fatalf("persona.Inject(opencode, mexicana) changed = false")
 	}
 
 	agentsMD := readTestFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"))
-	assertGolden(t, "persona-opencode-gentleman.golden", agentsMD)
+	assertGolden(t, "persona-opencode-mexicana.golden", agentsMD)
 }
 
 func TestGoldenPersona_OpenCode_Neutral(t *testing.T) {
@@ -305,7 +305,7 @@ func TestGoldenCombined_Claude(t *testing.T) {
 	brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 
 	// Combine retained persona and yiz-brain sections in CLAUDE.md.
-	if _, err := persona.Inject(home, claudeAdapter(), model.PersonaGentleman); err != nil {
+	if _, err := persona.Inject(home, claudeAdapter(), model.PersonaMexicana); err != nil {
 		t.Fatalf("persona.Inject error = %v", err)
 	}
 	// Pin the yiz-brain version above the Decision 1 floor so the combined

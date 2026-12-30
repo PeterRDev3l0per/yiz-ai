@@ -30,25 +30,31 @@ type ResourcePlan struct {
 }
 
 var managedOutputStyles = []OutputStyle{
-	{Name: "Gentleman", File: "gentleman.md", AssetPath: "claude/output-style-gentleman.md"},
+	{Name: "Yiz", File: "yiz.md", AssetPath: "claude/output-style-yiz.md"},
 	{Name: "Neutral", File: "neutral.md", AssetPath: "claude/output-style-neutral.md"},
 }
 
-func canonicalPersona(persona model.PersonaID) model.PersonaID {
-	if persona == model.PersonaGentlemanNeutralArtifacts {
-		return model.PersonaNeutral
+// formerOutputStyleFile is where the Mexican style lived under its old name.
+const formerOutputStyleFile = "gentleman.md"
+
+// OutputStyleFiles returns every output-style file yiz-ai writes, or wrote
+// under a former name, in dir.
+func OutputStyleFiles(dir string) []string {
+	paths := make([]string, 0, len(managedOutputStyles)+1)
+	for _, style := range managedOutputStyles {
+		paths = append(paths, filepath.Join(dir, style.File))
 	}
-	return persona
+	return append(paths, filepath.Join(dir, formerOutputStyleFile))
 }
 
 // ResourcePlanFor returns the managed resources selected by persona.
 func ResourcePlanFor(persona model.PersonaID) ResourcePlan {
-	persona = canonicalPersona(persona)
+	persona = persona.Canonical()
 	switch {
-	case isGentlemanConversationPersona(persona):
-		return ResourcePlan{outputStyle: &managedOutputStyles[0]}
+	case isMexicanaPersona(persona):
+		return ResourcePlan{outputStyle: &managedOutputStyles[0], retired: []string{formerOutputStyleFile}}
 	case persona == model.PersonaNeutral:
-		return ResourcePlan{outputStyle: &managedOutputStyles[1], retired: []string{managedOutputStyles[0].File}}
+		return ResourcePlan{outputStyle: &managedOutputStyles[1], retired: []string{managedOutputStyles[0].File, formerOutputStyleFile}}
 	default:
 		return ResourcePlan{}
 	}
@@ -70,10 +76,7 @@ func (p ResourcePlan) OutputStylePaths(dir string) OutputStylePaths {
 
 	paths := OutputStylePaths{
 		Write:  filepath.Join(dir, p.outputStyle.File),
-		Backup: make([]string, 0, len(managedOutputStyles)),
-	}
-	for _, style := range managedOutputStyles {
-		paths.Backup = append(paths.Backup, filepath.Join(dir, style.File))
+		Backup: OutputStyleFiles(dir),
 	}
 	for _, file := range p.retired {
 		paths.Remove = append(paths.Remove, filepath.Join(dir, file))

@@ -108,6 +108,9 @@ const (
 type PersonaID string
 
 const (
+	PersonaMexicana PersonaID = "mexicana"
+	// PersonaGentleman is the former name of PersonaMexicana. Saved states and
+	// flags may still carry it; see PersonaID.Canonical.
 	PersonaGentleman PersonaID = "gentleman"
 	// PersonaGentlemanNeutralArtifacts is a legacy alias accepted for backward
 	// compatibility. The CLI and sync normalization treat it as PersonaNeutral,
@@ -116,6 +119,17 @@ const (
 	PersonaNeutral                   PersonaID = "neutral"
 	PersonaCustom                    PersonaID = "custom"
 )
+
+// Canonical resolves the former persona names to the current one.
+func (p PersonaID) Canonical() PersonaID {
+	switch p {
+	case PersonaGentleman:
+		return PersonaMexicana
+	case PersonaGentlemanNeutralArtifacts:
+		return PersonaNeutral
+	}
+	return p
+}
 
 // SystemPromptStrategy defines how an agent's system prompt file is managed.
 type SystemPromptStrategy int
@@ -159,11 +173,21 @@ const (
 type PresetID string
 
 const (
+	PresetFullYiz PresetID = "full-yiz"
+	// PresetFullGentleman is the former id of PresetFullYiz; see PresetID.Canonical.
 	PresetFullGentleman PresetID = "full-gentleman"
 	PresetEcosystemOnly PresetID = "ecosystem-only"
 	PresetMinimal       PresetID = "minimal"
 	PresetCustom        PresetID = "custom"
 )
+
+// Canonical resolves the former preset id to the current one.
+func (p PresetID) Canonical() PresetID {
+	if p == PresetFullGentleman {
+		return PresetFullYiz
+	}
+	return p
+}
 
 type SDDModeID string
 

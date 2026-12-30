@@ -753,12 +753,12 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 	}
 	agents := preselectedAgents(detection, s)
 	persona := installStatePersona(s.Persona)
-	components := componentsForPreset(model.PresetFullGentleman, persona)
+	components := componentsForPreset(model.PresetFullYiz, persona)
 
 	selection := model.Selection{
 		Agents:                      agents,
 		Persona:                     persona,
-		Preset:                      model.PresetFullGentleman,
+		Preset:                      model.PresetFullYiz,
 		Components:                  components,
 		ClaudeModelAssignments:      installStateClaudeAssignments(s.ClaudeModelAssignments),
 		ClaudePhaseAssignments:      installStateClaudePhaseAssignments(s.ClaudePhaseAssignments),
@@ -790,15 +790,12 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 	}
 }
 
-// installStatePersona returns the saved persona, or the Gentleman default when
+// installStatePersona returns the saved persona, or the mexicana default when
 // none is saved or the picker does not offer it.
 func installStatePersona(saved string) model.PersonaID {
-	persona := model.PersonaID(saved)
-	if persona == model.PersonaGentlemanNeutralArtifacts {
-		return model.PersonaNeutral
-	}
+	persona := model.PersonaID(saved).Canonical()
 	if !slices.Contains(screens.PersonaOptions(), persona) {
-		return model.PersonaGentleman
+		return model.PersonaMexicana
 	}
 	return persona
 }

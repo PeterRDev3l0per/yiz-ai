@@ -136,9 +136,9 @@ func TestApplyResolvedPersonaAliasResolution(t *testing.T) {
 		want      model.PersonaID
 	}{
 		{name: "persisted legacy alias resolves to neutral", persisted: string(model.PersonaGentlemanNeutralArtifacts), want: model.PersonaNeutral},
-		{name: "persisted gentleman is honored", persisted: string(model.PersonaGentleman), want: model.PersonaGentleman},
+		{name: "persisted gentleman is honored", persisted: string(model.PersonaMexicana), want: model.PersonaMexicana},
 		{name: "persisted neutral is honored", persisted: string(model.PersonaNeutral), want: model.PersonaNeutral},
-		{name: "explicit selection wins over persisted alias", selection: model.Selection{Persona: model.PersonaGentleman}, persisted: string(model.PersonaGentlemanNeutralArtifacts), want: model.PersonaGentleman},
+		{name: "explicit selection wins over persisted alias", selection: model.Selection{Persona: model.PersonaMexicana}, persisted: string(model.PersonaGentlemanNeutralArtifacts), want: model.PersonaMexicana},
 		{name: "missing persona field uses the documented compatibility default", persisted: "", want: model.PersonaNeutral},
 	}
 

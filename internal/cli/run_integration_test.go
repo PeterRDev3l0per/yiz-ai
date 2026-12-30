@@ -369,7 +369,7 @@ func TestInstallPersonaOnlyRollbackRestoresOpenCodeSettingsAfterCleanup(t *testi
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
 		Components: []model.ComponentID{model.ComponentPersona},
-		Persona:    model.PersonaGentleman,
+		Persona:    model.PersonaMexicana,
 	}
 	resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components}
 	runtime, err := newInstallRuntime(home, ScopeGlobal, selection, resolved, system.PlatformProfile{})
@@ -1555,7 +1555,7 @@ func TestOpenCodePersonaBeforeODDRoutingPreservesAllSections(t *testing.T) {
 			"--agent", "opencode",
 			"--component", "persona",
 			"--component", "brain",
-			"--persona", "gentleman",
+			"--persona", "mexicana",
 		},
 		system.DetectionResult{},
 	)
@@ -1572,7 +1572,7 @@ func TestOpenCodePersonaBeforeODDRoutingPreservesAllSections(t *testing.T) {
 
 	// Persona content must be present
 	if !strings.Contains(text, "Senior Architect") {
-		t.Error("AGENTS.md missing Gentleman persona content (persona not written)")
+		t.Error("AGENTS.md missing persona content (persona not written)")
 	}
 
 	// OpenCode routing goes into opencode.json, not AGENTS.md. Persona and

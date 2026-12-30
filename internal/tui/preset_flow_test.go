@@ -19,7 +19,7 @@ type flowAction struct {
 }
 
 func TestOpenCodePresetSkipsExternalPlugins(t *testing.T) {
-	for _, preset := range []model.PresetID{model.PresetMinimal, model.PresetFullGentleman, model.PresetEcosystemOnly} {
+	for _, preset := range []model.PresetID{model.PresetMinimal, model.PresetFullYiz, model.PresetEcosystemOnly} {
 		t.Run(string(preset), func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
 			m.Screen, m.Selection.Agents = ScreenPreset, []model.AgentID{model.AgentOpenCode}
@@ -39,13 +39,13 @@ func TestPresetSelectionNextScreenFlowMatrix(t *testing.T) {
 		preset model.PresetID
 		want   Screen
 	}{
-		{"full OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetFullGentleman, ScreenDependencyTree},
+		{"full OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetFullYiz, ScreenDependencyTree},
 		{"ecosystem OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetEcosystemOnly, ScreenDependencyTree},
 		{"minimal OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetMinimal, ScreenDependencyTree},
 		{"custom OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetCustom, ScreenDependencyTree},
 		{"minimal Gemini", []model.AgentID{model.AgentGeminiCLI}, model.PresetMinimal, ScreenDependencyTree},
 
-		{"full picker agents", []model.AgentID{model.AgentClaudeCode, model.AgentCodex, model.AgentOpenCode}, model.PresetFullGentleman, ScreenDependencyTree},
+		{"full picker agents", []model.AgentID{model.AgentClaudeCode, model.AgentCodex, model.AgentOpenCode}, model.PresetFullYiz, ScreenDependencyTree},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
@@ -117,7 +117,7 @@ func TestInstallNavigationRoundTrips(t *testing.T) {
 	}{
 
 		{"minimal OpenCode", model.AgentOpenCode, model.PresetMinimal, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
-		{"full OpenCode", model.AgentOpenCode, model.PresetFullGentleman, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
+		{"full OpenCode", model.AgentOpenCode, model.PresetFullYiz, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
 
 		{"custom OpenCode Skills", model.AgentOpenCode, model.PresetCustom, []model.ComponentID{model.ComponentSDD, model.ComponentSkills}, []Screen{ScreenSkillPicker}, []Screen{ScreenDependencyTree}},
 	} {

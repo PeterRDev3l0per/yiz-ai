@@ -100,11 +100,11 @@ type InstallState struct {
 	// ModelAssignments maps sub-agent names to provider/model pairs (OpenCode).
 	ModelAssignments map[string]ModelAssignmentState `json:"model_assignments,omitempty"`
 
-	// Persona records the persona the user installed ("gentleman", "neutral",
+	// Persona records the persona the user installed ("mexicana", "neutral",
 	// "custom"). Persisted so that `yiz-ai sync` regenerates the same persona
-	// the user originally chose instead of defaulting to Gentleman every time.
+	// the user originally chose instead of defaulting to mexicana every time.
 	// Empty for state files written before persona persistence was added —
-	// callers fall back to PersonaGentleman in that case.
+	// callers fall back to PersonaMexicana in that case.
 	Persona string `json:"persona,omitempty"`
 	// PersonaPresent distinguishes an omitted legacy field from an explicit
 	// empty persona, which must fail closed during sync validation.
@@ -208,6 +208,11 @@ func Read(homeDir string) (InstallState, error) {
 		return InstallState{}, err
 	}
 	renameFormerComponents(s.Components)
+	s.Preset = s.Preset.Canonical()
+	// The neutral alias keeps its raw value: sync migrates it with a notice.
+	if s.Persona == string(model.PersonaGentleman) {
+		s.Persona = string(model.PersonaMexicana)
+	}
 	return s, nil
 }
 

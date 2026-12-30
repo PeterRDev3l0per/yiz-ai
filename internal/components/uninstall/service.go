@@ -25,6 +25,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/statusline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
@@ -1009,9 +1010,10 @@ func (s *Service) componentOperations(adapter agents.Adapter, componentID model.
 			}))
 		}
 		if adapter.SupportsOutputStyles() {
-			path := filepath.Join(adapter.OutputStyleDir(homeDir), "gentleman.md")
-			targets = append(targets, path)
-			ops = append(ops, removeFile(path))
+			for _, path := range persona.OutputStyleFiles(adapter.OutputStyleDir(homeDir)) {
+				targets = append(targets, path)
+				ops = append(ops, removeFile(path))
+			}
 			ops = append(ops, removeDirIfEmpty(adapter.OutputStyleDir(homeDir)))
 		}
 		for _, path := range settingsTargets(homeDir, adapter) {

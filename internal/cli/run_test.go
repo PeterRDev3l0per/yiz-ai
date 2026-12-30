@@ -56,7 +56,7 @@ func TestInstallOpenCodeSettingsWritersUseSelectedJSONC(t *testing.T) {
 	for _, component := range []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7} {
 		t.Run(string(component), func(t *testing.T) {
 			home, workspace, selected, decoy, before := themeSettingsFixture(t)
-			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaMexicana}
 			resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components}
 			paths, err := backupTargets(home, workspace, ScopeGlobal, selection, resolved)
 			if err != nil || !slices.Contains(paths, selected) {
@@ -126,7 +126,7 @@ func TestInstallOpenCodeSettingsWritersWorkspaceScope(t *testing.T) {
 					}
 				}
 				stranded := opencode.NewAdapter().SettingsPath(workspace)
-				selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
+				selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaMexicana}
 				paths, err := backupTargets(home, workspace, ScopeWorkspace, selection, planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components})
 				if err != nil || !slices.Contains(paths, loaded) || slices.Contains(paths, stranded) {
 					t.Fatalf("workspace backup targets = %v, %v; want %q and not %q", paths, err, loaded, stranded)
@@ -194,7 +194,7 @@ func TestInstallOpenCodeSettingsWritersRollbackSelectedJSONC(t *testing.T) {
 	for _, component := range []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7} {
 		t.Run(string(component), func(t *testing.T) {
 			home, workspace, selected, decoy, before := themeSettingsFixture(t)
-			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaMexicana}
 			targets, err := backupTargets(home, workspace, ScopeGlobal, selection, planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components})
 			if err != nil || !slices.Contains(targets, selected) {
 				t.Fatalf("snapshot targets = %v, %v", targets, err)

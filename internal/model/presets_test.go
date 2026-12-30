@@ -10,13 +10,13 @@ func TestFullPresetInstallsOnlyTheClaudeThemes(t *testing.T) {
 		name    string
 		persona PersonaID
 	}{
-		{name: "gentleman persona", persona: PersonaGentleman},
+		{name: "mexicana persona", persona: PersonaMexicana},
 		{name: "custom persona", persona: PersonaCustom},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := ComponentsForPreset(PresetFullGentleman, tt.persona)
+			got := ComponentsForPreset(PresetFullYiz, tt.persona)
 
 			for _, theme := range []ComponentID{ComponentTheme, ComponentOpenCodeGentleLogo} {
 				if slices.Contains(got, theme) {
@@ -40,11 +40,11 @@ func TestVisualPolishComponentsReturnsCompleteManagedCleanupInventory(t *testing
 }
 
 func TestExistingPresetsDoNotImplyCommunityTools(t *testing.T) {
-	for _, preset := range []PresetID{PresetFullGentleman, PresetEcosystemOnly, PresetMinimal, PresetCustom} {
+	for _, preset := range []PresetID{PresetFullYiz, PresetEcosystemOnly, PresetMinimal, PresetCustom} {
 		t.Run(string(preset), func(t *testing.T) {
 			selection := Selection{
 				Preset:     preset,
-				Components: ComponentsForPreset(preset, PersonaGentleman),
+				Components: ComponentsForPreset(preset, PersonaMexicana),
 			}
 			if len(selection.CommunityTools) != 0 {
 				t.Fatalf("preset %q community tools = %v, want none", preset, selection.CommunityTools)

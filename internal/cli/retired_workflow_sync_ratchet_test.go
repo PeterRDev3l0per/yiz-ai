@@ -62,7 +62,7 @@ func TestFreshSyncWritesNoRetiredWorkflowReferences(t *testing.T) {
 			}
 			if err := state.Write(home, state.InstallState{
 				InstalledAgents: []string{string(tc.agent)}, SelectionConfigured: true,
-				Components: selected, Persona: string(model.PersonaGentleman),
+				Components: selected, Persona: string(model.PersonaMexicana),
 			}); err != nil {
 				t.Fatal(err)
 			}

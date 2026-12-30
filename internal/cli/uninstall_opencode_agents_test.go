@@ -20,7 +20,7 @@ func TestUninstallRemovesUntouchedInstalledOrchestrator(t *testing.T) {
 	// CI runners export XDG_CONFIG_HOME; pin it inside the temp HOME so the
 	// settings path below is the one install and uninstall actually use.
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	if _, err := RunInstall([]string{"--agent", "opencode", "--preset", "full-gentleman"}, system.DetectionResult{}); err != nil {
+	if _, err := RunInstall([]string{"--agent", "opencode", "--preset", "full-yiz"}, system.DetectionResult{}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := RunUninstall([]string{"--agent", "opencode", "--yes"}, &bytes.Buffer{}); err != nil {
@@ -56,7 +56,7 @@ func TestFullPresetUninstallOpenCodeFamilyAgents(t *testing.T) {
 			if err := os.WriteFile(path, []byte(`{"default_agent":"build"}`), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := RunInstall([]string{"--agent", tc.agent, "--preset", "full-gentleman"}, system.DetectionResult{}); err != nil {
+			if _, err := RunInstall([]string{"--agent", tc.agent, "--preset", "full-yiz"}, system.DetectionResult{}); err != nil {
 				t.Fatal(err)
 			}
 			before, err := os.ReadFile(path)

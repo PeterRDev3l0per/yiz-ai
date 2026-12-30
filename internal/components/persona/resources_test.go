@@ -11,45 +11,24 @@ import (
 
 func TestResourcePlanOutputStylePaths(t *testing.T) {
 	dir := t.TempDir()
-	gentleman := filepath.Join(dir, "gentleman.md")
+	yiz := filepath.Join(dir, "yiz.md")
 	neutral := filepath.Join(dir, "neutral.md")
+	former := filepath.Join(dir, "gentleman.md")
+	all := []string{yiz, neutral, former}
+
+	mexicanaPaths := persona.OutputStylePaths{Write: yiz, Backup: all, Remove: []string{former}}
+	neutralPaths := persona.OutputStylePaths{Write: neutral, Backup: all, Remove: []string{yiz, former}}
 
 	tests := []struct {
 		name    string
 		persona model.PersonaID
 		want    persona.OutputStylePaths
 	}{
-		{
-			name:    "gentleman writes its selected style without removing neutral",
-			persona: model.PersonaGentleman,
-			want: persona.OutputStylePaths{
-				Write:  gentleman,
-				Backup: []string{gentleman, neutral},
-			},
-		},
-		{
-			name:    "neutral writes its selected style and removes retired gentleman",
-			persona: model.PersonaNeutral,
-			want: persona.OutputStylePaths{
-				Write:  neutral,
-				Backup: []string{gentleman, neutral},
-				Remove: []string{gentleman},
-			},
-		},
-		{
-			name:    "legacy neutral alias writes neutral and removes retired gentleman",
-			persona: model.PersonaGentlemanNeutralArtifacts,
-			want: persona.OutputStylePaths{
-				Write:  neutral,
-				Backup: []string{gentleman, neutral},
-				Remove: []string{gentleman},
-			},
-		},
-		{
-			name:    "custom manages no output styles",
-			persona: model.PersonaCustom,
-			want:    persona.OutputStylePaths{},
-		},
+		{"mexicana keeps neutral and removes the former file", model.PersonaMexicana, mexicanaPaths},
+		{"the former name resolves to mexicana", model.PersonaGentleman, mexicanaPaths},
+		{"neutral removes the Mexican style and the former file", model.PersonaNeutral, neutralPaths},
+		{"the legacy neutral alias resolves to neutral", model.PersonaGentlemanNeutralArtifacts, neutralPaths},
+		{"custom manages no output styles", model.PersonaCustom, persona.OutputStylePaths{}},
 	}
 
 	for _, tt := range tests {

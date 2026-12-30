@@ -38,30 +38,19 @@ var directReplyEnglishNoCodeSwitchRequired = []string{
 
 func TestManagedDirectReplyAssetsEnforceEnglishNoCodeSwitching(t *testing.T) {
 	tests := []struct {
-		name        string
-		path        string
-		combineWith string // "" when the asset alone still carries the contract
+		name string
+		path string
 	}{
-		{name: "claude gentleman output style", path: "claude/output-style-gentleman.md"},
 		{name: "claude neutral output style", path: "claude/output-style-neutral.md"},
-		// Claude and Kimi personas are residuals (Decision 1) — evaluate the
-		// combined persona-residual + output-style channel, not the persona
-		// file alone.
-		{name: "claude gentleman persona", path: "claude/persona-gentleman.md", combineWith: "claude/output-style-gentleman.md"},
-		{name: "generic gentleman persona", path: "generic/persona-gentleman.md"},
 		{name: "generic neutral persona", path: "generic/persona-neutral.md"},
-		{name: "opencode gentleman persona", path: "opencode/persona-gentleman.md"},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			content := MustRead(tc.path)
-			if tc.combineWith != "" {
-				content += "\n" + MustRead(tc.combineWith)
-			}
 			for _, required := range directReplyEnglishNoCodeSwitchRequired {
 				if !strings.Contains(content, required) {
-					t.Fatalf("%s (combined=%q) missing direct-reply English no-code-switch contract %q", tc.path, tc.combineWith, required)
+					t.Fatalf("%s missing direct-reply English no-code-switch contract %q", tc.path, required)
 				}
 			}
 		})
@@ -194,33 +183,6 @@ func TestCommentWriterLanguageContractSources(t *testing.T) {
 	}
 }
 
-func TestGentlemanPersonaKeepsDirectConversationVoice(t *testing.T) {
-	// Claude and Kimi personas are residuals (Decision 1) — the direct-
-	// conversation voice now lives exclusively in the output style; evaluate
-	// the combined persona-residual + output-style channel for those two.
-	tests := []struct {
-		path        string
-		combineWith string
-	}{
-		{path: "claude/persona-gentleman.md", combineWith: "claude/output-style-gentleman.md"},
-		{path: "generic/persona-gentleman.md"},
-		{path: "opencode/persona-gentleman.md"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.path, func(t *testing.T) {
-			content := MustRead(tc.path)
-			if tc.combineWith != "" {
-				content += "\n" + MustRead(tc.combineWith)
-			}
-			for _, required := range []string{"Rioplatense", "voseo", "Passionate teacher"} {
-				if !strings.Contains(content, required) {
-					t.Fatalf("%s (combined=%q) missing Gentleman direct-conversation voice marker %q", tc.path, tc.combineWith, required)
-				}
-			}
-		})
-	}
-}
-
 func TestNeutralPersonaAssetsProvideMentorParityWithoutRegionalVoice(t *testing.T) {
 	for _, path := range []string{
 		"generic/persona-neutral.md",
@@ -278,7 +240,7 @@ func TestNeutralOutputStyleAssetsProvideMeaningfulContract(t *testing.T) {
 					t.Fatalf("%s missing output-style contract %q", path, required)
 				}
 			}
-			for _, banned := range []string{"Rioplatense", "voseo", "Gentleman Output Style"} {
+			for _, banned := range []string{"Rioplatense", "voseo", "Yiz Output Style"} {
 				if strings.Contains(content, banned) {
 					t.Fatalf("%s contains banned neutral output-style wording %q", path, banned)
 				}
@@ -332,7 +294,7 @@ func readRepoRootFile(t *testing.T, rel string) string {
 // This is a structural contract check, not a behavioral model evaluation.
 func TestOutputStylesKeepHumanReplyLanguageAcrossHarnessTurns(t *testing.T) {
 	paths := []string{
-		"claude/output-style-gentleman.md",
+		"claude/output-style-yiz.md",
 		"claude/output-style-neutral.md",
 	}
 	required := []string{
@@ -363,11 +325,11 @@ const neutralToneDialectAntiDriftRequired = "The same rule applies to tone and d
 
 func TestPersonaChannelsCarryPreWriteArtifactSelfCheck(t *testing.T) {
 	paths := []string{
-		"claude/output-style-gentleman.md",
+		"claude/output-style-yiz.md",
 		"claude/output-style-neutral.md",
-		"generic/persona-gentleman.md",
+		"generic/persona-mexicana.md",
 		"generic/persona-neutral.md",
-		"opencode/persona-gentleman.md",
+		"opencode/persona-mexicana.md",
 	}
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {

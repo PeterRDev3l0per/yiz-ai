@@ -26,9 +26,9 @@ func TestInjectGentlemanNeutralArtifactsRoutesToNeutralContent(t *testing.T) {
 	}
 	text := string(content)
 
-	// The alias routes to neutral content, not gentleman
-	if strings.Contains(text, "Rioplatense") {
-		t.Fatalf("alias should route to neutral — found gentleman tone marker 'Rioplatense'")
+	// The alias routes to neutral content, not the Mexican voice
+	if strings.Contains(text, "Mexican") {
+		t.Fatalf("alias should route to neutral — found the Mexican voice")
 	}
 
 	// Verify neutral content is present
