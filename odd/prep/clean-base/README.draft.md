@@ -1,0 +1,70 @@
+# yiz-ai
+
+Arnés personal de desarrollo con IA. Configura Claude Code para que trabaje con método, recuerde lo importante y respete tus reglas en cada proyecto.
+
+Está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 5.4.0, de Gentleman Programming. No es un producto oficial de ese proyecto ni tiene su respaldo.
+
+## Qué instala
+
+| Pieza | Para qué sirve |
+| --- | --- |
+| Orquestador ODD | Claude explora antes de escribir, divide el trabajo grande en tareas, prueba cada cambio y lleva bitácora. |
+| Agentes de apoyo | Exploración, escritura y verificación por separado, solo cuando hacen falta. |
+| Skills | Commits por unidad de trabajo, revisión adversarial (Judgment Day), documentación, triage de issues y creación de skills. |
+| Memoria local | Decisiones y hallazgos guardados con Engram en tu máquina. Nada se sube a la nube. |
+| Herramientas | Documentación al día con Context7 y mapa del código con CodeGraph, si las eliges. |
+| Permisos | Reglas para que Claude pida autorización antes de lo delicado. |
+
+yiz-ai no envía telemetría.
+
+## Instalación
+
+Necesitas Go 1.25 o posterior, Git y Claude Code.
+
+```bash
+git clone https://github.com/PeterRDev3l0per/yiz-ai.git
+cd yiz-ai
+./scripts/install.sh
+```
+
+El script compila el programa y lo deja en `~/.local/bin/yiz-ai`. Después abre el instalador:
+
+```bash
+yiz-ai
+```
+
+Si prefieres hacerlo sin menús:
+
+```bash
+yiz-ai install --agent claude-code --dry-run
+yiz-ai install --agent claude-code
+```
+
+Con `--dry-run` ves el plan completo y no se escribe nada.
+
+## Uso diario
+
+| Comando | Qué hace |
+| --- | --- |
+| `yiz-ai` | Abre el instalador con menús. |
+| `yiz-ai sync` | Vuelve a aplicar tu configuración. |
+| `yiz-ai doctor` | Revisa que todo esté en su lugar. |
+| `yiz-ai restore` | Regresa a un respaldo anterior. |
+| `yiz-ai uninstall` | Quita lo que instaló yiz-ai y deja lo tuyo. |
+
+Antes de cada cambio se guarda un respaldo en `~/.yiz-ai/backups`.
+
+## Estado
+
+Esta versión trabaja solo con Claude Code. El código de OpenCode, Gemini CLI y Codex se conserva, pero todavía no se ofrece.
+
+## Documentación
+
+- [Uso y comandos](docs/usage.md)
+- [Componentes](docs/components.md)
+- [Memoria](docs/engram.md)
+- [Arquitectura](docs/architecture.md)
+
+## Créditos y licencia
+
+Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).
