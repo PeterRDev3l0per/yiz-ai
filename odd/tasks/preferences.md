@@ -24,6 +24,8 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - [x] P3 (S2, S3, S5) Install and sync steps, with rollback and messages. Inline.
 - [x] P4 (S6, S7) Command, doctor, help and docs. Inline.
 - [x] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
+- [x] P6 Stage 2: move the owner's rules and skills to `~/yiz`, byte for byte. Inline.
+- [ ] P7 Stage 3: clean the SDD and gentle-ai texts by groups, showing each one before and after. Inline.
 
 ## Log
 
@@ -40,4 +42,5 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - **L11 Independent check, second round**: the first cases held; it found one more, a link behind a linked folder, and false alarms with links that lead nowhere. The guard now follows links to the end and ignores the ones that lead nowhere. Both are layouts of the test.
 - **L12 Accepted**: if the owner links yiz-ai's own state (`~/.yiz-ai/backups` or `panel`) into `~/yiz`, yiz-ai keeps writing its own files there. They are not the owner's files.
 - **L13 Final checks**: the reviewer's cases rerun against the last build, all with the owner's files identical. Two sweeps in throwaway homes, 206 program paths moved into `~/yiz` and 191 linked from a skill, each through sync, persona change and uninstall: only yiz-ai's own state (L12) and Go's telemetry changed. Full suite: 57 packages, 0 failures. The menu was not rehearsed; it runs the same steps.
-- **Next**: owner's OK to move stage 1 to `main`; then stage 2, moving his texts.
+- **L14 Stage 2 (2026-12-30)**. Owner: "listo, ya actualicé, sí te autorizo la mudanza a ~/yiz." 17 rules (28,787 bytes, identical when joined in order), 14 skills and 4 shared texts. Rehearsed first with a copy of the real configuration. The skills seen from Claude are identical to the backup in `~/yiz-ai-mudanza/preferencias-2026-12-30`, and a new session lists the 17 rules and the 14 skills. File names start with a number to keep the original order.
+- **Next**: stage 3, with the owner's OK for each group. Two skills mention files that did not exist before the move either: `project-knowledge-base` and `sdd-qa-auto-test`.
