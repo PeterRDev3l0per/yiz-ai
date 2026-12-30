@@ -14,6 +14,7 @@ Está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 
 | Memoria local | Decisiones y hallazgos guardados con yiz-brain en tu máquina. Nada se sube a la nube. |
 | Herramientas | Documentación al día con Context7 y mapa del código con CodeGraph, si las eliges. |
 | Barra y temas | Modelo, contexto y uso de tu suscripción a la vista, con dos temas propios: Acero y Cromo. |
+| Panel en vivo | Sesiones, tareas, avance, uso de tu suscripción y memoria en una página local que se actualiza sola. |
 | Permisos | Claude trabaja solo en lo normal y te pregunta antes de lo delicado: publicar, borrar, instalar o entrar a servidores. |
 
 yiz-ai no envía telemetría.
@@ -48,6 +49,7 @@ Con `--dry-run` ves el plan completo y no se escribe nada.
 | Comando | Qué hace |
 | --- | --- |
 | `yiz-ai` | Abre el instalador con menús. |
+| `yiz-ai panel` | Abre tu panel en vivo. |
 | `yiz-ai sync` | Vuelve a aplicar tu configuración. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
 | `yiz-ai restore` | Regresa a un respaldo anterior. |

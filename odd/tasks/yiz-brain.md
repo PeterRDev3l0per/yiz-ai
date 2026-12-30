@@ -1,6 +1,7 @@
 # yiz-brain: yiz-ai's own memory engine
 
 Objective: turn the Engram v3.9.0 copy in `brain/` into yiz-brain, local only, under its own name. Branch `feature/yiz-brain`, single delivery, no pull requests. Tests: `gt.sh` with an isolated HOME, run from `brain/`.
+Panel: yiz-brain, tu memoria local
 
 ## Specs
 
@@ -17,7 +18,7 @@ Objective: turn the Engram v3.9.0 copy in `brain/` into yiz-brain, local only, u
 - [x] B1 (S2, S3) Remove cloud, Pi, telemetry, updates and the upstream release machinery. Delegated.
 - [x] B2 (S1, S5, S6) Rename to yiz-brain. Delegated.
 - [x] B3 (S4) `yiz-brain import-engram`. Delegated.
-- [ ] B4 (S7) Terminal interface in Spanish with the Acero colours. Inline.
+- [x] B4 (S7) Terminal interface in Spanish with the Acero colours. Inline.
 - [x] B5 (S1) Connect yiz-ai to yiz-brain instead of Engram. Delegated. Commit `02956471e`.
 
 ## Log

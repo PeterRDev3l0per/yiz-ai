@@ -2,6 +2,7 @@
 
 Objective: turn a full copy of gentle-ai v5.4.0 into yiz-ai's clean base. Branch `feature/clean-base`, base commit `b0b83bf3f` (tag `v5.4.0`).
 Delivery: work-unit commits pushed to the private `origin`; `main` moves only by ff-only merge after green tests and the owner's final OK. No PRs, tags or releases.
+Panel: Base limpia de yiz-ai
 Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The owner's machine and its installed gentle-ai are never touched.
 
 ## Specs

@@ -23,6 +23,7 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
 | `yiz-ai update` | Busca versiones nuevas de GGA. |
 | `yiz-ai upgrade` | Las instala. |
+| `yiz-ai panel` | Abre tu panel en vivo. |
 | `yiz-ai compact` | Muestra o cambia cuándo se compacta la conversación. |
 | `yiz-ai restore` | Regresa a un respaldo. |
 | `yiz-ai uninstall` | Quita lo que instaló yiz-ai. |
@@ -88,6 +89,33 @@ yiz-ai: listo  │  Opus 5.6 alto  │  contexto ▰▰▱▱▱▱▱▱▱▱ 
 - **5 h** y **semana:** lo que llevas usado de tu suscripción, sumando todas tus sesiones. Aparecen después de la primera respuesta.
 
 Los datos los entrega Claude Code; la barra no gasta tokens. Si la terminal es angosta, se queda con lo esencial. Si ya tienes otra barra, yiz-ai la respeta.
+
+## Panel en vivo
+
+El panel es una página en tu propia máquina. Muestra lo que pasa en tus sesiones de Claude Code y se actualiza solo. Es de consulta: contestas y apruebas en la terminal de cada sesión.
+
+```bash
+yiz-ai panel          # lo abre en tu navegador
+yiz-ai panel off      # lo apaga; el instalador no lo vuelve a encender
+yiz-ai panel on
+yiz-ai panel status
+```
+
+- **En vivo:** el uso de tu suscripción, lo que espera tu respuesta, el avance de cada proyecto y el contexto de cada sesión.
+- **Tablero:** tus tareas en Backlog, En curso, Te toca a ti y Listo. Las tarjetas se mueven solas.
+- **Memoria:** lo que guarda yiz-brain, con sus conexiones y un buscador.
+
+De dónde salen las tarjetas de un proyecto:
+
+| Archivo | Tarjeta |
+| --- | --- |
+| `odd/tasks/<nombre>.md` | Una tarea grande y sus pasos. La línea `Panel: <título>` cambia el nombre que ves. |
+| `openspec/changes/<nombre>/` | Un cambio de OpenSpec. Está listo cuando se archiva. |
+| `odd/backlog.md` | Una idea por línea: `- [ ] Título: descripción`. |
+
+Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.
+
+El instalador lo enciende y arranca con tu sesión de Linux; en otros sistemas lo enciende la primera sesión de Claude Code. Solo trabaja mientras la página está abierta, no gasta tokens y no envía nada fuera de tu máquina. Para entrar, `yiz-ai panel` crea un pase que sirve una sola vez.
 
 ## Cuándo compactar
 
