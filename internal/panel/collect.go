@@ -36,7 +36,7 @@ type cached[T any] struct {
 }
 
 const (
-	boardEvery    = 10 * time.Second
+	boardEvery    = 4 * time.Second
 	recentProject = 30 * 24 * time.Hour
 	recentAsk     = 72 * time.Hour
 	recentRead    = 2 * time.Minute
@@ -223,7 +223,8 @@ func hasID(sessions []Session, id string) bool {
 	return slices.ContainsFunc(sessions, func(s Session) bool { return s.ID == id })
 }
 
-// assign gives every session its card. The branch decides; without a match the
+// assign gives every session its card. The branch decides, also for a finished
+// card: if its session still works or asks, it is not over yet. Without a match the
 // session is on the open sheet its project changed last. A session without a
 // sheet is its own card, so nothing in progress is missing from the board.
 func assign(snap *Snapshot) {
@@ -231,7 +232,7 @@ func assign(snap *Snapshot) {
 	claim := func(s *Session, fits func(Card) bool) bool {
 		pick := -1
 		for i, card := range snap.Cards {
-			if card.Project == s.Project && card.Column != Done && card.Source != "odd/backlog.md" && !taken[card.ID] && fits(card) &&
+			if card.Project == s.Project && !card.Past && card.Source != "odd/backlog.md" && !taken[card.ID] && fits(card) &&
 				(pick < 0 || card.Changed.After(snap.Cards[pick].Changed)) {
 				pick = i
 			}
@@ -259,7 +260,7 @@ func assign(snap *Snapshot) {
 	}
 	for i := range snap.Sessions {
 		s := &snap.Sessions[i]
-		if s.Card != "" || s.State == Idle || claim(s, func(c Card) bool { return !c.Stale }) {
+		if s.Card != "" || s.State == Idle || claim(s, func(c Card) bool { return !c.Stale && c.Column != Done }) {
 			continue
 		}
 		card := Card{ID: "session#" + s.ID, Project: s.Project, Column: Doing, Title: human(s.Name), Text: "Sesión sin hoja de tareas.", Branch: s.Branch, Tasks: []Task{}, Changed: s.Since}

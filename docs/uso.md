@@ -110,7 +110,7 @@ De dónde salen las tarjetas de un proyecto:
 | Archivo | Tarjeta |
 | --- | --- |
 | `odd/tasks/<nombre>.md` | Una tarea grande y sus pasos. La línea `Panel: <título>` cambia el nombre que ves. |
-| `openspec/changes/<nombre>/` | Un cambio de OpenSpec. Está listo cuando se archiva. |
+| `openspec/changes/<nombre>/` | Un cambio con propuesta y diseño. Está listo cuando se archiva. |
 | `odd/backlog.md` | Una idea por línea: `- [ ] Título: descripción`. |
 
 Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.

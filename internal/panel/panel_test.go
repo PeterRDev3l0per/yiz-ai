@@ -171,6 +171,7 @@ func TestSessionsMoveTheirCards(t *testing.T) {
 		Cards: []Card{
 			{ID: "new", Project: "p", Column: Backlog, Source: "odd/tasks/new.md", Changed: noon},
 			{ID: "old", Project: "p", Column: Doing, Source: "openspec/changes/pay", Changed: noon.AddDate(0, -3, 0), Stale: true},
+			{ID: "ready", Project: "q", Column: Done, Source: "odd/tasks/ready.md", Branch: "feature/ready", Changed: noon},
 			{ID: "idea", Project: "q", Column: Backlog, Source: "odd/backlog.md", Changed: noon},
 		},
 		Sessions: []Session{
@@ -178,6 +179,7 @@ func TestSessionsMoveTheirCards(t *testing.T) {
 			{ID: "2", Project: "p", Branch: "plan/pay", State: Waiting},
 			{ID: "3", Project: "q", Name: "charla", State: Waiting},
 			{ID: "4", Project: "q", State: Idle},
+			{ID: "5", Project: "q", Branch: "feature/ready", State: Waiting},
 		},
 	}
 	assign(&snap)
@@ -191,7 +193,7 @@ func TestSessionsMoveTheirCards(t *testing.T) {
 	if snap.Sessions[0].Card != "new" || snap.Sessions[1].Card != "old" || snap.Sessions[2].Card != "session#3" || snap.Sessions[3].Card != "" {
 		t.Fatalf("sessions = %+v", snap.Sessions)
 	}
-	if column["new"] != Doing || column["old"] != Yours || column["idea"] != Backlog || column["session#3"] != Yours {
+	if column["new"] != Doing || column["old"] != Yours || column["idea"] != Backlog || column["session#3"] != Yours || column["ready"] != Yours {
 		t.Fatalf("columns = %v", column)
 	}
 }
