@@ -6,6 +6,6 @@ When the user asks to add, change or remove a lasting rule or a skill for every 
 
 1. Read the existing rules first. Edit the one that already covers the topic instead of adding another that repeats or contradicts it.
 2. Name new files in lowercase with hyphens. Move what is no longer wanted to `~/yiz/archivo` instead of deleting it.
-3. Run `yiz-ai sync`, then `yiz-ai preferencias`, and correct what they report.
-4. Commit only those files in the git repository of `~/yiz`. This request authorizes that local commit; never add a remote or push.
+3. Run `yiz-ai sync` and correct what it reports.
+4. Commit only those files in the git repository of `~/yiz`, then check with `yiz-ai preferencias`. The user's request authorizes that local commit; never add a remote or push.
 5. Tell the user what changed, and that it applies from the next session.

@@ -25,6 +25,7 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - [x] P4 (S6, S7) Command, doctor, help and docs. Inline.
 - [x] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
 - [x] P6 Stage 2: move the owner's rules and skills to `~/yiz`, byte for byte. Inline.
+- [x] P8 Tell every assistant where the rules live and how to change them (`guide.md`). Inline.
 - [ ] P7 Stage 3: clean the SDD and gentle-ai texts by groups, showing each one before and after. Inline.
 
 ## Log
@@ -43,4 +44,5 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - **L12 Accepted**: if the owner links yiz-ai's own state (`~/.yiz-ai/backups` or `panel`) into `~/yiz`, yiz-ai keeps writing its own files there. They are not the owner's files.
 - **L13 Final checks**: the reviewer's cases rerun against the last build, all with the owner's files identical. Two sweeps in throwaway homes, 206 program paths moved into `~/yiz` and 191 linked from a skill, each through sync, persona change and uninstall: only yiz-ai's own state (L12) and Go's telemetry changed. Full suite: 57 packages, 0 failures. The menu was not rehearsed; it runs the same steps.
 - **L14 Stage 2 (2026-12-30)**. Owner: "listo, ya actualicé, sí te autorizo la mudanza a ~/yiz." 17 rules (28,787 bytes, identical when joined in order), 14 skills and 4 shared texts. Rehearsed first with a copy of the real configuration. The skills seen from Claude are identical to the backup in `~/yiz-ai-mudanza/preferencias-2026-12-30`, and a new session lists the 17 rules and the 14 skills. File names start with a number to keep the original order.
+- **L15 Guide (2026-12-30)**. Owner: "es algo que yiz-ai ya sabra como gestionarlas no? es decir ya no le tengo que decir como editarlas, crearlas ,guardarlas, sin importar el LLM o harnesss cierto?" Nothing told the assistant about `~/yiz`; he approved adding it, local commit included. It travels in the section that sync writes, after the rules. In an isolated home, Haiku added, archived and created rules as asked: three local commits, no remote. Not tried with another program.
 - **Next**: stage 3, with the owner's OK for each group. Two skills mention files that did not exist before the move either: `project-knowledge-base` and `sdd-qa-auto-test`.
