@@ -1041,7 +1041,7 @@ func TestV2SDKProposalRefusesNonPublicDependencySources(t *testing.T) {
 		{"manifest URL", `{"packageManager":"npm@10","dependencies":{"other":"https://private.example/pkg.tgz"}}`, "", ""},
 		{"lockfile URL", `{"packageManager":"npm@10"}`, "package-lock.json", `{"packages":{"node_modules/other":{"resolved":"https://private.example/other.tgz"}}}`},
 		{"escaped lockfile URL", `{"packageManager":"npm@10"}`, "package-lock.json", `{"packages":{"node_modules/other":{"resolved":"https:\/\/private.example\/other.tgz"}}}`},
-		{"embedded credentials", `{"packageManager":"npm@10"}`, "package-lock.json", `{"packages":{"node_modules/other":{"resolved":"https://user:secret@registry.npmjs.org/other.tgz"}}}`},
+		{"embedded credentials", `{"packageManager":"npm@10"}`, "package-lock.json", `{"packages":{"node_modules/other":{"resolved":"https://user:secret@registry.npmjs.org/other.tgz"}}}`}, // guardia:permitir
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()

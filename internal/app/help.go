@@ -22,6 +22,9 @@ COMANDOS
                Muestra o cambia cuándo se compacta la conversación
   panel [on|off|status]
                Abre tu panel en vivo, lo enciende o lo apaga
+  guardia [on|off|status]
+               Revisa los cambios listos para commit, o lo enciende o apaga
+               en este proyecto
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

@@ -22,12 +22,44 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai sync` | Vuelve a aplicar la configuración que elegiste. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
 | `yiz-ai panel` | Abre tu panel en vivo. |
+| `yiz-ai guardia` | Revisa los cambios antes de cada commit, en los proyectos donde lo enciendas. |
 | `yiz-ai compact` | Muestra o cambia cuándo se compacta la conversación. |
 | `yiz-ai restore` | Regresa a un respaldo. |
 | `yiz-ai uninstall` | Quita lo que instaló yiz-ai. |
 | `yiz-ai skill-registry refresh` | Actualiza el índice de skills del proyecto. |
 | `yiz-ai codegraph init` | Crea el mapa del código de un proyecto. |
 | `yiz-ai version` | Muestra la versión. |
+
+## Guardia de commits
+
+El guardia detiene un commit que filtra una contraseña o rompe las pruebas. Es un programa, no una IA: no gasta tokens, no envía nada y siempre da la misma respuesta. Vive en git, así que funciona igual contigo y con cualquier agente.
+
+```bash
+yiz-ai guardia on
+```
+
+Se enciende por proyecto. Antes de cada commit revisa:
+
+- Contraseñas y llaves en las líneas nuevas, sin mostrarlas en pantalla.
+- Archivos privados, como `.env`.
+- Marcas de un conflicto sin resolver.
+- Las pruebas del proyecto. Reconoce Go, Node, Rust y Python.
+
+Si algo falla, dice dónde está, cómo corregirlo y con qué comando repetirlo. Si el mismo contenido ya pasó, no vuelve a correr las pruebas. Si el proyecto ya tenía un hook, lo conserva y se ejecuta antes.
+
+Lo que corre está en `.yiz-ai/guardia.json`, dentro del proyecto:
+
+```json
+{
+  "checks": [
+    { "name": "Pruebas de Go", "run": "go test ./..." },
+    { "name": "Formato", "run": "npm run lint", "dir": "web", "files": ["*.ts"], "fix": "npm run format" }
+  ],
+  "allow_secrets": ["docs/ejemplos/"]
+}
+```
+
+`dir`, `files` y `fix` son opcionales. Para una llave de ejemplo suelta, agrega `guardia:permitir` en su línea. El guardia no se ejecuta si alguien usa `git commit --no-verify`.
 
 ## Instalar sin menús
 
