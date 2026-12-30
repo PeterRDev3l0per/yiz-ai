@@ -26,35 +26,7 @@ type InstallFlags struct {
 }
 
 func PrintInstallHelp(w io.Writer) {
-	fmt.Fprint(w, `USAGE
-  yiz-ai install [flags]
-
-FLAGS
-  --agent, --agents <list>           Agents to install
-  --component, --components <list>   Components to install
-  --skill, --skills <list>           Skills to install (requires skills in the resolved plan)
-  --persona <name>                   Persona to apply (requires persona in the resolved plan, except custom)
-  --preset <name>                    Preset to apply
-  --scope global|workspace           Install scope (env: YIZ_AI_INSTALL_SCOPE)
-  --opencode-background-subagents=auto|on|off
-                                     Resolve OpenCode capability and manage a launcher when eligible; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS
-                                     auto inherits managed on/off, unsupported/unknown stays foreground, off removes only owned launchers
-  --force-community-tools            Reinstall the selected community tools at @latest and re-run their reconcile
-                                     even when the installed CLI is already current and reconciled; nothing is uninstalled first
-  --claude-orchestrator-modules      No effect, kept for existing scripts: global Claude already loads the review
-                                     lifecycle on demand by default
-  --dry-run                          Preview plan without executing
-  --help, -h                         Show this help
-
-ISOLATED INSTALLS (absolute paths; all unset by default)
-  YIZ_AI_HOME=<dir>               yiz-ai state and backups instead of ~/.yiz-ai
-  YIZ_AI_BRAIN_BIN=<file>        Use this yiz-brain executable instead of the one on PATH or next to yiz-ai,
-                                     and dependency detection runs no git, curl, node, npm, brew or go command
-
-ORPHAN MODIFIERS
-  Rerun yiz-ai install with the required consumer added to your existing
-  component list, or remove the modifier. Components are not added automatically.
-`)
+	fmt.Fprint(w, "USO\n  yiz-ai install [opciones]\n\nOPCIONES\n  --agent, --agents <lista>          Agentes a instalar\n  --component, --components <lista>  Componentes a instalar\n  --skill, --skills <lista>          Skills a instalar (requiere skills en el plan resuelto)\n  --persona <nombre>                 Persona a aplicar (requiere persona en el plan resuelto, salvo custom)\n  --preset <nombre>                  Paquete a aplicar\n  --scope global|workspace           Alcance de la instalación (env: YIZ_AI_INSTALL_SCOPE)\n  --opencode-background-subagents=auto|on|off\n                                     Detecta la capacidad de OpenCode y administra un lanzador si aplica; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS\n                                     auto hereda el on/off administrado, sin soporte o desconocido queda en primer plano, off quita solo los lanzadores propios\n  --force-community-tools            Reinstala las herramientas de comunidad elegidas en @latest y repite su conciliación\n                                     aunque la CLI instalada ya esté al día; no desinstala nada antes\n  --claude-orchestrator-modules      Sin efecto, se conserva para scripts existentes: Claude global ya carga el ciclo\n                                     de revisión bajo demanda\n  --dry-run                          Muestra el plan sin ejecutarlo\n  --help, -h                         Muestra esta ayuda\n\nINSTALACIONES AISLADAS (rutas absolutas; sin definir por defecto)\n  YIZ_AI_HOME=<dir>               Estado y respaldos de yiz-ai en lugar de ~/.yiz-ai\n  YIZ_AI_BRAIN_BIN=<archivo>      Usa este ejecutable de yiz-brain en lugar del que está en el PATH o junto a yiz-ai,\n                                     y la detección de dependencias no ejecuta git, curl, node, npm, brew ni go\n\nMODIFICADORES SIN CONSUMIDOR\n  Vuelve a ejecutar yiz-ai install agregando el componente requerido a tu lista,\n  o quita el modificador. Los componentes no se agregan automáticamente.\n")
 }
 
 func ParseInstallFlags(args []string) (InstallFlags, error) {
@@ -68,20 +40,20 @@ func ParseInstallFlags(args []string) (InstallFlags, error) {
 	registerListFlag(fs, "components", &opts.Components)
 	registerListFlag(fs, "skill", &opts.Skills)
 	registerListFlag(fs, "skills", &opts.Skills)
-	fs.StringVar(&opts.Persona, "persona", "", "persona to apply")
-	fs.StringVar(&opts.Preset, "preset", "", "preset to apply")
-	fs.StringVar(&opts.Scope, "scope", "", "install scope: global (default) or workspace — env: YIZ_AI_INSTALL_SCOPE")
+	fs.StringVar(&opts.Persona, "persona", "", "persona a aplicar")
+	fs.StringVar(&opts.Preset, "preset", "", "paquete a aplicar")
+	fs.StringVar(&opts.Scope, "scope", "", "alcance de la instalación: global (por defecto) o workspace — env: YIZ_AI_INSTALL_SCOPE")
 	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
-	fs.BoolVar(&opts.ClaudeOrchestratorModules, "claude-orchestrator-modules", false, "no effect, kept for existing scripts: global Claude already loads the review lifecycle on demand by default")
-	fs.BoolVar(&opts.ForceCommunityTools, "force-community-tools", false, "reinstall the selected community tools at @latest and re-run their reconcile even when the installed CLI is current")
-	fs.BoolVar(&opts.DryRun, "dry-run", false, "preview plan without executing")
+	fs.BoolVar(&opts.ClaudeOrchestratorModules, "claude-orchestrator-modules", false, "sin efecto, se conserva para scripts existentes: Claude global ya carga el ciclo de revisión bajo demanda")
+	fs.BoolVar(&opts.ForceCommunityTools, "force-community-tools", false, "reinstala las herramientas de comunidad elegidas en @latest y repite su conciliación aunque la CLI instalada esté al día")
+	fs.BoolVar(&opts.DryRun, "dry-run", false, "muestra el plan sin ejecutarlo")
 
 	if err := fs.Parse(args); err != nil {
 		return InstallFlags{}, err
 	}
 
 	if fs.NArg() > 0 {
-		return InstallFlags{}, fmt.Errorf("unexpected install argument %q", fs.Arg(0))
+		return InstallFlags{}, fmt.Errorf("argumento de install no esperado %q", fs.Arg(0))
 	}
 	fs.Visit(func(f *flag.Flag) {
 		switch f.Name {

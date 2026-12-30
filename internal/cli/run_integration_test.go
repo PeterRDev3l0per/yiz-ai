@@ -334,7 +334,7 @@ func TestRunInstallRollsBackOnComponentFailure(t *testing.T) {
 		t.Fatalf("RunInstall() expected error")
 	}
 
-	if !strings.Contains(err.Error(), "execute install pipeline") {
+	if !strings.Contains(err.Error(), "falló la instalación") {
 		t.Fatalf("RunInstall() error = %v", err)
 	}
 
@@ -544,7 +544,7 @@ func TestRunInstallLinuxRollsBackOnComponentFailure(t *testing.T) {
 		t.Fatalf("RunInstall() expected error")
 	}
 
-	if !strings.Contains(err.Error(), "execute install pipeline") {
+	if !strings.Contains(err.Error(), "falló la instalación") {
 		t.Fatalf("RunInstall() error = %v", err)
 	}
 
@@ -699,7 +699,7 @@ func TestRunInstallLinuxDryRunPlatformDecisionRendersCorrectly(t *testing.T) {
 	}
 
 	output := RenderDryRun(result)
-	want := "os=linux distro=arch package-manager=pacman status=supported"
+	want := "so=linux distro=arch gestor-de-paquetes=pacman estado=soportado"
 	if !strings.Contains(output, want) {
 		t.Fatalf("RenderDryRun() missing platform decision\noutput=%s\nwant contains=%s", output, want)
 	}
@@ -818,7 +818,7 @@ func TestRunInstallMacOSRollbackStillWorks(t *testing.T) {
 		t.Fatalf("RunInstall() expected error")
 	}
 
-	if !strings.Contains(err.Error(), "execute install pipeline") {
+	if !strings.Contains(err.Error(), "falló la instalación") {
 		t.Fatalf("RunInstall() error = %v", err)
 	}
 
@@ -1662,7 +1662,7 @@ func TestRunInstallWorkspaceScopeVerification(t *testing.T) {
 	}
 
 	if !result.Verify.Ready {
-		t.Fatalf("post-apply verification failed, report = %#v", result.Verify)
+		t.Fatalf("post-apply verification fallidas, report = %#v", result.Verify)
 	}
 
 	// Assert that skill files were written to the workspace directory.

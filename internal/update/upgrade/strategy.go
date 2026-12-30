@@ -74,7 +74,7 @@ func runStrategy(ctx context.Context, r update.UpdateResult, profile system.Plat
 		return false, scriptUpgrade(ctx, r, profile)
 	default:
 		return false, &ManualFallbackError{
-			Hint: fmt.Sprintf("upgrade %q: unsupported install method %q — please update manually. See: https://github.com/Gentleman-Programming/%s",
+			Hint: fmt.Sprintf("upgrade %q: método de instalación no soportado %q — actualiza a mano. Consulta: https://github.com/Gentleman-Programming/%s",
 				r.Tool.Name, method, r.Tool.Repo),
 		}
 	}
@@ -207,10 +207,10 @@ func homebrewFailureAdvice(toolName string, output string, detected ...update.Ho
 func binaryUpgrade(_ context.Context, r update.UpdateResult, _ system.PlatformProfile) error {
 	hint := r.UpdateHint
 	if hint == "" {
-		hint = fmt.Sprintf("Download manually from https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
+		hint = fmt.Sprintf("Descárgalo a mano de https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
 	}
 	return &ManualFallbackError{
-		Hint: fmt.Sprintf("upgrade %q requires manual update: %s", r.Tool.Name, hint),
+		Hint: fmt.Sprintf("upgrade %q requiere actualización manual: %s", r.Tool.Name, hint),
 	}
 }
 
@@ -242,10 +242,10 @@ func scriptUpgrade(ctx context.Context, r update.UpdateResult, profile system.Pl
 	if profile.OS == "windows" {
 		hint := r.UpdateHint
 		if hint == "" {
-			hint = fmt.Sprintf("Download manually from https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
+			hint = fmt.Sprintf("Descárgalo a mano de https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
 		}
 		return &ManualFallbackError{
-			Hint: fmt.Sprintf("upgrade %q on Windows requires manual update: %s", r.Tool.Name, hint),
+			Hint: fmt.Sprintf("upgrade %q en Windows requiere actualización manual: %s", r.Tool.Name, hint),
 		}
 	}
 
@@ -253,7 +253,7 @@ func scriptUpgrade(ctx context.Context, r update.UpdateResult, profile system.Pl
 	if err != nil {
 		return fmt.Errorf("download install.sh: %w", err)
 	}
-	fmt.Fprintf(os.Stderr, "INFO: downloading install script from %s\n", url)
+	fmt.Fprintf(os.Stderr, "INFO: descargando el script de instalación de %s\n", url)
 
 	// Download install.sh content.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -285,7 +285,7 @@ func scriptUpgrade(ctx context.Context, r update.UpdateResult, profile system.Pl
 	if out, err := cmd.CombinedOutput(); err != nil {
 		// Provide a helpful hint if the script fails.
 		output := strings.TrimSpace(string(out))
-		return fmt.Errorf("install.sh failed for %q: %w\nOutput: %s", r.Tool.Name, err, output)
+		return fmt.Errorf("falló install.sh de %q: %w\nSalida: %s", r.Tool.Name, err, output)
 	}
 
 	return nil
@@ -321,10 +321,10 @@ func ggaScriptUpgradeForOS(ctx context.Context, r update.UpdateResult, osName st
 	if osName == "windows" {
 		hint := r.UpdateHint
 		if hint == "" {
-			hint = fmt.Sprintf("Download manually from https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
+			hint = fmt.Sprintf("Descárgalo a mano de https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
 		}
 		return &ManualFallbackError{
-			Hint: fmt.Sprintf("upgrade %q on Windows requires manual update: %s", r.Tool.Name, hint),
+			Hint: fmt.Sprintf("upgrade %q en Windows requiere actualización manual: %s", r.Tool.Name, hint),
 		}
 	}
 
@@ -364,7 +364,7 @@ func ggaScriptUpgradeForOS(ctx context.Context, r update.UpdateResult, osName st
 	installCmd := execCommand("bash", installScript)
 	installCmd.Stdin = nil
 	if out, err := installCmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("install.sh failed for %q: %w\nOutput: %s", r.Tool.Name, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("falló install.sh de %q: %w\nSalida: %s", r.Tool.Name, err, strings.TrimSpace(string(out)))
 	}
 
 	return nil

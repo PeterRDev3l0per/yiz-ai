@@ -302,16 +302,16 @@ func TestNativeReviewPreservedAction(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			got := nativeAgentPreservedAction(path)
 			for _, want := range []string{
-				"Native agent " + path + " was preserved, not updated",
-				"ownership cannot be verified",
-				"missing ledger entry or differing recorded hash",
-				"does not mean you customized the file",
-				"Keeping it unchanged is valid",
-				"back up this file and verify the backup",
-				"remove only this warned file",
-				"rerun your existing yiz-ai install or yiz-ai sync command",
-				"same runtime, scope, and model choices",
-				"yiz-ai will not adopt or delete it automatically",
+				"El agente nativo " + path + " se conservó sin actualizar",
+				"no se puede comprobar que sea de yiz-ai",
+				"falta su registro o el hash no coincide",
+				"No significa que lo hayas cambiado",
+				"dejarlo así es válido",
+				"respáldalo",
+				"borra solo ese archivo",
+				"vuelve a ejecutar tu comando yiz-ai install o yiz-ai sync",
+				"con las mismas opciones",
+				"yiz-ai no lo adopta ni lo borra automáticamente",
 			} {
 				if !strings.Contains(got, want) {
 					t.Errorf("action missing %q: %s", want, got)
@@ -1132,7 +1132,7 @@ func TestBackupTargetsClaudeContext7IncludeCleanupWithoutVerificationRequirement
 		wantRoot      string
 	}{
 		{name: "user scope", scope: ScopeGlobal, wantRoot: "home"},
-		{name: "workspace scope", scope: ScopeWorkspace, wantRoot: "workspace"},
+		{name: "alcance workspace", scope: ScopeWorkspace, wantRoot: "workspace"},
 		{name: "workspace is home", scope: ScopeWorkspace, sameWorkspace: true, wantRoot: "home"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

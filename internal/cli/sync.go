@@ -117,16 +117,16 @@ func (e *PartialSyncError) Error() string {
 	for _, skipped := range e.Skipped {
 		parts = append(parts, skipped.Action())
 	}
-	return "partial sync: the other selected agents were synced; " + strings.Join(parts, "; ")
+	return "sincronización parcial: los demás agentes elegidos se sincronizaron; " + strings.Join(parts, "; ")
 }
 
 // Action is the operator-facing line for a skipped agent, reused by the CLI
 // error and the TUI manual actions.
 func (s SyncSkippedAgent) Action() string {
 	if s.Part != "" {
-		return fmt.Sprintf("%s %s were skipped: %s; then re-run `yiz-ai sync`", s.Agent, s.Part, s.Reason)
+		return fmt.Sprintf("se omitieron los %s de %s: %s; después vuelve a ejecutar `yiz-ai sync`", s.Part, s.Agent, s.Reason)
 	}
-	return fmt.Sprintf("%s was skipped: %s; then re-run `yiz-ai sync`", s.Agent, s.Reason)
+	return fmt.Sprintf("se omitió %s: %s; después vuelve a ejecutar `yiz-ai sync`", s.Agent, s.Reason)
 }
 
 // skipUndetectableOpenCode probes the OpenCode runtime once per sync, before
@@ -183,26 +183,27 @@ func ParseSyncFlags(args []string) (SyncFlags, error) {
 	registerListFlag(fs, "agents", &opts.Agents)
 	registerListFlag(fs, "skill", &opts.Skills)
 	registerListFlag(fs, "skills", &opts.Skills)
-	fs.BoolVar(&opts.StrictTDD, "strict-tdd", false, "retired: ODD uses applicable test-first development by default")
-	fs.BoolVar(&opts.IncludePermissions, "include-permissions", false, "include permissions component in sync")
-	fs.BoolVar(&opts.IncludeTheme, "include-theme", false, "include theme component in sync")
-	fs.StringVar(&opts.Scope, "scope", "", "sync scope: global (default) or workspace — env: YIZ_AI_INSTALL_SCOPE")
+	fs.BoolVar(&opts.StrictTDD, "strict-tdd", false, "retirada: ODD ya usa pruebas primero cuando aplica")
+	fs.BoolVar(&opts.IncludePermissions, "include-permissions", false, "incluye el componente de permisos en la sincronización")
+	fs.BoolVar(&opts.IncludeTheme, "include-theme", false, "incluye el componente de tema en la sincronización")
+	fs.StringVar(&opts.Scope, "scope", "", "alcance de la sincronización: global (por defecto) o workspace — env: YIZ_AI_INSTALL_SCOPE")
 	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
-	fs.BoolVar(&opts.DryRun, "dry-run", false, "preview plan without executing")
+	fs.BoolVar(&opts.DryRun, "dry-run", false, "muestra el plan sin ejecutarlo")
 
+	spanishUsage(fs)
 	if err := fs.Parse(args); err != nil {
 		// The flag package's own failf/usage() may have already printed the
-		// error text once before the "Usage of sync:" block; trim that
+		// error text once before the "Uso de sync:" block; trim that
 		// duplicate so the wrapped error below does not repeat it.
 		usageText := usage.String()
-		if idx := strings.Index(usageText, "Usage of "); idx >= 0 {
+		if idx := strings.Index(usageText, "Uso de "); idx >= 0 {
 			usageText = usageText[idx:]
 		}
 		usageText = strings.TrimRight(usageText, "\n")
 		if usageText != "" {
-			return SyncFlags{}, fmt.Errorf("%w — run `yiz-ai sync --help` for the supported flags:\n%s", err, usageText)
+			return SyncFlags{}, fmt.Errorf("%w — ejecuta `yiz-ai sync --help` para ver las opciones soportadas:\n%s", err, usageText)
 		}
-		return SyncFlags{}, fmt.Errorf("%w — run `yiz-ai sync --help` for the supported flags", err)
+		return SyncFlags{}, fmt.Errorf("%w — ejecuta `yiz-ai sync --help` para ver las opciones soportadas", err)
 	}
 	fs.Visit(func(f *flag.Flag) {
 		switch f.Name {
@@ -220,39 +221,18 @@ func ParseSyncFlags(args []string) (SyncFlags, error) {
 	})
 
 	if opts.strictTDDSet {
-		return SyncFlags{}, fmt.Errorf("--strict-tdd is retired: ODD uses applicable test-first development by default; rerun `yiz-ai sync` without --strict-tdd (retain any other flags)")
+		return SyncFlags{}, fmt.Errorf("--strict-tdd se retiró: ODD ya usa pruebas primero cuando aplica; vuelve a ejecutar `yiz-ai sync` sin --strict-tdd (conserva las demás opciones)")
 	}
 
 	if fs.NArg() > 0 {
-		return SyncFlags{}, fmt.Errorf("unexpected sync argument %q — pass agents with the --agent %s flag, not a positional argument", fs.Arg(0), fs.Arg(0))
+		return SyncFlags{}, fmt.Errorf("argumento de sync no esperado %q — indica los agentes con la opción --agent %s, no como argumento suelto", fs.Arg(0), fs.Arg(0))
 	}
 
 	return opts, nil
 }
 
 func PrintSyncHelp(w io.Writer) {
-	fmt.Fprint(w, `USAGE
-  yiz-ai sync [flags]
-
-FLAGS
-  --agent, --agents <list>           Agents to sync
-  --skill, --skills <list>           Skills to sync
-  --strict-tdd                       Retired (rejected); applicable test-first ODD is default
-  --include-permissions              Include permissions component
-  --include-theme                    Include theme component
-  --scope global|workspace           Sync scope (env: YIZ_AI_INSTALL_SCOPE)
-                                     workspace refreshes only workspace-scoped files and never mutates global state, backups, plugins, or routing guidance; components managed only globally are skipped
-  --opencode-background-subagents=auto|on|off
-                                     Resolve OpenCode capability and manage a launcher when eligible; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS
-                                     auto inherits managed on/off, unsupported/unknown stays foreground, off removes only owned launchers
-  --dry-run                          Preview plan without executing
-  --help, -h                         Show this help
-
-OPENCODE REFERENCES
-  Prompt files still referenced by remaining settings entries are kept.
-  Missing {file:...} targets fail sync and roll back managed changes.
-  Restore the named file or correct its reference, then rerun sync.
-`)
+	fmt.Fprint(w, "USO\n  yiz-ai sync [opciones]\n\nOPCIONES\n  --agent, --agents <lista>          Agentes a sincronizar\n  --skill, --skills <lista>          Skills a sincronizar\n  --strict-tdd                       Retirada (se rechaza); ODD ya usa pruebas primero cuando aplica\n  --include-permissions              Incluye el componente de permisos\n  --include-theme                    Incluye el componente de tema\n  --scope global|workspace           Alcance (env: YIZ_AI_INSTALL_SCOPE)\n                                     workspace actualiza solo archivos del proyecto y nunca cambia el estado global, respaldos, plugins ni la guía de rutas; los componentes solo globales se omiten\n  --opencode-background-subagents=auto|on|off\n                                     Detecta la capacidad de OpenCode y administra un lanzador si aplica; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS\n                                     auto hereda el on/off administrado, sin soporte o desconocido queda en primer plano, off quita solo los lanzadores propios\n  --dry-run                          Muestra el plan sin ejecutarlo\n  --help, -h                         Muestra esta ayuda\n\nREFERENCIAS DE OPENCODE\n  Se conservan los archivos de prompt que otras entradas aún referencian.\n  Si falta un destino {file:...}, sync falla y revierte los cambios administrados.\n  Restaura el archivo indicado o corrige su referencia y vuelve a ejecutar sync.\n")
 }
 
 // BuildSyncSelection builds a model.Selection for the sync command.
@@ -530,7 +510,7 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 			state:       r.state,
 			backupRoot:  r.backupRoot,
 			source:      backup.BackupSourceSync,
-			description: "pre-sync snapshot",
+			description: "respaldo previo a la sincronización",
 			appVersion:  AppVersion,
 		},
 	}
@@ -606,7 +586,7 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 			// settings, hook installation). A workspace
 			// sync must never mutate the home root, so the operation is
 			// skipped, not leaked.
-			r.skippedActions = append(r.skippedActions, fmt.Sprintf("workspace scope skipped routing guidance for %s: managed only in the global scope", agent))
+			r.skippedActions = append(r.skippedActions, fmt.Sprintf("el alcance workspace omitió la guía de rutas de %s: solo se administra en el alcance global", agent))
 			continue
 		}
 		apply = append(apply, agentRoutingGuidanceStep{
@@ -1037,7 +1017,7 @@ func (s openCodeModelAssignmentSyncStep) Run() error {
 	// independently refuses leaf links at publication time.
 	info, err := os.Lstat(s.path)
 	if err == nil && !info.Mode().IsRegular() {
-		return fmt.Errorf("refuse non-regular OpenCode settings %q: move the symlink or directory aside, place a regular file at this path, then rerun `yiz-ai sync`", s.path)
+		return fmt.Errorf("la configuración de OpenCode %q no es un archivo normal: aparta el enlace o la carpeta, deja un archivo normal en esa ruta y vuelve a ejecutar `yiz-ai sync`", s.path)
 	}
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("stat OpenCode settings: %w", err)
@@ -1159,7 +1139,7 @@ func (s openCodePluginSyncStep) Run() error {
 		res, err := opencoderuntimeplugins.Install(s.homeDir, adapter)
 		var userOwned *opencoderuntimeplugins.UserOwnedPathError
 		if errors.As(err, &userOwned) && s.skipped != nil {
-			*s.skipped = append(*s.skipped, SyncSkippedAgent{Agent: adapter.Agent(), Part: "managed plugins", Reason: err.Error()})
+			*s.skipped = append(*s.skipped, SyncSkippedAgent{Agent: adapter.Agent(), Part: "plugins administrados", Reason: err.Error()})
 			continue
 		}
 		if err != nil {
@@ -1289,11 +1269,11 @@ func (s componentSyncStep) skipWorkspace(component model.ComponentID, agent mode
 	if s.skipped == nil {
 		return
 	}
-	message := fmt.Sprintf("workspace scope skipped %s", component)
+	message := fmt.Sprintf("el alcance workspace omitió %s", component)
 	if agent != "" {
-		message += fmt.Sprintf(" for %s", agent)
+		message += fmt.Sprintf(" de %s", agent)
 	}
-	*s.skipped = append(*s.skipped, message+": managed only in the global scope")
+	*s.skipped = append(*s.skipped, message+": solo se administra en el alcance global")
 }
 
 func (s componentSyncStep) Run() error {
@@ -1942,7 +1922,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	result.Execution = orchestrator.Execute(stagePlan)
 	compatibilityChanged := rt.state.compatibilityChangedFiles()
 	if result.Execution.Err != nil {
-		return result, fmt.Errorf("execute sync pipeline: %w", result.Execution.Err)
+		return result, fmt.Errorf("falló la sincronización: %w", result.Execution.Err)
 	}
 	result.ManualActions = append(result.ManualActions, rt.state.nativeAgentActions...)
 	result.ManualActions = append(result.ManualActions, rt.skippedActions...)
@@ -1973,7 +1953,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	configCheckList := openCodeConfigChecks(homeDir, rt.workspaceDir, agentIDs)
 	for _, settingsPath := range openCodeReferenceSettingsPaths(homeDir, rt.workspaceDir, scope, agentIDs) {
 		configCheckList = append(configCheckList, verify.Check{
-			ID: "verify:opencode:file-references:" + settingsPath, Description: "OpenCode file references exist",
+			ID: "verify:opencode:file-references:" + settingsPath, Description: "existen las referencias de archivo de OpenCode",
 			Run: func(context.Context) error {
 				return opencodeactivation.ValidateSettingsFileReferences(settingsPath, homeDir)
 			},
@@ -1990,7 +1970,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	result.Verify = withOpenCodeBackgroundPending(result.Verify, background, rt.runtimeReady, agentIDs)
 	var verificationErr error
 	if !result.Verify.Ready {
-		verificationErr = fmt.Errorf("post-sync verification failed:\n%s", verify.RenderReport(result.Verify))
+		verificationErr = fmt.Errorf("falló la verificación posterior a sync:\n%s", verify.RenderReport(result.Verify))
 		if result.Verify.RollbackRequired {
 			return result, rollbackPostApplyError(orchestrator, result.Execution, verificationErr)
 		}
@@ -2027,7 +2007,7 @@ func persistSyncManagedAssetStateWithBackground(homeDir string, selection model.
 			latest = state.InstallState{}
 		} else if err != nil {
 			return fmt.Errorf(
-				"read install state for managed asset provenance: %w; run `yiz-ai install` to rewrite %s",
+				"no se pudo leer el estado de instalación: %w; ejecuta `yiz-ai install` para reescribir %s",
 				err, state.Path(homeDir))
 		}
 
@@ -2343,13 +2323,13 @@ func RenderSyncReport(result SyncResult) string {
 	backgroundReport := func() {
 		for _, check := range result.Verify.Checks {
 			if check.Status == verify.CheckStatusWarning {
-				fmt.Fprintf(&b, "WARNING: %s\n", check.Error)
+				fmt.Fprintf(&b, "AVISO: %s\n", check.Error)
 			}
 		}
 		if !containsAgent(result.Agents, model.AgentOpenCode) || result.Background.Intent == "" {
 			return
 		}
-		fmt.Fprintf(&b, "OpenCode background intent: %s (policy effective: %s)\n", result.Background.Intent, result.Background.Effective)
+		fmt.Fprintf(&b, "Intención de segundo plano de OpenCode: %s (política efectiva: %s)\n", result.Background.Intent, result.Background.Effective)
 		if result.Background.Effective == model.OpenCodeBackgroundOn {
 			fmt.Fprintln(&b, renderOpenCodeBackgroundRuntime(result.Background, result.BackgroundPolicyEnabled))
 			fmt.Fprintln(&b, renderOpenCodeBackgroundActivation(result.Background))
@@ -2359,15 +2339,15 @@ func RenderSyncReport(result SyncResult) string {
 	}
 
 	if result.NoOp {
-		fmt.Fprintln(&b, "yiz-ai sync — no managed sync actions needed")
+		fmt.Fprintln(&b, "yiz-ai sync — no hay nada que sincronizar")
 		if len(result.Agents) == 0 {
-			fmt.Fprintln(&b, "No agents were discovered or specified. Nothing to sync.")
+			fmt.Fprintln(&b, "No se encontraron ni se indicaron agentes. No hay nada que sincronizar.")
 		} else {
-			fmt.Fprintf(&b, "Agents: %s\n", joinAgentIDs(result.Agents))
+			fmt.Fprintf(&b, "Agentes: %s\n", joinAgentIDs(result.Agents))
 			if len(result.ManualActions) == 0 {
-				fmt.Fprintln(&b, "All managed assets are already up to date. No files changed.")
+				fmt.Fprintln(&b, "Todo lo administrado ya está al día. No cambió ningún archivo.")
 			} else {
-				fmt.Fprintln(&b, "No managed files changed; review the manual actions below.")
+				fmt.Fprintln(&b, "No cambiaron archivos administrados; revisa las acciones manuales de abajo.")
 			}
 		}
 		renderSyncSkippedAgents(&b, result.SkippedAgents)
@@ -2377,27 +2357,27 @@ func RenderSyncReport(result SyncResult) string {
 	}
 
 	if result.DryRun {
-		fmt.Fprintln(&b, "yiz-ai sync — dry-run")
-		fmt.Fprintf(&b, "Agents: %s\n", joinAgentIDs(result.Agents))
+		fmt.Fprintln(&b, "yiz-ai sync — simulación (dry-run)")
+		fmt.Fprintf(&b, "Agentes: %s\n", joinAgentIDs(result.Agents))
 
 		compParts := make([]string, 0, len(result.Selection.Components))
 		for _, c := range result.Selection.Components {
 			compParts = append(compParts, string(c))
 		}
 		if len(compParts) > 0 {
-			fmt.Fprintf(&b, "Managed components: %s\n", strings.Join(compParts, ", "))
+			fmt.Fprintf(&b, "Componentes administrados: %s\n", strings.Join(compParts, ", "))
 		}
-		fmt.Fprintf(&b, "Prepare steps: %d\n", len(result.Plan.Prepare))
-		fmt.Fprintf(&b, "Apply steps: %d\n", len(result.Plan.Apply))
+		fmt.Fprintf(&b, "Pasos de preparación: %d\n", len(result.Plan.Prepare))
+		fmt.Fprintf(&b, "Pasos de aplicación: %d\n", len(result.Plan.Apply))
 		for _, stop := range result.DryRunStops {
-			fmt.Fprintf(&b, "Would stop: %s\n", stop)
+			fmt.Fprintf(&b, "Detendría: %s\n", stop)
 		}
 		backgroundReport()
 		return strings.TrimRight(b.String(), "\n")
 	}
 
-	fmt.Fprintln(&b, "yiz-ai sync — managed sync executed")
-	fmt.Fprintf(&b, "Agents synced: %s\n", joinAgentIDs(result.Agents))
+	fmt.Fprintln(&b, "yiz-ai sync — sincronización ejecutada")
+	fmt.Fprintf(&b, "Agentes sincronizados: %s\n", joinAgentIDs(result.Agents))
 	renderSyncSkippedAgents(&b, result.SkippedAgents)
 
 	compParts := make([]string, 0, len(result.Selection.Components))
@@ -2405,13 +2385,13 @@ func RenderSyncReport(result SyncResult) string {
 		compParts = append(compParts, string(c))
 	}
 	if len(compParts) > 0 {
-		fmt.Fprintf(&b, "Managed components synced: %s\n", strings.Join(compParts, ", "))
+		fmt.Fprintf(&b, "Componentes sincronizados: %s\n", strings.Join(compParts, ", "))
 	}
 
 	// Report actual files changed — not the count of successful pipeline steps.
 	// FilesChanged is 0 only when all assets were already current (no-op path
 	// above handles that case). A non-zero value here reflects real writes.
-	fmt.Fprintf(&b, "Sync actions executed: %d files changed\n", result.FilesChanged)
+	fmt.Fprintf(&b, "Acciones ejecutadas: %d archivos modificados\n", result.FilesChanged)
 
 	if len(result.ChangedFiles) > 0 {
 		for _, path := range result.ChangedFiles {
@@ -2421,7 +2401,7 @@ func RenderSyncReport(result SyncResult) string {
 
 	if !result.Verify.Ready {
 		fmt.Fprintln(&b, "")
-		fmt.Fprintln(&b, "Post-sync verification:")
+		fmt.Fprintln(&b, "Verificación posterior a sync:")
 		fmt.Fprint(&b, verify.RenderReport(result.Verify))
 	}
 	backgroundReport()
@@ -2442,7 +2422,7 @@ func renderSyncSkippedAgents(b *strings.Builder, skipped []SyncSkippedAgent) {
 		}
 		names = append(names, string(agent.Agent))
 	}
-	fmt.Fprintf(b, "Agents skipped: %s\n", strings.Join(names, ", "))
+	fmt.Fprintf(b, "Agentes omitidos: %s\n", strings.Join(names, ", "))
 	for _, agent := range skipped {
 		fmt.Fprintf(b, "- %s\n", agent.Action())
 	}
@@ -2452,7 +2432,7 @@ func renderSyncManualActions(b *strings.Builder, actions []string) {
 	if len(actions) == 0 {
 		return
 	}
-	fmt.Fprintln(b, "Manual actions required:")
+	fmt.Fprintln(b, "Acciones manuales pendientes:")
 	for _, action := range actions {
 		fmt.Fprintf(b, "- %s\n", action)
 	}
@@ -2509,7 +2489,7 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 			currentPath := path
 			checks = append(checks, verify.Check{
 				ID:          "verify:sync:file:" + currentPath,
-				Description: "synced file exists",
+				Description: "existe el archivo sincronizado",
 				Run: func(context.Context) error {
 					if _, err := os.Stat(currentPath); err != nil {
 						return err
@@ -2549,7 +2529,7 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 				currentPath := settingsPath
 				checks = append(checks, verify.Check{
 					ID:          "verify:sync:file:" + currentPath,
-					Description: "synced file exists",
+					Description: "existe el archivo sincronizado",
 					Run: func(context.Context) error {
 						if _, err := os.Stat(currentPath); err != nil {
 							return err

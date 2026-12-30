@@ -15,7 +15,7 @@ func TestRenderUninstallReportHeaderNamesAPartialBatch(t *testing.T) {
 		FailedAgents: []model.AgentID{model.AgentGeminiCLI},
 	})
 	header := strings.SplitN(report, "\n", 2)[0]
-	if !strings.Contains(header, "partially complete") {
+	if !strings.Contains(header, "completada en parte") {
 		t.Fatalf("header = %q, want it to name the batch as partial", header)
 	}
 	if !strings.Contains(header, "Gemini") && !strings.Contains(header, "gemini") {
@@ -26,7 +26,7 @@ func TestRenderUninstallReportHeaderNamesAPartialBatch(t *testing.T) {
 func TestRenderUninstallReportHeaderStaysCompleteWhenNothingFailed(t *testing.T) {
 	report := RenderUninstallReport(componentuninstall.Result{})
 	header := strings.SplitN(report, "\n", 2)[0]
-	if header != "Managed uninstall complete" {
+	if header != "Desinstalación completada" {
 		t.Fatalf("header = %q, want the unchanged complete header", header)
 	}
 }

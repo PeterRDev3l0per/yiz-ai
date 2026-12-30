@@ -45,7 +45,7 @@ func TestPersistSyncManagedAssetStateRefusesCorruptLatestState(t *testing.T) {
 	if err := os.WriteFile(state.Path(home), []byte("{not valid json\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := persistSyncManagedAssetStateWithBackground(home, model.Selection{}, "sha256:current-writer", ""); err == nil || !strings.Contains(err.Error(), "run `yiz-ai install`") {
+	if err := persistSyncManagedAssetStateWithBackground(home, model.Selection{}, "sha256:current-writer", ""); err == nil || !strings.Contains(err.Error(), "ejecuta `yiz-ai install`") {
 		t.Fatalf("corrupt sync state persistence error = %v", err)
 	}
 }

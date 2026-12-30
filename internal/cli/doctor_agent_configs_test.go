@@ -34,15 +34,15 @@ func TestRunDoctor_AgentConfigDirectories(t *testing.T) {
 					}
 				}
 				output := runDoctorAgentConfigFixture(t, home, fmt.Sprintf(`{"installed_agents":[%q]}`, tt.id))
-				want := fmt.Sprintf("  [!!]  state:json                     state lists 1 agent(s) whose config dirs are missing: %s", tt.id)
+				want := fmt.Sprintf("  [!!]  state:json                     el estado lista 1 agente(s) sin carpeta de configuración: %s", tt.id)
 				if present {
-					want = fmt.Sprintf("  [ok]  state:json                     state file OK — 1 agent(s) installed: %s", tt.id)
+					want = fmt.Sprintf("  [ok]  state:json                     archivo de estado correcto — 1 agente(s) instalados: %s", tt.id)
 				}
 				if !strings.Contains(output, want+"\n") {
 					t.Fatalf("missing exact state result %q:\n%s", want, output)
 				}
 				if !present {
-					if !strings.Contains(output, "Run 'yiz-ai sync' to restore missing config files") {
+					if !strings.Contains(output, "Ejecuta 'yiz-ai sync' para recuperar los archivos faltantes") {
 						t.Fatalf("missing sync remedy:\n%s", output)
 					}
 					if _, err := os.Lstat(dir); !os.IsNotExist(err) {
@@ -59,8 +59,8 @@ func TestRunDoctor_AgentConfigSpecialCases(t *testing.T) {
 		name, payload, want string
 		dirs                []string
 	}{
-		{"unknown", `{"installed_agents":["future-agent"]}`, "  [!!]  state:json                     state lists unrecognized agent IDs: future-agent; inspect or repair the state file, then re-run 'yiz-ai doctor'", nil},
-		{"unknown and missing", `{"installed_agents":["future-agent","claude-code"]}`, "  [!!]  state:json                     state lists unrecognized agent IDs: future-agent; inspect or repair the state file, then re-run 'yiz-ai doctor'; config dirs are missing: claude-code", nil},
+		{"unknown", `{"installed_agents":["future-agent"]}`, "  [!!]  state:json                     el estado lista IDs de agente desconocidos: future-agent; revisa o repara el archivo de estado y vuelve a ejecutar 'yiz-ai doctor'", nil},
+		{"unknown and missing", `{"installed_agents":["future-agent","claude-code"]}`, "  [!!]  state:json                     el estado lista IDs de agente desconocidos: future-agent; revisa o repara el archivo de estado y vuelve a ejecutar 'yiz-ai doctor'; faltan carpetas de configuración: claude-code", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -75,7 +75,7 @@ func TestRunDoctor_AgentConfigSpecialCases(t *testing.T) {
 				t.Fatalf("missing exact state result %q:\n%s", tt.want, output)
 			}
 			if tt.name == "unknown and missing" {
-				if !strings.Contains(output, "       Remedy: Run 'yiz-ai sync' to restore missing config files\n") {
+				if !strings.Contains(output, "       Solución: Ejecuta 'yiz-ai sync' para recuperar los archivos faltantes\n") {
 					t.Fatalf("missing sync remedy for absent managed config:\n%s", output)
 				}
 			} else if strings.Contains(output, "yiz-ai sync") {

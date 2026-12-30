@@ -14,13 +14,13 @@ func TestRenderCLI_IncompleteCheckDoesNotClaimUpToDate(t *testing.T) {
 
 	out := RenderCLI(results)
 
-	if strings.Contains(out, "All tools are up to date!") {
+	if strings.Contains(out, "Todas las herramientas están al día.") {
 		t.Fatalf("RenderCLI must not claim all tools are up to date when checks fail:\n%s", out)
 	}
-	if !strings.Contains(out, "Update check incomplete") {
+	if !strings.Contains(out, "Búsqueda incompleta") {
 		t.Fatalf("RenderCLI must mention incomplete checks:\n%s", out)
 	}
-	if !strings.Contains(out, "check failed") {
+	if !strings.Contains(out, "falló la consulta") {
 		t.Fatalf("RenderCLI must surface failed rows:\n%s", out)
 	}
 }
@@ -37,19 +37,19 @@ func TestRenderCLI_UnknownStateIsReported(t *testing.T) {
 		{
 			name:    "unknown alone",
 			results: []UpdateResult{unknown},
-			want:    "  [??] codegraph     installed: 4.6.0       latest: -         \n\nUpdate state could not be determined for 1 tool(s).\n",
+			want:    "  [??] codegraph     instalada: 4.6.0       última: -         \n\nNo se pudo determinar el estado de 1 herramienta(s).\n",
 		},
 		{
 			name:    "unknown with other results",
 			results: []UpdateResult{unknown, available, failed},
-			want: "  [??] codegraph     installed: 4.6.0       latest: -         \n" +
-				"  [UP] yiz-brain     installed: 1.0.0       latest: 1.1.0     \n" +
-				"  [!!] gga           installed: -           latest: -           check failed: timeout\n\n" +
-				"1 update(s) available. 1 check(s) failed.\nUpdate state could not be determined for 1 tool(s).\n",
+			want: "  [??] codegraph     instalada: 4.6.0       última: -         \n" +
+				"  [UP] yiz-brain     instalada: 1.0.0       última: 1.1.0     \n" +
+				"  [!!] gga           instalada: -           última: -           falló la consulta: timeout\n\n" +
+				"1 actualización(es) disponibles. 1 consulta(s) fallaron.\nNo se pudo determinar el estado de 1 herramienta(s).\n",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got, want := RenderCLI(tc.results), "Update Check\n============\n\n"+tc.want; got != want {
+			if got, want := RenderCLI(tc.results), "Búsqueda de actualizaciones\n===========================\n\n"+tc.want; got != want {
 				t.Errorf("output = %q, want %q", got, want)
 			}
 		})
@@ -58,7 +58,7 @@ func TestRenderCLI_UnknownStateIsReported(t *testing.T) {
 
 func TestRenderCLI_AllUpToDateSummaryIsPreserved(t *testing.T) {
 	results := []UpdateResult{{Tool: ToolInfo{Name: "codegraph"}, InstalledVersion: "4.6.0", LatestVersion: "4.6.0", Status: UpToDate}}
-	want := "Update Check\n============\n\n  [ok] codegraph     installed: 4.6.0       latest: 4.6.0     \n\nAll tools are up to date!\n"
+	want := "Búsqueda de actualizaciones\n===========================\n\n  [ok] codegraph     instalada: 4.6.0       última: 4.6.0     \n\nTodas las herramientas están al día.\n"
 	if got := RenderCLI(results); got != want {
 		t.Errorf("output = %q, want %q", got, want)
 	}

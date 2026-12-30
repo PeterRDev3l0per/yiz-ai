@@ -34,7 +34,7 @@ func TestRunArgsPreparedInstallPreservesValidDispatch(t *testing.T) {
 			if err := RunArgs(args, &out); err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(out.String(), "Components order: "+tc.components+"\n") {
+			if !strings.Contains(out.String(), "Orden de componentes: "+tc.components+"\n") {
 				t.Fatalf("unexpected plan output: %q", out.String())
 			}
 		})

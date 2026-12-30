@@ -37,8 +37,8 @@ func TestRemovedAgentFlagIsUnsupported(t *testing.T) {
 	_, installErr := RunInstall([]string{"--agent", "cursor"}, system.DetectionResult{})
 	_, syncErr := RunSync([]string{"--agent", "cursor"})
 	for name, err := range map[string]error{"install": installErr, "sync": syncErr} {
-		if err == nil || !strings.Contains(err.Error(), `unsupported agent "cursor"`) {
-			t.Errorf("%s error = %v, want unsupported agent", name, err)
+		if err == nil || !strings.Contains(err.Error(), `agente no soportado "cursor"`) {
+			t.Errorf("%s error = %v, want agente no soportado", name, err)
 		}
 	}
 }

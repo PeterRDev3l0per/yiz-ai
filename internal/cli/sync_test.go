@@ -175,7 +175,7 @@ func TestSyncOpenCodeAssignmentRejectsNonRegularSettings(t *testing.T) {
 	}
 	if err := step.Run(); err == nil {
 		t.Fatal("sync accepted directory at settings path")
-	} else if !strings.Contains(err.Error(), "regular file") || !strings.Contains(err.Error(), "yiz-ai sync") {
+	} else if !strings.Contains(err.Error(), "archivo normal") || !strings.Contains(err.Error(), "yiz-ai sync") {
 		t.Fatalf("settings refusal lacks an actionable resolution: %v", err)
 	}
 	if info, err := os.Lstat(path); err != nil || !info.IsDir() || len(changed) != 0 {
@@ -343,7 +343,7 @@ func TestParseSyncFlagsAgentsRepeated(t *testing.T) {
 
 // TestRunSyncRejectsUnsupportedAgent closes install/sync surface audit
 // finding 3: `yiz-ai sync --agent cluade` (a typo) previously printed
-// "All managed assets are already up to date. No files changed." — the user
+// "Todo lo administrado ya está al día. No cambió ningún archivo." — the user
 // believed they synced, but asAgentIDs silently converted the typo into an
 // AgentID nothing ever matches, so DiscoverAgents-equivalent resolution
 // produced a no-op instead of an error.
@@ -355,7 +355,7 @@ func TestRunSyncRejectsUnsupportedAgent(t *testing.T) {
 
 	_, err := RunSync([]string{"--agent", "cluade"})
 	if err == nil {
-		t.Fatal("RunSync() error = nil, want an error rejecting the unsupported agent")
+		t.Fatal("RunSync() error = nil, want an error rejecting the agente no soportado")
 	}
 	if !strings.Contains(err.Error(), "cluade") {
 		t.Fatalf("error = %q, want it to name the offending value %q", err.Error(), "cluade")
@@ -494,7 +494,7 @@ func TestParseSyncFlagsHelpFlagRendersUsage(t *testing.T) {
 
 // TestParseSyncFlagsPositionalArgumentNamesTheAgentFlag closes install/sync
 // surface audit finding 5: `yiz-ai sync claude` (a positional agent name
-// instead of a flag) produced only `unexpected sync argument "claude"` with
+// instead of a flag) produced only `argumento de sync no esperado "claude"` with
 // no pointer to the correct --agent form.
 func TestParseSyncFlagsPositionalArgumentNamesTheAgentFlag(t *testing.T) {
 	_, err := ParseSyncFlags([]string{"claude"})
@@ -502,7 +502,7 @@ func TestParseSyncFlagsPositionalArgumentNamesTheAgentFlag(t *testing.T) {
 		t.Fatal("ParseSyncFlags() error = nil, want an error for the positional argument")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, `unexpected sync argument "claude"`) {
+	if !strings.Contains(msg, `argumento de sync no esperado "claude"`) {
 		t.Fatalf("error = %q, want it to preserve the original message", msg)
 	}
 	if !strings.Contains(msg, "--agent claude") {
@@ -1650,7 +1650,7 @@ func TestCodeGraphGuidanceSyncStepNativePreservation(t *testing.T) {
 					}
 				}
 				if len(changed) != 0 {
-					t.Errorf("failed native reconcile reported changes: %v", changed)
+					t.Errorf("failed native conciliación reported changes: %v", changed)
 				}
 				body, readErr := os.ReadFile(agentsPath)
 				if readErr != nil || string(body) != guidanceBefore {
@@ -1792,7 +1792,7 @@ func TestCodeGraphGuidanceSyncStepRestoresPartialInstallerFailure(t *testing.T) 
 		t.Fatal(err)
 	}
 	if string(content) != `{}` {
-		t.Fatalf("OpenCode settings after failed reconcile = %s, want original", content)
+		t.Fatalf("OpenCode settings after failed conciliación = %s, want original", content)
 	}
 }
 
@@ -1954,7 +1954,7 @@ func TestRestoreSyncFilesNeverWidensZeroMode(t *testing.T) {
 		setup func(t *testing.T) (string, syncFileSnapshot)
 	}{
 		{
-			name: "regular file",
+			name: "archivo normal",
 			setup: func(t *testing.T) (string, syncFileSnapshot) {
 				path := filepath.Join(t.TempDir(), "managed.json")
 				mustWriteFile(t, path, []byte("changed"))
@@ -2720,7 +2720,7 @@ func TestRunSyncNoOpWhenNoAgentsDiscovered(t *testing.T) {
 
 	// Must produce a human-readable message saying no managed sync actions were needed.
 	report := RenderSyncReport(result)
-	if !containsAny(report, "no managed", "no sync", "nothing to sync", "0 actions") {
+	if !containsAny(report, "no hay nada que sincronizar", "no sync", "nothing to sync", "0 actions") {
 		t.Errorf("RenderSyncReport() should indicate no managed actions; got:\n%s", report)
 	}
 }
@@ -3019,11 +3019,11 @@ func TestRunSyncNoOpWhenAssetsAlreadyCurrent(t *testing.T) {
 		t.Errorf("second sync: SyncResult.NoOp = false, want true (all assets already current)")
 	}
 	if result2.FilesChanged != 0 {
-		t.Errorf("second sync: FilesChanged = %d, want 0 (no files changed)", result2.FilesChanged)
+		t.Errorf("second sync: FilesChanged = %d, want 0 (no archivos modificados)", result2.FilesChanged)
 	}
 
 	report := RenderSyncReport(result2)
-	if !containsAny(report, "no managed", "no sync", "nothing to sync", "0 actions", "already current", "up to date") {
+	if !containsAny(report, "no hay nada que sincronizar", "no sync", "nothing to sync", "0 actions", "ya está al día", "al día") {
 		t.Errorf("RenderSyncReport() should indicate no changes on second run; got:\n%s", report)
 	}
 }
@@ -3063,7 +3063,7 @@ func TestSyncActionsExecutedReflectsChangedFiles(t *testing.T) {
 	}
 	report1 := RenderSyncReport(result1)
 	// The report must state how many files were actually changed.
-	if !containsAny(report1, "files changed", "file changed", "sync actions executed") {
+	if !containsAny(report1, "archivos modificados", "file changed", "sync actions executed") {
 		t.Errorf("first sync report should state changed-file count; got:\n%s", report1)
 	}
 
@@ -3607,7 +3607,7 @@ func TestParseSyncFlagsStrictTDD(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := ParseSyncFlags(tt.args)
-			if tt.wantError != (err != nil) || (tt.wantError && !strings.Contains(err.Error(), "applicable test-first")) {
+			if tt.wantError != (err != nil) || (tt.wantError && !strings.Contains(err.Error(), "pruebas primero cuando aplica")) {
 				t.Fatalf("ParseSyncFlags() error = %v, want retired flag guidance = %v", err, tt.wantError)
 			}
 		})
@@ -4265,7 +4265,7 @@ func TestPersonaSyncOutputStyleSwitchIsIdempotent(t *testing.T) {
 		t.Fatalf("first RunSyncWithSelection() error = %v", err)
 	}
 	if first.FilesChanged == 0 || first.NoOp {
-		t.Fatalf("first sync files changed = %d, no-op = %t; want output-style switch", first.FilesChanged, first.NoOp)
+		t.Fatalf("first sync archivos modificados = %d, no-op = %t; want output-style switch", first.FilesChanged, first.NoOp)
 	}
 	if _, err := os.Stat(gentleman); !os.IsNotExist(err) {
 		t.Fatalf("first sync left retired gentleman output style: %v", err)
@@ -4276,7 +4276,7 @@ func TestPersonaSyncOutputStyleSwitchIsIdempotent(t *testing.T) {
 		t.Fatalf("second RunSyncWithSelection() error = %v", err)
 	}
 	if second.FilesChanged != 0 || !second.NoOp {
-		t.Fatalf("second sync files changed = %d, no-op = %t; want idempotent no-op", second.FilesChanged, second.NoOp)
+		t.Fatalf("second sync archivos modificados = %d, no-op = %t; want idempotent no-op", second.FilesChanged, second.NoOp)
 	}
 }
 
@@ -4819,8 +4819,8 @@ func TestRunSync_UnsupportedPersistedPersonaFailsClosed(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunSync() error = nil, want unsupported persisted persona error")
 	}
-	if !strings.Contains(err.Error(), `unsupported persona "unknown"`) {
-		t.Fatalf("RunSync() error = %q, want unsupported persona", err)
+	if !strings.Contains(err.Error(), `persona no soportada "unknown"`) {
+		t.Fatalf("RunSync() error = %q, want persona no soportada", err)
 	}
 	if result.Selection.Persona != "" {
 		t.Fatalf("result.Selection.Persona = %q, want unchanged empty persona", result.Selection.Persona)
@@ -4865,7 +4865,7 @@ func TestRenderSyncReportIncludesChangedFilePaths(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(report, "3 files changed") {
+	if !strings.Contains(report, "3 archivos modificados") {
 		t.Errorf("RenderSyncReport() should mention file count; got:\n%s", report)
 	}
 }
@@ -4876,12 +4876,12 @@ func TestRenderSyncReportNoOpManualActionWording(t *testing.T) {
 	action := nativeAgentPreservedAction("/managed/jd-judge-a.md")
 	for _, manual := range []bool{false, true} {
 		result := SyncResult{NoOp: true, Agents: []model.AgentID{model.AgentOpenCode}}
-		want := "yiz-ai sync — no managed sync actions needed\nAgents: opencode\n"
+		want := "yiz-ai sync — no hay nada que sincronizar\nAgentes: opencode\n"
 		if manual {
 			result.ManualActions = []string{action}
-			want += "No managed files changed; review the manual actions below.\nManual actions required:\n- " + action
+			want += "No cambiaron archivos administrados; revisa las acciones manuales de abajo.\nAcciones manuales pendientes:\n- " + action
 		} else {
-			want += "All managed assets are already up to date. No files changed."
+			want += "Todo lo administrado ya está al día. No cambió ningún archivo."
 		}
 		if got := RenderSyncReport(result); got != want {
 			t.Fatalf("manual=%v report = %q, want %q", manual, got, want)
@@ -4901,12 +4901,12 @@ func TestRenderSyncReportNoOpOmitsChangedFilePaths(t *testing.T) {
 
 	report := RenderSyncReport(result)
 
-	// The no-op path says "No files changed." but must not render bullet paths.
+	// The no-op path says "No cambió ningún archivo." but must not render bullet paths.
 	if strings.Contains(report, "  - ") {
 		t.Errorf("RenderSyncReport() should not render file path bullets on no-op; got:\n%s", report)
 	}
 
-	if strings.Contains(report, "Sync actions executed") {
+	if strings.Contains(report, "Acciones ejecutadas") {
 		t.Errorf("RenderSyncReport() should not mention 'Sync actions executed' on no-op; got:\n%s", report)
 	}
 }
@@ -5831,7 +5831,7 @@ func TestSyncSkipsOpenCodeWhenRuntimeDetectionFails(t *testing.T) {
 				t.Errorf("OpenCode config was written although its runtime is unknown: %v", err)
 			}
 			report := RenderSyncReport(result)
-			for _, want := range []string{"Agents synced: claude-code", "Agents skipped:", "opencode", "opencode --version"} {
+			for _, want := range []string{"Agentes sincronizados: claude-code", "Agentes omitidos:", "opencode", "opencode --version"} {
 				if !strings.Contains(report, want) {
 					t.Errorf("sync report missing %q:\n%s", want, report)
 				}
@@ -5875,7 +5875,7 @@ func TestSyncWithDetectedOpenCodeRuntimeIsNotPartial(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "plugins", "skill-registry.ts")); err != nil {
 		t.Fatalf("OpenCode plugins were not written: %v", err)
 	}
-	if strings.Contains(RenderSyncReport(result), "Agents skipped:") {
+	if strings.Contains(RenderSyncReport(result), "Agentes omitidos:") {
 		t.Fatal("successful sync reported skipped agents")
 	}
 }
@@ -6155,7 +6155,7 @@ func TestSyncDriftedOpenCodePluginIsScopedAndTheRestOfSyncRuns(t *testing.T) {
 	if !errors.As(err, &partial) {
 		t.Fatalf("sync error = %v, want *PartialSyncError", err)
 	}
-	for _, want := range []string{"opencode managed plugins were skipped", plugin, "does not match any yiz-ai release", "then re-run `yiz-ai sync`"} {
+	for _, want := range []string{"se omitieron los plugins administrados de opencode", plugin, "does not match any yiz-ai release", "después vuelve a ejecutar `yiz-ai sync`"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("partial sync error missing %q: %s", want, err)
 		}
@@ -6166,11 +6166,11 @@ func TestSyncDriftedOpenCodePluginIsScopedAndTheRestOfSyncRuns(t *testing.T) {
 	if _, statErr := os.Stat(claudePrompt); statErr != nil {
 		t.Errorf("a later sync step did not run after the plugin refusal: %v", statErr)
 	}
-	if len(result.SkippedAgents) != 1 || result.SkippedAgents[0].Agent != model.AgentOpenCode || result.SkippedAgents[0].Part != "managed plugins" {
+	if len(result.SkippedAgents) != 1 || result.SkippedAgents[0].Agent != model.AgentOpenCode || result.SkippedAgents[0].Part != "plugins administrados" {
 		t.Errorf("skipped agents = %#v, want OpenCode managed plugins", result.SkippedAgents)
 	}
 	report := RenderSyncReport(result)
-	for _, want := range []string{"Agents skipped: opencode (managed plugins)", "does not match any yiz-ai release"} {
+	for _, want := range []string{"Agentes omitidos: opencode (plugins administrados)", "does not match any yiz-ai release"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("sync report missing %q:\n%s", want, report)
 		}

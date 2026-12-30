@@ -134,7 +134,7 @@ func TestStandaloneRestoreRefusesTempEntryUnderLocalAppData(t *testing.T) {
 	writeCLIRestoreFile(t, path, "after")
 
 	var output bytes.Buffer
-	wantError := fmt.Sprintf("restore failed: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, home)
+	wantError := fmt.Sprintf("falló la restauración: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, home)
 	if err := RunRestore([]string{"local-temp", "--yes"}, &output); err == nil || err.Error() != wantError {
 		t.Fatalf("restore error = %v, want %q", err, wantError)
 	}

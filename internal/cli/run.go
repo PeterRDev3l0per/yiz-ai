@@ -215,9 +215,9 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 
 	if input.Scope == ScopeGlobal {
 		fmt.Fprintf(os.Stderr,
-			"WARNING: installing with --scope=global (default). Agent config files (system prompts, skills/, agents/, etc.)\n"+
-				"will be written to each selected agent's global config directory and will affect ALL workspaces for those agents on this machine.\n"+
-				"To install only into the current workspace, rerun with --scope=workspace.\n\n")
+			"AVISO: se instala con --scope=global (por defecto). La configuración de cada agente (instrucciones, skills/, agents/, etc.)\n"+
+				"se escribe en su carpeta global y afecta TODOS los proyectos de esos agentes en este equipo.\n"+
+				"Para instalar solo en el proyecto actual, vuelve a ejecutar con --scope=workspace.\n\n")
 	}
 	runtime, err := newInstallRuntime(homeDir, input.Scope, input.Selection, resolved, profile)
 	if err != nil {
@@ -233,7 +233,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	// Print dependency warnings before the pipeline starts (CLI only).
 	// The TUI surfaces these on the complete screen instead.
 	if !detection.Dependencies.AllPresent {
-		fmt.Fprintf(os.Stderr, "WARNING: missing dependencies: %s\n\n%s\n",
+		fmt.Fprintf(os.Stderr, "AVISO: faltan dependencias: %s\n\n%s\n",
 			strings.Join(detection.Dependencies.MissingRequired, ", "),
 			system.FormatMissingDepsMessage(detection.Dependencies))
 	}
@@ -251,7 +251,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	// component records them without writing to TUI stderr.
 	writeGGAProviderNotices(os.Stderr, runtime.state.ggaNotices)
 	if result.Execution.Err != nil {
-		return result, fmt.Errorf("execute install pipeline: %w", result.Execution.Err)
+		return result, fmt.Errorf("falló la instalación: %w", result.Execution.Err)
 	}
 	if runtime.state.ggaInstallDeferred {
 		result.ManualActions = append(result.ManualActions, GGAHomebrewDeferredAction)
@@ -278,7 +278,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	}
 	var verificationErr error
 	if !result.Verify.Ready {
-		verificationErr = fmt.Errorf("post-apply verification failed:\n%s", verify.RenderReport(result.Verify))
+		verificationErr = fmt.Errorf("falló la verificación posterior a la instalación:\n%s", verify.RenderReport(result.Verify))
 		if result.Verify.RollbackRequired {
 			return result, rollbackPostApplyError(orchestrator, result.Execution, verificationErr)
 		}
@@ -455,7 +455,7 @@ func withPostInstallNotes(report verify.Report, resolved planner.ResolvedPlan, g
 	report = withReadyAgentRunNote(report, resolved)
 	report = withFailedVerificationNote(report, resolved)
 	if hasComponent(resolved.OrderedComponents, model.ComponentGGA) && report.Ready && !ggaInstallDeferred {
-		report.FinalNote = report.FinalNote + "\n\nGGA is now installed globally. To enable project hooks, run in each repo:\n- gga init\n- gga install"
+		report.FinalNote = report.FinalNote + "\n\nGGA quedó instalado de forma global. Para activar sus hooks, ejecuta en cada repositorio:\n- gga init\n- gga install"
 	}
 	return report
 }
@@ -705,7 +705,7 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 			state:       r.state,
 			backupRoot:  r.backupRoot,
 			source:      backup.BackupSourceInstall,
-			description: "pre-install snapshot",
+			description: "respaldo previo a la instalación",
 			appVersion:  AppVersion,
 		},
 	}
@@ -852,7 +852,7 @@ func (s nativeAgentStep) Run() error {
 }
 
 func nativeAgentPreservedAction(path string) string {
-	return fmt.Sprintf("Native agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing yiz-ai install or yiz-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. yiz-ai will not adopt or delete it automatically.", path)
+	return fmt.Sprintf("El agente nativo %s se conservó sin actualizar: no se puede comprobar que sea de yiz-ai (falta su registro o el hash no coincide). No significa que lo hayas cambiado, y dejarlo así es válido. Para que yiz-ai lo administre, respáldalo, borra solo ese archivo y vuelve a ejecutar tu comando yiz-ai install o yiz-ai sync con las mismas opciones. Consulta docs/respaldos.md. yiz-ai no lo adopta ni lo borra automáticamente.", path)
 }
 
 type managedOpenCodePluginsInstallStep struct {
@@ -2236,7 +2236,7 @@ func (s componentApplyStep) Run() error {
 					// it can exit 0. If GGA is actually available after the
 					// script ran, the install succeeded functionally — treat
 					// as success but warn the user.
-					fmt.Fprintf(os.Stderr, "WARNING: gga install command reported an error but gga is available — continuing. Error was: %v\n", installErr)
+					fmt.Fprintf(os.Stderr, "AVISO: la instalación de gga reportó un error pero gga está disponible — se continúa. Error: %v\n", installErr)
 				} else {
 					return installErr
 				}
@@ -2257,7 +2257,7 @@ func (s componentApplyStep) Run() error {
 			ggaBinDir := filepath.Join(s.homeDir, "bin")
 			if err := addUserPath(ggaBinDir); err != nil {
 				// Non-fatal: warn but continue — GGA was installed successfully.
-				fmt.Fprintf(os.Stderr, "WARNING: could not add %s to PATH: %v\n", ggaBinDir, err)
+				fmt.Fprintf(os.Stderr, "AVISO: no se pudo agregar %s al PATH: %v\n", ggaBinDir, err)
 			}
 		}
 		res, err := gga.Inject(s.homeDir, s.agents)
@@ -2303,7 +2303,7 @@ func (s componentApplyStep) Run() error {
 // missing inference or conservative preservation as an installation failure.
 func writeGGAProviderNotices(w io.Writer, notices []string) {
 	for _, notice := range notices {
-		fmt.Fprintf(w, "WARNING: %s\n", notice)
+		fmt.Fprintf(w, "AVISO: %s\n", notice)
 	}
 }
 
@@ -2397,7 +2397,7 @@ func RenderInstallManualActions(result InstallResult) string {
 	if len(actions) == 0 {
 		return ""
 	}
-	return "\nManual actions required:\n- " + strings.Join(actions, "\n- ") + "\n"
+	return "\nAcciones manuales pendientes:\n- " + strings.Join(actions, "\n- ") + "\n"
 }
 
 // ResolveInstallProfile returns the platform profile from detection, defaulting to darwin/brew.
@@ -2486,7 +2486,7 @@ func standardHomebrewExecutable(name string) (string, bool) {
 // GGAHomebrewDeferredAction is the manual action recorded when a GGA install is
 // skipped because Homebrew is not available. Completion renderers use it to
 // avoid reporting that GGA was installed.
-const GGAHomebrewDeferredAction = "gga was not installed because Homebrew is not available. Install Homebrew (https://brew.sh), then run `yiz-ai install --component gga`."
+const GGAHomebrewDeferredAction = "gga no se instaló porque no está Homebrew. Instálalo (https://brew.sh) y ejecuta `yiz-ai install --component gga`."
 
 // homebrewAvailable reports whether brew is on PATH or at a standard Homebrew
 // prefix, the same locations resolveBrewCommand uses.
@@ -3260,7 +3260,7 @@ func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
 		path := currentPath
 		checks = append(checks, verify.Check{
 			ID:          "verify:file:" + path,
-			Description: "required file exists",
+			Description: "existe el archivo requerido",
 			Run: func(context.Context) error {
 				if _, err := os.Stat(path); err != nil {
 					return err
@@ -3321,7 +3321,7 @@ func brainHealthChecks() []verify.Check {
 	return []verify.Check{
 		{
 			ID:          "verify:brain:binary",
-			Description: "yiz-brain can be found",
+			Description: "se encuentra yiz-brain",
 			Soft:        true,
 			Run: func(context.Context) error {
 				return brain.VerifyInstalled()
@@ -3329,7 +3329,7 @@ func brainHealthChecks() []verify.Check {
 		},
 		{
 			ID:          "verify:brain:version",
-			Description: "yiz-brain version returns valid output",
+			Description: "yiz-brain version responde correctamente",
 			Soft:        true,
 			Run: func(context.Context) error {
 				if err := brain.VerifyInstalled(); err != nil {

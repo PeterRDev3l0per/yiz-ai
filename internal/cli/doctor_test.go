@@ -33,7 +33,7 @@ func TestCheckOneTool_MissingBinary(t *testing.T) {
 	if got.Status != CheckStatusFail {
 		t.Errorf("expected fail, got %s", got.Status)
 	}
-	if !strings.Contains(got.Detail, "not found in PATH") {
+	if !strings.Contains(got.Detail, "no está en el PATH") {
 		t.Errorf("unexpected detail: %s", got.Detail)
 	}
 	if got.Remedy == nil {
@@ -74,7 +74,7 @@ func TestCheckOneTool_ShadowedBinary(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn, got %s", got.Status)
 	}
-	if !strings.Contains(got.Detail, "2 copies found") {
+	if !strings.Contains(got.Detail, "2 copias en el PATH") {
 		t.Errorf("unexpected detail: %s", got.Detail)
 	}
 	if got.Remedy == nil {
@@ -169,7 +169,7 @@ func TestCheckOneTool_ShadowedWindowsExt(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for extensioned shadow, got %s: %s", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "2 copies found") {
+	if !strings.Contains(got.Detail, "2 copias en el PATH") {
 		t.Errorf("unexpected detail: %s", got.Detail)
 	}
 }
@@ -311,7 +311,7 @@ func TestCheckStateJSON_Missing(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn for missing state, got %s", got.Status)
 	}
-	if !strings.Contains(got.Detail, "not found") {
+	if !strings.Contains(got.Detail, "no existe") {
 		t.Errorf("unexpected detail: %s", got.Detail)
 	}
 }
@@ -331,7 +331,7 @@ func TestCheckStateJSON_Malformed(t *testing.T) {
 	if got.Status != CheckStatusFail {
 		t.Errorf("expected fail for malformed state, got %s", got.Status)
 	}
-	if !strings.Contains(got.Detail, "failed to parse") {
+	if !strings.Contains(got.Detail, "no se pudo interpretar") {
 		t.Errorf("unexpected detail: %s", got.Detail)
 	}
 }
@@ -352,7 +352,7 @@ func TestCheckStateJSON_AgentConfigDirMissing(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn for missing config dir, got %s", got.Status)
 	}
-	if !strings.Contains(got.Detail, "config dirs are missing") {
+	if !strings.Contains(got.Detail, "sin carpeta de configuración") {
 		t.Errorf("unexpected detail: %s", got.Detail)
 	}
 	if got.Remedy == nil || got.Remedy.ID != doctor.RemedySync {
@@ -367,7 +367,7 @@ func TestCheckStateJSON_ManagedConfigPathUnreadable(t *testing.T) {
 		t.Fatal(err)
 	}
 	configRoot := filepath.Join(homeDir, ".config")
-	if err := os.WriteFile(configRoot, []byte("not a directory"), 0o644); err != nil {
+	if err := os.WriteFile(configRoot, []byte("no es una carpeta"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(stateDir, "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
@@ -384,7 +384,7 @@ func TestCheckStateJSON_ManagedConfigPathUnreadable(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for unreadable managed config path, got %s: %s", got.Status, got.Detail)
 	}
-	wants := []string{configPath, "inspect or repair", "yiz-ai doctor"}
+	wants := []string{configPath, "repár", "yiz-ai doctor"}
 	if runtime.GOOS == "windows" {
 		// Windows reports a file-blocked path as not-exist, so the warn is
 		// produced by the ancestor walk naming the blocking file rather than
@@ -440,7 +440,7 @@ func TestCheckStateJSON_AgentConfigDirDanglingSymlink(t *testing.T) {
 	if !strings.Contains(got.Detail, configDir) {
 		t.Fatalf("detail must identify dangling managed path %q, got %q", configDir, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "inspect") || !strings.Contains(got.Detail, "yiz-ai doctor") {
+	if !strings.Contains(got.Detail, "revísalas o repáralas") || !strings.Contains(got.Detail, "yiz-ai doctor") {
 		t.Fatalf("detail must provide manual inspection and doctor rerun guidance, got %q", got.Detail)
 	}
 	if strings.Contains(got.Detail, "yiz-ai sync") {
@@ -457,7 +457,7 @@ func TestCheckStateJSON_AgentConfigDirDanglingSymlink(t *testing.T) {
 
 func TestCheckStateJSON_AgentConfigDirSymlinkLoop(t *testing.T) {
 	homeDir, _, _ := setupDanglingOpenCodeFixture(t, `{"installed_agents":["opencode"]}`, "opencode")
-	if got := checkStateJSON(homeDir); got.Status != CheckStatusWarn || !strings.Contains(got.Detail, "could not be inspected") || strings.Contains(got.Detail, "dangling symlinks") {
+	if got := checkStateJSON(homeDir); got.Status != CheckStatusWarn || !strings.Contains(got.Detail, "no se pudo revisar") || strings.Contains(got.Detail, "enlaces rotos") {
 		t.Fatalf("expected inspection warning for config symlink loop, got %s: %s", got.Status, got.Detail)
 	}
 }
@@ -473,7 +473,7 @@ func TestCheckStateJSON_DanglingAndAbsentConfigDirsSuppressSync(t *testing.T) {
 	if got.Remedy != nil {
 		t.Fatalf("mixed dangling/absent config dirs must suppress sync, got %+v", got.Remedy)
 	}
-	for _, want := range []string{configDir, "genuinely absent config dirs: claude-code", "inspect or repair", "yiz-ai doctor"} {
+	for _, want := range []string{configDir, "carpetas de configuración ausentes: claude-code", "repár", "yiz-ai doctor"} {
 		if !strings.Contains(got.Detail, want) {
 			t.Fatalf("mixed result missing %q: %s", want, got.Detail)
 		}
@@ -509,12 +509,12 @@ func TestCheckStateJSON_DanglingAncestorSymlinkSuppressesSync(t *testing.T) {
 	if got.Remedy != nil && got.Remedy.ID == doctor.RemedySync {
 		t.Fatalf("dangling ancestor symlink must not recommend sync: %+v", got.Remedy)
 	}
-	for _, want := range []string{configDir, "dangling ancestor symlink " + ancestor, "inspect", "yiz-ai doctor"} {
+	for _, want := range []string{configDir, "enlace roto en una carpeta superior: " + ancestor, "yiz-ai doctor"} {
 		if !strings.Contains(got.Detail, want) {
 			t.Fatalf("dangling ancestor result missing %q: %s", want, got.Detail)
 		}
 	}
-	if strings.Contains(got.Detail, "yiz-ai sync") || strings.Contains(got.Detail, "config dirs are missing") {
+	if strings.Contains(got.Detail, "yiz-ai sync") || strings.Contains(got.Detail, "sin carpeta de configuración") {
 		t.Fatalf("dangling ancestor must not be classified as missing: %s", got.Detail)
 	}
 	info, err := os.Lstat(ancestor)
@@ -545,7 +545,7 @@ func TestCheckStateJSON_AbsentAncestorChainKeepsSyncRemedy(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for absent config dir, got %s: %s", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "config dirs are missing") {
+	if !strings.Contains(got.Detail, "sin carpeta de configuración") {
 		t.Fatalf("absent ancestor chain must classify as missing, got %s", got.Detail)
 	}
 	if got.Remedy == nil || got.Remedy.ID != doctor.RemedySync {
@@ -575,7 +575,7 @@ func TestCheckStateJSON_HealthySymlinkAncestorKeepsSyncRemedy(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for absent config dir, got %s: %s", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "config dirs are missing") {
+	if !strings.Contains(got.Detail, "sin carpeta de configuración") {
 		t.Fatalf("healthy symlink ancestor must classify as missing, got %s", got.Detail)
 	}
 	if got.Remedy == nil || got.Remedy.ID != doctor.RemedySync {
@@ -773,7 +773,7 @@ func TestCheckBrainReachable_BinaryAbsent_Warns(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn, got %s: %s", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "not probed") {
+	if !strings.Contains(got.Detail, "no se probó") {
 		t.Errorf("detail should say not probed, got %q", got.Detail)
 	}
 }
@@ -792,7 +792,7 @@ func TestCheckBrainReachable_MissingRelativeWindowsExecutableWarns(t *testing.T)
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("yiz-brain:reachable status = %q, detail = %q; want not-probed warning for missing relative yiz-brain.exe", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "not probed") || !strings.Contains(got.Detail, configPath) {
+	if !strings.Contains(got.Detail, "no se probó") || !strings.Contains(got.Detail, configPath) {
 		t.Fatalf("yiz-brain:reachable detail = %q, want documented not-probed warning for %q", got.Detail, configPath)
 	}
 }
@@ -1009,20 +1009,20 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 		t.Fatalf("RunDoctor returned error: %v", err)
 	}
 
-	want := fmt.Sprintf(`yiz-ai doctor — system health check
+	want := fmt.Sprintf(`yiz-ai doctor — revisión del sistema
 =======================================
 
-  [ok]  tool:yiz-ai                    yiz-ai found at /usr/local/bin/yiz-ai; invoked executable: /usr/local/bin/yiz-ai (version dev)
-  [ok]  tool:gga                       gga found at /usr/local/bin/gga
-  [ok]  tool:yiz-brain                 yiz-brain found at /usr/local/bin/yiz-brain
-  [ok]  tool:claude                    claude found at /usr/local/bin/claude
-  [ok]  state:json                     state file OK — 1 agent(s) installed: claude-code
-  [ok]  installed:asset_version        no installed binary version recorded in state file — check skipped
-  [ok]  yiz-brain:reachable            yiz-brain MCP (stdio) answered the initialize handshake for persisted configuration: %s
-  [ok]  disk:space                     1024 MB free on %s filesystem
+  [ok]  tool:yiz-ai                    yiz-ai encontrado en /usr/local/bin/yiz-ai; ejecutable invocado: /usr/local/bin/yiz-ai (versión dev)
+  [ok]  tool:gga                       gga encontrado en /usr/local/bin/gga
+  [ok]  tool:yiz-brain                 yiz-brain encontrado en /usr/local/bin/yiz-brain
+  [ok]  tool:claude                    claude encontrado en /usr/local/bin/claude
+  [ok]  state:json                     archivo de estado correcto — 1 agente(s) instalados: claude-code
+  [ok]  installed:asset_version        el estado no registra la versión instalada — se omite la revisión
+  [ok]  yiz-brain:reachable            yiz-brain MCP (stdio) respondió el saludo initialize con la configuración guardada: %s
+  [ok]  disk:space                     1024 MB libres en el disco de %s
 
-Summary: 8 passed, 0 failed, 0 warnings
-Status:  healthy
+Resumen: 8 correctas, 0 fallidas, 0 avisos
+Estado:  correcto
 `, configPath, filepath.Join(homeDir, ".yiz-ai"))
 	if got := buf.String(); got != want {
 		t.Fatalf("RunDoctor output mismatch\ngot:\n%s\nwant:\n%s", got, want)
@@ -1076,7 +1076,7 @@ func TestRunDoctor_DanglingConfigSymlinkIsReadOnly(t *testing.T) {
 	if strings.Contains(output.String(), "yiz-ai sync") {
 		t.Fatalf("Doctor must not recommend sync for a dangling config symlink, got:\n%s", output.String())
 	}
-	for _, want := range []string{configDir, "inspect", "yiz-ai doctor"} {
+	for _, want := range []string{configDir, "yiz-ai doctor"} {
 		if !strings.Contains(output.String(), want) {
 			t.Fatalf("Doctor output missing %q:\n%s", want, output.String())
 		}
@@ -1316,7 +1316,7 @@ func TestCheckOneToolTreatsManagedLauncherAndTargetAsOneInstallation(t *testing.
 			t.Fatal(err)
 		}
 		got := checkOneTool("opencode", append(dirs, filepath.Dir(other)))
-		if got.Status != CheckStatusWarn || !strings.Contains(got.Detail, "2 copies found") || !strings.Contains(got.Detail, other) {
+		if got.Status != CheckStatusWarn || !strings.Contains(got.Detail, "2 copias en el PATH") || !strings.Contains(got.Detail, other) {
 			t.Fatalf("genuine extra copy = %#v, want warn with 2 copies naming %s", got, other)
 		}
 	})
@@ -1401,7 +1401,7 @@ func TestCheckOneToolTreatsManagedLauncherAndTargetAsOneInstallation(t *testing.
 
 func assertLauncherShadowed(t *testing.T, got CheckResult, target, launcher, binDir string) {
 	t.Helper()
-	if got.Status != CheckStatusWarn || !strings.Contains(got.Detail, target) || !strings.Contains(got.Detail, launcher) || !strings.Contains(got.Detail, "bypass") {
+	if got.Status != CheckStatusWarn || !strings.Contains(got.Detail, target) || !strings.Contains(got.Detail, launcher) || !strings.Contains(got.Detail, "se salta el lanzador") {
 		t.Fatalf("target before launcher = %#v, want warn that %s bypasses %s", got, target, launcher)
 	}
 	if got.Remedy == nil || got.Remedy.ID == doctor.RemedyRemoveDuplicates || !strings.Contains(got.Remedy.Description, binDir) {
@@ -1420,7 +1420,7 @@ func TestCheckOpenCodeProfileUnverifiableShellWarnsWithGuidance(t *testing.T) {
 	home := t.TempDir()
 	activateDoctorLauncher(t, home, "linux", "")
 	got := checkOpenCodeProfile(home, []string{opencode.BinDir(home), "/usr/bin"})
-	if got.Status != CheckStatusWarn || !strings.Contains(got.Detail, "could not verify") {
+	if got.Status != CheckStatusWarn || !strings.Contains(got.Detail, "no pudo comprobar") {
 		t.Fatalf("unverifiable shell = %#v, want informational warn", got)
 	}
 	if got.Remedy == nil || !strings.Contains(got.Remedy.Description, "command -v opencode") || !strings.Contains(got.Remedy.Description, opencode.ProfileExportLine(opencode.BinDir(home))) {
@@ -1747,7 +1747,7 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 	if !strings.Contains(output, "tool:gemini") {
 		t.Errorf("expected tool:gemini in the rendered report; got:\n%s", output)
 	}
-	if !strings.Contains(output, "Status:  healthy") {
+	if !strings.Contains(output, "Estado:  correcto") {
 		t.Errorf("expected healthy status for gemini-only install with all binaries present; got:\n%s", output)
 	}
 }
@@ -1755,7 +1755,7 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 func TestRenderDoctorReportDoesNotRenderRemedyMetadata(t *testing.T) {
 	var buf bytes.Buffer
 	renderDoctorReport(&buf, DoctorReport{Checks: []CheckResult{{Name: doctor.CheckDiskSpace, Status: CheckStatusFail, Detail: "cleanup needed", Remedy: doctor.NewRemedy(doctor.RemedyFreeDiskSpace, "Free disk space")}}})
-	want := "yiz-ai doctor — system health check\n=======================================\n\n  [xx]  disk:space                     cleanup needed\n       Remedy: Free disk space\n\nSummary: 0 passed, 1 failed, 0 warnings\nStatus:  unhealthy\n"
+	want := "yiz-ai doctor — revisión del sistema\n=======================================\n\n  [xx]  disk:space                     cleanup needed\n       Solución: Free disk space\n\nResumen: 0 correctas, 1 fallidas, 0 avisos\nEstado:  con fallas\n"
 	if got := buf.String(); got != want {
 		t.Fatalf("rendered report mismatch\ngot:\n%s\nwant:\n%s", got, want)
 	}

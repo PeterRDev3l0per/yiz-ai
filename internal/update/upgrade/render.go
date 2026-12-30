@@ -11,18 +11,18 @@ func RenderUpgradeReport(report UpgradeReport) string {
 	var b strings.Builder
 
 	if report.DryRun {
-		b.WriteString("Upgrade (dry-run)\n")
+		b.WriteString("Actualización (dry-run)\n")
 	} else {
 		b.WriteString("Upgrade\n")
 	}
 	b.WriteString("=======\n\n")
 
 	// Preamble: explain what upgrade does (binary-only, no install/sync).
-	b.WriteString("  Upgrades managed tool binaries only.\n")
-	b.WriteString("  Agent configs are preserved — no install or sync is performed.\n\n")
+	b.WriteString("  Solo actualiza los programas administrados.\n")
+	b.WriteString("  La configuración de los agentes se conserva — no se instala ni se sincroniza.\n\n")
 
 	if len(report.Results) == 0 {
-		b.WriteString("  No upgrades available. All managed tools are up to date.\n")
+		b.WriteString("  No hay actualizaciones. Todas las herramientas administradas están al día.\n")
 		return b.String()
 	}
 
@@ -43,15 +43,15 @@ func RenderUpgradeReport(report UpgradeReport) string {
 			if r.Err != nil {
 				errMsg = r.Err.Error()
 			}
-			fmt.Fprintf(&b, "  FAILED: %s\n", errMsg)
+			fmt.Fprintf(&b, "  FALLÓ: %s\n", errMsg)
 			failed++
 		case UpgradeSkipped:
 			if r.ManualHint != "" {
-				fmt.Fprintf(&b, "  manual update required: %s\n", r.ManualHint)
+				fmt.Fprintf(&b, "  requiere actualización manual: %s\n", r.ManualHint)
 			} else if report.DryRun {
 				fmt.Fprintf(&b, "  %s → %s  (dry-run)\n", r.OldVersion, r.NewVersion)
 			} else {
-				fmt.Fprintf(&b, "  skipped\n")
+				fmt.Fprintf(&b, "  omitida\n")
 			}
 			skipped++
 		}
@@ -60,10 +60,10 @@ func RenderUpgradeReport(report UpgradeReport) string {
 	b.WriteString("\n")
 
 	if report.BackupID != "" {
-		fmt.Fprintf(&b, "  Config backup: %s\n", report.BackupID)
+		fmt.Fprintf(&b, "  Respaldo de la configuración: %s\n", report.BackupID)
 	}
 	if report.BackupWarning != "" {
-		fmt.Fprintf(&b, "  WARNING: %s\n", report.BackupWarning)
+		fmt.Fprintf(&b, "  AVISO: %s\n", report.BackupWarning)
 	}
 
 	if report.DryRun {
@@ -77,16 +77,16 @@ func RenderUpgradeReport(report UpgradeReport) string {
 			}
 		}
 		if actionable > 0 {
-			fmt.Fprintf(&b, "  %d upgrade(s) pending. Run without --dry-run to apply.\n", actionable)
+			fmt.Fprintf(&b, "  %d actualización(es) pendientes. Ejecuta sin --dry-run para aplicarlas.\n", actionable)
 		}
 		if skipped-actionable > 0 {
-			fmt.Fprintf(&b, "  %d tool(s) require manual attention (see hints above).\n", skipped-actionable)
+			fmt.Fprintf(&b, "  %d herramienta(s) requieren atención manual (ver indicaciones arriba).\n", skipped-actionable)
 		}
 		if actionable == 0 && skipped == 0 {
-			b.WriteString("  No actionable upgrades found.\n")
+			b.WriteString("  No hay actualizaciones que aplicar.\n")
 		}
 	} else {
-		fmt.Fprintf(&b, "  %d succeeded, %d failed, %d skipped.\n", succeeded, failed, skipped)
+		fmt.Fprintf(&b, "  %d correctas, %d fallidas, %d omitidas.\n", succeeded, failed, skipped)
 	}
 
 	return b.String()

@@ -54,7 +54,7 @@ func TestRunArgsSyncPrintsPartialReportAndFails(t *testing.T) {
 	if !errors.As(err, &partial) {
 		t.Fatalf("RunArgs(sync) error = %v, want *cli.PartialSyncError so the exit code is non-zero", err)
 	}
-	for _, want := range []string{"Agents synced: claude-code", "Agents skipped: opencode", "opencode --version", "yiz-ai sync"} {
+	for _, want := range []string{"Agentes sincronizados: claude-code", "Agentes omitidos: opencode", "opencode --version", "yiz-ai sync"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("sync output missing %q:\n%s", want, out.String())
 		}
@@ -79,7 +79,7 @@ func TestTUISyncReportsSkippedOpenCode(t *testing.T) {
 		if len(files) == 0 {
 			t.Error("tuiSyncDetailed() changed no files, want Claude Code synced")
 		}
-		if !strings.Contains(strings.Join(actions, "\n"), "opencode was skipped") {
+		if !strings.Contains(strings.Join(actions, "\n"), "se omitió opencode") {
 			t.Errorf("manual actions = %q, want the OpenCode skip", actions)
 		}
 	})
@@ -111,7 +111,7 @@ func TestTUIPartialSyncKeepsOpenCodeInPersistedSelection(t *testing.T) {
 			if err != nil {
 				t.Fatalf("tuiSyncDetailed() error = %v", err)
 			}
-			if !strings.Contains(strings.Join(actions, "\n"), "opencode was skipped") {
+			if !strings.Contains(strings.Join(actions, "\n"), "se omitió opencode") {
 				t.Fatalf("manual actions = %q, want the OpenCode skip", actions)
 			}
 

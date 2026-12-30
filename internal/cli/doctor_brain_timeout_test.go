@@ -9,7 +9,7 @@ import (
 // TestBrainDeadlineIsReportedAsADeadline is #3068's second half.
 //
 // A deadline that elapsed is not evidence that the transport is broken, but
-// the check reported `initialize handshake failed` and a remedy telling the
+// the check reported `falló el saludo initialize` and a remedy telling the
 // operator to check their yiz-brain command and arguments. #3068's reporter had
 // correct arguments and a store that answered in about five seconds; they were
 // sent to inspect the one thing the evidence did not implicate, while
@@ -28,20 +28,20 @@ func TestBrainDeadlineIsReportedAsADeadline(t *testing.T) {
 	if got.Status != CheckStatusFail {
 		t.Fatalf("status = %s, want fail: a probe that never answered is not a pass", got.Status)
 	}
-	if strings.Contains(got.Detail, "handshake failed") {
+	if strings.Contains(got.Detail, "falló el saludo") {
 		t.Fatalf("a deadline is still reported as a failed handshake: %s", got.Detail)
 	}
-	if !strings.Contains(got.Detail, "did not answer within") {
+	if !strings.Contains(got.Detail, "no respondió en") {
 		t.Fatalf("detail does not say the probe ran out of time: %s", got.Detail)
 	}
 	if got.Remedy == nil {
 		t.Fatal("expected a remedy")
 	}
 	remedy := got.Remedy.Description
-	if strings.Contains(remedy, "command and arguments") {
+	if strings.Contains(remedy, "comando y los argumentos") {
 		t.Fatalf("remedy still sends the operator to inspect command and arguments, which a deadline does not implicate: %s", remedy)
 	}
-	if !strings.Contains(remedy, "timeout") {
+	if !strings.Contains(remedy, "tiempo de espera") {
 		t.Fatalf("remedy does not name the timeout the operator can raise: %s", remedy)
 	}
 }
@@ -59,10 +59,10 @@ func TestBrainNonDeadlineFailureKeepsItsRemedy(t *testing.T) {
 	if got.Status != CheckStatusFail {
 		t.Fatalf("status = %s, want fail", got.Status)
 	}
-	if !strings.Contains(got.Detail, "handshake failed") {
+	if !strings.Contains(got.Detail, "falló el saludo") {
 		t.Fatalf("a real handshake failure lost its wording: %s", got.Detail)
 	}
-	if got.Remedy == nil || !strings.Contains(got.Remedy.Description, "command and arguments") {
+	if got.Remedy == nil || !strings.Contains(got.Remedy.Description, "comando y los argumentos") {
 		t.Fatalf("a real handshake failure lost the remedy that does implicate the config: %#v", got.Remedy)
 	}
 }

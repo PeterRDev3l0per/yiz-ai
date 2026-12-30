@@ -17,9 +17,9 @@ func TestRunArgsOrphanInstallModifiersHaveNoEffect(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"persona", []string{"--persona", "neutral"}, "--persona requires component persona in the resolved install plan; rerun yiz-ai install with --component persona added to your existing component list, or remove --persona"},
-		{"skill", []string{"--skill", "go-testing"}, "--skill/--skills requires component skills in the resolved install plan; rerun yiz-ai install with --component skills added to your existing component list, or remove --skill/--skills"},
-		{"skills", []string{"--skills", "go-testing"}, "--skill/--skills requires component skills in the resolved install plan; rerun yiz-ai install with --component skills added to your existing component list, or remove --skill/--skills"},
+		{"persona", []string{"--persona", "neutral"}, "--persona requiere el componente persona en el plan de instalación; vuelve a ejecutar yiz-ai install agregando --component persona a tu lista de componentes, o quita --persona"},
+		{"skill", []string{"--skill", "go-testing"}, "--skill/--skills requiere el componente skills en el plan de instalación; vuelve a ejecutar yiz-ai install agregando --component skills a tu lista de componentes, o quita --skill/--skills"},
+		{"skills", []string{"--skills", "go-testing"}, "--skill/--skills requiere el componente skills en el plan de instalación; vuelve a ejecutar yiz-ai install agregando --component skills a tu lista de componentes, o quita --skill/--skills"},
 	} {
 		for _, dryRun := range []bool{false, true} {
 			name := tc.name + "/real"

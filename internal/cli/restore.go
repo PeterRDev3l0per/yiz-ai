@@ -42,16 +42,16 @@ func newRestoreFlagSet(list, yes *bool) *flag.FlagSet {
 	fs := flag.NewFlagSet("restore", flag.ContinueOnError)
 	// Descriptions are what the derived usage shows the operator,
 	// so they are the documentation rather than a placeholder.
-	fs.BoolVar(list, "list", false, "list available backups without restoring (--list=false disables listing)")
-	fs.BoolVar(yes, "yes", false, "skip confirmation prompt (--yes=false requires confirmation)")
+	fs.BoolVar(list, "list", false, "lista los respaldos sin restaurar (--list=false desactiva la lista)")
+	fs.BoolVar(yes, "yes", false, "no pide confirmación (--yes=false la exige)")
 	fs.Usage = func() {
-		// Keep the "Usage of " prefix: derivedUsageText strips everything
+		// Keep the "Uso de " prefix: derivedUsageText strips everything
 		// before it, so the flag package's duplicated error line is not
 		// reported twice alongside the custom block.
-		fmt.Fprintf(fs.Output(), "Usage of %s:\n", fs.Name())
+		fmt.Fprintf(fs.Output(), "Uso de %s:\n", fs.Name())
 		fmt.Fprintln(fs.Output(), "  yiz-ai restore [--list | latest | <id>] [--yes]")
-		fmt.Fprintln(fs.Output(), "  -- ends flag parsing; at most one backup target is accepted")
-		fmt.Fprintln(fs.Output(), "  CODEX_HOME may authorize its existing directory for CLI restore, not its parent")
+		fmt.Fprintln(fs.Output(), "  -- termina las opciones; se acepta como máximo un respaldo")
+		fmt.Fprintln(fs.Output(), "  CODEX_HOME puede autorizar su carpeta existente para restaurar, no la carpeta superior")
 		fs.PrintDefaults()
 	}
 	return fs
@@ -92,13 +92,13 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 			if writeHelpRequest(err, stdout) == nil {
 				return nil
 			}
-			return fmt.Errorf("parse restore flags: %w", err)
+			return fmt.Errorf("opciones de restore no válidas: %w", err)
 		}
 	}
 
 	// Reject surplus targets before listing, prompting, or restoring anything.
 	if len(positional) > 1 {
-		return fmt.Errorf("usage: yiz-ai restore [--list | latest | <id>] [--yes]")
+		return fmt.Errorf("uso: yiz-ai restore [--list | latest | <id>] [--yes]")
 	}
 
 	// Resolve the home directory only once the request is known to need it.
@@ -117,7 +117,7 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 
 	// If no subcommand argument, show usage.
 	if len(positional) == 0 {
-		return fmt.Errorf("usage: yiz-ai restore [--list | latest | <id>] [--yes]")
+		return fmt.Errorf("uso: yiz-ai restore [--list | latest | <id>] [--yes]")
 	}
 
 	target := positional[0]
@@ -132,20 +132,20 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 	if !yes {
 		confirmed, err := promptRestoreConfirm(manifest, stdin, stdout)
 		if err != nil {
-			return fmt.Errorf("confirmation: %w", err)
+			return fmt.Errorf("confirmación: %w", err)
 		}
 		if !confirmed {
-			fmt.Fprintln(stdout, "restore cancelled")
+			fmt.Fprintln(stdout, "restauración cancelada")
 			return nil
 		}
 	}
 
 	// Execute restore.
 	if err := restorer(manifest); err != nil {
-		return fmt.Errorf("restore failed: %w", err)
+		return fmt.Errorf("falló la restauración: %w", err)
 	}
 
-	fmt.Fprintf(stdout, "restore complete — restored backup %s (%s)\n", manifest.ID, manifest.DisplayLabel())
+	fmt.Fprintf(stdout, "restauración completada — se restauró el respaldo %s (%s)\n", manifest.ID, manifest.DisplayLabel())
 	return nil
 }
 
@@ -155,11 +155,11 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 // and the yiz-ai version that created the backup when known.
 func renderRestoreList(backups []backup.Manifest, stdout io.Writer) error {
 	if len(backups) == 0 {
-		fmt.Fprintln(stdout, "no backups found")
+		fmt.Fprintln(stdout, "no hay respaldos")
 		return nil
 	}
 
-	fmt.Fprintf(stdout, "Available backups (%d):\n", len(backups))
+	fmt.Fprintf(stdout, "Respaldos disponibles (%d):\n", len(backups))
 	for i, m := range backups {
 		line := fmt.Sprintf("  [%d] %s  %s", i+1, m.ID, m.DisplayLabel())
 		if m.CreatedByVersion != "" {
@@ -178,7 +178,7 @@ func renderRestoreList(backups []backup.Manifest, stdout io.Writer) error {
 func resolveRestoreTarget(target string, backups []backup.Manifest) (backup.Manifest, error) {
 	if target == "latest" {
 		if len(backups) == 0 {
-			return backup.Manifest{}, fmt.Errorf("no backups available to restore")
+			return backup.Manifest{}, fmt.Errorf("no hay respaldos para restaurar")
 		}
 		return backups[0], nil
 	}
@@ -189,23 +189,23 @@ func resolveRestoreTarget(target string, backups []backup.Manifest) (backup.Mani
 		}
 	}
 
-	return backup.Manifest{}, fmt.Errorf("backup %q not found — use `yiz-ai restore --list` to see available backups", target)
+	return backup.Manifest{}, fmt.Errorf("no existe el respaldo %q — usa `yiz-ai restore --list` para ver los disponibles", target)
 }
 
 // promptRestoreConfirm asks the user to confirm a restore operation.
 // Returns (true, nil) on confirmation, (false, nil) on any non-confirm input,
 // and (false, err) when stdin cannot be read.
 func promptRestoreConfirm(manifest backup.Manifest, stdin io.Reader, stdout io.Writer) (bool, error) {
-	fmt.Fprintf(stdout, "Restore backup %s (%s)?\n", manifest.ID, manifest.DisplayLabel())
-	fmt.Fprintf(stdout, "This will overwrite your current configuration. Type 'yes' to confirm: ")
+	fmt.Fprintf(stdout, "¿Restaurar el respaldo %s (%s)?\n", manifest.ID, manifest.DisplayLabel())
+	fmt.Fprintf(stdout, "Se sobrescribirá tu configuración actual. Escribe 'yes' para confirmar: ")
 
 	scanner := bufio.NewScanner(stdin)
 	if !scanner.Scan() {
 		if err := scanner.Err(); err != nil {
-			return false, fmt.Errorf("read confirmation input: %w", err)
+			return false, fmt.Errorf("no se pudo leer la confirmación: %w", err)
 		}
 		// EOF without input — treat as rejection (non-interactive).
-		return false, fmt.Errorf("no confirmation provided (use --yes to skip prompt)")
+		return false, fmt.Errorf("no se recibió confirmación (usa --yes para omitirla)")
 	}
 
 	answer := strings.TrimSpace(scanner.Text())

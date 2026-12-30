@@ -120,12 +120,12 @@ func TestRenderUninstallOpenCodePluginReportSurfacesLayers(t *testing.T) {
 	})
 	for _, want := range []string{
 		"Sub-agent Statusline",
-		"Layer 1",
-		"Layer 2",
-		"Layer 3",
-		"Layer 4",
+		"Capa 1",
+		"Capa 2",
+		"Capa 3",
+		"Capa 4",
 		"opencode-subagent-statusline",
-		"Cleanup pending",
+		"Limpieza pendiente",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("report missing %q; got:\n%s", want, out)
@@ -197,7 +197,7 @@ func TestRunUninstallOpenCodePluginCancelOnNoResponse(t *testing.T) {
 	if result.PluginID != "" {
 		t.Fatalf("expected empty result.PluginID after cancel; got %q", result.PluginID)
 	}
-	if !strings.Contains(stdout.String(), "uninstall cancelled") {
+	if !strings.Contains(stdout.String(), "desinstalación cancelada") {
 		t.Fatalf("stdout missing cancel message; got:\n%s", stdout.String())
 	}
 }
@@ -216,7 +216,7 @@ func TestRunUninstallOpenCodePluginConfirmRejectsWrongAnswer(t *testing.T) {
 	if result.PluginID != "" {
 		t.Fatalf("expected empty result.PluginID after decline; got %q", result.PluginID)
 	}
-	if !strings.Contains(stdout.String(), "uninstall cancelled") {
+	if !strings.Contains(stdout.String(), "desinstalación cancelada") {
 		t.Fatalf("stdout missing cancel message; got:\n%s", stdout.String())
 	}
 }
@@ -264,8 +264,8 @@ func TestPromptUninstallOpenCodePluginConfirmGentleLogoBranch(t *testing.T) {
 	out := stdout.String()
 	wantSubstrings := []string{
 		"Gentle Logo",
-		"Layer 1: removes entry from ~/.config/opencode/tui.json",
-		"Plus: removes the local .tsx file ~/.config/opencode/tui-plugins/gentle-logo.tsx",
+		"Capa 1: quita la entrada de ~/.config/opencode/tui.json",
+		"Además: borra el archivo local ~/.config/opencode/tui-plugins/gentle-logo.tsx",
 	}
 	for _, want := range wantSubstrings {
 		if !strings.Contains(out, want) {
@@ -278,9 +278,9 @@ func TestPromptUninstallOpenCodePluginConfirmGentleLogoBranch(t *testing.T) {
 	}
 	// NPM-only layers must not appear for GentleLogo.
 	npmOnlySubstrings := []string{
-		"Layer 2: removes",
-		"Layer 3: removes",
-		"Layer 4: removes",
+		"Capa 2: quita",
+		"Capa 3: borra",
+		"Capa 4: borra",
 	}
 	for _, forbidden := range npmOnlySubstrings {
 		if strings.Contains(out, forbidden) {

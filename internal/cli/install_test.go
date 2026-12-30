@@ -408,7 +408,7 @@ func TestPrintInstallHelpDescribesTheRealForceCommunityToolsBehaviour(t *testing
 	var help strings.Builder
 	PrintInstallHelp(&help)
 	text := help.String()
-	for _, want := range []string{"--force-community-tools", "@latest", "reconcile"} {
+	for _, want := range []string{"--force-community-tools", "@latest", "conciliación"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("install help is missing %q:\n%s", want, text)
 		}

@@ -55,13 +55,13 @@ func ParseUninstallOpenCodePluginFlags(args []string) (UninstallOpenCodePluginFl
 		return UninstallOpenCodePluginFlags{}, err
 	}
 	if fs.NArg() != 1 {
-		return UninstallOpenCodePluginFlags{}, fmt.Errorf("usage: yiz-ai uninstall opencode-plugin <id> [--yes]")
+		return UninstallOpenCodePluginFlags{}, fmt.Errorf("uso: yiz-ai uninstall opencode-plugin <id> [--yes]")
 	}
 
 	id := model.OpenCodeCommunityPluginID(strings.TrimSpace(fs.Arg(0)))
 	if !isValidOpenCodePluginID(id) {
 		return UninstallOpenCodePluginFlags{}, fmt.Errorf(
-			"invalid opencode plugin id %q — valid ids: %s",
+			"id de plugin de opencode no válido %q — válidos: %s",
 			id,
 			strings.Join(validIDsAsStrings(), ", "),
 		)
@@ -118,7 +118,7 @@ func runUninstallOpenCodePluginWithInput(args []string, stdout io.Writer, stdin 
 			return opencodeplugin.UninstallResult{}, err
 		}
 		if !confirmed {
-			_, _ = fmt.Fprintln(stdout, "uninstall cancelled")
+			_, _ = fmt.Fprintln(stdout, "desinstalación cancelada")
 			return opencodeplugin.UninstallResult{}, nil
 		}
 	}
@@ -140,22 +140,22 @@ func promptUninstallOpenCodePluginConfirm(id model.OpenCodeCommunityPluginID, st
 		pkg = def.PackageName
 	}
 
-	_, _ = fmt.Fprintf(stdout, "This will uninstall community plugin: %s\n", name)
-	_, _ = fmt.Fprintf(stdout, "  Layer 1: removes entry from ~/.config/opencode/tui.json\n")
+	_, _ = fmt.Fprintf(stdout, "Se desinstalará el plugin de comunidad: %s\n", name)
+	_, _ = fmt.Fprintf(stdout, "  Capa 1: quita la entrada de ~/.config/opencode/tui.json\n")
 	if hasDef {
-		_, _ = fmt.Fprintf(stdout, "  Layer 2: removes %s from package.json dependencies\n", pkg)
-		_, _ = fmt.Fprintf(stdout, "  Layer 3: removes ~/.config/opencode/node_modules/%s/\n", pkg)
-		_, _ = fmt.Fprintf(stdout, "  Layer 4: removes ~/.cache/opencode/packages/%s@latest\n", pkg)
+		_, _ = fmt.Fprintf(stdout, "  Capa 2: quita %s de las dependencias de package.json\n", pkg)
+		_, _ = fmt.Fprintf(stdout, "  Capa 3: borra ~/.config/opencode/node_modules/%s/\n", pkg)
+		_, _ = fmt.Fprintf(stdout, "  Capa 4: borra ~/.cache/opencode/packages/%s@latest\n", pkg)
 	} else if id == model.OpenCodePluginGentleLogo {
-		_, _ = fmt.Fprintf(stdout, "  Plus: removes the local .tsx file ~/.config/opencode/tui-plugins/gentle-logo.tsx\n")
+		_, _ = fmt.Fprintf(stdout, "  Además: borra el archivo local ~/.config/opencode/tui-plugins/gentle-logo.tsx\n")
 	}
-	_, _ = fmt.Fprintln(stdout, "Changes are staged and rolled back if the operation reports an error.")
-	_, _ = fmt.Fprint(stdout, "Type 'yes' to confirm: ")
+	_, _ = fmt.Fprintln(stdout, "Los cambios se preparan y se revierten si la operación falla.")
+	_, _ = fmt.Fprint(stdout, "Escribe 'yes' para confirmar: ")
 
 	scanner := bufio.NewScanner(stdin)
 	if !scanner.Scan() {
 		if scanErr := scanner.Err(); scanErr != nil {
-			return false, fmt.Errorf("read uninstall confirmation: %w", scanErr)
+			return false, fmt.Errorf("no se pudo leer la confirmación: %w", scanErr)
 		}
 		return false, nil
 	}
@@ -168,8 +168,8 @@ func RenderUninstallOpenCodePluginReport(result opencodeplugin.UninstallResult) 
 	var b strings.Builder
 
 	name := pluginDisplayName(result.PluginID)
-	_, _ = fmt.Fprintf(&b, "Uninstalled community plugin: %s\n", name)
-	_, _ = fmt.Fprintf(&b, "  Plugin id: %s\n", string(result.PluginID))
+	_, _ = fmt.Fprintf(&b, "Plugin de comunidad desinstalado: %s\n", name)
+	_, _ = fmt.Fprintf(&b, "  Id del plugin: %s\n", string(result.PluginID))
 
 	def, hasDef := opencodeplugin.DefinitionFor(result.PluginID)
 	pkg := string(result.PluginID)
@@ -178,43 +178,43 @@ func RenderUninstallOpenCodePluginReport(result opencodeplugin.UninstallResult) 
 	}
 
 	if result.ChangedTUI {
-		_, _ = fmt.Fprintln(&b, "  Layer 1 (tui.json): updated — entry removed")
+		_, _ = fmt.Fprintln(&b, "  Capa 1 (tui.json): actualizado — entrada quitada")
 	} else {
-		_, _ = fmt.Fprintln(&b, "  Layer 1 (tui.json): unchanged")
+		_, _ = fmt.Fprintln(&b, "  Capa 1 (tui.json): sin cambios")
 	}
 
 	if result.PluginID == model.OpenCodePluginGentleLogo {
 		if result.TSXPath != "" {
-			_, _ = fmt.Fprintf(&b, "  Layer TSX: removed %s\n", result.TSXPath)
+			_, _ = fmt.Fprintf(&b, "  Capa TSX: se borró %s\n", result.TSXPath)
 		} else {
-			_, _ = fmt.Fprintln(&b, "  Layer TSX: no file present")
+			_, _ = fmt.Fprintln(&b, "  Capa TSX: no había archivo")
 		}
 		return strings.TrimRight(b.String(), "\n")
 	}
 
 	if result.ChangedPackageJSON {
-		_, _ = fmt.Fprintf(&b, "  Layer 2 (package.json): updated — %s removed from dependencies\n", pkg)
+		_, _ = fmt.Fprintf(&b, "  Capa 2 (package.json): actualizado — %s quitado de las dependencias\n", pkg)
 	} else {
-		_, _ = fmt.Fprintln(&b, "  Layer 2 (package.json): unchanged")
+		_, _ = fmt.Fprintln(&b, "  Capa 2 (package.json): sin cambios")
 	}
 
 	if result.ChangedNodeModules {
-		_, _ = fmt.Fprintf(&b, "  Layer 3 (node_modules): removed %s\n", result.NodeModulesPath)
+		_, _ = fmt.Fprintf(&b, "  Capa 3 (node_modules): se borró %s\n", result.NodeModulesPath)
 	} else {
-		_, _ = fmt.Fprintln(&b, "  Layer 3 (node_modules): no directory present")
+		_, _ = fmt.Fprintln(&b, "  Capa 3 (node_modules): no había carpeta")
 	}
 
 	if result.CacheEntryRemoved != "" {
-		_, _ = fmt.Fprintf(&b, "  Layer 4 (cache): removed %s\n", result.CacheEntryRemoved)
+		_, _ = fmt.Fprintf(&b, "  Capa 4 (caché): se borró %s\n", result.CacheEntryRemoved)
 	} else {
-		_, _ = fmt.Fprintln(&b, "  Layer 4 (cache): no entry present")
+		_, _ = fmt.Fprintln(&b, "  Capa 4 (caché): no había entrada")
 	}
 
 	if hasDef {
-		_, _ = fmt.Fprintf(&b, "  Repository: %s\n", def.RepoURL)
+		_, _ = fmt.Fprintf(&b, "  Repositorio: %s\n", def.RepoURL)
 	}
 	for _, path := range result.CleanupPending {
-		_, _ = fmt.Fprintf(&b, "  Cleanup pending: remove %s manually\n", path)
+		_, _ = fmt.Fprintf(&b, "  Limpieza pendiente: borra %s a mano\n", path)
 	}
 
 	return strings.TrimRight(b.String(), "\n")

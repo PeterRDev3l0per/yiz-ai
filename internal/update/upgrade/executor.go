@@ -504,13 +504,13 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	backupID := ""
 	backupWarning := ""
 	if !dryRun && len(executable) > 0 && !options.SkipBackup {
-		sp := NewSpinner(pw, "Creating pre-upgrade backup")
+		sp := NewSpinner(pw, "Creando respaldo previo a la actualización")
 		snapshotDir := filepath.Join(homeDir, ".yiz-ai", "backups",
 			fmt.Sprintf("upgrade-%s", time.Now().UTC().Format("20060102T150405Z")))
 		manifest, err := snapshotCreator(snapshotDir, configPathsForBackup(homeDir, options.BackupDiagnostics))
 		if err != nil {
 			sp.Finish(false)
-			backupWarning = fmt.Sprintf("pre-upgrade backup failed — upgrade will run without a backup: %s", err)
+			backupWarning = fmt.Sprintf("falló el respaldo previo — la actualización continúa sin respaldo: %s", err)
 		} else {
 			manifest.Source = backup.BackupSourceUpgrade
 			manifest.Description = "pre-upgrade snapshot"
@@ -518,7 +518,7 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 			manifestPath := filepath.Join(snapshotDir, backup.ManifestFilename)
 			if wErr := backup.WriteManifest(manifestPath, manifest); wErr != nil {
 				writeBackupDiagnostic(options.BackupDiagnostics, "backup: failed to write upgrade metadata to manifest: %v", wErr)
-				backupWarning = fmt.Sprintf("backup created but metadata update failed: %s", wErr)
+				backupWarning = fmt.Sprintf("se creó el respaldo pero falló la actualización de sus metadatos: %s", wErr)
 				sp.FinishSkipped()
 			} else {
 				sp.Finish(true)
@@ -548,14 +548,14 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 			NewVersion: r.LatestVersion,
 			Method:     effectiveMethod(r.Tool, profile),
 			Status:     UpgradeSkipped,
-			ManualHint: fmt.Sprintf("source build — upgrade manually or install a release binary from https://github.com/Gentleman-Programming/%s/releases", r.Tool.Repo),
+			ManualHint: fmt.Sprintf("compilación desde código — actualiza a mano o instala un binario de https://github.com/Gentleman-Programming/%s/releases", r.Tool.Repo),
 		})
 	}
 
 	// VersionUnknown tools: surface them as skipped so the user gets a clear hint
 	// instead of a silent omission from the upgrade report.
 	for _, r := range versionUnknowns {
-		hint := fmt.Sprintf("installed binary was found but its version could not be determined — check `%s` and reinstall if it is a stale source/dev build", detectCommandHint(r.Tool))
+		hint := fmt.Sprintf("se encontró el programa instalado pero no su versión — revisa `%s` y reinstala si es una compilación vieja", detectCommandHint(r.Tool))
 		toolResults = append(toolResults, ToolUpgradeResult{
 			ToolName:   r.Tool.Name,
 			OldVersion: r.InstalledVersion,
@@ -569,7 +569,7 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	// Executable tools: run upgrade strategy.
 	for _, r := range executable {
 		method := effectiveMethod(r.Tool, profile)
-		msg := fmt.Sprintf("Upgrading %s via %s (%s → %s)", r.Tool.Name, method, r.InstalledVersion, r.LatestVersion)
+		msg := fmt.Sprintf("Actualizando %s con %s (%s → %s)", r.Tool.Name, method, r.InstalledVersion, r.LatestVersion)
 		sp := NewSpinner(pw, msg)
 		toolResult := executeOne(ctx, r, profile, dryRun)
 

@@ -11,7 +11,7 @@ import (
 // which runnable agent commands were installed should use
 // ReadyMessageForCommands instead of relying on this generic text, so the
 // completion line never claims an agent the user did not install.
-const readyMessage = "You're ready. Start building."
+const readyMessage = "Todo listo. Puedes empezar."
 
 // ReadyMessage is the exported form of readyMessage, so callers outside this
 // package can detect the exact generic ready text BuildReport produces
@@ -36,9 +36,9 @@ func ReadyMessageForCommands(commands []string) string {
 	if len(quoted) == 1 {
 		run = quoted[0]
 	} else {
-		run = strings.Join(quoted[:len(quoted)-1], ", ") + " or " + quoted[len(quoted)-1]
+		run = strings.Join(quoted[:len(quoted)-1], ", ") + " o " + quoted[len(quoted)-1]
 	}
-	return fmt.Sprintf("You're ready. Run %s and start building.", run)
+	return fmt.Sprintf("Todo listo. Ejecuta %s y empieza.", run)
 }
 
 // verificationIssuesMessage is the generic fallback used when the caller has
@@ -49,7 +49,7 @@ func ReadyMessageForCommands(commands []string) string {
 // names a command that does not exist -- there is no `repair` case in the CLI
 // dispatcher (internal/app/app.go), and naming one is a false continuation
 // strictly worse than silence.
-const verificationIssuesMessage = "Installation completed with verification issues."
+const verificationIssuesMessage = "La instalación terminó con problemas de verificación."
 
 // VerificationIssuesMessage is the exported form of verificationIssuesMessage,
 // so callers outside this package can detect the exact generic failure text
@@ -66,7 +66,7 @@ func VerificationIssuesMessageForCommand(command string) string {
 	if strings.TrimSpace(command) == "" {
 		return verificationIssuesMessage
 	}
-	return fmt.Sprintf("%s Run `%s` to retry the failed checks.", verificationIssuesMessage, command)
+	return fmt.Sprintf("%s Ejecuta `%s` para repetir las revisiones que fallaron.", verificationIssuesMessage, command)
 }
 
 type Report struct {
@@ -110,7 +110,7 @@ func BuildReport(results []CheckResult) Report {
 
 func RenderReport(report Report) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Verification checks: %d passed, %d failed, %d warnings, %d skipped\n", report.Passed, report.Failed, report.Warnings, report.Skipped)
+	fmt.Fprintf(&b, "Revisiones: %d correctas, %d fallidas, %d avisos, %d omitidas\n", report.Passed, report.Failed, report.Warnings, report.Skipped)
 
 	for _, check := range report.Checks {
 		line := "[ ]"

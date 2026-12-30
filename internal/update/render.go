@@ -10,8 +10,8 @@ import (
 func RenderCLI(results []UpdateResult) string {
 	var b strings.Builder
 
-	b.WriteString("Update Check\n")
-	b.WriteString("============\n\n")
+	b.WriteString("Búsqueda de actualizaciones\n")
+	b.WriteString("===========================\n\n")
 
 	updatesAvailable := 0
 	checksFailed := 0
@@ -28,7 +28,7 @@ func RenderCLI(results []UpdateResult) string {
 			latest = "-"
 		}
 
-		fmt.Fprintf(&b, "  %s %-12s  installed: %-10s  latest: %-10s", status, r.Tool.Name, installed, latest)
+		fmt.Fprintf(&b, "  %s %-12s  instalada: %-10s  última: %-10s", status, r.Tool.Name, installed, latest)
 
 		if r.Status == UpdateAvailable && r.UpdateHint != "" {
 			fmt.Fprintf(&b, "  %s", r.UpdateHint)
@@ -36,7 +36,7 @@ func RenderCLI(results []UpdateResult) string {
 		} else if r.Status == UpdateAvailable {
 			updatesAvailable++
 		} else if r.Status == CheckFailed {
-			b.WriteString("  check failed")
+			b.WriteString("  falló la consulta")
 			if r.Err != nil {
 				fmt.Fprintf(&b, ": %v", r.Err)
 			}
@@ -51,16 +51,16 @@ func RenderCLI(results []UpdateResult) string {
 	b.WriteString("\n")
 
 	if updatesAvailable > 0 && checksFailed > 0 {
-		fmt.Fprintf(&b, "%d update(s) available. %d check(s) failed.\n", updatesAvailable, checksFailed)
+		fmt.Fprintf(&b, "%d actualización(es) disponibles. %d consulta(s) fallaron.\n", updatesAvailable, checksFailed)
 	} else if updatesAvailable > 0 {
-		fmt.Fprintf(&b, "%d update(s) available.\n", updatesAvailable)
+		fmt.Fprintf(&b, "%d actualización(es) disponibles.\n", updatesAvailable)
 	} else if checksFailed > 0 {
-		fmt.Fprintf(&b, "Update check incomplete: %d tool(s) failed to check.\n", checksFailed)
+		fmt.Fprintf(&b, "Búsqueda incompleta: falló la consulta de %d herramienta(s).\n", checksFailed)
 	} else if unknownVersions == 0 {
-		b.WriteString("All tools are up to date!\n")
+		b.WriteString("Todas las herramientas están al día.\n")
 	}
 	if unknownVersions > 0 {
-		fmt.Fprintf(&b, "Update state could not be determined for %d tool(s).\n", unknownVersions)
+		fmt.Fprintf(&b, "No se pudo determinar el estado de %d herramienta(s).\n", unknownVersions)
 	}
 
 	return b.String()

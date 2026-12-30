@@ -142,26 +142,26 @@ func checkOpenCodeProfile(homeDir string, pathDirs []string) CheckResult {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: "yiz-ai could not verify that new login shells run the managed OpenCode launcher: " + resolution.Reason,
-			Remedy: doctor.NewRemedy(doctor.RemedyEditShellPath, "In a new login shell, run `command -v opencode`; it should print "+opencode.POSIXLauncherPath(homeDir)+". If it does not, add "+opencode.ProfileExportLine(binDir)+" as the last PATH change in your shell startup files, then start a new login shell"),
+			Detail: "yiz-ai no pudo comprobar que las nuevas sesiones usen el lanzador administrado de OpenCode: " + resolution.Reason,
+			Remedy: doctor.NewRemedy(doctor.RemedyEditShellPath, "En una sesión nueva ejecuta `command -v opencode`; debe imprimir "+opencode.POSIXLauncherPath(homeDir)+". Si no, agrega "+opencode.ProfileExportLine(binDir)+" como último cambio de PATH en los archivos de inicio de tu shell y abre una sesión nueva"),
 		}
 	case opencode.ActivationStatusShadowed:
-		remedy := "In " + resolution.Source + ", remove the line that adds " + filepath.Dir(resolution.Resolved) + " to PATH, or add " + opencode.ProfileExportLine(binDir) + " after it; then start a new login shell"
+		remedy := "En " + resolution.Source + ", quita la línea que agrega " + filepath.Dir(resolution.Resolved) + " al PATH, o agrega " + opencode.ProfileExportLine(binDir) + " después de ella; luego abre una sesión nueva"
 		if !filepath.IsAbs(resolution.Source) {
-			remedy = "Prepend " + binDir + " to PATH with " + opencode.ProfileExportLine(binDir) + " in your login profile, then start a new login shell"
+			remedy = "Antepón " + binDir + " al PATH con " + opencode.ProfileExportLine(binDir) + " en tu perfil de inicio y abre una sesión nueva"
 		}
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: "OpenCode background subagents are on, but " + resolution.Reason,
+			Detail: "Los subagentes en segundo plano de OpenCode están activos, pero " + resolution.Reason,
 			Remedy: doctor.NewRemedy(doctor.RemedyEditShellPath, remedy),
 		}
 	}
 	return CheckResult{
 		Name:   id,
 		Status: CheckStatusWarn,
-		Detail: "OpenCode background subagents are on, but new shells bypass the managed launcher: " + resolution.Reason,
-		Remedy: doctor.NewRemedy(doctor.RemedySync, "Run 'yiz-ai sync' from a zsh or bash login shell, or add "+opencode.ProfileExportLine(binDir)+" to your login profile, then start a new login shell"),
+		Detail: "Los subagentes en segundo plano de OpenCode están activos, pero las sesiones nuevas se saltan el lanzador administrado: " + resolution.Reason,
+		Remedy: doctor.NewRemedy(doctor.RemedySync, "Ejecuta 'yiz-ai sync' desde una sesión zsh o bash, o agrega "+opencode.ProfileExportLine(binDir)+" a tu perfil de inicio y abre una sesión nueva"),
 	}
 }
 
@@ -200,7 +200,7 @@ func checkOneToolContext(ctx context.Context, tool string, pathDirs []string) Ch
 		// without fabricating a comparison that has nothing to compare
 		// against (organic-dx recovery: the clause must render on every
 		// derivable yiz-ai branch, not only the healthy one).
-		detail := tool + " not found in PATH"
+		detail := tool + " no está en el PATH"
 		if tool == "yiz-ai" {
 			detail += doctorInvokedYizAIClause(resolved)
 		}
@@ -208,7 +208,7 @@ func checkOneToolContext(ctx context.Context, tool string, pathDirs []string) Ch
 			Name:   doctor.ToolCheckID(tool),
 			Status: CheckStatusFail,
 			Detail: detail,
-			Remedy: doctor.NewRemedy(doctor.RemedyInstallTool, "Install "+tool+" or add its directory to PATH"),
+			Remedy: doctor.NewRemedy(doctor.RemedyInstallTool, "Instala "+tool+" o agrega su carpeta al PATH"),
 		}
 	}
 
@@ -218,15 +218,15 @@ func checkOneToolContext(ctx context.Context, tool string, pathDirs []string) Ch
 		return CheckResult{
 			Name:   doctor.ToolCheckID(tool),
 			Status: CheckStatusWarn,
-			Detail: fmt.Sprintf("%s resolved to %s; %s precedes the yiz-ai managed launcher %s on PATH, so bare %s bypasses the launcher that delegates to it (copies in PATH order: %s)", tool, resolved, shadow.target, shadow.launcher, tool, strings.Join(copies, ", ")),
-			Remedy: doctor.NewRemedy(doctor.RemedyReorderPath, "Move "+binDir+" ahead of "+filepath.Dir(shadow.target)+" in PATH, then open a new terminal; keep both files, since the launcher delegates to "+shadow.target+". On Windows, machine PATH entries come before user PATH entries, so reorder or remove the machine entry."),
+			Detail: fmt.Sprintf("%s resuelve a %s; %s va antes que el lanzador administrado %s en el PATH, así que %s a secas se salta el lanzador (copias en orden de PATH: %s)", tool, resolved, shadow.target, shadow.launcher, tool, strings.Join(copies, ", ")),
+			Remedy: doctor.NewRemedy(doctor.RemedyReorderPath, "Mueve "+binDir+" antes de "+filepath.Dir(shadow.target)+" en el PATH y abre una terminal nueva; conserva ambos archivos, porque el lanzador delega en "+shadow.target+". En Windows el PATH del equipo va antes que el del usuario: reordena o quita esa entrada."),
 		}
 	}
 	if len(copies) > 1 {
 		// The duplicate branch is exactly where ambiguity about which build
 		// is running is guaranteed, so this is the branch that most needs
 		// the invoked-executable clause -- it must not be dropped here.
-		detail := fmt.Sprintf("%s resolved to %s but %d copies found in PATH: %s", tool, resolved, len(copies), strings.Join(copies, ", "))
+		detail := fmt.Sprintf("%s resuelve a %s pero hay %d copias en el PATH: %s", tool, resolved, len(copies), strings.Join(copies, ", "))
 		if tool == "yiz-ai" {
 			detail += doctorInvokedYizAIClause(resolved)
 		}
@@ -234,16 +234,16 @@ func checkOneToolContext(ctx context.Context, tool string, pathDirs []string) Ch
 			Name:   doctor.ToolCheckID(tool),
 			Status: CheckStatusWarn,
 			Detail: detail,
-			Remedy: doctor.NewRemedy(doctor.RemedyRemoveDuplicates, "Remove duplicate binaries; keep only one copy of "+tool+" in PATH"),
+			Remedy: doctor.NewRemedy(doctor.RemedyRemoveDuplicates, "Quita los duplicados; deja una sola copia de "+tool+" en el PATH"),
 		}
 	}
 
-	detail := tool + " found at " + resolved
+	detail := tool + " encontrado en " + resolved
 	if shim != "" {
 		detail += " (" + shim + ")"
 	}
 	if target, ok := doctorManagedLauncherTarget(resolved); ok {
-		detail += " (yiz-ai managed launcher for " + target + ")"
+		detail += " (lanzador administrado por yiz-ai para " + target + ")"
 	}
 	if tool == "yiz-ai" {
 		detail += doctorInvokedYizAIClause(resolved)
@@ -252,8 +252,8 @@ func checkOneToolContext(ctx context.Context, tool string, pathDirs []string) Ch
 		return CheckResult{
 			Name:   doctor.ToolCheckID(tool),
 			Status: CheckStatusWarn,
-			Detail: detail + "; version probe failed: " + err.Error(),
-			Remedy: doctor.NewRemedy(doctor.RemedyInstallTool, "Repair or reinstall "+tool+" at "+resolved+", then run 'yiz-ai doctor' again"),
+			Detail: detail + "; falló la consulta de versión: " + err.Error(),
+			Remedy: doctor.NewRemedy(doctor.RemedyInstallTool, "Repara o reinstala "+tool+" en "+resolved+" y vuelve a ejecutar 'yiz-ai doctor'"),
 		}
 	}
 	return CheckResult{
@@ -283,9 +283,9 @@ func doctorInvokedYizAIClause(pathResolved string) string {
 		return ""
 	}
 	version, _ := yizAIVersionAndCommit()
-	clause := fmt.Sprintf("; invoked executable: %s (version %s)", invoked, version)
+	clause := fmt.Sprintf("; ejecutable invocado: %s (versión %s)", invoked, version)
 	if pathResolved != "" && !doctorSameExecutable(invoked, pathResolved) {
-		clause += " -- this differs from the PATH-resolved copy above; the PATH copy's health does not describe the build actually running"
+		clause += " -- es distinto de la copia del PATH; el estado de esa copia no describe la que se está ejecutando"
 	}
 	return clause
 }
@@ -504,28 +504,28 @@ func checkStateJSON(homeDir string) CheckResult {
 			return CheckResult{
 				Name:   id,
 				Status: CheckStatusWarn,
-				Detail: "state file not found at " + statePath + " (expected for first-time install)",
-				Remedy: doctor.NewRemedy(doctor.RemedyInstall, "Run 'yiz-ai install' to create initial state"),
+				Detail: "no existe el archivo de estado en " + statePath + " (normal antes de la primera instalación)",
+				Remedy: doctor.NewRemedy(doctor.RemedyInstall, "Ejecuta 'yiz-ai install' para crear el estado inicial"),
 			}
 		}
 		var pathErr *os.PathError
 		if errors.Is(err, os.ErrPermission) || errors.As(err, &pathErr) {
-			guidance := "Inspect the file and parent directory for access or filesystem problems at " + statePath
+			guidance := "Revisa el acceso al archivo y a su carpeta en " + statePath
 			if errors.Is(err, os.ErrPermission) {
-				guidance = "Inspect permissions and ownership of " + statePath + " and its parent directory"
+				guidance = "Revisa permisos y propietario de " + statePath + " y de su carpeta"
 			}
 			return CheckResult{
 				Name:   id,
 				Status: CheckStatusFail,
-				Detail: "failed to read " + statePath + ": " + err.Error(),
-				Remedy: doctor.NewRemedy(doctor.RemedyInspectStateAccess, guidance+", then re-run 'yiz-ai doctor'; keep the existing state file"),
+				Detail: "no se pudo leer " + statePath + ": " + err.Error(),
+				Remedy: doctor.NewRemedy(doctor.RemedyInspectStateAccess, guidance+", vuelve a ejecutar 'yiz-ai doctor' y conserva el archivo de estado"),
 			}
 		}
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusFail,
-			Detail: "failed to parse " + statePath + ": " + err.Error(),
-			Remedy: doctor.NewRemedy(doctor.RemedyRepairState, "Restore a valid backup or repair "+statePath+" while preserving your installation settings, then re-run 'yiz-ai doctor'"),
+			Detail: "no se pudo interpretar " + statePath + ": " + err.Error(),
+			Remedy: doctor.NewRemedy(doctor.RemedyRepairState, "Restaura un respaldo válido o repara "+statePath+" sin perder tu configuración de instalación y vuelve a ejecutar 'yiz-ai doctor'"),
 		}
 	}
 
@@ -533,8 +533,8 @@ func checkStateJSON(homeDir string) CheckResult {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: "state file found at " + statePath + " with no installed agents",
-			Remedy: doctor.NewRemedy(doctor.RemedyInstall, "Run 'yiz-ai install' to configure agents"),
+			Detail: "el archivo de estado en " + statePath + " no tiene agentes instalados",
+			Remedy: doctor.NewRemedy(doctor.RemedyInstall, "Ejecuta 'yiz-ai install' para configurar agentes"),
 		}
 	}
 
@@ -559,11 +559,11 @@ func checkStateJSON(homeDir string) CheckResult {
 					return CheckResult{
 						Name:   id,
 						Status: CheckStatusWarn,
-						Detail: fmt.Sprintf("managed config path %s could not be inspected: %v; inspect or repair it manually, then re-run 'yiz-ai doctor'", dir, ancestorErr),
+						Detail: fmt.Sprintf("no se pudo revisar la ruta administrada %s: %v; revísala o repárala a mano y vuelve a ejecutar 'yiz-ai doctor'", dir, ancestorErr),
 					}
 				}
 				if ancestor != "" {
-					dangling = append(dangling, fmt.Sprintf("%s (dangling ancestor symlink %s)", dir, ancestor))
+					dangling = append(dangling, fmt.Sprintf("%s (enlace roto en una carpeta superior: %s)", dir, ancestor))
 					continue
 				}
 				missing = append(missing, agentID)
@@ -573,36 +573,36 @@ func checkStateJSON(homeDir string) CheckResult {
 				return CheckResult{
 					Name:   id,
 					Status: CheckStatusWarn,
-					Detail: fmt.Sprintf("managed config path %s could not be inspected: %v; inspect or repair it manually, then re-run 'yiz-ai doctor'", dir, lstatErr),
+					Detail: fmt.Sprintf("no se pudo revisar la ruta administrada %s: %v; revísala o repárala a mano y vuelve a ejecutar 'yiz-ai doctor'", dir, lstatErr),
 				}
 			}
 			if info.Mode()&os.ModeSymlink != 0 {
 				if _, statErr := os.Stat(dir); os.IsNotExist(statErr) {
 					dangling = append(dangling, dir)
 				} else if statErr != nil {
-					return CheckResult{Name: id, Status: CheckStatusWarn, Detail: fmt.Sprintf("managed config symlink target %s could not be inspected: %v; inspect or repair it manually, then re-run 'yiz-ai doctor'", dir, statErr)}
+					return CheckResult{Name: id, Status: CheckStatusWarn, Detail: fmt.Sprintf("no se pudo revisar el destino del enlace %s: %v; revísalo o repáralo a mano y vuelve a ejecutar 'yiz-ai doctor'", dir, statErr)}
 				}
 			}
 		}
 	}
 
 	if len(dangling) > 0 {
-		detail := fmt.Sprintf("state lists %d agent(s) whose managed config paths are dangling symlinks: %s; inspect or repair these paths manually, then re-run 'yiz-ai doctor'", len(dangling), strings.Join(dangling, ", "))
+		detail := fmt.Sprintf("el estado lista %d agente(s) con rutas que son enlaces rotos: %s; revísalas o repáralas a mano y vuelve a ejecutar 'yiz-ai doctor'", len(dangling), strings.Join(dangling, ", "))
 		if len(missing) > 0 {
-			detail += "; genuinely absent config dirs: " + strings.Join(missing, ", ")
+			detail += "; carpetas de configuración ausentes: " + strings.Join(missing, ", ")
 		}
 		if len(unknown) > 0 {
-			detail += "; unrecognized agent IDs: " + strings.Join(unknown, ", ")
+			detail += "; IDs de agente desconocidos: " + strings.Join(unknown, ", ")
 		}
 		return CheckResult{Name: id, Status: CheckStatusWarn, Detail: detail}
 	}
 
 	if len(unknown) > 0 {
-		detail := fmt.Sprintf("state lists unrecognized agent IDs: %s; inspect or repair the state file, then re-run 'yiz-ai doctor'", strings.Join(unknown, ", "))
+		detail := fmt.Sprintf("el estado lista IDs de agente desconocidos: %s; revisa o repara el archivo de estado y vuelve a ejecutar 'yiz-ai doctor'", strings.Join(unknown, ", "))
 		result := CheckResult{Name: id, Status: CheckStatusWarn, Detail: detail}
 		if len(missing) > 0 {
-			result.Detail += "; config dirs are missing: " + strings.Join(missing, ", ")
-			result.Remedy = doctor.NewRemedy(doctor.RemedySync, "Run 'yiz-ai sync' to restore missing config files")
+			result.Detail += "; faltan carpetas de configuración: " + strings.Join(missing, ", ")
+			result.Remedy = doctor.NewRemedy(doctor.RemedySync, "Ejecuta 'yiz-ai sync' para recuperar los archivos faltantes")
 		}
 		return result
 	}
@@ -611,15 +611,15 @@ func checkStateJSON(homeDir string) CheckResult {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: fmt.Sprintf("state lists %d agent(s) whose config dirs are missing: %s", len(missing), strings.Join(missing, ", ")),
-			Remedy: doctor.NewRemedy(doctor.RemedySync, "Run 'yiz-ai sync' to restore missing config files"),
+			Detail: fmt.Sprintf("el estado lista %d agente(s) sin carpeta de configuración: %s", len(missing), strings.Join(missing, ", ")),
+			Remedy: doctor.NewRemedy(doctor.RemedySync, "Ejecuta 'yiz-ai sync' para recuperar los archivos faltantes"),
 		}
 	}
 
 	return CheckResult{
 		Name:   id,
 		Status: CheckStatusPass,
-		Detail: fmt.Sprintf("state file OK — %d agent(s) installed: %s", len(s.InstalledAgents), strings.Join(s.InstalledAgents, ", ")),
+		Detail: fmt.Sprintf("archivo de estado correcto — %d agente(s) instalados: %s", len(s.InstalledAgents), strings.Join(s.InstalledAgents, ", ")),
 	}
 }
 
@@ -649,7 +649,7 @@ func danglingAncestor(homeDir, path string) (string, error) {
 			// sync cannot mkdir below a regular file. POSIX surfaces this as
 			// ENOTDIR at the final lstat, but Windows reports it as not-exist,
 			// which is how the walk gets here.
-			return "", fmt.Errorf("ancestor %s is not a directory", ancestor) // refusal:by-design world-action: the caller embeds this cause in a warn that already names the continuation (inspect or repair the path, re-run 'yiz-ai doctor'); the repair itself happens on the filesystem, not through a command
+			return "", fmt.Errorf("%s, una ruta superior, no es una carpeta", ancestor) // refusal:by-design world-action: the caller embeds this cause in a warn that already names the continuation (inspect or repair the path, re-run 'yiz-ai doctor'); the repair itself happens on the filesystem, not through a command
 		}
 		if _, err := os.Stat(ancestor); os.IsNotExist(err) {
 			return ancestor, nil
@@ -686,16 +686,16 @@ func checkBrainReachable(ctx context.Context, homeDir string, installedAgents []
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusFail,
-			Detail: "yiz-brain MCP persisted configuration is invalid: " + err.Error(),
-			Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain, "Repair the persisted yiz-brain MCP configuration, then run 'yiz-ai sync'"),
+			Detail: "la configuración MCP guardada de yiz-brain no es válida: " + err.Error(),
+			Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain, "Repara la configuración MCP de yiz-brain y ejecuta 'yiz-ai sync'"),
 		}
 	}
 	if len(commands) == 0 {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: "yiz-brain MCP not probed: no persisted MCP configuration found for installed agents",
-			Remedy: doctor.NewRemedy(doctor.RemedySync, "Run 'yiz-ai sync' to restore the yiz-brain MCP configuration"),
+			Detail: "no se probó yiz-brain MCP: ningún agente instalado tiene configuración MCP",
+			Remedy: doctor.NewRemedy(doctor.RemedySync, "Ejecuta 'yiz-ai sync' para recuperar la configuración MCP de yiz-brain"),
 		}
 	}
 
@@ -707,7 +707,7 @@ func checkBrainReachable(ctx context.Context, homeDir string, installedAgents []
 			return CheckResult{
 				Name:   id,
 				Status: CheckStatusWarn,
-				Detail: "yiz-brain MCP not probed: persisted command in " + command.Source + " is not found on PATH (see the tool:yiz-brain check)",
+				Detail: "no se probó yiz-brain MCP: el comando guardado en " + command.Source + " no está en el PATH (ver la revisión tool:yiz-brain)",
 			}
 		// A deadline that elapsed is not evidence that the transport is
 		// broken, and #3068 showed what the old wording cost: the reporter's
@@ -719,17 +719,17 @@ func checkBrainReachable(ctx context.Context, homeDir string, installedAgents []
 			return CheckResult{
 				Name:   id,
 				Status: CheckStatusFail,
-				Detail: "yiz-brain MCP (stdio) did not answer within " + brain.StdioProbeDeadline(command.Timeout).String() +
-					" for persisted configuration " + command.Source,
+				Detail: "yiz-brain MCP (stdio) no respondió en " + brain.StdioProbeDeadline(command.Timeout).String() +
+					" con la configuración guardada en " + command.Source,
 				Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain,
-					"Raise the yiz-brain MCP server's timeout in "+command.Source+" if the store is simply slow to start, or check whether the process is hanging"),
+					"Aumenta el tiempo de espera del servidor MCP yiz-brain en "+command.Source+" si la base tarda en abrir, o revisa si el proceso se quedó colgado"),
 			}
 		case err != nil:
 			return CheckResult{
 				Name:   id,
 				Status: CheckStatusFail,
-				Detail: "yiz-brain MCP (stdio) initialize handshake failed for persisted configuration " + command.Source + ": " + err.Error(),
-				Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain, "Check the yiz-brain MCP command and arguments in "+command.Source),
+				Detail: "falló el saludo initialize de yiz-brain MCP (stdio) con la configuración guardada en " + command.Source + ": " + err.Error(),
+				Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain, "Revisa el comando y los argumentos de yiz-brain MCP en "+command.Source),
 			}
 		}
 		sources = append(sources, command.Source)
@@ -738,7 +738,7 @@ func checkBrainReachable(ctx context.Context, homeDir string, installedAgents []
 	return CheckResult{
 		Name:   id,
 		Status: CheckStatusPass,
-		Detail: "yiz-brain MCP (stdio) answered the initialize handshake for persisted configuration: " + strings.Join(sources, ", "),
+		Detail: "yiz-brain MCP (stdio) respondió el saludo initialize con la configuración guardada: " + strings.Join(sources, ", "),
 	}
 }
 
@@ -753,22 +753,22 @@ func checkBrainHTTP(id doctor.CheckID, baseURL string) CheckResult {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusFail,
-			Detail: "yiz-brain health endpoint unreachable at " + healthURL + " (from " + brainHealthEnvVar + "): " + err.Error(),
-			Remedy: doctor.NewRemedy(doctor.RemedyStartBrain, "Start 'yiz-brain serve' or fix "+brainHealthEnvVar),
+			Detail: "no responde la revisión de salud de yiz-brain en " + healthURL + " (desde " + brainHealthEnvVar + "): " + err.Error(),
+			Remedy: doctor.NewRemedy(doctor.RemedyStartBrain, "Inicia 'yiz-brain serve' o corrige "+brainHealthEnvVar),
 		}
 	}
 	if statusCode < 200 || statusCode >= 300 {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: fmt.Sprintf("yiz-brain health endpoint %s returned HTTP %d", healthURL, statusCode),
-			Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain, "Check yiz-brain logs for errors"),
+			Detail: fmt.Sprintf("la revisión de salud de yiz-brain %s devolvió HTTP %d", healthURL, statusCode),
+			Remedy: doctor.NewRemedy(doctor.RemedyInspectBrain, "Revisa los registros de yiz-brain"),
 		}
 	}
 	return CheckResult{
 		Name:   id,
 		Status: CheckStatusPass,
-		Detail: fmt.Sprintf("yiz-brain health endpoint OK at %s (HTTP %d)", healthURL, statusCode),
+		Detail: fmt.Sprintf("revisión de salud de yiz-brain correcta en %s (HTTP %d)", healthURL, statusCode),
 	}
 }
 
@@ -779,7 +779,7 @@ func checkDiskSpace(homeDir string) CheckResult {
 
 	free, err := availableBytesFn(dir)
 	if err != nil {
-		return CheckResult{Name: id, Status: CheckStatusWarn, Detail: "could not determine free disk space for " + dir + ": " + err.Error()}
+		return CheckResult{Name: id, Status: CheckStatusWarn, Detail: "no se pudo medir el espacio libre de " + dir + ": " + err.Error()}
 	}
 
 	freeMB := free / (1024 * 1024)
@@ -788,21 +788,21 @@ func checkDiskSpace(homeDir string) CheckResult {
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusFail,
-			Detail: fmt.Sprintf("critically low disk space: %d MB free on %s filesystem", freeMB, dir),
-			Remedy: doctor.NewRemedy(doctor.RemedyFreeDiskSpace, "Free up disk space before running install or sync operations"),
+			Detail: fmt.Sprintf("espacio en disco crítico: %d MB libres en el disco de %s", freeMB, dir),
+			Remedy: doctor.NewRemedy(doctor.RemedyFreeDiskSpace, "Libera espacio antes de instalar o sincronizar"),
 		}
 	case free < diskWarnThreshold:
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
-			Detail: fmt.Sprintf("low disk space: %d MB free on %s filesystem", freeMB, dir),
-			Remedy: doctor.NewRemedy(doctor.RemedyFreeDiskSpace, "Consider freeing disk space"),
+			Detail: fmt.Sprintf("poco espacio en disco: %d MB libres en el disco de %s", freeMB, dir),
+			Remedy: doctor.NewRemedy(doctor.RemedyFreeDiskSpace, "Conviene liberar espacio en disco"),
 		}
 	default:
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusPass,
-			Detail: fmt.Sprintf("%d MB free on %s filesystem", freeMB, dir),
+			Detail: fmt.Sprintf("%d MB libres en el disco de %s", freeMB, dir),
 		}
 	}
 }
@@ -821,27 +821,27 @@ func renderDoctorReport(w io.Writer, report DoctorReport) {
 		}
 	}
 
-	fmt.Fprintln(w, "yiz-ai doctor — system health check")
+	fmt.Fprintln(w, "yiz-ai doctor — revisión del sistema")
 	fmt.Fprintln(w, "=======================================")
 	fmt.Fprintln(w)
 
 	for _, c := range report.Checks {
 		fmt.Fprintf(w, "  %s  %-30s %s\n", statusIcon(c.Status), c.Name, c.Detail)
 		if c.Remedy != nil {
-			fmt.Fprintf(w, "       Remedy: %s\n", c.Remedy.Description)
+			fmt.Fprintf(w, "       Solución: %s\n", c.Remedy.Description)
 		}
 	}
 
 	fmt.Fprintln(w)
-	fmt.Fprintf(w, "Summary: %d passed, %d failed, %d warnings\n", passed, failed, warned)
+	fmt.Fprintf(w, "Resumen: %d correctas, %d fallidas, %d avisos\n", passed, failed, warned)
 
-	status := "healthy"
+	status := "correcto"
 	if failed > 0 {
-		status = "unhealthy"
+		status = "con fallas"
 	} else if warned > 0 {
-		status = "degraded"
+		status = "con avisos"
 	}
-	fmt.Fprintf(w, "Status:  %s\n", status)
+	fmt.Fprintf(w, "Estado:  %s\n", status)
 }
 
 func statusIcon(s CheckStatus) string {
@@ -863,11 +863,11 @@ func statusIcon(s CheckStatus) string {
 func doctorAssetSyncRemediation() string {
 	invoked, err := osExecutableDoctor()
 	if err != nil || !managedAssetsArgvZeroIdentity(invoked) {
-		return "cannot determine the absolute invoked executable path; run sync using the absolute path of this running build to update installed assets"
+		return "no se puede determinar la ruta absoluta del ejecutable; ejecuta sync con la ruta absoluta de este programa para actualizar lo instalado"
 	}
-	remedy := fmt.Sprintf("run `%s sync` to update installed assets", managedAssetsExecutableToken(invoked))
+	remedy := fmt.Sprintf("ejecuta `%s sync` para actualizar lo instalado", managedAssetsExecutableToken(invoked))
 	if resolved, _, err := resolveDoctorTool("yiz-ai"); err == nil && !doctorSameExecutable(invoked, resolved) {
-		remedy += fmt.Sprintf("; yiz-ai on PATH resolves to %s, which differs from the running executable; use the invoked path above", resolved)
+		remedy += fmt.Sprintf("; el yiz-ai del PATH es %s, distinto del que se está ejecutando; usa la ruta invocada de arriba", resolved)
 	}
 	return remedy
 }
@@ -877,23 +877,23 @@ func checkInstalledAssetVersion(homeDir string) CheckResult {
 	if err != nil {
 		return CheckResult{
 			Status: CheckStatusPass,
-			Detail: "no state file found — asset version check skipped",
+			Detail: "no hay archivo de estado — se omite la revisión de versión",
 		}
 	}
 	if s.InstalledBinaryVersion == "" {
 		return CheckResult{
 			Status: CheckStatusPass,
-			Detail: "no installed binary version recorded in state file — check skipped",
+			Detail: "el estado no registra la versión instalada — se omite la revisión",
 		}
 	}
 	if s.InstalledBinaryVersion != AppVersion {
 		return CheckResult{
 			Status: CheckStatusWarn,
-			Detail: fmt.Sprintf("installed assets were configured by yiz-ai %s, but running binary is %s — %s", s.InstalledBinaryVersion, AppVersion, doctorAssetSyncRemediation()),
+			Detail: fmt.Sprintf("lo instalado lo configuró yiz-ai %s, pero el programa actual es %s — %s", s.InstalledBinaryVersion, AppVersion, doctorAssetSyncRemediation()),
 		}
 	}
 	return CheckResult{
 		Status: CheckStatusPass,
-		Detail: fmt.Sprintf("installed assets match running binary version (%s)", AppVersion),
+		Detail: fmt.Sprintf("lo instalado coincide con la versión del programa (%s)", AppVersion),
 	}
 }

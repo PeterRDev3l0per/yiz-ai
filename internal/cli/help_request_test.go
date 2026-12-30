@@ -33,7 +33,7 @@ func TestHelpRequestPrintsDerivedUsageAndSucceeds(t *testing.T) {
 			expects: []string{
 				"list",
 				"yes",
-				"list available backups without restoring",
+				"lista los respaldos sin restaurar",
 				"yiz-ai restore [--list | latest | <id>] [--yes]",
 			},
 		},
@@ -74,7 +74,7 @@ func TestRestoreAnswersHelpAndRejectsUnknownFlagAfterPositional(t *testing.T) {
 				t.Fatalf("restore backup-001 %s printed no usage: %q", flagName, output)
 			}
 			for _, want := range []string{
-				"list available backups without restoring",
+				"lista los respaldos sin restaurar",
 				"yiz-ai restore [--list | latest | <id>] [--yes]",
 			} {
 				if !strings.Contains(output, want) {
@@ -111,12 +111,12 @@ func TestRestoreHelpAnswersBeforeHomeResolution(t *testing.T) {
 				t.Fatalf("restore %s returned %v, want success", flagName, err)
 			}
 			output := stdout.String()
-			if !strings.Contains(output, "CODEX_HOME may authorize its existing directory for CLI restore, not its parent") {
+			if !strings.Contains(output, "CODEX_HOME puede autorizar su carpeta existente para restaurar, no la carpeta superior") {
 				t.Fatalf("restore %s usage omits the Codex root scope: %s", flagName, output)
 			}
 			for _, want := range []string{
 				"yiz-ai restore [--list | latest | <id>] [--yes]",
-				"list available backups without restoring",
+				"lista los respaldos sin restaurar",
 			} {
 				if !strings.Contains(output, want) {
 					t.Fatalf("restore %s usage omits %q:\n%s", flagName, want, output)

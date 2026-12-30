@@ -166,10 +166,10 @@ func TestRunDoctorToolExecution(t *testing.T) {
 				t.Fatalf("missing tool check: %s", out.String())
 			}
 			if tt.broken || tt.hangs {
-				if strings.Contains(line, "[ok]") || !strings.Contains(line, "[!!]") || !strings.Contains(line, "version probe failed") {
+				if strings.Contains(line, "[ok]") || !strings.Contains(line, "[!!]") || !strings.Contains(line, "falló la consulta de versión") {
 					t.Fatalf("unusable launcher must warn, got %s", line)
 				}
-				if !strings.Contains(out.String(), "Repair or reinstall "+tt.tool) {
+				if !strings.Contains(out.String(), "Repara o reinstala "+tt.tool) {
 					t.Fatalf("missing repair hint: %s", out.String())
 				}
 			} else if !strings.Contains(line, "[ok]") {

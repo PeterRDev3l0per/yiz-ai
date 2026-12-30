@@ -47,7 +47,7 @@ func Run() error {
 	return RunArgs(os.Args[1:], os.Stdout)
 }
 
-const nonInteractiveTUIError = "yiz-ai requires both stdin and stdout to be terminals (TTYs); use --version, yiz-ai update, or --help for non-interactive use"
+const nonInteractiveTUIError = "yiz-ai necesita que stdin y stdout sean terminales (TTY); para uso no interactivo usa --version, yiz-ai update o --help"
 
 func RunArgs(args []string, stdout io.Writer) error {
 	if len(args) == 0 && (!isattyFn(os.Stdin.Fd()) || !isattyFn(os.Stdout.Fd())) {
@@ -236,7 +236,7 @@ func RunArgs(args []string, stdout io.Writer) error {
 	case "doctor":
 		return cli.RunDoctor(context.Background(), stdout)
 	default:
-		return fmt.Errorf("unknown command %q — run 'yiz-ai help' for available commands", args[0])
+		return fmt.Errorf("comando desconocido %q — ejecuta 'yiz-ai help' para ver los comandos", args[0])
 	}
 }
 
@@ -444,7 +444,7 @@ func runUpgrade(ctx context.Context, args upgradeArgs, detection system.Detectio
 	profile := cli.ResolveInstallProfile(detection)
 
 	// Check for available updates (filtered to requested tools if specified).
-	sp := upgrade.NewSpinner(stdout, "Checking for updates")
+	sp := upgrade.NewSpinner(stdout, "Buscando actualizaciones")
 	checkResults := updateCheckFiltered(ctx, profile, toolFilter)
 	checkErr := updateCheckError(checkResults)
 	sp.Finish(!update.HasCheckFailures(checkResults))
@@ -471,7 +471,7 @@ func runUpgrade(ctx context.Context, args upgradeArgs, detection system.Detectio
 	var errs []error
 	for _, r := range report.Results {
 		if r.Status == upgrade.UpgradeFailed && r.Err != nil {
-			errs = append(errs, fmt.Errorf("upgrade failed for %q: %w", r.ToolName, r.Err))
+			errs = append(errs, fmt.Errorf("falló la actualización de %q: %w", r.ToolName, r.Err))
 		}
 	}
 
@@ -487,7 +487,7 @@ func updateCheckError(results []update.UpdateResult) error {
 		return nil
 	}
 
-	return fmt.Errorf("update check failed for: %s", strings.Join(failed, ", "))
+	return fmt.Errorf("falló la búsqueda de actualizaciones de: %s", strings.Join(failed, ", "))
 }
 
 // tuiExecute creates a real install runtime and runs the pipeline with progress reporting.

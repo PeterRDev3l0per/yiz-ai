@@ -91,7 +91,7 @@ func TestRenderUninstallReportIncludesManualCleanup(t *testing.T) {
 		},
 	})
 
-	if !strings.Contains(report, "Manual cleanup required") {
+	if !strings.Contains(report, "Falta limpieza manual") {
 		t.Fatalf("RenderUninstallReport() should include manual cleanup heading; got:\n%s", report)
 	}
 	if !strings.Contains(report, "/tmp/skills") {

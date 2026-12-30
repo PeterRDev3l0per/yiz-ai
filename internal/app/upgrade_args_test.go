@@ -62,34 +62,34 @@ func TestParseUpgradeArgs(t *testing.T) {
 			name:      "unsupported long option rejected with exact token",
 			args:      []string{"--verbose"},
 			wantErr:   true,
-			wantToken: `unsupported upgrade argument: "--verbose"`,
+			wantToken: `argumento de upgrade no soportado: "--verbose"`,
 		},
 		{
 			name:      "unsupported short option rejected with exact token",
 			args:      []string{"-x"},
 			wantErr:   true,
-			wantToken: `unsupported upgrade argument: "-x"`,
+			wantToken: `argumento de upgrade no soportado: "-x"`,
 		},
 		{
 			name:      "unsupported option rejected before any effect (first unsupported wins)",
 			args:      []string{"--dry-run", "--bogus", "tool-a"},
 			wantErr:   true,
-			wantToken: `unsupported upgrade argument: "--bogus"`,
+			wantToken: `argumento de upgrade no soportado: "--bogus"`,
 		},
 		{
 			name:      "unsupported option after positional filter still rejected",
 			args:      []string{"tool-a", "--no-such-flag"},
 			wantErr:   true,
-			wantToken: `unsupported upgrade argument: "--no-such-flag"`,
+			wantToken: `argumento de upgrade no soportado: "--no-such-flag"`,
 		},
 		{
 			// #535 remediation: --help/-h rejected as unsupported until PR2.
 			name: "help long flag rejected as unsupported with exact token", args: []string{"--help"},
-			wantErr: true, wantToken: `unsupported upgrade argument: "--help"`,
+			wantErr: true, wantToken: `argumento de upgrade no soportado: "--help"`,
 		},
 		{
 			name: "help short flag rejected as unsupported with exact token", args: []string{"-h"},
-			wantErr: true, wantToken: `unsupported upgrade argument: "-h"`,
+			wantErr: true, wantToken: `argumento de upgrade no soportado: "-h"`,
 		},
 	}
 

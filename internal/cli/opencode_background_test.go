@@ -244,7 +244,7 @@ func TestDryRunReportsBackgroundIntentWithoutWritingState(t *testing.T) {
 		t.Fatalf("dry-run asset directory error = %v, want no assets", err)
 	}
 	report := RenderDryRun(result)
-	if !strings.Contains(report, "policy effective: on") || !strings.Contains(report, "runtime ready: false") || !strings.Contains(report, "activation status: unknown") {
+	if !strings.Contains(report, "política efectiva: on") || !strings.Contains(report, "runtime ready: false") || !strings.Contains(report, "activation status: unknown") {
 		t.Fatalf("untruthful dry-run report: %s", report)
 	}
 }
@@ -453,8 +453,8 @@ func TestInstallPublishesIntentTransactionally(t *testing.T) {
 	}{
 		{name: "success on", intent: "on", wantAsset: true},
 		{name: "success off", intent: "off", wantAsset: true},
-		{name: "pipeline failure", intent: "on", injectErr: errors.New("pipeline injection failed"), wantErr: "execute install pipeline"},
-		{name: "post verification failure", intent: "on", dropAssets: true, wantErr: "post-apply verification failed"},
+		{name: "pipeline failure", intent: "on", injectErr: errors.New("pipeline injection failed"), wantErr: "falló la instalación"},
+		{name: "post verification failure", intent: "on", dropAssets: true, wantErr: "falló la verificación posterior a la instalación"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			home := installTestHome(t)
@@ -731,8 +731,8 @@ func TestSyncBackgroundPublicationWaitsForVerification(t *testing.T) {
 	}{
 		{name: "success on", intent: model.OpenCodeBackgroundOn},
 		{name: "success off", intent: model.OpenCodeBackgroundOff},
-		{name: "pipeline failure", intent: model.OpenCodeBackgroundOn, injectErr: errors.New("pipeline injection failed"), wantErr: "execute sync pipeline"},
-		{name: "verification failure", intent: model.OpenCodeBackgroundOn, dropAsset: true, wantErr: "post-sync verification failed"},
+		{name: "pipeline failure", intent: model.OpenCodeBackgroundOn, injectErr: errors.New("pipeline injection failed"), wantErr: "falló la sincronización"},
+		{name: "verification failure", intent: model.OpenCodeBackgroundOn, dropAsset: true, wantErr: "falló la verificación posterior a sync"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			home := syncBackgroundTestHome(t)
