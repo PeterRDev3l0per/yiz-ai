@@ -71,7 +71,7 @@ func TestNewInitializesModelDefaults(t *testing.T) {
 	if m.Screen != ScreenDashboard {
 		t.Fatalf("screen = %v, want %v", m.Screen, ScreenDashboard)
 	}
-	if m.SearchInput.Placeholder != "Search memories..." {
+	if m.SearchInput.Placeholder != "Busca en tus memorias" {
 		t.Fatalf("placeholder = %q", m.SearchInput.Placeholder)
 	}
 	if m.SearchInput.CharLimit != 256 {

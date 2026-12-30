@@ -404,7 +404,7 @@ func TestSessionDeletePromptFlow(t *testing.T) {
 		if refreshCmd != nil {
 			t.Fatal("failed delete should not refresh sessions")
 		}
-		if updated.ErrorMsg == "" || !strings.Contains(updated.ErrorMsg, "Cannot delete session") {
+		if updated.ErrorMsg == "" || !strings.Contains(updated.ErrorMsg, "No se puede borrar la sesión") {
 			t.Fatalf("failed delete should surface contextual error message, got %q", updated.ErrorMsg)
 		}
 		if updated.SessionDeleteState != SessionDeleteStateNone {

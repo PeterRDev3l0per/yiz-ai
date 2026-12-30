@@ -17,7 +17,6 @@ import (
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
 // ─── Screens ─────────────────────────────────────────────────────────────────
@@ -135,7 +134,7 @@ type Model struct {
 	SessionDeleteProject string
 
 	// Clipboard feedback
-	CopyFeedback string // "✓ Copied!" or "" — shown for 2 s after copy
+	CopyFeedback string // copiedFeedback or "" — shown for 2 s after copy
 
 	// Setup
 	SetupAgents           []setup.Agent
@@ -153,12 +152,12 @@ type Model struct {
 // New creates a new TUI model connected to the given store.
 func New(s *store.Store, version string) Model {
 	ti := newTextInput()
-	ti.Placeholder = "Search memories..."
+	ti.Placeholder = "Busca en tus memorias"
 	ti.CharLimit = 256
 	ti.Width = 60
 	sp := spinner.New()
-	sp.Spinner = spinner.Dot
-	sp.Style = lipgloss.NewStyle().Foreground(colorLavender)
+	sp.Spinner = spinner.MiniDot
+	sp.Style = warningStyle
 
 	return Model{
 		store:        s,
@@ -231,7 +230,7 @@ func loadSessionObservations(s *store.Store, sessionID string) tea.Cmd {
 func deleteSession(s *store.Store, sessionID string) tea.Cmd {
 	return func() tea.Msg {
 		if s == nil {
-			return sessionDeletedMsg{sessionID: sessionID, err: errors.New("store is unavailable")}
+			return sessionDeletedMsg{sessionID: sessionID, err: errors.New("la base de memorias no está disponible")}
 		}
 		err := s.DeleteSession(sessionID)
 		return sessionDeletedMsg{sessionID: sessionID, err: err}

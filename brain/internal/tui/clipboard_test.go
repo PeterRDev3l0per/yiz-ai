@@ -99,8 +99,8 @@ func TestUpdateClipboardCopiedMsgSetsFeedback(t *testing.T) {
 	updatedModel, cmd := m.Update(clipboardCopiedMsg{sequence: "\x1b]52;c;aGVsbG8=\x07"})
 	updated := updatedModel.(Model)
 
-	if updated.CopyFeedback != "✓ Copied!" {
-		t.Fatalf("CopyFeedback = %q, want %q", updated.CopyFeedback, "✓ Copied!")
+	if updated.CopyFeedback != "✓ Copiado" {
+		t.Fatalf("CopyFeedback = %q, want %q", updated.CopyFeedback, "✓ Copiado")
 	}
 	if cmd == nil {
 		t.Fatal("clipboardCopiedMsg should return a clear-feedback command")
@@ -111,7 +111,7 @@ func TestUpdateClipboardCopiedMsgSetsFeedback(t *testing.T) {
 
 func TestUpdateClipboardClearMsgClearsFeedback(t *testing.T) {
 	m := New(nil, "")
-	m.CopyFeedback = "✓ Copied!"
+	m.CopyFeedback = "✓ Copiado"
 
 	updatedModel, cmd := m.Update(clipboardClearMsg{})
 	updated := updatedModel.(Model)
@@ -287,10 +287,10 @@ func TestViewShowsCopyFeedback(t *testing.T) {
 		Title:   "Test",
 		Content: "content",
 	}
-	m.CopyFeedback = "✓ Copied!"
+	m.CopyFeedback = "✓ Copiado"
 
 	view := m.View()
-	if !strings.Contains(view, "✓ Copied!") {
+	if !strings.Contains(view, "✓ Copiado") {
 		t.Fatal("view should display CopyFeedback when set")
 	}
 }
@@ -309,12 +309,12 @@ func TestViewDoesNotShowCopyFeedbackWhenEmpty(t *testing.T) {
 	m.CopyFeedback = ""
 
 	view := m.View()
-	if strings.Contains(view, "✓ Copied!") {
+	if strings.Contains(view, "✓ Copiado") {
 		t.Fatal("view should not show copy feedback when CopyFeedback is empty")
 	}
 }
 
-// ─── View: help text includes 'c copy' on relevant screens ───────────────────
+// ─── View: help text includes 'c copiar' on relevant screens ───────────────────
 
 func TestViewRecentHelpTextIncludesCopy(t *testing.T) {
 	m := New(nil, "")
@@ -324,8 +324,8 @@ func TestViewRecentHelpTextIncludesCopy(t *testing.T) {
 	m.RecentObservations = []store.Observation{{ID: 1, Type: "decision", Title: "t", Content: "c"}}
 
 	view := m.viewRecent()
-	if !strings.Contains(view, "c copy") {
-		t.Fatalf("recent screen help text should include 'c copy', got: %q", view[strings.LastIndex(view, "\n")-100:])
+	if !strings.Contains(view, "c copiar") {
+		t.Fatalf("recent screen help text should include 'c copiar', got: %q", view[strings.LastIndex(view, "\n")-100:])
 	}
 }
 
@@ -337,8 +337,8 @@ func TestViewSearchResultsHelpTextIncludesCopy(t *testing.T) {
 	m.SearchResults = []store.SearchResult{{Observation: store.Observation{ID: 1}}}
 
 	view := m.viewSearchResults()
-	if !strings.Contains(view, "c copy") {
-		t.Fatalf("search results help text should include 'c copy'")
+	if !strings.Contains(view, "c copiar") {
+		t.Fatalf("search results help text should include 'c copiar'")
 	}
 }
 
@@ -352,8 +352,8 @@ func TestViewObservationDetailHelpTextIncludesCopy(t *testing.T) {
 	}
 
 	view := m.viewObservationDetail()
-	if !strings.Contains(view, "c copy") {
-		t.Fatalf("observation detail help text should include 'c copy'")
+	if !strings.Contains(view, "c copiar") {
+		t.Fatalf("observation detail help text should include 'c copiar'")
 	}
 }
 
@@ -367,7 +367,7 @@ func TestViewSessionDetailHelpTextIncludesCopy(t *testing.T) {
 	m.SessionObservations = []store.Observation{{ID: 1, Type: "decision", Title: "t", Content: "c"}}
 
 	view := m.viewSessionDetail()
-	if !strings.Contains(view, "c copy") {
-		t.Fatalf("session detail help text should include 'c copy'")
+	if !strings.Contains(view, "c copiar") {
+		t.Fatalf("session detail help text should include 'c copiar'")
 	}
 }

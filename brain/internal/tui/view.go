@@ -6,96 +6,118 @@ import (
 	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/setup"
-	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/timeutil"
 	"github.com/charmbracelet/lipgloss"
 )
 
-// ─── Logo ────────────────────────────────────────────────────────────────────
+const copiedFeedback = "✓ Copiado"
 
-func renderLogo(version string) string {
-	logoText := []string{
-		`███████ ███    ██  ██████  ██████   █████  ███    ███ `,
-		`██      ████   ██ ██       ██   ██ ██   ██ ████  ████ `,
-		`█████   ██ ██  ██ ██   ███ ██████  ███████ ██ ████ ██ `,
-		`██      ██  ██ ██ ██    ██ ██   ██ ██   ██ ██  ██  ██ `,
-		`███████ ██   ████  ██████  ██   ██ ██   ██ ██      ██ `,
+// ─── Layout ──────────────────────────────────────────────────────────────────
+
+// minFramedWidth is the narrowest terminal that gets the frame around every
+// screen, as in the installer. A frame that does not fit in height is left out.
+const minFramedWidth = 60
+
+// listChromeHeight counts the frame, title, scroll indicator, help and blank
+// lines around a list.
+const listChromeHeight = 10
+
+// contentWidth returns the width inside the frame; zero means unknown.
+func (m Model) contentWidth() int {
+	if m.Width < minFramedWidth {
+		return max(0, m.Width)
 	}
+	return m.Width - frameStyle.GetHorizontalFrameSize()
+}
 
-	frameStyle := lipgloss.NewStyle().
-		Border(lipgloss.DoubleBorder()).
-		BorderForeground(colorOverlay).
-		Padding(0, 1).
-		MarginBottom(1)
-
-	// Gradient colors for the rows
-	colors := []lipgloss.Color{
-		colorMauve,    // Top (Pinkish)
-		colorLavender, // Middle-top
-		colorBlue,     // Middle
-		colorTeal,     // Middle-bottom
-		colorGreen,    // Bottom (Cyan/Greenish)
+func (m Model) frameHeight() int {
+	if m.Width < minFramedWidth {
+		return 0
 	}
+	return frameStyle.GetVerticalFrameSize()
+}
 
-	accentStyle := lipgloss.NewStyle().Foreground(colorLavender).Bold(true)
-	taglineStyle := lipgloss.NewStyle().Foreground(colorSubtext).Italic(true)
-
-	var b strings.Builder
-
-	// Header line inside box (Cyber-Elephant Terminal)
-	b.WriteString(accentStyle.Render(" 🐘 SYSTEM ONLINE ") + strings.Repeat(" ", 32) + accentStyle.Render(" MEM: OK 100% ") + "\n\n")
-
-	// Logo body with gradient (logoText and colors are always the same length)
-	for i, line := range logoText {
-		b.WriteString(" " + lipgloss.NewStyle().Foreground(colors[i]).Bold(true).Render(line) + "\n")
+func (m Model) frame(content string) string {
+	if width := m.contentWidth(); width > 0 {
+		content = lipgloss.NewStyle().MaxWidth(width).Render(content)
 	}
-	b.WriteString("\n")
+	if m.Width < minFramedWidth || !m.fits(content) {
+		return content
+	}
+	return frameStyle.Width(m.Width - frameStyle.GetHorizontalBorderSize()).Render(content)
+}
 
-	// Footer inside box
-	b.WriteString(taglineStyle.Render(" > yiz-brain " + version + " — An elephant never forgets"))
+// fits reports whether content and its frame fit in a terminal of known height.
+func (m Model) fits(content string) bool {
+	return m.Height <= 0 || lipgloss.Height(content)+m.frameHeight() <= m.Height
+}
 
-	return frameStyle.Render(b.String()) + "\n"
+// wrap renders text in lines no wider than the content.
+func (m Model) wrap(style lipgloss.Style, text string) string {
+	if width := m.contentWidth(); width > 0 {
+		style = style.Width(width)
+	}
+	return style.Render(text)
+}
+
+// truncate cuts text to what is left of a line of which used columns are taken.
+func (m Model) truncate(text string, used, limit int) string {
+	if width := m.contentWidth(); width > 0 {
+		limit = min(limit, max(1, width-used-len("...")))
+	}
+	return truncateStr(text, limit)
+}
+
+func (m Model) visibleMemories(chromeHeight int) int {
+	return max(3, (m.Height-chromeHeight)/2) // 2 lines per memory
+}
+
+func (m Model) visibleSessions() int {
+	return max(5, m.Height-listChromeHeight)
 }
 
 // ─── View (main router) ─────────────────────────────────────────────────────
 
 func (m Model) View() string {
-	var content string
+	return m.frame(m.withNotices(m.screenView()))
+}
 
+func (m Model) screenView() string {
 	switch m.Screen {
 	case ScreenDashboard:
-		content = m.viewDashboard()
+		return m.viewDashboard()
 	case ScreenSearch:
-		content = m.viewSearch()
+		return m.viewSearch()
 	case ScreenSearchResults:
-		content = m.viewSearchResults()
+		return m.viewSearchResults()
 	case ScreenRecent:
-		content = m.viewRecent()
+		return m.viewRecent()
 	case ScreenObservationDetail:
-		content = m.viewObservationDetail()
+		return m.viewObservationDetail()
 	case ScreenTimeline:
-		content = m.viewTimeline()
+		return m.viewTimeline()
 	case ScreenSessions:
-		content = m.viewSessions()
+		return m.viewSessions()
 	case ScreenSessionDetail:
-		content = m.viewSessionDetail()
+		return m.viewSessionDetail()
 	case ScreenSetup:
-		content = m.viewSetup()
+		return m.viewSetup()
 	default:
-		content = "Unknown screen"
+		return "Pantalla desconocida"
 	}
+}
 
-	// Show error if present
-	if m.ErrorMsg != "" {
-		content += "\n" + errorStyle.Render("Error: "+m.ErrorMsg)
-	}
-
-	// Show clipboard copy feedback if present
+// withNotices adds the error below the screen and shows the copy feedback in
+// place of the help line, so that a full list does not change its height.
+func (m Model) withNotices(content string) string {
+	content = strings.TrimRight(content, "\n")
 	if m.CopyFeedback != "" {
-		content += "\n" + copyFeedbackStyle.Render(m.CopyFeedback)
+		content = content[:strings.LastIndex(content, "\n")+1] + successStyle.Render(m.CopyFeedback)
 	}
-
-	return appStyle.Render(content)
+	if m.ErrorMsg != "" {
+		content += "\n\n" + m.wrap(errorStyle, "Error: "+m.ErrorMsg)
+	}
+	return content
 }
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
@@ -103,89 +125,87 @@ func (m Model) View() string {
 func (m Model) viewDashboard() string {
 	var b strings.Builder
 
-	// Logo header
-	b.WriteString(renderLogo(m.Version))
-	b.WriteString("\n")
+	b.WriteString(m.wrap(subtextStyle, "yiz-brain "+m.Version+" — la memoria de yiz-ai"))
+	b.WriteString("\n\n")
 
-	// Stats card
 	if m.Stats != nil {
-		statsContent := fmt.Sprintf(
-			"%s %s\n%s %s\n%s %s\n%s %s",
-			statNumberStyle.Render(fmt.Sprintf("%d", m.Stats.TotalSessions)),
-			statLabelStyle.Render("sessions"),
-			statNumberStyle.Render(fmt.Sprintf("%d", m.Stats.TotalObservations)),
-			statLabelStyle.Render("observations"),
-			statNumberStyle.Render(fmt.Sprintf("%d", m.Stats.TotalPrompts)),
-			statLabelStyle.Render("prompts"),
-			statNumberStyle.Render(fmt.Sprintf("%d", len(m.Stats.Projects))),
-			statLabelStyle.Render("projects"),
-		)
-		b.WriteString(statCardStyle.Render(statsContent))
+		projects := m.Stats.Projects
+		b.WriteString(strings.Join([]string{
+			renderStat(m.Stats.TotalSessions, "sesión", "sesiones"),
+			renderStat(m.Stats.TotalObservations, "memoria", "memorias"),
+			renderStat(m.Stats.TotalPrompts, "mensaje", "mensajes"),
+			renderStat(len(projects), "proyecto", "proyectos"),
+		}, "   "))
 		b.WriteString("\n")
 
-		if len(m.Stats.Projects) > 0 {
-			b.WriteString(titleStyle.Render("  Projects"))
-			b.WriteString("\n")
-
-			limit := 5
-			for i, p := range m.Stats.Projects {
-				if i >= limit {
-					break
-				}
-				b.WriteString(listItemStyle.Render("• " + p))
-				b.WriteString("\n")
+		if len(projects) > 0 {
+			const limit = 5
+			more := ""
+			if len(projects) > limit {
+				more = fmt.Sprintf(" y %d más", len(projects)-limit)
+				projects = projects[:limit]
 			}
-
-			if len(m.Stats.Projects) > limit {
-				remaining := len(m.Stats.Projects) - limit
-				b.WriteString(fmt.Sprintf("    %s\n", timestampStyle.Render(fmt.Sprintf("...and %d more projects", remaining))))
-			}
+			b.WriteString(m.wrap(subtextStyle, "Proyectos: "+strings.Join(projects, ", ")+more))
 			b.WriteString("\n")
 		}
 	} else {
-		b.WriteString(statCardStyle.Render("Loading stats..."))
+		b.WriteString(subtextStyle.Render("Cargando…"))
 		b.WriteString("\n")
 	}
 
-	// Menu
-	b.WriteString(titleStyle.Render("  Actions"))
-	b.WriteString("\n")
+	b.WriteString("\n" + headingStyle.Render("Menú") + "\n\n")
 	b.WriteString(renderMenu(dashboardMenuItems, m.Cursor))
+	b.WriteString("\n" + m.wrap(helpStyle, "↑↓ mover   enter elegir   s buscar   q salir"))
 
-	// Help
-	b.WriteString(helpStyle.Render("\n  j/k navigate • enter select • s search • q quit"))
+	// The logo is optional: without room for it, the menu stays whole.
+	menu := b.String()
+	logo := renderLogo(m.contentWidth())
+	view := logo + "\n\n" + menu
+	if (m.contentWidth() > 0 && lipgloss.Width(logo) > m.contentWidth()) || !m.fits(m.withNotices(view)) {
+		return menu
+	}
+	return view
+}
 
-	return b.String()
+func renderStat(count int, singular, plural string) string {
+	return selectedStyle.Render(fmt.Sprintf("%d", count)) + " " + textStyle.Render(noun(count, singular, plural))
+}
+
+func noun(count int, singular, plural string) string {
+	if count == 1 {
+		return singular
+	}
+	return plural
 }
 
 // renderMenu renders a vertical list of selectable menu items with a cursor.
 func renderMenu(items []string, cursor int) string {
 	var b strings.Builder
 	for i, item := range items {
-		if i == cursor {
-			b.WriteString(menuSelectedStyle.Render("▸ " + item))
-		} else {
-			b.WriteString(menuItemStyle.Render("  " + item))
-		}
+		b.WriteString(renderCursor(i == cursor, item))
 		b.WriteString("\n")
 	}
 	return b.String()
 }
 
+func renderCursor(selected bool, text string) string {
+	if selected {
+		return selectedStyle.Render(cursorMark + text)
+	}
+	return textStyle.Render("  " + text)
+}
+
 // ─── Search ──────────────────────────────────────────────────────────────────
 
 func (m Model) viewSearch() string {
-	var b strings.Builder
-
-	b.WriteString(headerStyle.Render("  Search Memories"))
-	b.WriteString("\n\n")
-
-	b.WriteString(searchInputStyle.Render(m.SearchInput.View()))
-	b.WriteString("\n\n")
-
-	b.WriteString(helpStyle.Render("  Type a query and press enter • esc go back"))
-
-	return b.String()
+	const boxWidth = 66
+	box := panelStyle.Width(boxWidth)
+	if width := m.contentWidth(); width > 0 {
+		box = panelStyle.Width(min(boxWidth, max(1, width-panelStyle.GetHorizontalBorderSize())))
+	}
+	return titleStyle.Render("Buscar memorias") + "\n\n" +
+		box.Render(m.SearchInput.View()) + "\n\n" +
+		m.wrap(helpStyle, "enter buscar   esc volver")
 }
 
 // ─── Search Results ──────────────────────────────────────────────────────────
@@ -193,43 +213,24 @@ func (m Model) viewSearch() string {
 func (m Model) viewSearchResults() string {
 	var b strings.Builder
 
-	resultCount := len(m.SearchResults)
-	header := fmt.Sprintf("  Search: %q — %d result", m.SearchQuery, resultCount)
-	if resultCount != 1 {
-		header += "s"
-	}
-	b.WriteString(headerStyle.Render(header))
-	b.WriteString("\n")
+	count := len(m.SearchResults)
+	b.WriteString(titleStyle.Render(fmt.Sprintf("Resultados de %q (%d)", truncateStr(m.SearchQuery, 40), count)))
+	b.WriteString("\n\n")
 
-	if resultCount == 0 {
-		b.WriteString(noResultsStyle.Render("No memories found. Try a different query."))
+	if count == 0 {
+		b.WriteString(m.wrap(warningStyle, "No hay memorias con esas palabras. Prueba con otras."))
 		b.WriteString("\n\n")
-		b.WriteString(helpStyle.Render("  / new search • esc back"))
+		b.WriteString(m.wrap(helpStyle, "/ buscar   esc volver"))
 		return b.String()
 	}
 
-	visibleItems := (m.Height - 10) / 2 // 2 lines per observation item
-	if visibleItems < 3 {
-		visibleItems = 3
-	}
-
-	end := m.Scroll + visibleItems
-	if end > resultCount {
-		end = resultCount
-	}
-
+	end := min(count, m.Scroll+m.visibleMemories(listChromeHeight))
 	for i := m.Scroll; i < end; i++ {
 		r := m.SearchResults[i]
 		b.WriteString(m.renderObservationListItem(i, r.ID, r.Type, r.Title, r.Content, r.CreatedAt, r.Project, r.State(), r.ReviewAfter, r.Pinned))
 	}
-
-	// Scroll indicator
-	if resultCount > visibleItems {
-		b.WriteString(fmt.Sprintf("\n  %s",
-			timestampStyle.Render(fmt.Sprintf("showing %d-%d of %d", m.Scroll+1, end, resultCount))))
-	}
-
-	b.WriteString(helpStyle.Render("\n  j/k navigate • enter detail • c copy • t timeline • / search • esc back"))
+	b.WriteString(renderScrollIndicator(m.Scroll, end, count))
+	b.WriteString("\n" + m.wrap(helpStyle, "↑↓ mover   enter abrir   c copiar   t cronología   / buscar   esc volver"))
 
 	return b.String()
 }
@@ -240,38 +241,23 @@ func (m Model) viewRecent() string {
 	var b strings.Builder
 
 	count := len(m.RecentObservations)
-	header := fmt.Sprintf("  Recent Observations — %d total", count)
-	b.WriteString(headerStyle.Render(header))
-	b.WriteString("\n")
+	b.WriteString(titleStyle.Render(fmt.Sprintf("Memorias recientes (%d)", count)))
+	b.WriteString("\n\n")
 
 	if count == 0 {
-		b.WriteString(noResultsStyle.Render("No observations yet."))
+		b.WriteString(warningStyle.Render("Todavía no hay memorias."))
 		b.WriteString("\n\n")
-		b.WriteString(helpStyle.Render("  esc back"))
+		b.WriteString(helpStyle.Render("esc volver"))
 		return b.String()
 	}
 
-	visibleItems := (m.Height - 8) / 2 // 2 lines per observation item
-	if visibleItems < 3 {
-		visibleItems = 3
-	}
-
-	end := m.Scroll + visibleItems
-	if end > count {
-		end = count
-	}
-
+	end := min(count, m.Scroll+m.visibleMemories(listChromeHeight))
 	for i := m.Scroll; i < end; i++ {
 		o := m.RecentObservations[i]
 		b.WriteString(m.renderObservationListItem(i, o.ID, o.Type, o.Title, o.Content, o.CreatedAt, o.Project, o.State(), o.ReviewAfter, o.Pinned))
 	}
-
-	if count > visibleItems {
-		b.WriteString(fmt.Sprintf("\n  %s",
-			timestampStyle.Render(fmt.Sprintf("showing %d-%d of %d", m.Scroll+1, end, count))))
-	}
-
-	b.WriteString(helpStyle.Render("\n  j/k navigate • enter detail • c copy • t timeline • esc back"))
+	b.WriteString(renderScrollIndicator(m.Scroll, end, count))
+	b.WriteString("\n" + m.wrap(helpStyle, "↑↓ mover   enter abrir   c copiar   t cronología   esc volver"))
 
 	return b.String()
 }
@@ -280,11 +266,7 @@ func (m Model) viewRecent() string {
 
 func (m Model) viewObservationDetail() string {
 	if m.SelectedObservation == nil {
-		var b strings.Builder
-		b.WriteString(headerStyle.Render("  Observation Detail"))
-		b.WriteString("\n")
-		b.WriteString(noResultsStyle.Render("Loading..."))
-		return b.String()
+		return titleStyle.Render("Memoria") + "\n\n" + subtextStyle.Render("Cargando…")
 	}
 
 	contentLines := m.observationDetailContentLines()
@@ -293,22 +275,16 @@ func (m Model) viewObservationDetail() string {
 
 	var b strings.Builder
 	b.WriteString(m.observationDetailChrome())
-	end := m.DetailScroll + maxLines
-	if end > len(contentLines) {
-		end = len(contentLines)
-	}
-
+	end := min(len(contentLines), m.DetailScroll+maxLines)
 	for i := m.DetailScroll; i < end; i++ {
 		b.WriteString(contentLines[i])
 		b.WriteString("\n")
 	}
 
 	if maxLines > 0 && len(contentLines) > maxLines {
-		b.WriteString(fmt.Sprintf("\n  %s",
-			timestampStyle.Render(fmt.Sprintf("line %d-%d of %d", m.DetailScroll+1, end, len(contentLines)))))
+		b.WriteString("\n" + subtextStyle.Render(fmt.Sprintf("líneas %d-%d de %d", m.DetailScroll+1, end, len(contentLines))) + "\n")
 	}
-
-	b.WriteString(observationDetailHelp())
+	b.WriteString("\n" + m.observationDetailHelp())
 
 	return b.String()
 }
@@ -316,69 +292,52 @@ func (m Model) viewObservationDetail() string {
 // ─── Timeline ────────────────────────────────────────────────────────────────
 
 func (m Model) viewTimeline() string {
-	var b strings.Builder
-
 	if m.Timeline == nil {
-		b.WriteString(headerStyle.Render("  Timeline"))
-		b.WriteString("\n")
-		b.WriteString(noResultsStyle.Render("Loading..."))
-		return b.String()
+		return titleStyle.Render("Cronología") + "\n\n" + subtextStyle.Render("Cargando…")
 	}
 
+	var b strings.Builder
 	tl := m.Timeline
-	header := fmt.Sprintf("  Timeline — Observation #%d (%d total in session)", tl.Focus.ID, tl.TotalInRange)
-	b.WriteString(headerStyle.Render(header))
-	b.WriteString("\n")
+	b.WriteString(titleStyle.Render(fmt.Sprintf("Cronología de la memoria #%d", tl.Focus.ID)))
+	b.WriteString("\n" + subtextStyle.Render(fmt.Sprintf("%d %s en la sesión", tl.TotalInRange, noun(tl.TotalInRange, "memoria", "memorias"))) + "\n\n")
 
-	// Session info
 	if tl.SessionInfo != nil {
-		b.WriteString(fmt.Sprintf("  %s %s  %s %s\n\n",
-			detailLabelStyle.Render("Session:"),
-			idStyle.Render(tl.SessionInfo.ID),
-			detailLabelStyle.Render("Project:"),
-			projectStyle.Render(tl.SessionInfo.Project)))
+		b.WriteString(m.renderField("Sesión", idStyle, tl.SessionInfo.ID) + "\n")
+		b.WriteString(m.renderField("Proyecto", projectStyle, tl.SessionInfo.Project) + "\n\n")
 	}
 
-	// Before entries
 	if len(tl.Before) > 0 {
-		b.WriteString(sectionHeadingStyle.Render("  Before"))
-		b.WriteString("\n")
+		b.WriteString(headingStyle.Render("Antes") + "\n")
 		for _, e := range tl.Before {
-			b.WriteString(fmt.Sprintf("  %s %s %s  %s\n",
-				timelineConnectorStyle.Render("│"),
-				idStyle.Render(fmt.Sprintf("#%-4d", e.ID)),
-				typeBadgeStyle.Render(fmt.Sprintf("[%-12s]", e.Type)),
-				timelineItemStyle.Render(truncateStr(e.Title, 60))))
+			b.WriteString(m.renderTimelineEntry(e.ID, e.Type, e.Title))
 		}
-		b.WriteString(fmt.Sprintf("  %s\n", timelineConnectorStyle.Render("│")))
 	}
 
 	// Focus (highlighted)
-	focusContent := fmt.Sprintf("  %s %s  %s\n  %s",
-		idStyle.Render(fmt.Sprintf("#%d", tl.Focus.ID)),
-		typeBadgeStyle.Render("["+tl.Focus.Type+"]"),
-		lipgloss.NewStyle().Bold(true).Foreground(colorLavender).Render(tl.Focus.Title),
-		detailContentStyle.Render(truncateStr(tl.Focus.Content, 120)))
-	b.WriteString(timelineFocusStyle.Render(focusContent))
+	focusPrefix := idStyle.Render(fmt.Sprintf("#%d", tl.Focus.ID)) + "  " + typeStyle.Render(tl.Focus.Type) + "  "
+	panel := panelStyle
+	if width := m.contentWidth(); width > 0 {
+		panel = panel.Width(max(1, width-panel.GetHorizontalBorderSize()))
+	}
+	b.WriteString(panel.Render(focusPrefix +
+		selectedStyle.Render(m.truncate(tl.Focus.Title, lipgloss.Width(focusPrefix)+panel.GetHorizontalFrameSize(), 100)) + "\n" +
+		textStyle.Render(truncateStr(tl.Focus.Content, 120))))
 	b.WriteString("\n")
 
-	// After entries
 	if len(tl.After) > 0 {
-		b.WriteString(fmt.Sprintf("  %s\n", timelineConnectorStyle.Render("│")))
-		b.WriteString(sectionHeadingStyle.Render("  After"))
-		b.WriteString("\n")
+		b.WriteString(headingStyle.Render("Después") + "\n")
 		for _, e := range tl.After {
-			b.WriteString(fmt.Sprintf("  %s %s %s  %s\n",
-				timelineConnectorStyle.Render("│"),
-				idStyle.Render(fmt.Sprintf("#%-4d", e.ID)),
-				typeBadgeStyle.Render(fmt.Sprintf("[%-12s]", e.Type)),
-				timelineItemStyle.Render(truncateStr(e.Title, 60))))
+			b.WriteString(m.renderTimelineEntry(e.ID, e.Type, e.Title))
 		}
 	}
 
-	b.WriteString(helpStyle.Render("\n  j/k scroll • esc back"))
-
+	b.WriteString("\n" + helpStyle.Render("esc volver"))
 	return b.String()
+}
+
+func (m Model) renderTimelineEntry(id int64, obsType, title string) string {
+	prefix := "  " + renderIDAndType(id, obsType)
+	return prefix + subtextStyle.Render(m.truncate(title, lipgloss.Width(prefix), 80)) + "\n"
 }
 
 // ─── Sessions ────────────────────────────────────────────────────────────────
@@ -386,79 +345,50 @@ func (m Model) viewTimeline() string {
 func (m Model) viewSessions() string {
 	var b strings.Builder
 
-	count := len(m.Sessions)
-	header := fmt.Sprintf("  Sessions — %d total", count)
-	b.WriteString(headerStyle.Render(header))
-	b.WriteString("\n")
-
 	switch m.SessionDeleteState {
 	case SessionDeleteStateDeleting:
-		b.WriteString("\n")
-		b.WriteString(sectionHeadingStyle.Render("  Deleting Session"))
-		b.WriteString("\n\n")
-		b.WriteString(detailContentStyle.Render(fmt.Sprintf("  Deleting session %q...", m.SessionDeleteID)))
-		b.WriteString("\n")
-		return b.String()
+		return titleStyle.Render("Borrando la sesión") + "\n\n" +
+			m.wrap(warningStyle, fmt.Sprintf("Borrando %q…", m.SessionDeleteID))
 	case SessionDeleteStatePrompt:
-		b.WriteString("\n")
-		b.WriteString(sectionHeadingStyle.Render("  Confirm Session Delete"))
-		b.WriteString("\n\n")
-		b.WriteString(detailContentStyle.Render(fmt.Sprintf("  Delete session %q from project %q?", m.SessionDeleteID, m.SessionDeleteProject)))
-		b.WriteString("\n")
-		b.WriteString(timestampStyle.Render("  Sessions with observations cannot be deleted; yiz-brain will refuse unsafe deletes."))
-		b.WriteString("\n\n")
-		b.WriteString(helpStyle.Render("  [y] Delete  [n] Cancel  [esc] Cancel"))
+		b.WriteString(titleStyle.Render("Borrar sesión") + "\n\n")
+		b.WriteString(m.renderField("Sesión", selectedStyle, m.SessionDeleteID) + "\n")
+		b.WriteString(m.renderField("Proyecto", projectStyle, m.SessionDeleteProject) + "\n\n")
+		b.WriteString(m.wrap(warningStyle, "¿Borrar esta sesión?") + "\n")
+		b.WriteString(m.wrap(subtextStyle, "Una sesión con memorias no se puede borrar.") + "\n\n")
+		b.WriteString(m.wrap(helpStyle, "y borrar   n cancelar   esc cancelar"))
 		return b.String()
 	}
+
+	count := len(m.Sessions)
+	b.WriteString(titleStyle.Render(fmt.Sprintf("Sesiones (%d)", count)))
+	b.WriteString("\n\n")
 
 	if count == 0 {
-		b.WriteString(noResultsStyle.Render("No sessions yet."))
+		b.WriteString(warningStyle.Render("Todavía no hay sesiones."))
 		b.WriteString("\n\n")
-		b.WriteString(helpStyle.Render("  esc back"))
+		b.WriteString(helpStyle.Render("esc volver"))
 		return b.String()
 	}
 
-	visibleItems := m.Height - 8
-	if visibleItems < 5 {
-		visibleItems = 5
-	}
-
-	end := m.Scroll + visibleItems
-	if end > count {
-		end = count
-	}
-
+	end := min(count, m.Scroll+m.visibleSessions())
 	for i := m.Scroll; i < end; i++ {
 		s := m.Sessions[i]
-		cursor := "  "
-		style := listItemStyle
+		style := textStyle
 		if i == m.Cursor {
-			cursor = "▸ "
-			style = listSelectedStyle
+			style = selectedStyle
 		}
 
-		summary := ""
+		line := renderCursor(i == m.Cursor, fmt.Sprintf("%-20s", truncateStr(s.Project, 17))) + "  " +
+			subtextStyle.Render(localTime(s.StartedAt)) + "  " +
+			projectStyle.Render(fmt.Sprintf("%4d %-8s", s.ObservationCount, noun(s.ObservationCount, "memoria", "memorias"))) + "  "
 		if s.Summary != nil {
-			summary = truncateStr(*s.Summary, 50)
+			line += style.Render(m.truncate(*s.Summary, lipgloss.Width(line), 80))
 		}
-
-		line := fmt.Sprintf("%s%s  %s  %s obs  %s",
-			cursor,
-			projectStyle.Render(fmt.Sprintf("%-20s", s.Project)),
-			timestampStyle.Render(localTime(s.StartedAt)),
-			statNumberStyle.Render(fmt.Sprintf("%d", s.ObservationCount)),
-			style.Render(summary))
-
 		b.WriteString(line)
 		b.WriteString("\n")
 	}
-
-	if count > visibleItems {
-		b.WriteString(fmt.Sprintf("\n  %s",
-			timestampStyle.Render(fmt.Sprintf("showing %d-%d of %d", m.Scroll+1, end, count))))
-	}
-
-	b.WriteString(helpStyle.Render("\n  j/k navigate • enter view session • d delete • esc back"))
+	b.WriteString(renderScrollIndicator(m.Scroll, end, count))
+	b.WriteString("\n" + m.wrap(helpStyle, "↑↓ mover   enter abrir   d borrar   esc volver"))
 
 	return b.String()
 }
@@ -466,61 +396,50 @@ func (m Model) viewSessions() string {
 // ─── Session Detail ──────────────────────────────────────────────────────────
 
 func (m Model) viewSessionDetail() string {
-	var b strings.Builder
-
 	if m.SelectedSessionIdx >= len(m.Sessions) {
-		b.WriteString(headerStyle.Render("  Session Detail"))
-		b.WriteString("\n")
-		b.WriteString(noResultsStyle.Render("Session not found."))
-		return b.String()
+		return titleStyle.Render("Sesión") + "\n\n" +
+			warningStyle.Render("No se encontró la sesión.") + "\n\n" +
+			helpStyle.Render("esc volver")
 	}
 
-	sess := m.Sessions[m.SelectedSessionIdx]
-	header := fmt.Sprintf("  Session: %s — %s", sess.Project, localTime(sess.StartedAt))
-	b.WriteString(headerStyle.Render(header))
-	b.WriteString("\n")
-
-	// Session metadata
-	if sess.Summary != nil {
-		b.WriteString(fmt.Sprintf("  %s %s\n\n",
-			detailLabelStyle.Render("Summary:"),
-			detailValueStyle.Render(*sess.Summary)))
-	}
+	var b strings.Builder
+	b.WriteString(m.sessionDetailHeader())
 
 	count := len(m.SessionObservations)
-	b.WriteString(sectionHeadingStyle.Render(fmt.Sprintf("  Observations (%d)", count)))
-	b.WriteString("\n")
-
 	if count == 0 {
-		b.WriteString(noResultsStyle.Render("No observations in this session."))
+		b.WriteString(warningStyle.Render("Esta sesión no tiene memorias."))
 		b.WriteString("\n\n")
-		b.WriteString(helpStyle.Render("  esc back"))
+		b.WriteString(helpStyle.Render("esc volver"))
 		return b.String()
 	}
 
-	visibleItems := (m.Height - 12) / 2 // 2 lines per observation item
-	if visibleItems < 3 {
-		visibleItems = 3
-	}
-
-	end := m.SessionDetailScroll + visibleItems
-	if end > count {
-		end = count
-	}
-
+	end := min(count, m.SessionDetailScroll+m.visibleMemories(m.sessionDetailChromeHeight()))
 	for i := m.SessionDetailScroll; i < end; i++ {
 		o := m.SessionObservations[i]
 		b.WriteString(m.renderObservationListItem(i, o.ID, o.Type, o.Title, o.Content, o.CreatedAt, o.Project, o.State(), o.ReviewAfter, o.Pinned))
 	}
-
-	if count > visibleItems {
-		b.WriteString(fmt.Sprintf("\n  %s",
-			timestampStyle.Render(fmt.Sprintf("showing %d-%d of %d", m.SessionDetailScroll+1, end, count))))
-	}
-
-	b.WriteString(helpStyle.Render("\n  j/k navigate • enter detail • c copy • t timeline • esc back"))
+	b.WriteString(renderScrollIndicator(m.SessionDetailScroll, end, count))
+	b.WriteString("\n" + m.wrap(helpStyle, "↑↓ mover   enter abrir   c copiar   t cronología   esc volver"))
 
 	return b.String()
+}
+
+func (m Model) sessionDetailHeader() string {
+	sess := m.Sessions[m.SelectedSessionIdx]
+	header := titleStyle.Render(fmt.Sprintf("Sesión de %s, %s", sess.Project, localTime(sess.StartedAt))) + "\n\n"
+	if sess.Summary != nil {
+		header += m.renderField("Resumen", textStyle, *sess.Summary) + "\n\n"
+	}
+	return header + headingStyle.Render(fmt.Sprintf("Memorias (%d)", len(m.SessionObservations))) + "\n"
+}
+
+// sessionDetailChromeHeight is the height of everything but the memories: the
+// title and its blank line are already counted in listChromeHeight.
+func (m Model) sessionDetailChromeHeight() int {
+	if m.SelectedSessionIdx >= len(m.Sessions) {
+		return listChromeHeight + 1
+	}
+	return listChromeHeight + strings.Count(m.sessionDetailHeader(), "\n") - 2
 }
 
 // ─── Setup ───────────────────────────────────────────────────────────────────
@@ -530,246 +449,218 @@ func (m Model) viewSessionDetail() string {
 func (m Model) viewSetup() string {
 	var b strings.Builder
 
-	b.WriteString(headerStyle.Render("  Setup — Install Agent Plugin"))
-	b.WriteString("\n")
+	b.WriteString(titleStyle.Render("Conectar un agente"))
+	b.WriteString("\n\n")
 
 	// Show spinner while installing
 	if m.SetupInstalling {
-		b.WriteString("\n")
-		b.WriteString(fmt.Sprintf("  %s Installing %s plugin...\n",
-			m.SetupSpinner.View(),
-			lipgloss.NewStyle().Bold(true).Foreground(colorLavender).Render(m.SetupInstallingName)))
-		b.WriteString("\n")
-
+		b.WriteString(m.SetupSpinner.View() + "  " + warningStyle.Render("Instalando el complemento en "+m.SetupInstallingName) + "\n\n")
 		switch m.SetupInstallingName {
 		case "opencode":
-			b.WriteString(timestampStyle.Render("  Copying plugin file to plugins directory"))
+			b.WriteString(m.wrap(subtextStyle, "Copiando el archivo a la carpeta de complementos"))
 		case "claude-code":
-			b.WriteString(timestampStyle.Render("  Running claude plugin marketplace add + install"))
+			b.WriteString(m.wrap(subtextStyle, "Ejecutando claude plugin marketplace add y claude plugin install"))
 		}
-
-		b.WriteString("\n")
 		return b.String()
 	}
 
 	// Show allowlist prompt after successful claude-code install
 	if m.SetupAllowlistPrompt && m.SetupResult != nil {
-		successMsg := fmt.Sprintf("Installed %s plugin", m.SetupResult.Agent)
-		b.WriteString(fmt.Sprintf("\n  %s %s\n\n",
-			lipgloss.NewStyle().Bold(true).Foreground(colorGreen).Render("✓"),
-			lipgloss.NewStyle().Bold(true).Foreground(colorGreen).Render(successMsg)))
-
-		b.WriteString(sectionHeadingStyle.Render("  Permissions Allowlist"))
-		b.WriteString("\n\n")
-		b.WriteString(detailContentStyle.Render("  Add yiz-brain tools to " + setup.ClaudeCodeSettingsPath() + " allowlist?"))
-		b.WriteString("\n")
-		b.WriteString(timestampStyle.Render("  This prevents Claude Code from asking permission on every tool call."))
-		b.WriteString("\n\n")
-		b.WriteString(helpStyle.Render("  [y] Yes  [n] No"))
+		b.WriteString(successStyle.Render("✓ Complemento instalado en "+m.SetupResult.Agent) + "\n\n")
+		b.WriteString(headingStyle.Render("Permisos de Claude Code") + "\n\n")
+		b.WriteString(m.wrap(textStyle, "¿Agregar las herramientas de yiz-brain a los permisos de "+setup.ClaudeCodeSettingsPath()+"?") + "\n")
+		b.WriteString(m.wrap(subtextStyle, "Así Claude Code no te pide permiso cada vez que las usa.") + "\n\n")
+		b.WriteString(helpStyle.Render("y sí   n no"))
 		return b.String()
 	}
 
 	// Show result after install
 	if m.SetupDone {
 		if m.SetupError != "" {
-			b.WriteString(errorStyle.Render("  ✗ Installation failed: " + m.SetupError))
+			b.WriteString(m.wrap(errorStyle, "✗ No se pudo instalar: "+m.SetupError))
 			b.WriteString("\n\n")
 		} else if m.SetupResult != nil {
-			successMsg := fmt.Sprintf("Installed %s plugin", m.SetupResult.Agent)
-			if m.SetupResult.Files > 0 {
-				successMsg += fmt.Sprintf(" (%d files)", m.SetupResult.Files)
-			}
-			b.WriteString(fmt.Sprintf("  %s %s\n",
-				lipgloss.NewStyle().Bold(true).Foreground(colorGreen).Render("✓"),
-				lipgloss.NewStyle().Bold(true).Foreground(colorGreen).Render(successMsg)))
-			b.WriteString(fmt.Sprintf("  %s %s\n\n",
-				detailLabelStyle.Render("Location:"),
-				projectStyle.Render(m.SetupResult.Destination)))
-
-			// Post-install instructions
-			switch m.SetupResult.Agent {
-			case "opencode":
-				b.WriteString(sectionHeadingStyle.Render("  Next Steps"))
-				b.WriteString("\n")
-				b.WriteString(detailContentStyle.Render("1. Restart OpenCode"))
-				b.WriteString("\n")
-				b.WriteString(detailContentStyle.Render("2. Plugin is auto-loaded from ~/.config/opencode/plugins/"))
-				b.WriteString("\n")
-				b.WriteString(detailContentStyle.Render("3. Make sure 'yiz-brain' is in your MCP config (opencode.json)"))
-				b.WriteString("\n")
-			case "claude-code":
-				b.WriteString(sectionHeadingStyle.Render("  Next Steps"))
-				b.WriteString("\n")
-				if m.SetupAllowlistApplied {
-					b.WriteString(fmt.Sprintf("  %s %s\n",
-						lipgloss.NewStyle().Bold(true).Foreground(colorGreen).Render("✓"),
-						detailContentStyle.Render("yiz-brain tools added to allowlist")))
-				} else if m.SetupAllowlistError != "" {
-					b.WriteString(fmt.Sprintf("  %s %s\n",
-						lipgloss.NewStyle().Bold(true).Foreground(colorRed).Render("✗"),
-						detailContentStyle.Render("Allowlist update failed: "+m.SetupAllowlistError)))
-					b.WriteString(detailContentStyle.Render("  Add manually to permissions.allow in " + setup.ClaudeCodeSettingsPath()))
-					b.WriteString("\n")
-				}
-				b.WriteString(detailContentStyle.Render("1. Restart Claude Code — the plugin is active immediately"))
-				b.WriteString("\n")
-				b.WriteString(detailContentStyle.Render("2. Verify with: claude plugin list"))
-				b.WriteString("\n")
-			}
+			b.WriteString(m.viewSetupResult())
 		}
-
-		b.WriteString(helpStyle.Render("\n  enter/esc back to dashboard"))
+		b.WriteString(helpStyle.Render("enter volver al inicio"))
 		return b.String()
 	}
 
 	// Agent selection
-	b.WriteString("\n")
-	b.WriteString(titleStyle.Render("  Select an agent to set up"))
-	b.WriteString("\n\n")
-
 	for i, agent := range m.SetupAgents {
-		if i == m.Cursor {
-			b.WriteString(menuSelectedStyle.Render("▸ " + agent.Description))
-		} else {
-			b.WriteString(menuItemStyle.Render("  " + agent.Description))
-		}
-		b.WriteString("\n")
-		b.WriteString(fmt.Sprintf("      %s %s\n\n",
-			detailLabelStyle.Render("Install to:"),
-			timestampStyle.Render(agent.InstallDir)))
+		name, _, _ := strings.Cut(agent.Description, " — ")
+		row := renderCursor(i == m.Cursor, fmt.Sprintf("%-20s", name)) + "  "
+		b.WriteString(row + subtextStyle.Render(m.truncate(installDirLabel(agent.InstallDir), lipgloss.Width(row), 200)) + "\n")
 	}
-
-	b.WriteString(helpStyle.Render("\n  j/k navigate • enter install • esc back"))
+	b.WriteString("\n" + m.wrap(helpStyle, "↑↓ mover   enter instalar   esc volver"))
 
 	return b.String()
+}
+
+func (m Model) viewSetupResult() string {
+	var b strings.Builder
+
+	success := "✓ Complemento instalado en " + m.SetupResult.Agent
+	if files := m.SetupResult.Files; files > 0 {
+		success += fmt.Sprintf(" (%d %s)", files, noun(files, "archivo", "archivos"))
+	}
+	b.WriteString(successStyle.Render(success) + "\n")
+	b.WriteString(m.renderField("Ubicación", projectStyle, installDirLabel(m.SetupResult.Destination)) + "\n\n")
+
+	// Post-install instructions
+	var steps []string
+	switch m.SetupResult.Agent {
+	case "opencode":
+		steps = []string{
+			"1. Reinicia OpenCode",
+			"2. El complemento se carga solo desde ~/.config/opencode/plugins/",
+			"3. Revisa que yiz-brain esté en tu configuración MCP (opencode.json)",
+		}
+	case "claude-code":
+		if m.SetupAllowlistApplied {
+			b.WriteString(m.wrap(successStyle, "✓ Las herramientas de yiz-brain ya no piden permiso") + "\n\n")
+		} else if m.SetupAllowlistError != "" {
+			b.WriteString(m.wrap(errorStyle, "✗ No se pudieron guardar los permisos: "+m.SetupAllowlistError) + "\n")
+			b.WriteString(m.wrap(subtextStyle, "Agrégalos a mano en permissions.allow de "+setup.ClaudeCodeSettingsPath()) + "\n\n")
+		}
+		steps = []string{
+			"1. Reinicia Claude Code; el complemento ya está activo",
+			"2. Compruébalo con: claude plugin list",
+		}
+	}
+	if len(steps) > 0 {
+		b.WriteString(headingStyle.Render("Siguientes pasos") + "\n")
+		for _, step := range steps {
+			b.WriteString(m.wrap(textStyle, step) + "\n")
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+// installDirLabel translates the one location that is not a path.
+func installDirLabel(dir string) string {
+	if strings.Contains(dir, "claude plugin system") {
+		return "lo administra Claude Code"
+	}
+	return dir
 }
 
 // ─── Shared Renderers ────────────────────────────────────────────────────────
 
 func (m Model) renderObservationListItem(index int, id int64, obsType, title, content, createdAt string, project *string, state string, reviewAfter *string, pinned bool) string {
-	cursor := "  "
-	style := listItemStyle
+	cursor, style := "  ", textStyle
 	if index == m.Cursor {
-		cursor = "▸ "
-		style = listSelectedStyle
+		cursor, style = selectedStyle.Render(cursorMark), selectedStyle
 	}
 
-	proj := ""
-	if project != nil {
-		proj = "  " + projectStyle.Render(*project)
-	}
-
-	stateBadge := ""
+	badges := ""
 	if state == "needs_review" {
-		stateBadge = " " + stateWarningBadgeStyle.Render("[needs_review]")
+		badges += "  " + headingStyle.Render("por revisar")
 	}
-	pinBadge := ""
 	if pinned {
-		pinBadge = " " + detailValueStyle.Render("[pinned]")
+		badges += "  " + headingStyle.Render("fijada")
 	}
 
-	line := fmt.Sprintf("%s%s %s%s%s %s%s  %s\n",
-		cursor,
-		idStyle.Render(fmt.Sprintf("#%-5d", id)),
-		typeBadgeStyle.Render(fmt.Sprintf("[%-12s]", obsType)),
-		stateBadge,
-		pinBadge,
-		style.Render(truncateStr(title, 50)),
-		proj,
-		timestampStyle.Render(localTime(createdAt)))
+	prefix := cursor + renderIDAndType(id, obsType)
+	line := prefix + style.Render(m.truncate(title, lipgloss.Width(prefix)+lipgloss.Width(badges), 80)) + badges + "\n"
 
-	// Content preview on second line
-	preview := truncateStr(content, 80)
-	if preview != "" {
-		line += contentPreviewStyle.Render(preview) + "\n"
+	// Project, date and content preview on the second line
+	meta := "    "
+	if project != nil {
+		meta += projectStyle.Render(*project) + "  "
 	}
+	meta += subtextStyle.Render(localTime(createdAt)) + "  "
+	return line + meta + subtextStyle.Render(m.truncate(content, lipgloss.Width(meta), 80)) + "\n"
+}
 
-	return line
+func renderIDAndType(id int64, obsType string) string {
+	return idStyle.Render(fmt.Sprintf("#%-5d", id)) + " " + typeStyle.Render(fmt.Sprintf("%-12s", obsType)) + "  "
+}
+
+// renderScrollIndicator returns nothing when the whole list is visible.
+func renderScrollIndicator(start, end, count int) string {
+	if start == 0 && end == count {
+		return ""
+	}
+	return "\n" + subtextStyle.Render(fmt.Sprintf("mostrando %d-%d de %d", start+1, end, count)) + "\n"
+}
+
+func (m Model) renderField(label string, style lipgloss.Style, value string) string {
+	if width := m.contentWidth(); width > labelWidth {
+		style = style.Width(width - labelWidth)
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, labelStyle.Render(label), style.Render(value))
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-func (m Model) viewportHeight(chrome string) int {
-	available := m.Height - lipgloss.Height(appStyle.Render(chrome))
-	if available < 0 {
-		return 0
-	}
-	return available
-}
 
 func (m Model) observationDetailChrome() string {
 	obs := m.SelectedObservation
 	if obs == nil {
 		return ""
 	}
+	pinned := "no"
+	if obs.Pinned {
+		pinned = "sí"
+	}
 	metadata := []string{
-		fmt.Sprintf("%s %s", detailLabelStyle.Render("Type:"), typeBadgeStyle.Render(obs.Type)),
-		fmt.Sprintf("%s %s", detailLabelStyle.Render("Title:"), detailValueStyle.Bold(true).Render(obs.Title)),
-		fmt.Sprintf("%s %s", detailLabelStyle.Render("Session:"), idStyle.Render(obs.SessionID)),
-		fmt.Sprintf("%s %s", detailLabelStyle.Render("Created:"), timestampStyle.Render(localTime(obs.CreatedAt))),
-		fmt.Sprintf("%s %s", detailLabelStyle.Render("State:"), renderObservationState(obs.State())),
-		fmt.Sprintf("%s %s", detailLabelStyle.Render("Pinned:"), detailValueStyle.Render(fmt.Sprintf("%t", obs.Pinned))),
+		m.renderField("Tipo", typeStyle, obs.Type),
+		m.renderField("Título", selectedStyle, obs.Title),
+		m.renderField("Sesión", idStyle, obs.SessionID),
+		m.renderField("Creada", textStyle, localTime(obs.CreatedAt)),
+		m.renderField("Estado", textStyle, stateLabel(obs.State())),
+		m.renderField("Fijada", textStyle, pinned),
 	}
 	if obs.ReviewAfter != nil {
-		metadata = append(metadata, fmt.Sprintf("%s %s", detailLabelStyle.Render("Review:"), timestampStyle.Render(formatReviewDate(*obs.ReviewAfter))))
+		metadata = append(metadata, m.renderField("Revisar", textStyle, formatReviewDate(*obs.ReviewAfter)))
 	}
 	if obs.ToolName != nil {
-		metadata = append(metadata, fmt.Sprintf("%s %s", detailLabelStyle.Render("Tool:"), detailValueStyle.Render(*obs.ToolName)))
+		metadata = append(metadata, m.renderField("Herramienta", textStyle, *obs.ToolName))
 	}
 	if obs.Project != nil {
-		metadata = append(metadata, fmt.Sprintf("%s %s", detailLabelStyle.Render("Project:"), projectStyle.Render(*obs.Project)))
+		metadata = append(metadata, m.renderField("Proyecto", projectStyle, *obs.Project))
 	}
 
 	// On short terminals, remove trailing metadata until chrome leaves one content row.
 	for {
-		chrome := renderObservationDetailChrome(obs, metadata)
-		footer := fmt.Sprintf("\n  %s", timestampStyle.Render("line 1-1 of 1")) + observationDetailHelp()
-		if m.Height <= 0 || m.viewportHeight(chrome+footer) > 0 || len(metadata) == 0 {
+		chrome := titleStyle.Render(fmt.Sprintf("Memoria #%d", obs.ID)) + "\n\n" +
+			strings.Join(append(metadata, ""), "\n") + "\n" +
+			headingStyle.Render("Contenido") + "\n"
+		if m.Height <= 0 || m.detailRoom(chrome) > 0 || len(metadata) == 0 {
 			return chrome
 		}
 		metadata = metadata[:len(metadata)-1]
 	}
 }
 
-func renderObservationDetailChrome(obs *store.Observation, metadata []string) string {
-	var b strings.Builder
-	b.WriteString(headerStyle.Render(fmt.Sprintf("  Observation #%d", obs.ID)))
-	b.WriteString("\n")
-	for _, line := range metadata {
-		b.WriteString(line)
-		b.WriteString("\n")
-	}
-	b.WriteString("\n")
-	b.WriteString(sectionHeadingStyle.Render("  Content"))
-	b.WriteString("\n")
-	return b.String()
-}
-
-func observationDetailHelp() string {
-	return helpStyle.Render("\n  j/k scroll • c copy • t timeline • esc back")
+func (m Model) observationDetailHelp() string {
+	return m.wrap(helpStyle, "↑↓ desplazar   c copiar   t cronología   esc volver")
 }
 
 func (m Model) observationDetailContentLines() []string {
 	if m.SelectedObservation == nil {
 		return nil
 	}
-	wrapWidth := m.Width - 6
-	if m.Width <= 0 {
-		wrapWidth = 20
-	} else if wrapWidth < 1 {
-		wrapWidth = 1
+	width := m.contentWidth()
+	if width <= 0 {
+		width = 20
 	}
-	return strings.Split(detailContentStyle.Width(wrapWidth).Render(m.SelectedObservation.Content), "\n")
+	return strings.Split(textStyle.Width(width).Render(m.SelectedObservation.Content), "\n")
+}
+
+// detailRoom returns the lines left for the content between chrome, the frame,
+// the line indicator and the help.
+func (m Model) detailRoom(chrome string) int {
+	footer := "\nindicator\n\n" + m.observationDetailHelp()
+	return max(0, m.Height-m.frameHeight()-lipgloss.Height(chrome+footer))
 }
 
 func (m Model) observationDetailViewport() int {
 	if m.Height <= 0 {
 		return 5
 	}
-	chrome := m.observationDetailChrome() +
-		fmt.Sprintf("\n  %s", timestampStyle.Render("line 1-1 of 1")) +
-		helpStyle.Render("\n  j/k scroll • c copy • t timeline • esc back")
-	return m.viewportHeight(chrome)
+	return m.detailRoom(m.observationDetailChrome())
 }
 
 func (m Model) observationDetailMaxScroll() int {
@@ -799,11 +690,14 @@ func localTime(utc string) string {
 	return timeutil.FormatLocal(utc)
 }
 
-func renderObservationState(state string) string {
-	if state == "needs_review" {
-		return stateWarningBadgeStyle.Render(state)
+func stateLabel(state string) string {
+	switch state {
+	case "active":
+		return "vigente"
+	case "needs_review":
+		return "por revisar"
 	}
-	return detailValueStyle.Render(state)
+	return state
 }
 
 func formatReviewDate(value string) string {

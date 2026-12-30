@@ -141,7 +141,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case clipboardCopiedMsg:
 		// Emit the OSC 52 sequence to stdout so the terminal copies the content,
 		// set the feedback label, and schedule its removal after 2 seconds.
-		m.CopyFeedback = "✓ Copied!"
+		m.CopyFeedback = copiedFeedback
 		return m, tea.Batch(
 			tea.Println(msg.sequence),
 			clearFeedbackAfter(2*time.Second),
@@ -196,11 +196,11 @@ func (m Model) handleKeyPress(key string) (tea.Model, tea.Cmd) {
 // ─── Dashboard ───────────────────────────────────────────────────────────────
 
 var dashboardMenuItems = []string{
-	"Search memories",
-	"Recent observations",
-	"Browse sessions",
-	"Setup agent plugin",
-	"Quit",
+	"Buscar memorias",
+	"Memorias recientes",
+	"Sesiones",
+	"Conectar un agente",
+	"Salir",
 }
 
 func (m Model) handleDashboardKeys(key string) (tea.Model, tea.Cmd) {
@@ -306,10 +306,7 @@ func (m Model) handleSearchKeys(key string) (tea.Model, tea.Cmd) {
 // ─── Search Results ──────────────────────────────────────────────────────────
 
 func (m Model) handleSearchResultsKeys(key string) (tea.Model, tea.Cmd) {
-	visibleItems := (m.Height - 10) / 2 // 2 lines per observation item
-	if visibleItems < 3 {
-		visibleItems = 3
-	}
+	visibleItems := m.visibleMemories(listChromeHeight)
 
 	switch key {
 	case "up", "k":
@@ -364,10 +361,7 @@ func (m Model) handleSearchResultsKeys(key string) (tea.Model, tea.Cmd) {
 // ─── Recent Observations ─────────────────────────────────────────────────────
 
 func (m Model) handleRecentKeys(key string) (tea.Model, tea.Cmd) {
-	visibleItems := (m.Height - 8) / 2 // 2 lines per observation item
-	if visibleItems < 3 {
-		visibleItems = 3
-	}
+	visibleItems := m.visibleMemories(listChromeHeight)
 
 	switch key {
 	case "up", "k":
@@ -482,10 +476,7 @@ func (m Model) handleSessionsKeys(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	visibleItems := m.Height - 8
-	if visibleItems < 5 {
-		visibleItems = 5
-	}
+	visibleItems := m.visibleSessions()
 
 	switch key {
 	case "up", "k":
@@ -529,10 +520,7 @@ func (m Model) handleSessionsKeys(key string) (tea.Model, tea.Cmd) {
 // ─── Session Detail ──────────────────────────────────────────────────────────
 
 func (m Model) handleSessionDetailKeys(key string) (tea.Model, tea.Cmd) {
-	visibleItems := (m.Height - 12) / 2 // 2 lines per observation item
-	if visibleItems < 3 {
-		visibleItems = 3
-	}
+	visibleItems := m.visibleMemories(m.sessionDetailChromeHeight())
 
 	switch key {
 	case "up", "k":
@@ -659,12 +647,12 @@ func (m Model) resetSessionDeleteState() Model {
 
 func sessionDeleteErrorMessage(sessionID string, err error) string {
 	if errors.Is(err, store.ErrSessionHasObservations) {
-		return fmt.Sprintf("Cannot delete session %q: it still has observations. Delete or move observations first.", sessionID)
+		return fmt.Sprintf("No se puede borrar la sesión %q: todavía tiene memorias. Primero bórralas o muévelas.", sessionID)
 	}
 	if errors.Is(err, store.ErrSessionNotFound) {
-		return fmt.Sprintf("Cannot delete session %q: session not found.", sessionID)
+		return fmt.Sprintf("No se puede borrar la sesión %q: no existe.", sessionID)
 	}
-	return fmt.Sprintf("Failed to delete session %q: %v", sessionID, err)
+	return fmt.Sprintf("No se pudo borrar la sesión %q: %v", sessionID, err)
 }
 
 // refreshScreen returns the appropriate data-loading Cmd for a given screen.

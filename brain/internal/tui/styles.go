@@ -2,207 +2,51 @@ package tui
 
 import "github.com/charmbracelet/lipgloss"
 
-// ─── Colors (yiz-brain Elephant palette) ─────────────────────────────────────────
-
+// Copy of internal/tui/styles/styles.go of the yiz-ai module, the source of
+// truth for the Acero palette and its styles: this module cannot import it.
 var (
-	colorBase     = lipgloss.Color("#191724") // Deep purple/black base
-	colorSurface  = lipgloss.Color("#1f1d2e") // Slightly lighter panel bg
-	colorOverlay  = lipgloss.Color("#6e6a86") // Muted purple borders
-	colorText     = lipgloss.Color("#e0def4") // Light lavender text
-	colorSubtext  = lipgloss.Color("#908caa") // Dim lavender
-	colorLavender = lipgloss.Color("#c4a7e7") // Primary brand purple
-	colorGreen    = lipgloss.Color("#9ccfd8") // Cyan/Teal for "success" (matches lightning)
-	colorPeach    = lipgloss.Color("#f6c177") // Warm accent
-	colorRed      = lipgloss.Color("#eb6f92") // Soft red
-	colorBlue     = lipgloss.Color("#31748f") // Deep cyan
-	colorMauve    = lipgloss.Color("#ebbcba") // Soft pink/mauve
-	colorYellow   = lipgloss.Color("#f1ca93") // Gold
-	colorTeal     = lipgloss.Color("#9ccfd8") // Bright Cyan (Lightning)
+	colorOverlay  = lipgloss.Color("#3d5068")
+	colorText     = lipgloss.Color("#dbe8f5")
+	colorSubtext  = lipgloss.Color("#8ea3ba")
+	colorLavender = lipgloss.Color("#f7fbff")
+	colorGreen    = lipgloss.Color("#b3c7dc")
+	colorRed      = lipgloss.Color("#d98a94")
+	colorBlue     = lipgloss.Color("#5f87b5")
+	colorMauve    = lipgloss.Color("#86a9cf")
 )
 
-// ─── Layout Styles ───────────────────────────────────────────────────────────
+// cursorMark is the prefix of the focused item.
+const cursorMark = "▸ "
 
 var (
-	// App frame
-	appStyle = lipgloss.NewStyle().
-			Foreground(colorText).
-			Background(colorBase).
+	titleStyle    = lipgloss.NewStyle().Foreground(colorLavender).Bold(true)
+	headingStyle  = lipgloss.NewStyle().Foreground(colorMauve).Bold(true)
+	textStyle     = lipgloss.NewStyle().Foreground(colorText)
+	subtextStyle  = lipgloss.NewStyle().Foreground(colorSubtext)
+	helpStyle     = lipgloss.NewStyle().Foreground(colorSubtext)
+	selectedStyle = lipgloss.NewStyle().Foreground(colorLavender).Bold(true)
+	successStyle  = lipgloss.NewStyle().Foreground(colorGreen)
+	warningStyle  = lipgloss.NewStyle().Foreground(colorGreen)
+	errorStyle    = lipgloss.NewStyle().Foreground(colorRed)
+
+	frameStyle = lipgloss.NewStyle().
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(colorOverlay).
 			Padding(1, 2)
 
-	// Header bar
-	headerStyle = lipgloss.NewStyle().
-			Bold(true).
-			Foreground(colorLavender).
-			BorderStyle(lipgloss.NormalBorder()).
-			BorderBottom(true).
+	panelStyle = lipgloss.NewStyle().
+			Border(lipgloss.NormalBorder()).
 			BorderForeground(colorOverlay).
-			PaddingBottom(1).
-			MarginBottom(1)
-
-	// Footer / help bar
-	helpStyle = lipgloss.NewStyle().
-			Foreground(colorSubtext).
-			MarginTop(1)
-
-	// Error message
-	errorStyle = lipgloss.NewStyle().
-			Foreground(colorRed).
-			Bold(true).
 			Padding(0, 1)
-
-	// Clipboard copy feedback ("✓ Copied!")
-	copyFeedbackStyle = lipgloss.NewStyle().
-				Foreground(colorGreen).
-				Bold(true).
-				Padding(0, 1)
 )
 
-// ─── Dashboard Styles ────────────────────────────────────────────────────────
-
+// Styles of the memory rows, which the installer does not have.
 var (
-	// Big stat number
-	statNumberStyle = lipgloss.NewStyle().
-			Bold(true).
-			Foreground(colorGreen).
-			Width(8).
-			Align(lipgloss.Right)
-
-	// Stat label
-	statLabelStyle = lipgloss.NewStyle().
-			Foreground(colorText).
-			PaddingLeft(2)
-
-	// Stat card container
-	statCardStyle = lipgloss.NewStyle().
-			BorderStyle(lipgloss.NormalBorder()).
-			BorderForeground(colorOverlay).
-			Padding(1, 2).
-			MarginBottom(1)
-
-	// Menu item (normal)
-	menuItemStyle = lipgloss.NewStyle().
-			Foreground(colorText).
-			PaddingLeft(2)
-
-	// Menu item (selected)
-	menuSelectedStyle = lipgloss.NewStyle().
-				Foreground(colorLavender).
-				Bold(true).
-				PaddingLeft(1)
-
-	// Dashboard title
-	titleStyle = lipgloss.NewStyle().
-			Bold(true).
-			Foreground(colorMauve).
-			MarginBottom(1)
+	idStyle      = lipgloss.NewStyle().Foreground(colorBlue)
+	typeStyle    = lipgloss.NewStyle().Foreground(colorMauve)
+	projectStyle = lipgloss.NewStyle().Foreground(colorGreen)
+	labelStyle   = lipgloss.NewStyle().Foreground(colorSubtext).Width(labelWidth)
 )
 
-// ─── List Styles ─────────────────────────────────────────────────────────────
-
-var (
-	// List item (normal)
-	listItemStyle = lipgloss.NewStyle().
-			Foreground(colorText).
-			PaddingLeft(2)
-
-	// List item (selected/cursor)
-	listSelectedStyle = lipgloss.NewStyle().
-				Foreground(colorLavender).
-				Bold(true).
-				PaddingLeft(1)
-
-	// Observation type badge
-	typeBadgeStyle = lipgloss.NewStyle().
-			Foreground(colorPeach).
-			Bold(true)
-
-	// Observation lifecycle warning badge
-	stateWarningBadgeStyle = lipgloss.NewStyle().
-				Foreground(colorYellow).
-				Bold(true)
-
-	// Observation ID
-	idStyle = lipgloss.NewStyle().
-		Foreground(colorBlue)
-
-	// Timestamp
-	timestampStyle = lipgloss.NewStyle().
-			Foreground(colorSubtext).
-			Italic(true)
-
-	// Project name
-	projectStyle = lipgloss.NewStyle().
-			Foreground(colorYellow)
-
-	// Content preview
-	contentPreviewStyle = lipgloss.NewStyle().
-				Foreground(colorSubtext).
-				PaddingLeft(4)
-)
-
-// ─── Detail View Styles ──────────────────────────────────────────────────────
-
-var (
-	// Section heading in detail views
-	sectionHeadingStyle = lipgloss.NewStyle().
-				Bold(true).
-				Foreground(colorMauve).
-				MarginTop(1).
-				MarginBottom(1)
-
-	// Detail content
-	detailContentStyle = lipgloss.NewStyle().
-				Foreground(colorText).
-				PaddingLeft(2)
-
-	// Detail label
-	detailLabelStyle = lipgloss.NewStyle().
-				Foreground(colorSubtext).
-				Width(14).
-				Align(lipgloss.Right).
-				PaddingRight(1)
-
-	// Detail value
-	detailValueStyle = lipgloss.NewStyle().
-				Foreground(colorText)
-)
-
-// ─── Timeline Styles ─────────────────────────────────────────────────────────
-
-var (
-	// Timeline focus observation
-	timelineFocusStyle = lipgloss.NewStyle().
-				BorderStyle(lipgloss.NormalBorder()).
-				BorderForeground(colorLavender).
-				Padding(0, 1)
-
-	// Timeline before/after items
-	timelineItemStyle = lipgloss.NewStyle().
-				Foreground(colorSubtext).
-				PaddingLeft(2)
-
-	// Timeline arrow connector
-	timelineConnectorStyle = lipgloss.NewStyle().
-				Foreground(colorOverlay)
-)
-
-// ─── Search Styles ───────────────────────────────────────────────────────────
-
-var (
-	searchInputStyle = lipgloss.NewStyle().
-				BorderStyle(lipgloss.NormalBorder()).
-				BorderForeground(colorLavender).
-				Foreground(colorText).
-				Padding(0, 1).
-				MarginBottom(1)
-
-	searchHighlightStyle = lipgloss.NewStyle().
-				Foreground(colorTeal).
-				Bold(true)
-
-	noResultsStyle = lipgloss.NewStyle().
-			Foreground(colorSubtext).
-			Italic(true).
-			PaddingLeft(2).
-			MarginTop(1)
-)
+// labelWidth is the width of the label column in the detail screens.
+const labelWidth = 13

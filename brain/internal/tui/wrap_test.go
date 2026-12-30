@@ -30,11 +30,11 @@ func TestViewObservationDetailWrapping(t *testing.T) {
 	contentLines := 0
 
 	for _, line := range lines {
-		if strings.Contains(line, "Content") {
+		if strings.Contains(line, "Contenido") {
 			contentStarted = true
 			continue
 		}
-		if contentStarted && strings.TrimSpace(line) != "" && !strings.Contains(line, "scroll") {
+		if contentStarted && strings.TrimSpace(line) != "" && !strings.Contains(line, "desplazar") {
 			contentLines++
 		}
 	}

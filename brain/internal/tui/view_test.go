@@ -65,13 +65,13 @@ func TestRenderObservationListItem(t *testing.T) {
 	if !strings.Contains(line, "yiz-brain") {
 		t.Fatal("project label should be rendered when project is set")
 	}
-	if !strings.Contains(line, "pinned") {
+	if !strings.Contains(line, "fijada") {
 		t.Fatal("pinned item should include pin indicator")
 	}
 
 	reviewAfter := "2026-01-01 00:00:00"
 	staleLine := m.renderObservationListItem(0, 43, "decision", "Needs review", "content", "2026-01-01", &project, "needs_review", &reviewAfter, false)
-	if !strings.Contains(staleLine, "needs_review") {
+	if !strings.Contains(staleLine, "por revisar") {
 		t.Fatal("stale item should include needs_review badge")
 	}
 }
@@ -82,17 +82,11 @@ func TestViewRouterAndErrorRendering(t *testing.T) {
 	m.ErrorMsg = "boom"
 
 	out := m.View()
-	if !strings.Contains(out, "Unknown screen") {
+	if !strings.Contains(out, "Pantalla desconocida") {
 		t.Fatal("unknown screen fallback text missing")
 	}
 	if !strings.Contains(out, "Error: boom") {
 		t.Fatal("error message should be appended to view")
-	}
-}
-
-func TestAppStyleUsesDarkBaseBackground(t *testing.T) {
-	if got := appStyle.GetBackground(); got != colorBase {
-		t.Fatalf("appStyle background = %v, want %v", got, colorBase)
 	}
 }
 
@@ -109,16 +103,16 @@ func TestViewSearchResultsAndScrollIndicator(t *testing.T) {
 	}
 
 	out := m.viewSearchResults()
-	if !strings.Contains(out, "Search: \"needle\"") {
+	if !strings.Contains(out, "Resultados de \"needle\"") {
 		t.Fatal("search header missing")
 	}
-	if !strings.Contains(out, "showing 1-3 of 4") {
+	if !strings.Contains(out, "mostrando 1-3 de 4") {
 		t.Fatal("scroll indicator missing for overflowing list")
 	}
 
 	m.SearchResults = nil
 	out = m.viewSearchResults()
-	if !strings.Contains(out, "No memories found") {
+	if !strings.Contains(out, "No hay memorias") {
 		t.Fatal("empty result state missing")
 	}
 }
@@ -130,7 +124,7 @@ func TestViewSetupBranches(t *testing.T) {
 	m.SetupInstalling = true
 	m.SetupInstallingName = "opencode"
 	out := m.viewSetup()
-	if !strings.Contains(out, "Installing opencode plugin") {
+	if !strings.Contains(out, "Instalando el complemento en opencode") {
 		t.Fatal("installing state should render progress line")
 	}
 
@@ -138,17 +132,17 @@ func TestViewSetupBranches(t *testing.T) {
 	m.SetupDone = true
 	m.SetupResult = &setup.Result{Agent: "opencode", Destination: "/tmp/plugins", Files: 2}
 	out = m.viewSetup()
-	if !strings.Contains(out, "Installed opencode plugin") {
+	if !strings.Contains(out, "Complemento instalado en opencode") {
 		t.Fatal("success state should render install result")
 	}
-	if !strings.Contains(out, "Next Steps") {
+	if !strings.Contains(out, "Siguientes pasos") {
 		t.Fatal("success state should render post-install instructions")
 	}
 
 	m.SetupResult = nil
 	m.SetupError = "permission denied"
 	out = m.viewSetup()
-	if !strings.Contains(out, "Installation failed") {
+	if !strings.Contains(out, "No se pudo instalar") {
 		t.Fatal("error state should render failure message")
 	}
 }
@@ -158,7 +152,7 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 	m.Height = 40
 
 	out := m.viewObservationDetail()
-	if !strings.Contains(out, "Loading") {
+	if !strings.Contains(out, "Cargando") {
 		t.Fatal("detail view should render loading state when observation is nil")
 	}
 
@@ -179,13 +173,13 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 	m.SelectedObservation.ReviewAfter = &reviewAfter
 	m.DetailScroll = 99
 	out = m.viewObservationDetail()
-	if !strings.Contains(out, "Observation #42") || !strings.Contains(out, "Content") {
+	if !strings.Contains(out, "Memoria #42") || !strings.Contains(out, "Contenido") {
 		t.Fatal("detail view should render metadata and content section")
 	}
-	if !strings.Contains(out, "State:") || !strings.Contains(out, "active") || !strings.Contains(out, "Review:") || !strings.Contains(out, "2027-02-03") {
+	if !strings.Contains(out, "Estado") || !strings.Contains(out, "vigente") || !strings.Contains(out, "Revisar") || !strings.Contains(out, "2027-02-03") {
 		t.Fatal("detail view should render lifecycle state and review date")
 	}
-	if !strings.Contains(out, "Pinned:") || !strings.Contains(out, "true") {
+	if !strings.Contains(out, "Fijada") || !strings.Contains(out, "sí") {
 		t.Fatal("detail view should render pinned state")
 	}
 	if !strings.Contains(out, "line") {
@@ -193,7 +187,7 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 	}
 
 	out = m.viewTimeline()
-	if !strings.Contains(out, "Loading") {
+	if !strings.Contains(out, "Cargando") {
 		t.Fatal("timeline should render loading state when nil")
 	}
 
@@ -205,13 +199,13 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 		TotalInRange: 3,
 	}
 	out = m.viewTimeline()
-	if !strings.Contains(out, "Timeline") || !strings.Contains(out, "Before") || !strings.Contains(out, "After") {
+	if !strings.Contains(out, "Cronología") || !strings.Contains(out, "Antes") || !strings.Contains(out, "Después") {
 		t.Fatal("timeline should render focus and before/after sections")
 	}
 
 	m.Sessions = nil
 	out = m.viewSessions()
-	if !strings.Contains(out, "No sessions yet") {
+	if !strings.Contains(out, "Todavía no hay sesiones") {
 		t.Fatal("sessions view should render empty state")
 	}
 
@@ -227,27 +221,27 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 		{ID: "s7", Project: "yiz-brain", StartedAt: "2026-01-07", ObservationCount: 1},
 	}
 	out = m.viewSessions()
-	if !strings.Contains(out, "Sessions") || !strings.Contains(out, "showing 1-6 of 7") {
+	if !strings.Contains(out, "Sesiones") || !strings.Contains(out, "mostrando 1-5 de 7") {
 		t.Fatal("sessions view should render list and scroll indicator")
 	}
 
 	// Force minimum visible items branch
 	m.Height = 2
 	out = m.viewSessions()
-	if !strings.Contains(out, "Sessions") {
+	if !strings.Contains(out, "Sesiones") {
 		t.Fatal("sessions view should render when height is very small")
 	}
 
 	m.SelectedSessionIdx = 99
 	out = m.viewSessionDetail()
-	if !strings.Contains(out, "Session not found") {
+	if !strings.Contains(out, "No se encontró la sesión") {
 		t.Fatal("session detail should guard invalid index")
 	}
 
 	m.SelectedSessionIdx = 0
 	m.SessionObservations = nil
 	out = m.viewSessionDetail()
-	if !strings.Contains(out, "No observations in this session") {
+	if !strings.Contains(out, "Esta sesión no tiene memorias") {
 		t.Fatal("session detail should render empty observations state")
 	}
 
@@ -259,7 +253,7 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 		{ID: 4, Type: "bugfix", Title: "four", Content: "d", CreatedAt: "2026-01-01"},
 	}
 	out = m.viewSessionDetail()
-	if !strings.Contains(out, "Observations (4)") {
+	if !strings.Contains(out, "Memorias (4)") {
 		t.Fatal("session detail should show observations heading")
 	}
 }
@@ -273,19 +267,19 @@ func TestViewSessionsDeletePrompt(t *testing.T) {
 	m.SessionDeleteProject = "yiz-brain"
 
 	out := m.viewSessions()
-	if !strings.Contains(out, "Confirm Session Delete") {
+	if !strings.Contains(out, "Borrar sesión") {
 		t.Fatal("delete prompt should render heading")
 	}
 	if !strings.Contains(out, "session-1") || !strings.Contains(out, "yiz-brain") {
 		t.Fatal("delete prompt should render selected session context")
 	}
-	if !strings.Contains(out, "[y] Delete") || !strings.Contains(out, "[n] Cancel") || !strings.Contains(out, "[esc] Cancel") {
+	if !strings.Contains(out, "y borrar") || !strings.Contains(out, "n cancelar") || !strings.Contains(out, "esc cancelar") {
 		t.Fatal("delete prompt should render y/n/esc options")
 	}
 
 	m.SessionDeleteState = SessionDeleteStateDeleting
 	out = m.viewSessions()
-	if !strings.Contains(out, "Deleting Session") || !strings.Contains(out, "session-1") {
+	if !strings.Contains(out, "Borrando la sesión") || !strings.Contains(out, "session-1") {
 		t.Fatal("deleting state should render selected session context")
 	}
 }
@@ -299,14 +293,14 @@ func TestViewSetupRemainingBranches(t *testing.T) {
 	}
 
 	out := m.viewSetup()
-	if !strings.Contains(out, "Select an agent to set up") || !strings.Contains(out, "Install to") {
+	if !strings.Contains(out, "Conectar un agente") || !strings.Contains(out, "/tmp/claude") || !strings.Contains(out, "/tmp/opencode") {
 		t.Fatal("setup selection mode should render options and install paths")
 	}
 
 	m.SetupInstalling = true
 	m.SetupInstallingName = "claude-code"
 	out = m.viewSetup()
-	if !strings.Contains(out, "Running claude plugin marketplace add + install") {
+	if !strings.Contains(out, "claude plugin marketplace add") {
 		t.Fatal("setup installing should render claude-code specific progress text")
 	}
 
@@ -315,14 +309,14 @@ func TestViewSetupRemainingBranches(t *testing.T) {
 	m.SetupError = ""
 	m.SetupResult = &setup.Result{Agent: "claude-code", Destination: "/tmp/claude", Files: 0}
 	out = m.viewSetup()
-	if !strings.Contains(out, "Verify with: claude plugin list") {
+	if !strings.Contains(out, "claude plugin list") {
 		t.Fatal("setup success for claude-code should render next steps")
 	}
 
 	m.SetupResult = nil
 	m.SetupError = ""
 	out = m.viewSetup()
-	if !strings.Contains(out, "enter/esc back to dashboard") {
+	if !strings.Contains(out, "enter volver al inicio") {
 		t.Fatal("setup done without result/error should still render return help")
 	}
 }
@@ -335,16 +329,16 @@ func TestViewSetupAllowlistPrompt(t *testing.T) {
 		m.SetupResult = &setup.Result{Agent: "claude-code", Destination: "claude plugin system"}
 
 		out := m.viewSetup()
-		if !strings.Contains(out, "Installed claude-code plugin") {
+		if !strings.Contains(out, "Complemento instalado en claude-code") {
 			t.Fatal("prompt should show install success")
 		}
-		if !strings.Contains(out, "Permissions Allowlist") {
+		if !strings.Contains(out, "Permisos de Claude Code") {
 			t.Fatal("prompt should show allowlist heading")
 		}
 		if !strings.Contains(out, "settings.json") {
 			t.Fatal("prompt should mention settings.json")
 		}
-		if !strings.Contains(out, "[y] Yes") || !strings.Contains(out, "[n] No") {
+		if !strings.Contains(out, "y sí") || !strings.Contains(out, "n no") {
 			t.Fatal("prompt should show y/n options")
 		}
 	})
@@ -357,7 +351,7 @@ func TestViewSetupAllowlistPrompt(t *testing.T) {
 		m.SetupAllowlistApplied = true
 
 		out := m.viewSetup()
-		if !strings.Contains(out, "tools added to allowlist") {
+		if !strings.Contains(out, "ya no piden permiso") {
 			t.Fatal("should show allowlist success")
 		}
 	})
@@ -370,7 +364,7 @@ func TestViewSetupAllowlistPrompt(t *testing.T) {
 		m.SetupAllowlistError = "permission denied"
 
 		out := m.viewSetup()
-		if !strings.Contains(out, "Allowlist update failed") {
+		if !strings.Contains(out, "No se pudieron guardar los permisos") {
 			t.Fatal("should show allowlist error")
 		}
 		if !strings.Contains(out, "permission denied") {
@@ -414,7 +408,7 @@ func TestObservationDetailScrollStopsAtContentBottom(t *testing.T) {
 	if got := lipgloss.Height(out); got > m.Height {
 		t.Fatalf("render height = %d, terminal height = %d", got, m.Height)
 	}
-	if !strings.Contains(out, "j/k scroll") {
+	if !strings.Contains(out, "↑↓ desplazar") {
 		t.Fatal("detail help should remain visible in an 80x24 terminal")
 	}
 
@@ -463,7 +457,7 @@ func TestObservationDetailScrollsInShortViewport(t *testing.T) {
 	if got := lipgloss.Height(out); got > m.Height {
 		t.Fatalf("render height = %d, terminal height = %d", got, m.Height)
 	}
-	if !strings.Contains(out, "scrollable line") || !strings.Contains(out, "j/k scroll") {
+	if !strings.Contains(out, "scrollable line") || !strings.Contains(out, "↑↓ desplazar") {
 		t.Fatal("short detail view should show content and scroll help")
 	}
 }
