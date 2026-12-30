@@ -16,7 +16,9 @@ if ! command -v go >/dev/null 2>&1; then
   exit 1
 fi
 
-version="$(git -C "$root" describe --tags --match 'yiz-v*' --always --dirty 2>/dev/null || echo dev)"
+version="$(cat "$root/VERSION")"
+commit="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
+version="$version${commit:++$commit}"
 mkdir -p "$bin_dir"
 tmp=""
 trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
@@ -25,7 +27,7 @@ trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
 # so a failed build leaves the installed one as it was.
 build_program() {
   tmp="$(mktemp "$bin_dir/.$3.XXXXXX")"
-  (cd "$1" && go build -trimpath -ldflags "-s -w -X main.version=${version#yiz-v}" -o "$tmp" "$2")
+  (cd "$1" && go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$tmp" "$2")
   chmod 755 "$tmp"
   mv -f "$tmp" "$bin_dir/$3"
   tmp=""

@@ -14,14 +14,16 @@ Objective: turn the Engram v3.9.0 copy in `brain/` into yiz-brain, local only, u
 
 ## Tasks
 
-- [ ] B1 (S2, S3) Remove cloud, Pi, telemetry, updates and the upstream release machinery. Delegated.
-- [ ] B2 (S1, S5, S6) Rename to yiz-brain. Delegated.
-- [ ] B3 (S4) `yiz-brain import-engram`. Delegated.
+- [x] B1 (S2, S3) Remove cloud, Pi, telemetry, updates and the upstream release machinery. Delegated.
+- [x] B2 (S1, S5, S6) Rename to yiz-brain. Delegated.
+- [x] B3 (S4) `yiz-brain import-engram`. Delegated.
 - [ ] B4 (S7) Terminal interface in Spanish with the Acero colours. Inline.
-- [ ] B5 (S1) Connect yiz-ai to yiz-brain instead of Engram. After `feature/clean-base`.
+- [x] B5 (S1) Connect yiz-ai to yiz-brain instead of Engram. Delegated. Commit `02956471e`.
 
 ## Log
 
 - **L1 Request (2026-12-29)**: "por cierto estas teniendo en consideracion que yiz-ai tendra su propio engram y este debe llamarse yiz-brain?"
 - **L2 Approval (2026-12-29)**: "todo lo que puedas adelentar en paralelo hazlo para avanzar y liberar la primer versión de yiz-ai lo mas pronto posible, asi como ya instalarla y probarla y borrar todo lo de gentle-ai de mi pc. SI hagamos lo que propones, si podemos adelantar en paralelo mucho mejor."
 - **L3 Base**: Engram v3.9.0 (`fa4ed0b3`, 2026-12-22, MIT) imported with `git subtree add --prefix=brain`. It is a separate Go module, so the root module does not build it. One repository means one install script for both programs (parent's choice).
+- **Evidence (2026-12-29)**: B1 `57754770c`, B2 `973d4b757`, B3 `7500e89a5`. The parent imported a copy of the owner's memories: 789 of 789 identical in all 22 columns, 12 sessions, 93 relations, integrity ok, second run adds nothing. `brain/.yiz-brain/config.json` is needed by 13 tests of `internal/mcp`; upstream kept it at the repository root.
+- **Known**: `mem_save` with an explicit project that has no memories yet is refused and points to automatic detection (upstream behaviour).

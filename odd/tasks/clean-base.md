@@ -25,10 +25,10 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 - [x] T5 (S3) Remove telemetry. Inline. Commit: see `refactor!: remove telemetry`.
 - [x] T6 (S3, S4) Remove Pi and the adapters that are not Claude Code, OpenCode, Gemini or Codex. Delegated to one worker (context backstop), verified by the parent. Commit `344978492`.
 - [x] T7 (S3) Remove RDD; rescue the locking that `filecoord` and `statecoord` use. Lock inline (`6f72e9dc9`); the rest delegated to one worker (context backstop), verified by the parent. Commit: `refactor!: remove receipt-driven development`.
-- [ ] T8 (S1) Remove upstream GitHub workflows, release signing and leftovers. Inline.
-- [ ] T9 (S5) Rename command, state folder and markers; disconnect the updater. Inline.
-- [ ] T10 (S6) Rebrand the installer and show screenshots. Inline.
-- [ ] T11 (S7) Documentation. Inline.
+- [x] T8 (S1) Remove upstream GitHub workflows, release signing and leftovers. Inline. Commit `54376c446`.
+- [x] T9 (S5) Rename command, state folder and markers; disconnect the updater. Delegated. Commits `978bc56d7`, `8b90255b0`.
+- [x] T10 (S6) Rebrand the installer and show screenshots. Inline. Commits `be34dcfe5`, `890fe1651`.
+- [x] T11 (S7) Documentation. Inline. Commit `ebb92d2f1`.
 
 ## Log
 
@@ -50,3 +50,9 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 - **L16 Migration finding (measured, isolated HOME)**: the gentle-ai 5.4.0 uninstaller leaves about 500 lines in `CLAUDE.md` and 8 agents, and `uninstall --all` fails. Stage 2 needs its own one-time clean-up of gentle-ai 5.4.0. The digest tables that recognize files of older versions are therefore not needed and go away in T9.
 - **L17 Owner decision (2026-12-29, "si me agrada esa idea"), for the panel stage**: one local panel process that starts after install and at login, and that every session silently checks and revives; done cards stay visible 24 hours and then move to a searchable history per project; Done needs evidence; dead sessions move their card to "Te toca a ti"; backlog clean-up is only suggested; nothing is deleted; no tokens.
 - **L18 Next step**: T8, then T9. Helpers and drafts are in `odd/prep/clean-base/` (delete that folder when stage 1 closes): `rename.py` turns gentle-ai into yiz-ai and already compiled in a rehearsal; the failures left were the old-version digests, the updater and its tests. `logo.go.txt` and `styles.go.txt` are the installer look for T10, `tuishot.*` take real pictures of the installer, `README.draft.md` and `install.sh` are drafts for T11 and T9, `gt.sh` runs tests with an isolated HOME.
+- **L19 Owner decision (2026-12-29, "sí, dejemos ese punto medio como el modo normal")**: Claude works freely on normal work and asks before delicate actions; secrets and total deletions are blocked.
+- **L20 Owner request (2026-12-29)**: see in every session "Yiz-ai: ready", the model, the context used and the subscription limits; choose the compaction point in the installer; at least two own Claude Code themes. Done in `890fe1651`. He chose 400k for himself. Simulation over his 3 long sessions, cost only: 200k +14 %, 600k +19 %, 700k +29 % against 400k; quality was not measured.
+- **L21 Release branch**: `release/0.1.0` starts at `feature/yiz-brain` and carries the work of `feature/clean-base` on top, cherry-picked because no merge commits are used. The version lives in `VERSION`.
+- **L22 Evidence**: on the release branch 57 packages of yiz-ai pass. Rehearsal on a copy of the owner's configuration with Claude Code 2.1.358: move, install, import and `claude mcp list` (yiz-brain connected) all worked.
+- **L23 Not run**: the Docker end-to-end suite and the dead-code ratchet.
+- **L24 Next**: panel, Mexican persona, ODD/SDD suggester, preferences layer, remaining English messages.
