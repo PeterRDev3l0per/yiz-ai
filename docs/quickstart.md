@@ -58,7 +58,7 @@ when Homebrew is outside PATH.
   the release tag and verified against the Go checksum database; without Go it
   fails closed and just prints that command. See [platforms.md](platforms.md)
   and the
-  [restoration gate](release-signing.md#windows-distribution-restoration-gate).
+  [restoration gate].
 
 ```powershell
 # Stable channel: v5.2.0

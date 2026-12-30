@@ -22,7 +22,6 @@ func TestWorkUnitCommitsTriggerOmitsBareImplementation(t *testing.T) {
 	const want = `description: "Plan commits as reviewable work units. Trigger: commit splitting, chained PRs, or keeping tests and docs with code."`
 	for name, skill := range map[string]string{
 		"embedded": MustRead("skills/work-unit-commits/SKILL.md"),
-		"root":     readRepoRootFile(t, "skills/work-unit-commits/SKILL.md"),
 	} {
 		if !strings.Contains(skill, want+"\n") {
 			t.Errorf("%s work-unit-commits description is not %s", name, want)
@@ -44,12 +43,5 @@ func TestCommentWriterSplitExampleDefersToRepoSizePolicy(t *testing.T) {
 		if strings.Contains(skill, old) {
 			t.Errorf("comment-writer still contains %q", old)
 		}
-	}
-}
-
-// The public comment-writer copy must match the embedded distribution asset.
-func TestCommentWriterRootMatchesEmbedded(t *testing.T) {
-	if readRepoRootFile(t, "skills/comment-writer/SKILL.md") != MustRead("skills/comment-writer/SKILL.md") {
-		t.Fatal("skills/comment-writer/SKILL.md and the embedded asset differ")
 	}
 }

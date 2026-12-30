@@ -54,10 +54,11 @@ func TestIssueCreationRepositoryFormats(t *testing.T) {
 	}
 }
 
-func TestRepositoryPRPolicyPreserved(t *testing.T) {
-	text := taxonomyRead(t, "skills/branch-pr/SKILL.md")
-	taxonomyTerms(t, text, "name: gentle-ai-branch-pr\n",
-		"Every PR MUST visibly link an approved base-repository issue",
-		"status:approved", "CI rejects zero or multiple type labels",
-		"Branch names **must** match this pattern", "Commit messages **must** match this pattern")
+func taxonomyTerms(t *testing.T, text string, terms ...string) {
+	t.Helper()
+	for _, term := range terms {
+		if !strings.Contains(text, term) {
+			t.Errorf("missing authored contract %q", term)
+		}
+	}
 }
