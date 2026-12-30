@@ -750,6 +750,9 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 		apply = append(apply, communityToolInstallStep{id: "community-tool:" + string(tool), tool: tool, workspaceDir: r.workspaceDir, homeDir: r.homeDir, agents: r.resolved.Agents, state: r.state, forceCommunityTools: r.forceCommunityTools})
 	}
 
+	// After every prompt and skill writer; Gemini publishes what it leaves.
+	apply = append(apply, preferencesSteps("preferences", r.homeDir, r.scope, r.resolved.Agents, r.state, nil, nil)...)
+
 	// After every prompt writer, including community-tool guidance.
 	apply = append(apply, geminiModulesSteps("agent:gemini-modules", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
 

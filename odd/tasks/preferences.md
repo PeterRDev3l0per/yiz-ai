@@ -5,7 +5,7 @@ Panel: Tus preferencias aparte
 
 ## Specs
 
-The approved design is `docs/design/preferencias.md`; the user-facing strings are in Spanish.
+The approved design is `odd/design/preferencias.md`; the user-facing strings are in Spanish.
 
 - **S1 The owner's folder is his.** "nunca se pierdan al actualizar": install, sync, persona change, restore and uninstall leave `~/yiz` byte-identical. Only `yiz-ai preferencias iniciar` creates it, without overwriting.
 - **S2 Rules.** Claude gets one `@~/yiz/reglas/<file>` line per rule in a managed section at the start of `CLAUDE.md`, in alphabetical order. Other programs get the full text in the same section.
@@ -21,8 +21,8 @@ The approved design is `docs/design/preferencias.md`; the user-facing strings ar
 
 - [x] P1 (S2, S3, S5, S9) Package that plans and applies the connection. Inline.
 - [x] P2 (S1, S4, S8) Core protection: skill writer, backup, restore, uninstall. Inline.
-- [ ] P3 (S2, S3, S5) Install and sync steps, with rollback and messages. Inline.
-- [ ] P4 (S6, S7) Command, doctor, help and docs. Inline.
+- [x] P3 (S2, S3, S5) Install and sync steps, with rollback and messages. Inline.
+- [x] P4 (S6, S7) Command, doctor, help and docs. Inline.
 - [ ] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
 
 ## Log
@@ -30,3 +30,7 @@ The approved design is `docs/design/preferencias.md`; the user-facing strings ar
 - **L1 Request (2026-12-30, owner, verbatim)**: "sí, apruebo el diseño, empieza la etapa 1"
 - **L2 Earlier request (verbatim)**: "sí, que yiz-ai las reparta, escribe el diseño completo."
 - **L3 Finding (measured)**: with the current program, installing overwrites an owner's skill linked under a core name. Reading `internal/backup/restore.go` adds a second path: a backup taken before the link exists would be restored through it.
+- **L4 Kept rule**: `~/.agents/skills` refuses links instead of skipping them (two existing tests pin it), so the skip applies only to each program's own skills folder.
+- **L5 Gap found by a test**: Gemini's persona rewrites its whole file, so with `~/yiz` missing the rules would vanish. The step now remembers the section before anything writes.
+- **L6 Rehearsal (real program, throwaway home, no network)**: install, sync twice, neutral persona, three restores, sync, uninstall. The owner's folder kept the same checksum at every step; the second sync changed nothing; uninstall returned `CLAUDE.md` to its first text.
+- **L7** The design moved to `odd/design/`: a test keeps `docs/` free of retired terms.

@@ -22,6 +22,7 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai sync` | Vuelve a aplicar la configuración que elegiste. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
 | `yiz-ai panel` | Abre tu panel en vivo. |
+| `yiz-ai preferencias` | Muestra tus reglas y skills de `~/yiz` y lo que falte corregir. |
 | `yiz-ai guardia` | Revisa los cambios antes de cada commit, en los proyectos donde lo enciendas. |
 | `yiz-ai compact` | Muestra o cambia cuándo se compacta la conversación. |
 | `yiz-ai restore` | Regresa a un respaldo. |
@@ -29,6 +30,26 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai skill-registry refresh` | Actualiza el índice de skills del proyecto. |
 | `yiz-ai codegraph init` | Crea el mapa del código de un proyecto. |
 | `yiz-ai version` | Muestra la versión. |
+
+## Tus preferencias
+
+Tus reglas y skills viven en `~/yiz`, una carpeta tuya con historial en git. yiz-ai la conecta a Claude Code y nunca la modifica: instalar, actualizar, restaurar un respaldo o desinstalar no la tocan.
+
+```bash
+yiz-ai preferencias iniciar
+```
+
+| Carpeta | Contenido |
+| --- | --- |
+| `~/yiz/reglas/` | Un archivo `.md` por regla, sin espacios en el nombre. |
+| `~/yiz/skills/` | Una carpeta por skill, con su `SKILL.md`. Los textos que comparten van en `_shared/`. |
+| `~/yiz/archivo/` | Lo que ya no usas. Nunca se carga. |
+
+Lo que edites vale desde la siguiente sesión. Si agregas, renombras o quitas algo, ejecuta `yiz-ai sync`. Guarda tus cambios con git: yiz-ai no hace commits por ti.
+
+Si una skill tuya se llama igual que una de yiz-ai, se usa la tuya. En `_shared/` es al revés, porque las skills de yiz-ai dependen de esos archivos.
+
+`yiz-ai preferencias` muestra el peso de tus reglas y lo que falte corregir, con su solución. `yiz-ai doctor` hace la misma revisión.
 
 ## Guardia de commits
 

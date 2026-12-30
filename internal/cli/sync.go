@@ -444,6 +444,7 @@ type syncRuntime struct {
 	state                *runtimeState
 	managedPaths         []string
 	changedFiles         []string // accumulates candidate paths reported by component injectors
+	changedLinks         []string // links to the owner's skills, reported as they are
 	skippedActions       []string // workspace-scope skips of global-only operations, surfaced as manual actions
 	skippedParts         []SyncSkippedAgent
 	backgroundPolicy     bool
@@ -641,6 +642,9 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 			guidanceBeforeSync: communitytool.HasAnyCodeGraphGuidance(r.homeDir),
 		})
 	}
+
+	// After every prompt and skill writer; Gemini publishes what it leaves.
+	apply = append(apply, preferencesSteps("sync:preferences", r.homeDir, r.scope, r.agentIDs, r.state, &r.changedFiles, &r.changedLinks)...)
 
 	// After every prompt writer, including CodeGraph guidance.
 	apply = append(apply, geminiModulesSteps("sync:agent:gemini-modules", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles)...)
@@ -1901,6 +1905,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 		return result, rollbackPostApplyError(orchestrator, result.Execution, err)
 	}
 	result.ChangedFiles = dedupPaths(append(result.ChangedFiles, compatibilityChanged...))
+	result.ChangedFiles = dedupPaths(append(result.ChangedFiles, rt.changedLinks...))
 	if background.activationPlan != nil {
 		result.ChangedFiles = dedupPaths(append(result.ChangedFiles, background.activationPlan.ChangedPaths()...))
 	}

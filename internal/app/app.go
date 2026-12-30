@@ -91,6 +91,8 @@ func RunArgs(args []string, stdout io.Writer) error {
 			return cli.RunPanel(args[1:], Version, stdout)
 		case "compact":
 			return cli.RunCompact(args[1:], stdout)
+		case "preferencias":
+			return cli.RunPreferences(args[1:], stdout)
 		case "guardia":
 			return cli.RunGuard(args[1:], stdout)
 		case "install":

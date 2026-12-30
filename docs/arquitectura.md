@@ -32,6 +32,7 @@ internal/
     opencoderuntimeplugins/
     permissions/
     persona/
+    preferences/
     skills/
     statusline/
     theme/

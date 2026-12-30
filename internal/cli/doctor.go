@@ -112,6 +112,9 @@ func RunDoctor(ctx context.Context, w io.Writer) error {
 		doctor.Check{ID: doctor.CheckDiskSpace, Run: func(context.Context) doctor.Result { return checkDiskSpace(homeDir) }},
 		doctor.Check{ID: doctor.CheckPanel, Run: func(context.Context) doctor.Result { return checkPanel(homeDir) }},
 	)
+	if result := checkPreferences(homeDir); result != nil {
+		checks = append(checks, doctor.Check{ID: doctor.CheckPreferences, Run: func(context.Context) doctor.Result { return *result }})
+	}
 	if installedState.BackgroundIntent == model.OpenCodeBackgroundOn && doctorGOOS != "windows" {
 		checks = append(checks, doctor.Check{ID: doctor.CheckOpenCodeProfile, Run: func(context.Context) doctor.Result {
 			return checkOpenCodeProfile(homeDir, pathDirs)

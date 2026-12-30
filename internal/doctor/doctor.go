@@ -12,6 +12,7 @@ const (
 	CheckBrainReachable        CheckID = "yiz-brain:reachable"
 	CheckDiskSpace             CheckID = "disk:space"
 	CheckPanel                 CheckID = "panel"
+	CheckPreferences           CheckID = "preferencias"
 	CheckOpenCodeProfile       CheckID = "opencode:managed_profile"
 )
 
@@ -43,6 +44,7 @@ const (
 	RemedyStartBrain         RemedyID = "start-yiz-brain"
 	RemedyInspectBrain       RemedyID = "inspect-yiz-brain"
 	RemedyFreeDiskSpace      RemedyID = "free-disk-space"
+	RemedyReviewPreferences  RemedyID = "review-preferences"
 )
 
 // RemedyCategory groups remedies by the resource they concern.
@@ -109,6 +111,8 @@ func NewRemedy(id RemedyID, description string) *Remedy {
 		r.Category, r.EligibilityReason = RemedyCategoryService, "the owner decides when the panel runs"
 	case RemedyStartBrain, RemedyInspectBrain:
 		r.Category, r.EligibilityReason = RemedyCategoryService, "external process and log ownership is unknown"
+	case RemedyReviewPreferences:
+		r.Category, r.EligibilityReason = RemedyCategoryConfiguration, "the preferences folder is user-owned"
 	case RemedyFreeDiskSpace:
 		r.Category, r.EligibilityReason = RemedyCategoryStorage, "disk cleanup is user-owned"
 	default:

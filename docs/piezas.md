@@ -58,6 +58,7 @@ Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo
 | --- | --- |
 | `~/.claude/CLAUDE.md` | Instrucciones, entre marcas `<!-- yiz-ai:... -->`. Lo que escribas fuera de ellas se conserva. |
 | `~/.claude/skills/` | Skills |
+| `~/yiz/` | Tus reglas y skills. Es tuya: yiz-ai la lee y nunca la modifica. |
 | `~/.claude/agents/` | Agentes de apoyo |
 | `~/.claude/themes/` | Temas Acero y Cromo |
 | `~/.claude/output-styles/` | Estilo de la persona |

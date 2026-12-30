@@ -39,6 +39,33 @@ type Target struct {
 	Skills string
 	// Imports is true when the program loads "@path" lines by itself.
 	Imports bool
+	// saved is the rules section Remember found.
+	saved string
+}
+
+// Remember keeps the rules section each target has now. Some writers replace
+// the whole instructions file; with the owner's folder missing, this is the
+// only copy left to put back.
+func Remember(targets []Target) error {
+	for i, target := range targets {
+		prompt, err := readOptional(target.Prompt)
+		if err != nil {
+			return err
+		}
+		if _, rest, found := strings.Cut(prompt, openMarker+"\n"); found {
+			targets[i].saved, _, _ = strings.Cut(rest, "\n<!-- /yiz-ai:"+SectionID+" -->")
+		}
+	}
+	return nil
+}
+
+// keep puts the remembered section back when another writer dropped it.
+func (t Target) keep(current string) []change {
+	if t.saved == "" || strings.Contains(current, openMarker) {
+		return nil
+	}
+	text := place(current, t.saved, t.Imports)
+	return []change{{t.Prompt, "Faltan tus reglas en " + t.Prompt, func(c *Connection) error { return c.write(t.Prompt, text) }}}
 }
 
 // Targets returns the global paths of each program.
@@ -129,11 +156,12 @@ func plan(home string, targets []Target) ([]change, []Problem, error) {
 	}
 	for _, target := range targets {
 		if !folder {
-			connected, err := isConnected(home, target)
+			prompt, err := readOptional(target.Prompt)
 			if err != nil {
 				return nil, nil, err
 			}
-			if connected {
+			changes = append(changes, target.keep(prompt)...)
+			if target.saved != "" || strings.Contains(prompt, openMarker) || target.Skills != "" && len(Links(home, target.Skills)) > 0 {
 				problems = append(problems, missing("~/yiz"))
 			}
 			continue
@@ -155,14 +183,6 @@ func missing(folder string) Problem {
 		"No encuentro " + folder + ", la carpeta de tus preferencias; dejé la conexión como estaba",
 		"Recupérala de tu respaldo y ejecuta: yiz-ai sync. Si ya no la quieres, créala vacía",
 	}
-}
-
-func isConnected(home string, target Target) (bool, error) {
-	if target.Skills != "" && len(Links(home, target.Skills)) > 0 {
-		return true, nil
-	}
-	prompt, err := readOptional(target.Prompt)
-	return strings.Contains(prompt, openMarker), err
 }
 
 // Rules lists the rule files in alphabetical order.
@@ -197,8 +217,8 @@ func planRules(home string, target Target) ([]change, []Problem, error) {
 	}
 	rules, err := Rules(home)
 	if errors.Is(err, fs.ErrNotExist) {
-		if strings.Contains(current, openMarker) {
-			return nil, []Problem{missing("~/yiz/" + rulesName)}, nil
+		if target.saved != "" || strings.Contains(current, openMarker) {
+			return target.keep(current), []Problem{missing("~/yiz/" + rulesName)}, nil
 		}
 		return nil, nil, nil
 	}
