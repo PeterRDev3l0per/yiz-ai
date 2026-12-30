@@ -11,7 +11,6 @@ import (
 )
 
 const (
-	ShellInstallWelcomeOption      = "Install Gentle Shell"
 	welcomeAdvisoryMaxRegionHeight = 7
 	welcomePrimaryContentHeight    = 44
 	welcomeHelpText                = "j/k: navigate • enter: select • q: quit"
@@ -25,10 +24,6 @@ type WelcomeAdvisory struct {
 
 // WelcomeOptions returns the welcome menu options.
 func WelcomeOptions(updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool) []string {
-	return WelcomeOptionsWithShellInstaller(updateResults, updateCheckDone, hasEngines, false)
-}
-
-func WelcomeOptionsWithShellInstaller(updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool, shellInstaller bool) []string {
 	upgradeLabel := "Upgrade tools"
 	if updateCheckDone && update.HasUpdates(updateResults) {
 		upgradeLabel = "Upgrade tools ★"
@@ -53,9 +48,6 @@ func WelcomeOptionsWithShellInstaller(updateResults []update.UpdateResult, updat
 	opts = append(opts, "Managed uninstall")
 	opts = append(opts, "Community Tools")
 	opts = append(opts, "Quit")
-	if shellInstaller {
-		return append([]string{ShellInstallWelcomeOption}, opts...)
-	}
 	return opts
 }
 
@@ -68,25 +60,7 @@ func RenderWelcomeWithWidth(cursor int, version string, updateBanner string, upd
 }
 
 func RenderWelcomeWithAdvisory(cursor int, version string, updateBanner string, updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool, width int, height int, advisory WelcomeAdvisory) string {
-	return renderWelcomeWithInstaller(cursor, version, updateBanner, updateResults, updateCheckDone, hasEngines, width, height, advisory, false)
-}
-
-func RenderShellWelcomeWithAdvisory(cursor int, version string, updateBanner string, updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool, width int, height int, advisory WelcomeAdvisory) string {
-	return renderWelcomeWithInstaller(cursor, version, updateBanner, updateResults, updateCheckDone, hasEngines, width, height, advisory, true)
-}
-
-func renderWelcomeWithInstaller(cursor int, version string, updateBanner string, updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool, width int, height int, advisory WelcomeAdvisory, shellInstaller bool) string {
 	options := WelcomeOptions(updateResults, updateCheckDone, hasEngines)
-	menuCursor := cursor
-	if shellInstaller {
-		menuCursor--
-	}
-	minimum := func() string {
-		if shellInstaller {
-			return renderShellWelcomeMinimum(width, height, cursor, options)
-		}
-		return renderWelcomeMinimum(width, height, cursor)
-	}
 	render := func(includeLogo, includeOptional, compact bool) string {
 		var b strings.Builder
 
@@ -110,24 +84,8 @@ func renderWelcomeWithInstaller(cursor int, version string, updateBanner string,
 			}
 		}
 
-		if !compact && includeLogo && !shellInstaller {
+		if !compact && includeLogo {
 			b.WriteString("\n")
-		}
-		if shellInstaller {
-			heroHeight, heroWidth := height, width
-			if compact {
-				heroHeight = 1
-			} else {
-				heroWidth = welcomeContentWidth(width)
-			}
-			if hero := renderShellWelcomeHero(cursor == 0, heroWidth, heroHeight); hero != "" {
-				b.WriteString(hero)
-				if compact {
-					b.WriteByte('\n')
-				} else {
-					b.WriteString("\n\n")
-				}
-			}
 		}
 		if compact {
 			b.WriteString(renderWelcomeText(styles.HeadingStyle, "Menu", width))
@@ -140,9 +98,9 @@ func renderWelcomeWithInstaller(cursor int, version string, updateBanner string,
 			b.WriteString("\n\n")
 		}
 		if compact {
-			b.WriteString(renderWelcomeOptions(options, menuCursor, width))
+			b.WriteString(renderWelcomeOptions(options, cursor, width))
 		} else {
-			b.WriteString(renderOptions(options, menuCursor))
+			b.WriteString(renderOptions(options, cursor))
 		}
 		if !compact && includeLogo {
 			b.WriteString("\n")
@@ -159,7 +117,7 @@ func renderWelcomeWithInstaller(cursor int, version string, updateBanner string,
 		return welcomeFrameStyle(width).Render(b.String())
 	}
 	if width > 0 && width <= styles.FrameStyle.GetHorizontalBorderSize() {
-		return minimum()
+		return renderWelcomeMinimum(width, height, cursor)
 	}
 	fitsViewport := func(view string) bool {
 		return (width <= 0 || lipgloss.Width(view) <= width) &&
@@ -180,91 +138,9 @@ func renderWelcomeWithInstaller(cursor int, version string, updateBanner string,
 	if !fitsViewport(view) {
 		// A viewport shorter than the compact menu still needs a safe, actionable
 		// state instead of allowing the terminal to clip the rendered content.
-		view = minimum()
+		view = renderWelcomeMinimum(width, height, cursor)
 	}
 	return view
-}
-
-func renderShellWelcomeHero(selected bool, width, height int) string {
-	if width <= 0 {
-		width = 80
-	}
-	if height <= 0 || height > 8 {
-		height = 8
-	}
-	return RenderShellInstallHero(selected, width, height)
-}
-
-func renderShellWelcomeMinimum(width, height, cursor int, options []string) string {
-	if width <= 0 {
-		width = 80
-	}
-	if height <= 0 {
-		height = 8
-	}
-
-	atomic := func() string {
-		label := ShellInstallHeroTitle
-		if cursor > 0 && cursor-1 < len(options) {
-			label = options[cursor-1]
-		}
-		return renderWelcomeMinimumLabel(width, height, label, true)
-	}
-
-	// There is no room for meaningful hero content at these dimensions. Keep
-	// the legacy atomic fallback bounded rather than pretending a clipped title
-	// is an actionable hero.
-	if width <= styles.FrameStyle.GetHorizontalBorderSize() || height <= 2 {
-		return atomic()
-	}
-
-	const compactHelp = "j/k, enter, q"
-	helpLabel := compactHelp
-	if lipgloss.Width(helpLabel) > width {
-		helpLabel = "q"
-	}
-	helpLines := wrapWelcomeLine(helpLabel, width)
-
-	var actionLines []string
-	if cursor > 0 {
-		ordinaryCursor := cursor - 1
-		if ordinaryCursor >= 0 && ordinaryCursor < len(options) {
-			actionLines = wrapWelcomeLine(styles.Cursor+shellWelcomeMinimumLabel(options[ordinaryCursor], width), width)
-		}
-	}
-	reserved := len(helpLines) + len(actionLines)
-	if reserved >= height {
-		return atomic()
-	}
-
-	heroHeight := height - reserved
-	hero := renderShellWelcomeHero(cursor == 0, width, heroHeight)
-	lines := strings.Split(hero, "\n")
-	if len(lines) > heroHeight {
-		lines = lines[:heroHeight]
-	}
-	if len(actionLines) > 0 {
-		renderedAction := make([]string, len(actionLines))
-		for i, line := range actionLines {
-			if i > 0 {
-				line = "  " + line
-			}
-			renderedAction[i] = styles.SelectedStyle.Render(line)
-		}
-		lines = append(lines, renderedAction...)
-	}
-	lines = append(lines, styles.HelpStyle.Render(strings.Join(helpLines, "\n")))
-	if len(lines) > height {
-		lines = lines[:height]
-	}
-	return strings.Join(lines, "\n")
-}
-
-func shellWelcomeMinimumLabel(label string, width int) string {
-	if width > 0 && lipgloss.Width(styles.Cursor+label) > width {
-		return "Go"
-	}
-	return label
 }
 
 func renderWelcomeText(style lipgloss.Style, text string, width int) string {
