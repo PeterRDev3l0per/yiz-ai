@@ -602,9 +602,9 @@ func TestEveryProductionRefusalNamesResolutionOrDeclaresByDesign(t *testing.T) {
 	analysis := refusalRatchetAnalyzeProductionSources(t)
 
 	total := len(analysis.violations) + analysis.satisfiedNamed + analysis.satisfiedAnnotated + analysis.exemptWraps + len(analysis.unanalyzable)
-	// internal/cli held 350 constructor sites when the review packages left. A
+	// internal/cli held 295 constructor sites when the old-version clean-ups left. A
 	// walk that suddenly sees a fraction of that is broken, not clean.
-	if total < 300 {
+	if total < 250 {
 		t.Fatalf("enumerated only %d error-constructor sites; the walk is broken", total)
 	}
 	t.Logf("sites: %d total = %d violations + %d named + %d annotated + %d exempt wraps + %d unanalyzable",

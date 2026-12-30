@@ -38,41 +38,15 @@ V2 uses `@opencode/plugin`. Existing user-owned incompatible assets are preserve
 The accepted temporary logo omission does not authorize dropping other features.
 
 Install and global sync converge the managed plugins identically on both runtime
-majors: they rewrite them from the running binary, recreate missing ones, and
-retire legacy plugins. Retired plugins are `background-agents.ts` and
-`review-result-artifacts.ts` (OpenCode) and
-`sdd-task-result-artifacts.ts` (OpenCode only). A plugin path counts as Gentle
-AI-owned only when it is a regular file whose bytes match a plugin some Gentle AI
-release shipped for that name (the digest registry in
-`internal/components/opencoderuntimeplugins/`, regenerated with `go generate`
-from the release tags; the generator refuses an incomplete local tag set, so run
-`git fetch --tags` first). Anything else, including a `plugins` path that is a
-symlink or not a directory, stops the operation before any plugin changes and
-names the path to move or delete. A symlinked config root is followed. Install,
-sync, and upgrade snapshot every plugin path install can write or remove, and
-post-sync verification checks that every retired plugin is gone for OpenCode. Uninstall removes only bytes the same registry recognizes and leaves a
-symlinked `plugins` directory and its contents untouched.
-
-Install and sync also remove the retired agents earlier releases wrote to the
-settings file, on both runtime majors: `sdd-orchestrator` and `sdd-<phase>`
-entries, their profile-suffixed copies (`sdd-apply-fallback`), every entry of
-the plural `agents` map 3.7.0 left in some configs (OpenCode 1.x refuses that
-map, #5182), and the orchestrator `task` permissions that named a removed
-agent. The old `sdd-*` wildcard permission stays while any agent it matches
-remains, in the settings or as a markdown agent in an `agent/` or `agents/`
-directory OpenCode loads. An entry counts as Gentle AI's when it carries the 3.x
-`__managed_by: gentle-ai/sdd` marker or every field holds a value some release
-wrote (the registry in `internal/components/legacyassets/`, generated with the
-native agent registry). Global runs also remove the `prompts/sdd/*.md` files
-those agents loaded when their bytes match a release; a `prompts/sdd` that is
-a symlink is left untouched, like a symlinked `plugins` directory. Only the
-removed members are edited, so JSONC comments elsewhere survive; an entry with
-a comment inside it or directly above it, any other same-name entry, and an
-edited prompt are preserved and listed under manual actions. In a plain
-`.json` file Gentle AI's writers do not keep comments, so a commented entry is
-removed by a later sync. A workspace sync edits only the project settings
-file. The settings file and prompts are in the install, sync, and upgrade
-snapshots.
+majors: they rewrite them from the running binary and recreate missing ones. A
+plugin path counts as Gentle AI-owned only when it is a regular file whose bytes
+match a recorded digest (the registry in
+`internal/components/opencoderuntimeplugins/`). Anything else, including a
+`plugins` path that is a symlink or not a directory, stops the operation before
+any plugin changes and names the path to move or delete. A symlinked config root
+is followed. Install, sync, and upgrade snapshot every plugin path install can
+write or remove. Uninstall removes only bytes the same registry recognizes and
+leaves a symlinked `plugins` directory and its contents untouched.
 
 The managed `gentle-orchestrator` relays blocking prompts through the native
 `question` tool, which OpenCode 1.x denies to custom agents, so install and sync

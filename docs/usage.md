@@ -207,7 +207,7 @@ Sync is safe and idempotent — running it twice produces no changes the second 
 
 For Claude Code and Codex, user-global install and sync keep the always-loaded core in `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` and place the on-demand orchestrator modules it references (Claude Code currently has none) under `gentle-ai/orchestrator/` in the same directory. This is the default global layout; there is no extra flag. Workspace-scoped guidance remains one monolithic file. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules) and [Codex orchestrator modules](rollback.md#codex-orchestrator-modules) for ownership and rollback behavior.
 
-OpenCode sync keeps retired SDD prompt files while remaining settings entries still reference them, including customized agents. It validates `{file:...}` references in the selected settings document and, for global sync, both global `opencode.json` and `opencode.jsonc` files. Relative paths resolve beside their settings document; `~/` resolves under your home directory. An empty `{file:}` stays literal text, not a file reference. Windows UNC, device-namespace (`\\.\`, `\\?\`), and NT object-manager (`\??\`) paths are rejected before their targets are inspected. A missing target or rejected reference fails sync and rolls back its managed changes. Restore the named file or correct its reference, then rerun `gentle-ai sync --agent opencode`.
+OpenCode sync validates `{file:...}` references in the selected settings document and, for global sync, both global `opencode.json` and `opencode.jsonc` files. Relative paths resolve beside their settings document; `~/` resolves under your home directory. An empty `{file:}` stays literal text, not a file reference. Windows UNC, device-namespace (`\\.\`, `\\?\`), and NT object-manager (`\??\`) paths are rejected before their targets are inspected. A missing target or rejected reference fails sync and rolls back its managed changes. Restore the named file or correct its reference, then rerun `gentle-ai sync --agent opencode`.
 
 `sync` refreshes the managed component set for the selected agents. It does not support `--component`; use `--include-permissions` or `--include-theme` for the opt-in components that are excluded from the default sync scope.
 
@@ -245,21 +245,19 @@ gentle-ai uninstall --agent codex --component skills --yes
 
 If no `--component` flag is provided for a partial uninstall, `gentle-ai` removes all managed uninstallable components for the selected agent set.
 
-An uninstall that removes every component of an agent (`--all`, or no `--component` flag) also retires what releases before v4.0.0 installed for the retired SDD workflow, with the same ownership proof as install and sync (see [Components](components.md)): `sdd-*` skills, commands, native agents, Codex profiles, the Kimi module, OpenCode and Kilocode agent entries and prompts, the Claude Code preflight hook, and the `<!-- gentle-ai:sdd-orchestrator -->` block of the agent's prompt files, including its active prompt, since uninstall delivers no routing guidance that would migrate it. Files whose bytes no release wrote are kept and reported: move or delete them yourself. A directory that is a symlink is never entered, Pi files are never touched, and everything uninstall changes is in its backup snapshot.
-
 It also removes the `<!-- gentle-ai:codegraph-guidance -->` block that CodeGraph setup writes into the agent's prompt file, keeping your own text and its line endings. The block stays while another installed agent reads the same prompt file, and component-only uninstall always keeps it. If its markers do not enclose exactly what a release wrote, for example because you edited the block or quote the markers in your own text, uninstall leaves the block and tells you. As with the other sections, a prompt file left with only blank lines is deleted.
 
 A complete Claude Code or Codex uninstall retires its global orchestrator modules. Both keep module files Gentle AI does not own; component-only uninstall preserves the module layout. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules) and [Codex orchestrator modules](rollback.md#codex-orchestrator-modules).
 
 ### update / upgrade
 
-Check for and install new versions of `gentle-ai` itself. The pre-upgrade backup snapshot covers only the agents recorded in `state.InstalledAgents` (`~/.gentle-ai/state.json`) — not every agent config directory that exists on your machine.
+Check for and install new versions of the external tools (Engram, GGA and the community tools). The pre-upgrade backup snapshot covers only the agents recorded in `state.InstalledAgents` (`~/.gentle-ai/state.json`) — not every agent config directory that exists on your machine.
 
 ```bash
 # Check if a newer version is available
 gentle-ai update
 
-# Upgrade to the latest release (downloads new binary, replaces current)
+# Upgrade the external tools to their latest releases
 gentle-ai upgrade
 ```
 
@@ -274,29 +272,12 @@ If GitHub rate-limits update checks, export `GITHUB_TOKEN` or `GH_TOKEN` before 
 If Homebrew refuses an upgrade from an untrusted tap, trust only the artifact Homebrew names and retry the upgrade:
 
 ```bash
-# Formula tools, for example gentle-ai
-brew trust --formula gentleman-programming/tap/gentle-ai
-brew upgrade gentle-ai
-
 # Cask tools, for example engram
 brew trust --cask gentleman-programming/tap/engram
 brew upgrade engram
 ```
 
 If you choose to install several tools from this tap, run `brew trust gentleman-programming/tap` instead. This broader option trusts all current and future formulas, casks, and external commands published in the tap.
-
-**Self-update prompt behavior:**
-
-| Situation | Behavior |
-|-----------|----------|
-| Interactive terminal (TTY) | Always prompts `Apply now? [Y/n]`. Empty Enter accepts. |
-| Non-TTY (CI, pipe, script) | Auto-declines — never hangs. |
-| `GENTLE_AI_YES=1` | Auto-accepts without prompting (for scripted upgrades). This variable is inherited by subprocesses, so scope it to a single invocation when needed (e.g. `GENTLE_AI_YES=1 gentle-ai …`). |
-| `GENTLE_AI_NO_SELF_UPDATE=1` | Skips the self-update check entirely. |
-
-`GENTLE_AI_CONFIRM_UPDATE` was removed. It is now ignored if set.
-
-`GENTLE_AI_SELF_UPDATE_DONE` is an internal loop guard and should not be set manually.
 
 ### model assignment
 
@@ -384,7 +365,7 @@ A caller that keeps everything in its own folder sets these variables. Each one 
 | `GENTLE_AI_HOME` | Gentle AI's own state | Replaces `~/.gentle-ai`: `state.json` (and its lock), `managed-assets.manifest.json`, `managed-assets.journal`, `backups/`. Install, sync, restore and backup deletion all use it. |
 | `GENTLE_AI_ENGRAM_BIN` | The Engram binary | An existing executable file. Install runs `<file> version` before writing anything, then uses that file for `engram setup` and agent configuration: no `brew`, no download, no `go install`, no PATH or registry change. While it is set, dependency detection runs no `git`, `curl`, `node`, `npm`, `brew` or `go` command and no `npm config get prefix`, because those probes only feed warnings and Engram acquisition. |
 
-Engram's memory data (`~/.engram`) is not moved. Combine these with `GENTLE_AI_NO_SELF_UPDATE=1` so the caller's pinned binary is not replaced.
+Engram's memory data (`~/.engram`) is not moved.
 
 ## CLI Flags (sync)
 
@@ -440,15 +421,8 @@ gentle-ai install --agent gemini-cli --preset full-gentleman
 ### Homebrew upgrade troubleshooting
 
 Homebrew 6 can require explicit trust for non-official taps and, on Linux, can
-sandbox builds with Bubblewrap. `gentle-ai upgrade` and `scripts/install.sh`
-auto-trust only the Gentle AI formula. For the broader tap-wide trust option,
-see the [update and upgrade guidance](#update--upgrade). Manual upgrades may
-still need this one-time command:
-
-```bash
-brew trust --formula gentleman-programming/tap/gentle-ai
-brew upgrade gentle-ai
-```
+sandbox builds with Bubblewrap. For the trust options, see the
+[update and upgrade guidance](#update--upgrade).
 
 On Linux, if Homebrew reports that Bubblewrap cannot create a rootless sandbox,
 there is nothing for Gentle AI to install: Bubblewrap is already present, but the
@@ -462,7 +436,7 @@ sudo sysctl -w user.max_user_namespaces=28633
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 ```
 
-Use `HOMEBREW_NO_SANDBOX_LINUX=1 brew upgrade gentle-ai` only as a final
+Use `HOMEBREW_NO_SANDBOX_LINUX=1 brew upgrade engram` only as a final
 workaround when your distro policy forbids the namespace settings; it disables
 Homebrew's Linux sandbox for that command.
 

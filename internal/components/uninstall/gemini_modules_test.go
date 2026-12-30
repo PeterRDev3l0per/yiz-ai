@@ -3,7 +3,6 @@ package uninstall
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
@@ -54,29 +53,6 @@ func TestPartialUninstallGeminiRemovesModulesAndImportBlock(t *testing.T) {
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Errorf("%s kept; stat err = %v", path, err)
 		}
-	}
-}
-
-// TestPartialUninstallGeminiMigratesMonolithicGEMINIMD covers an install by an
-// older release: the guidance still sits in GEMINI.md, so uninstall moves it
-// to the staging file first and removes exactly what the components own.
-func TestPartialUninstallGeminiMigratesMonolithicGEMINIMD(t *testing.T) {
-	monolithic := assets.MustRead("generic/persona-gentleman.md") + "\n" +
-		filemerge.InjectMarkdownSection(filemerge.InjectMarkdownSection("", "engram-protocol", "engram\n"), "agent-routing", "routing\n") + "\n# My notes\n"
-	svc, home := geminiUninstallService(t, map[string]string{".gemini/GEMINI.md": monolithic})
-
-	if _, err := svc.PartialUninstall([]model.AgentID{model.AgentGeminiCLI}, []model.ComponentID{model.ComponentPersona, model.ComponentEngram}); err != nil {
-		t.Fatalf("PartialUninstall() error = %v", err)
-	}
-
-	root := readTestFile(t, geminimodules.RootPath(home))
-	want := filemerge.InjectMarkdownSection("", geminimodules.ImportSectionID, "@./gentle-ai/01-agent-routing.md\n") + "\n# My notes\n"
-	if root != want {
-		t.Fatalf("GEMINI.md =\n%q\nwant\n%q", root, want)
-	}
-	module := readTestFile(t, filepath.Join(geminimodules.ModulesDir(home), "01-agent-routing.md"))
-	if !strings.Contains(module, "routing") || strings.Contains(module+root, "Senior Architect") || strings.Contains(module, "engram") {
-		t.Fatalf("remaining module = %q, want only the retained routing section", module)
 	}
 }
 

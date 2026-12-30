@@ -27,7 +27,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
@@ -71,11 +70,6 @@ type ExecuteOptions struct {
 	Progress          io.Writer
 	BackupDiagnostics io.Writer
 	SkipBackup        bool
-}
-
-type executableUpdate struct {
-	result               update.UpdateResult
-	goInstallDestination string
 }
 
 // backupExcludeSubdirs lists subdirectory base names that should be skipped
@@ -223,7 +217,6 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 	}
 
 	if adapter.SupportsSlashCommands() {
-		add(presentPaths(legacyassets.SlashCommandPaths(adapter.Agent(), adapter.CommandsDir(homeDir)))...)
 		commands, err := skills.AllSkillCommandPaths(homeDir, adapter)
 		if err != nil {
 			writeBackupDiagnostic(diagnostics, "backup: skipping skill commands for %s: %v", adapter.Agent(), err)
@@ -235,22 +228,10 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 		for _, name := range embeddedFileNames(adapter.EmbeddedSubAgentsDir(), diagnostics) {
 			add(filepath.Join(adapter.SubAgentsDir(homeDir), name))
 		}
-		// The upgraded binary's sync retires native SDD agents (#5157).
-		add(presentPaths(legacyassets.RetiredSDDAgentPaths(adapter.Agent(), adapter.SubAgentsDir(homeDir)))...)
 	}
 
 	if adapter.SupportsSkills() {
 		add(managedSkillBackupPaths(homeDir, adapter, diagnostics)...)
-		// The upgraded binary's sync retires SDD skills (#5157).
-		add(legacyassets.PresentRetiredSDDAssetPaths(adapter.Agent(), legacyassets.SDDAssetDirs{Skills: adapter.SkillsDir(homeDir)})...)
-	}
-
-	// It also retires Codex's SDD profiles and the SDD block of its lowercase
-	// agents.md (#5157).
-	runtimeFiles := legacyassets.RetiredSDDRuntimeFiles(adapter.Agent(), homeDir)
-	add(legacyassets.PresentRetiredSDDAssetPaths(adapter.Agent(), runtimeFiles.Dirs)...)
-	if runtimeFiles.Prompt != "" && legacyassets.RetirablePromptFile(runtimeFiles.Dirs.CodexHome, runtimeFiles.Prompt) {
-		add(runtimeFiles.Prompt)
 	}
 
 	// The managed plugin install resolves the config directory through the
@@ -304,21 +285,12 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 			filepath.Join(homeDir, ".config", "opencode", "tui-plugins", "gentle-logo.tsx"),
 			filepath.Join(homeDir, ".config", "opencode", "tui.json"),
 		)
-		// Retirement never enters a prompts directory that is not a real
-		// directory, and removes only prompts that exist.
-		if dir := legacyassets.SharedPromptDir(homeDir); isRealDir(dir) {
-			var prompts []string
-			for _, phase := range legacyassets.SharedPromptPhases() {
-				prompts = append(prompts, filepath.Join(dir, phase+".md"))
-			}
-			add(presentPaths(prompts)...)
-		}
 	}
 
 	return paths
 }
 
-// presentPaths keeps the retired inventory paths that exist. Sync only
+// presentPaths keeps the paths that exist. Sync only
 // removes what exists, and a restore deletes every path the snapshot recorded
 // as absent, which would remove a file the user later created there.
 func presentPaths(paths []string) []string {
@@ -329,11 +301,6 @@ func presentPaths(paths []string) []string {
 		}
 	}
 	return present
-}
-
-func isRealDir(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.IsDir()
 }
 
 func managedGlobalBackupPaths(homeDir string) []string {
@@ -496,8 +463,6 @@ func writeBackupDiagnostic(w io.Writer, format string, args ...any) {
 //
 // The backup snapshot is created before any executable upgrade — this is the
 // architectural guarantee that config is safe even if an upgrade fails mid-way.
-// Windows gentle-ai provenance is preflighted first because its manual fallback
-// must remain a true zero-mutation outcome.
 func Execute(ctx context.Context, results []update.UpdateResult, profile system.PlatformProfile, homeDir string, dryRun bool, progress ...io.Writer) UpgradeReport {
 	options := ExecuteOptions{}
 	if len(progress) > 0 && progress[0] != nil {
@@ -513,13 +478,13 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	// dev-build (DevBuild), and version-unknown tools. Non-actionable but user-visible
 	// states are included in the report as UpgradeSkipped so the upgrade flow never
 	// fails silently.
-	var executable []executableUpdate
+	var executable []update.UpdateResult
 	var devBuilds []update.UpdateResult
 	var versionUnknowns []update.UpdateResult
 	for _, r := range results {
 		switch r.Status {
 		case update.UpdateAvailable:
-			executable = append(executable, executableUpdate{result: r})
+			executable = append(executable, r)
 		case update.DevBuild:
 			devBuilds = append(devBuilds, r)
 		case update.VersionUnknown:
@@ -531,11 +496,6 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	// If nothing is executable, dev-built, or version-unknown, return empty report.
 	if len(executable) == 0 && len(devBuilds) == 0 && len(versionUnknowns) == 0 {
 		return UpgradeReport{DryRun: dryRun}
-	}
-
-	var preflightSkips []ToolUpgradeResult
-	if !dryRun {
-		executable, preflightSkips = preflightGentleAIUpgrades(executable, profile)
 	}
 
 	// Create backup snapshot BEFORE any execution (only when there are executables).
@@ -578,7 +538,7 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	}
 
 	// Build results slice: dev-build skips first (no exec), then executable tools.
-	toolResults := make([]ToolUpgradeResult, 0, len(executable)+len(devBuilds)+len(versionUnknowns)+len(preflightSkips))
+	toolResults := make([]ToolUpgradeResult, 0, len(executable)+len(devBuilds)+len(versionUnknowns))
 
 	// Dev-build tools: always UpgradeSkipped with a source-build hint.
 	for _, r := range devBuilds {
@@ -595,10 +555,7 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	// VersionUnknown tools: surface them as skipped so the user gets a clear hint
 	// instead of a silent omission from the upgrade report.
 	for _, r := range versionUnknowns {
-		hint := update.BetaReleaseUnknownHint(r)
-		if hint == "" {
-			hint = fmt.Sprintf("installed binary was found but its version could not be determined — check `%s` and reinstall if it is a stale source/dev build", detectCommandHint(r.Tool))
-		}
+		hint := fmt.Sprintf("installed binary was found but its version could not be determined — check `%s` and reinstall if it is a stale source/dev build", detectCommandHint(r.Tool))
 		toolResults = append(toolResults, ToolUpgradeResult{
 			ToolName:   r.Tool.Name,
 			OldVersion: r.InstalledVersion,
@@ -609,15 +566,12 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 		})
 	}
 
-	toolResults = append(toolResults, preflightSkips...)
-
 	// Executable tools: run upgrade strategy.
-	for _, candidate := range executable {
-		r := candidate.result
+	for _, r := range executable {
 		method := effectiveMethod(r.Tool, profile)
 		msg := fmt.Sprintf("Upgrading %s via %s (%s → %s)", r.Tool.Name, method, r.InstalledVersion, r.LatestVersion)
 		sp := NewSpinner(pw, msg)
-		toolResult := executeOne(ctx, r, profile, dryRun, candidate.goInstallDestination)
+		toolResult := executeOne(ctx, r, profile, dryRun)
 
 		// Check if the upgrade succeeded but requires immediate exit.
 		// This must be handled BEFORE calling sp.Finish() so the spinner can terminate properly.
@@ -655,48 +609,6 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	}
 }
 
-// preflightGentleAIUpgrades removes unsupported source-build and unsafe Windows
-// self-upgrades before backups. A manual fallback must not create or prune a
-// backup because no upgrade will be attempted.
-func preflightGentleAIUpgrades(executable []executableUpdate, profile system.PlatformProfile) ([]executableUpdate, []ToolUpgradeResult) {
-	remaining := make([]executableUpdate, 0, len(executable))
-	skipped := make([]ToolUpgradeResult, 0)
-	for _, candidate := range executable {
-		r := candidate.result
-		if needsSourceBuildManualUpgrade(r, profile) {
-			skipped = append(skipped, ToolUpgradeResult{
-				ToolName: r.Tool.Name, OldVersion: r.InstalledVersion,
-				NewVersion: r.LatestVersion, Method: effectiveMethod(r.Tool, profile),
-				Status: UpgradeSkipped, ManualHint: gentleAISourceBuildUpgradeHint(r),
-			})
-			continue
-		}
-		if profile.OS != "windows" || r.Tool.Name != "gentle-ai" || effectiveMethod(r.Tool, profile) != update.InstallGoInstall {
-			remaining = append(remaining, candidate)
-			continue
-		}
-
-		destination, err := preflightWindowsGentleAIGoInstall(r, profile)
-		if err != nil {
-			if hint, ok := AsManualFallback(err); ok {
-				skipped = append(skipped, ToolUpgradeResult{
-					ToolName:   r.Tool.Name,
-					OldVersion: r.InstalledVersion,
-					NewVersion: r.LatestVersion,
-					Method:     effectiveMethod(r.Tool, profile),
-					Status:     UpgradeSkipped,
-					ManualHint: hint,
-				})
-				continue
-			}
-		}
-
-		candidate.goInstallDestination = destination
-		remaining = append(remaining, candidate)
-	}
-	return remaining, skipped
-}
-
 func detectCommandHint(tool update.ToolInfo) string {
 	if len(tool.DetectCmd) == 0 {
 		return tool.Name
@@ -706,7 +618,7 @@ func detectCommandHint(tool update.ToolInfo) string {
 }
 
 // executeOne runs the upgrade for a single tool.
-func executeOne(ctx context.Context, r update.UpdateResult, profile system.PlatformProfile, dryRun bool, preflightDestination ...string) ToolUpgradeResult {
+func executeOne(ctx context.Context, r update.UpdateResult, profile system.PlatformProfile, dryRun bool) ToolUpgradeResult {
 	base := ToolUpgradeResult{
 		ToolName:   r.Tool.Name,
 		OldVersion: r.InstalledVersion,
@@ -718,7 +630,7 @@ func executeOne(ctx context.Context, r update.UpdateResult, profile system.Platf
 		base.Status = UpgradeSkipped
 		return base
 	}
-	outcome, err := runStrategyWithOutcome(ctx, r, profile, preflightDestination...)
+	outcome, err := runStrategyWithOutcome(ctx, r, profile)
 	if err != nil {
 		// Distinguish manual fallback (informational skip) from real failures.
 		if hint, ok := AsManualFallback(err); ok {
@@ -738,65 +650,12 @@ func executeOne(ctx context.Context, r update.UpdateResult, profile system.Platf
 	return base
 }
 
-// effectiveMethod resolves the actual upgrade strategy for a tool on a given platform.
-// Priority order: brew-owned package → gentle-ai self-upgrade policy →
-// go-install → declared method.
-//
-//  1. Homebrew is used only when Homebrew confirms it owns this specific tool.
-//  2. gentle-ai's own upgrade never falls through to the generic rules below; it
-//     is resolved entirely by gentleAISelfUpgradeMethod: configured release
-//     anchors keep Linux/macOS on signed downloads; exact UNSET source builds
-//     may use Go's pinned module installation.
-//  3. For every other tool: when Go is available on PATH and the tool declares a
-//     GoImportPath, go-install is preferred over a direct binary download.
-//  4. Otherwise the tool's declared InstallMethod is used as-is.
+// effectiveMethod resolves the actual upgrade strategy for a tool on a given
+// platform. Homebrew is used only when Homebrew confirms it owns this specific
+// tool; otherwise the tool's declared InstallMethod is used as-is.
 func effectiveMethod(tool update.ToolInfo, profile system.PlatformProfile) update.InstallMethod {
 	if profile.PackageManager == "brew" && homebrewPackageInstalled(tool.Name) {
 		return update.InstallBrew
 	}
-	if tool.Name == "gentle-ai" {
-		return gentleAISelfUpgradeMethod(tool, profile)
-	}
-	if profile.GoAvailable && tool.GoImportPath != "" {
-		return update.InstallGoInstall
-	}
 	return tool.InstallMethod
-}
-
-// gentleAISelfUpgradeMethod resolves how gentle-ai upgrades itself, once
-// Homebrew ownership has already been ruled out.
-//
-// Trust anchors differ by build and platform:
-//
-//   - Linux/macOS release builds keep InstallBinary and minisign verification.
-//     Only source builds carrying the exact UNSET sentinel may use a pinned
-//     Go install when Go and an import path are available. Empty, malformed,
-//     or placeholder keys still take the binary path and fail authentication;
-//     signature failures never trigger a Go fallback.
-//
-//   - On Windows, an active executable owned by Scoop is upgraded by Scoop. The
-//     ownership check resolves both the executable and Scoop's current package
-//     directory, so a separate AppData or Go installation is never redirected.
-//     Otherwise, with Go on PATH, a pinned `go install <importPath>@vX.Y.Z` is
-//     the automatic upgrade. That is not an unverified install: goInstallUpgrade
-//     deliberately does not touch cmd.Env, so the Go checksum database
-//     (sum.golang.org) still verifies the module against its transparency log.
-//     `go install` can write somewhere the shell does not resolve, which is why
-//     goInstallUpgrade verifies the destination afterwards and warns on mismatch.
-//
-//   - Windows without Go on PATH, or without a declared GoImportPath, returns
-//     InstallBinary, which binaryUpgrade turns into an explicit refusal naming
-//     the runnable source-install command. Nothing is downloaded or executed.
-//
-// Returning InstallBinary in every non-go-install case is also what disables a
-// legacy InstallScript declaration on Windows, where scriptUpgrade has no bash
-// and would point the user at a releases page that publishes no Windows assets.
-func gentleAISelfUpgradeMethod(tool update.ToolInfo, profile system.PlatformProfile) update.InstallMethod {
-	if profile.OS == "windows" && scoopGentleAIOwned() {
-		return update.InstallScoop
-	}
-	if (profile.OS == "windows" || isUnanchoredSourceBuild(profile)) && profile.GoAvailable && tool.GoImportPath != "" {
-		return update.InstallGoInstall
-	}
-	return update.InstallBinary
 }

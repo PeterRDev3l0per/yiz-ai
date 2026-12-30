@@ -284,9 +284,8 @@ func TestInstallRefreshesSharedReferencesInCompatibilityRoot(t *testing.T) {
 	if err := os.MkdirAll(sharedDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	marker := filepath.Join(sharedDir, "SKILL.md")
 	userNote := filepath.Join(sharedDir, "my-notes.md")
-	for _, path := range []string{marker, userNote} {
+	for _, path := range []string{userNote} {
 		if err := os.WriteFile(path, []byte("user"), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -301,9 +300,6 @@ func TestInstallRefreshesSharedReferencesInCompatibilityRoot(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(sharedDir, "odd-orchestrator-sections.md")); !os.IsNotExist(err) {
 		t.Errorf("internal odd-orchestrator-sections.md installed: %v", err)
-	}
-	if _, err := os.Stat(marker); !os.IsNotExist(err) {
-		t.Errorf("legacy _shared/SKILL.md marker survived: %v", err)
 	}
 	if _, err := os.Stat(userNote); err != nil {
 		t.Errorf("user note removed: %v", err)

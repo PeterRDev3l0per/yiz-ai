@@ -69,73 +69,6 @@ func TestPersonaOnlyUninstallRemovesOnlyManagedGentleman(t *testing.T) {
 	}
 }
 
-func TestUninstallLegacyMarkedAgents(t *testing.T) {
-	for _, tc := range []struct {
-		agent   model.AgentID
-		fixture string
-	}{
-		{model.AgentOpenCode, "opencode-v3.7.0-upgrade.json"},
-	} {
-		t.Run(string(tc.agent), func(t *testing.T) {
-			fixture, err := os.ReadFile(filepath.Join("..", "..", "cli", "testdata", tc.fixture))
-			if err != nil {
-				t.Fatal(err)
-			}
-			home := t.TempDir()
-			t.Setenv("HOME", home)
-			t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-			svc, err := NewService(home, t.TempDir(), "dev")
-			if err != nil {
-				t.Fatal(err)
-			}
-			svc.snapshotter = stubSnapshotter{}
-			adapter, _ := svc.registry.Get(tc.agent)
-			path := adapter.SettingsPath(home)
-			if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, fixture, 0600); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := svc.PartialUninstall([]model.AgentID{tc.agent}, allManagedComponents); err != nil {
-				t.Fatal(err)
-			}
-			body, err := os.ReadFile(path)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var root map[string]any
-			if err := json.Unmarshal(body, &root); err != nil {
-				t.Fatal(err)
-			}
-			agents := root["agent"].(map[string]any)
-			for _, name := range []string{"gentle-orchestrator", "sdd-init", "jd-judge-a", "review-risk", "review-refuter"} {
-				if agents[name] != nil {
-					t.Errorf("legacy %s retained: %s", name, body)
-				}
-			}
-			if tc.agent == model.AgentOpenCode {
-				for _, name := range []string{"general", "explore", "review-validator", "sdd-apply"} {
-					if agents[name] != nil {
-						t.Errorf("legacy %s retained: %s", name, body)
-					}
-				}
-			}
-			if agents["user-owned"].(map[string]any)["prompt"] != "My instructions" {
-				t.Fatalf("user-owned changed: %s", body)
-			}
-			if agents["other-marked"].(map[string]any)["prompt"] != "keep this" {
-				t.Fatalf("unknown entry lost: %s", body)
-			}
-			for name, value := range agents {
-				if entry, ok := value.(map[string]any); ok && entry["__managed_by"] != nil {
-					t.Errorf("marker remains on %s", name)
-				}
-			}
-		})
-	}
-}
-
 func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 	for _, tc := range []struct {
 		name, userPrompt string
@@ -344,41 +277,11 @@ func TestUninstallKeepsUnprovenOrchestratorQuestionAllow(t *testing.T) {
 	}
 }
 
-// releasedOpenCodeAgent renders one agent exactly as the v4.5.0 installer wrote
-// it, from the byte-pinned fixtures the opencodeagents package keeps (its
-// released_prompts_test.go pins their sha256).
-func releasedOpenCodeAgent(t *testing.T, spec opencodeagents.Spec) map[string]any {
-	t.Helper()
-	dir := filepath.Join("..", "opencodeagents", "testdata", "v4.5.0")
-	raw, err := os.ReadFile(filepath.Join(dir, spec.Name+".md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	prompt := string(raw)
-	if spec.Name == "gentle-ai-verify" {
-		method, err := os.ReadFile(filepath.Join(dir, "verify-method.md"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		prompt = strings.ReplaceAll(prompt, "{{GENTLE_AI_VERIFY_METHOD}}", string(method))
-	}
-	entry, err := opencodeagents.Entry(spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	entry["prompt"] = prompt
-	if spec.Name == "gentle-ai-explore" {
-		// Releases through v5.3.1 also denied the explorer's shell.
-		entry["permission"] = map[string]any{"write": "deny", "edit": "deny", "bash": "deny", "task": "deny"}
-	}
-	return entry
-}
-
-// TestUninstallRemovesReleasedAgentsAndKeepsUserEdits: an upgrading user's
-// unmodified v4.5.0 agents are Gentle AI's, so uninstall removes them even with
-// a user-selected model; a user rule added to one makes it the user's, and
-// uninstall keeps it byte-identical.
-func TestUninstallRemovesReleasedAgentsAndKeepsUserEdits(t *testing.T) {
+// TestUninstallRemovesInstalledAgentsAndKeepsUserEdits: unmodified installed
+// agents are ours, so uninstall removes them even with a user-selected model; a
+// user rule added to one makes it the user's, and uninstall keeps it
+// byte-identical.
+func TestUninstallRemovesInstalledAgentsAndKeepsUserEdits(t *testing.T) {
 	for _, edited := range []bool{false, true} {
 		t.Run(map[bool]string{false: "unmodified", true: "worker with a user rule"}[edited], func(t *testing.T) {
 			agents := map[string]any{}
@@ -386,10 +289,14 @@ func TestUninstallRemovesReleasedAgentsAndKeepsUserEdits(t *testing.T) {
 				if !strings.HasPrefix(spec.Name, "gentle-ai-") {
 					continue
 				}
-				agents[spec.Name] = releasedOpenCodeAgent(t, spec)
+				entry, err := opencodeagents.Entry(spec)
+				if err != nil {
+					t.Fatal(err)
+				}
+				agents[spec.Name] = entry
 			}
 			if len(agents) != 3 {
-				t.Fatalf("released agents = %d, want explore, worker, and verify", len(agents))
+				t.Fatalf("installed agents = %d, want explore, worker, and verify", len(agents))
 			}
 			agents["gentle-ai-explore"].(map[string]any)["model"] = "user/model"
 			worker := agents["gentle-ai-worker"].(map[string]any)
@@ -423,12 +330,12 @@ func TestUninstallRemovesReleasedAgentsAndKeepsUserEdits(t *testing.T) {
 			remaining, _ := root["agent"].(map[string]any)
 			for _, name := range []string{"gentle-ai-explore", "gentle-ai-verify"} {
 				if remaining[name] != nil {
-					t.Errorf("released %s was kept as a user edit", name)
+					t.Errorf("installed %s was kept as a user edit", name)
 				}
 			}
 			if !edited {
 				if remaining["gentle-ai-worker"] != nil {
-					t.Error("released gentle-ai-worker was kept as a user edit")
+					t.Error("installed gentle-ai-worker was kept as a user edit")
 				}
 				return
 			}

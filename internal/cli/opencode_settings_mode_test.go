@@ -7,8 +7,6 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
@@ -25,13 +23,10 @@ func TestOpenCodeFamilySettingsWritersPreservePrivateMode(t *testing.T) {
 	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		t.Run(string(agent), func(t *testing.T) {
 			settingsPath := filepath.Join(t.TempDir(), "opencode.json")
-			prompt := filemerge.InjectMarkdownSection("", legacyTriggerRulesSection, "Retired WorkRun ceremony\n")
 			seed, err := json.Marshal(map[string]any{
 				"provider": map[string]any{"example": map[string]any{"options": map[string]any{"apiKey": "secret"}}},
 				"agent": map[string]any{
-					opencodedefault.ManagedAgent: map[string]any{"prompt": prompt},
-					"sdd-apply":                  map[string]any{"__managed_by": "gentle-ai/sdd"},
-					"general":                    map[string]any{"__managed_by": "gentle-ai/sdd"},
+					opencodedefault.ManagedAgent: map[string]any{"prompt": "user prompt"},
 				},
 			})
 			if err != nil {
@@ -49,18 +44,6 @@ func TestOpenCodeFamilySettingsWritersPreservePrivateMode(t *testing.T) {
 				name string
 				run  func() (bool, error)
 			}{
-				{"strip legacy trigger rules", func() (bool, error) {
-					result, err := stripLegacyTriggerRulesFromOrchestrator(settingsPath)
-					return result.Changed, err
-				}},
-				{"retire SDD settings", func() (bool, error) {
-					result, err := legacyassets.RetireOpenCodeSDDSettings(settingsPath)
-					return result.Changed, err
-				}},
-				{"migrate legacy agents", func() (bool, error) {
-					changed, _, err := migrateLegacyOpenCodeAgents(settingsPath, agent)
-					return changed, err
-				}},
 				{"install parity agents", func() (bool, error) { return installOpenCodeFamilyParityAgents(settingsPath, agent) }},
 				{"share default", func() (bool, error) { return opencodedefault.ApplyShareDefault(settingsPath) }},
 			}

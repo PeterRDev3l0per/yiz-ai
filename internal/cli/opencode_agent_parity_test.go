@@ -1,10 +1,7 @@
 package cli
 
 import (
-	"bytes"
-	"crypto/sha256"
 	"encoding/json"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -12,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
@@ -130,55 +126,6 @@ func TestOpenCodeInstallParityAgentsAreIdempotent(t *testing.T) {
 	}
 }
 
-// The merge never loosens a deny, so an upgrade has to lift the shell deny
-// earlier releases wrote for the explorer. It does so only while the entry is
-// still exactly the released one; any edit makes the restriction the user's.
-func TestOpenCodeExplorerUpgradeGrantsShellOnlyToTheReleasedEntry(t *testing.T) {
-	released, err := os.ReadFile(filepath.FromSlash("../components/opencodeagents/testdata/v5.3.1/gentle-ai-explore.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range []struct {
-		name, file, description string
-		bash                    any
-	}{
-		{"released", "opencode.json", "Read-only exploration and mapping for generic ODD work.", nil},
-		{"released JSONC", "opencode.jsonc", "Read-only exploration and mapping for generic ODD work.", nil},
-		{"edited", "opencode.json", "my explorer", "deny"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), tc.file)
-			raw, err := json.Marshal(map[string]any{"agent": map[string]any{"gentle-ai-explore": map[string]any{
-				"mode": "subagent", "hidden": false, "description": tc.description, "prompt": string(released), "model": "user/model",
-				"permission": map[string]any{"write": "deny", "edit": "deny", "bash": "deny", "task": "deny"},
-			}}})
-			if err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, raw, 0o600); err != nil {
-				t.Fatal(err)
-			}
-			for range 2 { // the second run must keep the result
-				if _, err := installOpenCodeODDParityAgents(path); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if raw, err = os.ReadFile(path); err != nil {
-				t.Fatal(err)
-			}
-			root, err := filemerge.UnmarshalJSONObject(raw)
-			if err != nil {
-				t.Fatal(err)
-			}
-			entry := root["agent"].(map[string]any)["gentle-ai-explore"].(map[string]any)
-			permission := entry["permission"].(map[string]any)
-			if permission["bash"] != tc.bash || permission["edit"] != "deny" || permission["write"] != "deny" || entry["model"] != "user/model" {
-				t.Fatalf("explorer = %#v, want bash %v and the rest unchanged", entry, tc.bash)
-			}
-		})
-	}
-}
-
 func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) {
 	const worker = "gentle-ai-worker"
 	const judge = "jd-judge-a"
@@ -198,7 +145,6 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 	}
 	shippedWorker := makeEntry(worker)
 	currentPrompt := shippedWorker["prompt"].(string)
-	releasedPrompt := v5WorkerPrompt(t)
 	for _, tc := range []struct {
 		agent     model.AgentID
 		directory string
@@ -209,8 +155,8 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 		{model.AgentOpenCode, "opencode", "model-only", true},
 		{model.AgentOpenCode, "opencode", "variant-only", true},
 		{model.AgentOpenCode, "opencode", "model-and-variant", true},
-		{model.AgentOpenCode, "opencode", "released", true},
-		{model.AgentOpenCode, "opencode", "released", false},
+		{model.AgentOpenCode, "opencode", "installed", true},
+		{model.AgentOpenCode, "opencode", "installed", false},
 		{model.AgentOpenCode, "opencode", "user-edited", true},
 	} {
 		name := string(tc.agent) + "/" + tc.state
@@ -231,7 +177,7 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 			judgeEntry["prompt"] = "Refresh the existing parity role as before"
 			judgeEntry["variant"] = "high"
 			agents := map[string]map[string]any{judge: judgeEntry}
-			seedPrompt := releasedPrompt
+			seedPrompt := currentPrompt
 			switch tc.state {
 			case "absent":
 			case "model-only":
@@ -323,146 +269,4 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 			}
 		})
 	}
-}
-
-// Reinsert the only changed v5.0.0 paragraph; pin the entire released prompt so
-// changes elsewhere cannot accidentally turn this into a current-prompt test.
-func v5WorkerPrompt(t *testing.T) string {
-	t.Helper()
-	latest, err := os.ReadFile(filepath.Join("..", "components", "opencodeagents", "testdata", "v5.4.0", "gentle-ai-worker.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	current := string(latest)
-	old, err := os.ReadFile(filepath.Join("..", "components", "opencodeagents", "testdata", "v5.0.0", "worker-test-discipline.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	prefix, rest, found := strings.Cut(current, "Run focused tests first.")
-	_, suffix, ended := strings.Cut(rest, "\n## Verification\n")
-	if !found || !ended {
-		t.Fatal("worker test discipline markers not found")
-	}
-	prompt := prefix + string(old) + "\n## Verification\n" + suffix
-	const releasedSHA = "49533cb3262609334e14edf626d3041626ec642c733ecbf201b8570e660ea6ff"
-	if got := fmt.Sprintf("%x", sha256.Sum256([]byte(prompt))); got != releasedSHA {
-		t.Fatalf("worker fixture hash = %s, want v5.0.0 %s", got, releasedSHA)
-	}
-	return prompt
-}
-
-func TestOpenCodeUpgradeAndUninstallLegacyHiddenODDAgents(t *testing.T) {
-	oddNames := []string{"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker"}
-
-	setLegacyHidden := func(t *testing.T, settingsPath string, withModel bool) {
-		t.Helper()
-		raw, err := os.ReadFile(settingsPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var root map[string]any
-		if err := json.Unmarshal(raw, &root); err != nil {
-			t.Fatal(err)
-		}
-		agents, _ := root["agent"].(map[string]any)
-		for _, name := range oddNames {
-			entry, ok := agents[name].(map[string]any)
-			if !ok {
-				t.Fatalf("missing agent %q in %s", name, settingsPath)
-			}
-			entry["hidden"] = true
-			if withModel && name == "gentle-ai-explore" {
-				entry["model"] = "anthropic/claude-sonnet-4"
-			}
-		}
-		encoded, err := json.MarshalIndent(root, "", "  ")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(settingsPath, append(encoded, '\n'), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	t.Run("install and sync converge legacy hidden ODD trio to false", func(t *testing.T) {
-		for _, command := range []string{"install", "sync"} {
-			t.Run(command, func(t *testing.T) {
-				home := installTestHome(t)
-				t.Setenv("HOME", home)
-				t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-				stubOpenCodeRuntimeVersion(t, home, "2.0.23")
-
-				if _, err := RunInstall([]string{"--agent", "opencode", "--component", "persona"}, system.DetectionResult{}); err != nil {
-					t.Fatal(err)
-				}
-				settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
-				setLegacyHidden(t, settingsPath, true)
-
-				if command == "install" {
-					if _, err := RunInstall([]string{"--agent", "opencode", "--component", "persona"}, system.DetectionResult{}); err != nil {
-						t.Fatal(err)
-					}
-				} else {
-					if _, err := RunSync([]string{"--agent", "opencode"}); err != nil {
-						t.Fatal(err)
-					}
-				}
-
-				raw, err := os.ReadFile(settingsPath)
-				if err != nil {
-					t.Fatal(err)
-				}
-				var config struct {
-					Agent map[string]map[string]any `json:"agent"`
-				}
-				if err := json.Unmarshal(raw, &config); err != nil {
-					t.Fatalf("decode opencode.json: %v", err)
-				}
-				for _, name := range openCodeParityAgentNames {
-					entry, ok := config.Agent[name]
-					if !ok {
-						t.Fatalf("%s missing parity agent %q", command, name)
-					}
-					wantHidden := !strings.HasPrefix(name, "gentle-ai-")
-					if entry["hidden"] != wantHidden {
-						t.Fatalf("%s agent %q hidden = %#v, want %v", command, name, entry["hidden"], wantHidden)
-					}
-				}
-				if got := config.Agent["gentle-ai-explore"]["model"]; got != "anthropic/claude-sonnet-4" {
-					t.Fatalf("%s did not preserve gentle-ai-explore model = %#v, want %q", command, got, "anthropic/claude-sonnet-4")
-				}
-			})
-		}
-	})
-
-	t.Run("uninstall removes legacy hidden ODD trio", func(t *testing.T) {
-		home := installTestHome(t)
-		t.Setenv("HOME", home)
-		t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-		stubOpenCodeRuntimeVersion(t, home, "2.0.23")
-
-		if _, err := RunInstall([]string{"--agent", "opencode", "--component", "persona"}, system.DetectionResult{}); err != nil {
-			t.Fatal(err)
-		}
-		settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
-		setLegacyHidden(t, settingsPath, false)
-
-		if _, err := RunUninstall([]string{"--agent", "opencode", "--yes"}, &bytes.Buffer{}); err != nil {
-			t.Fatal(err)
-		}
-		raw, err := os.ReadFile(settingsPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var root map[string]any
-		if err := json.Unmarshal(raw, &root); err != nil {
-			t.Fatal(err)
-		}
-		agents, _ := root["agent"].(map[string]any)
-		for _, name := range oddNames {
-			if _, stillPresent := agents[name]; stillPresent {
-				t.Fatalf("legacy hidden ODD agent %q was not removed by uninstall: %#v", name, agents[name])
-			}
-		}
-	})
 }

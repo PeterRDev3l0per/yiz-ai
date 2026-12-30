@@ -35,12 +35,11 @@ func TestCheckAllWithCooldown_ConcurrentStateWritePreservesIt(t *testing.T) {
 		defer close(actorADone)
 		checkAllWithCooldown(
 			ctx,
-			"1.0.0",
 			system.PlatformProfile{OS: "darwin", PackageManager: "brew"},
 			home,
 			6*time.Hour,
 			func() time.Time { return now },
-			func(context.Context, string, system.PlatformProfile) []UpdateResult {
+			func(context.Context, system.PlatformProfile) []UpdateResult {
 				return []UpdateResult{{Status: UpToDate}}
 			},
 			func(homeDir string, timestamp time.Time) error {
@@ -111,12 +110,11 @@ func TestCheckAllWithCooldown_ContendedPersistenceRejectsStateWrite(t *testing.T
 		defer close(actorADone)
 		checkAllWithCooldown(
 			ctx,
-			"1.0.0",
 			system.PlatformProfile{OS: "darwin", PackageManager: "brew"},
 			home,
 			6*time.Hour,
 			func() time.Time { return now },
-			func(context.Context, string, system.PlatformProfile) []UpdateResult {
+			func(context.Context, system.PlatformProfile) []UpdateResult {
 				return []UpdateResult{{Status: UpToDate}}
 			},
 			func(homeDir string, timestamp time.Time) error {

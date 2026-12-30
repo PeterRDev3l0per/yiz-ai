@@ -36,16 +36,15 @@ func TestOpenCodeRoutingWritersPreserveJSONCThroughInstallAndSync(t *testing.T) 
 				mustWriteFile(t, filepath.Join(configDir, "node_modules", "@opencode", "plugin", "package.json"), []byte(`{"version":"2.0.4"}`))
 			}
 
-			// The seeded prompt carries a retired strict TDD section and a
-			// background policy block, so both retirements rewrite the document;
-			// the v3.7.0 marker on gentleman drives the legacy agent migration.
-			prompt := "# User orchestrator notes\n\n<!-- gentle-ai:strict-tdd-mode -->\nStrict TDD Mode: enabled\n<!-- /gentle-ai:strict-tdd-mode -->\n\n<!-- gentle-ai:opencode-background-subagents -->\nold policy\n<!-- /gentle-ai:opencode-background-subagents -->\n"
+			// The seeded prompt carries a background policy block, so the writers
+			// rewrite the document.
+			prompt := "# User orchestrator notes\n\n<!-- gentle-ai:opencode-background-subagents -->\nold policy\n<!-- /gentle-ai:opencode-background-subagents -->\n"
 			promptJSON, err := json.Marshal(prompt)
 			if err != nil {
 				t.Fatal(err)
 			}
 			settingsPath := filepath.Join(configDir, "opencode.jsonc")
-			before := "// user header note\n{\n  // user provider note\n  \"provider\": {\n    \"local\": {\"models\": {\"m\": {},},},\n  },\n  /* user theme note */\n  \"theme\": \"default\",\n  \"agent\": {\n    \"gentle-orchestrator\": {\"prompt\": " + string(promptJSON) + "},\n    \"gentleman\": {\"__managed_by\": \"gentle-ai/sdd\", \"model\": \"local/m\", \"prompt\": \"old\"},\n  },\n  // user trailing note\n}\n"
+			before := "// user header note\n{\n  // user provider note\n  \"provider\": {\n    \"local\": {\"models\": {\"m\": {},},},\n  },\n  /* user theme note */\n  \"theme\": \"default\",\n  \"agent\": {\n    \"gentle-orchestrator\": {\"prompt\": " + string(promptJSON) + "},\n  },\n  // user trailing note\n}\n"
 			mustWriteFile(t, settingsPath, []byte(before))
 
 			rt := newTestInstallRuntime(t, home, model.Selection{Agents: []model.AgentID{model.AgentOpenCode}})
@@ -87,11 +86,8 @@ func assertOpenCodeJSONCSurvived(t *testing.T, settingsPath, phase string) {
 	agents := settings["agent"].(map[string]any)
 	orchestrator := agents["gentle-orchestrator"].(map[string]any)
 	gotPrompt, _ := orchestrator["prompt"].(string)
-	if strings.Contains(gotPrompt, "strict-tdd-mode") || strings.Contains(gotPrompt, "old policy") || !strings.Contains(gotPrompt, "# User orchestrator notes") {
+	if strings.Contains(gotPrompt, "old policy") || !strings.Contains(gotPrompt, "# User orchestrator notes") {
 		t.Fatalf("%s left retired prompt sections or lost user notes:\n%s", phase, gotPrompt)
-	}
-	if gentleman, _ := agents["gentleman"].(map[string]any); gentleman["__managed_by"] != nil || gentleman["model"] != "local/m" {
-		t.Fatalf("%s did not migrate the v3.7.0 gentleman agent: %#v", phase, gentleman)
 	}
 	if _, ok := agents["jd-judge-a"]; !ok {
 		t.Fatalf("%s skipped the parity agents: %#v", phase, agents)

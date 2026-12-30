@@ -1,8 +1,6 @@
 package opencodeagents
 
 import (
-	"crypto/sha256"
-	"fmt"
 	"maps"
 	"strings"
 	"testing"
@@ -13,25 +11,6 @@ func TestShapeVerifierOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 3132b5bc6 predates v4.5.0: derive it from what v4.5.0 shipped.
-	tpl := releasedFixture(t, "v4.5.0", "gentle-ai-verify.md", releasedAgentAssets["gentle-ai-verify"])
-	method := releasedFixture(t, "v4.5.0", "verify-method.md", releasedVerifyMethod)
-	body := method[strings.Index(method, "For behavior changes"):]
-	released, ok := releasedPrompt("gentle-ai-verify", cur["prompt"].(string))
-	if !ok {
-		t.Fatal("v4.5.0 verifier prompt derivation failed")
-	}
-	prereq := strings.ReplaceAll(strings.ReplaceAll(tpl,
-		"plus the scratch-copy probes in the shared method.", "plus the scratch-copy probes below."),
-		"{{GENTLE_AI_VERIFY_METHOD}}", body)
-	legacy, _ := Entry(parity[1])
-	if legacy["prompt"], err = legacyVerifyPrompt(released); err != nil || legacy["prompt"].(string) != prereq {
-		t.Fatalf("legacy derivation drifted from prerequisite: %v", err)
-	}
-	// 3132b5bc6 installed this prompt; an asset edit that changes it must fail ownership.
-	if sum := fmt.Sprintf("%x", sha256.Sum256([]byte(prereq))); sum != "9e3cca49a957c420aafc482114300fb6bf6558ab556f72bfc300dac216d5b9a3" {
-		t.Fatalf("pre-refactor verifier prompt changed: %s", sum)
-	}
 	mod, _ := Entry(parity[1])
 	mod["prompt"] = strings.Replace(cur["prompt"].(string), "You", "We", 1)
 	for _, tc := range []struct {
@@ -39,7 +18,7 @@ func TestShapeVerifierOwnership(t *testing.T) {
 		e    map[string]any
 		want bool
 	}{
-		{"current", cur, true}, {"prerequisite", legacy, true}, {"modified", mod, false},
+		{"current", cur, true}, {"modified", mod, false},
 	} {
 		if got, err := Shape("gentle-ai-verify", tc.e); err != nil || got != tc.want {
 			t.Fatalf("%s: %v, %v", tc.name, got, err)
@@ -51,7 +30,7 @@ func TestShapeVerifierOwnership(t *testing.T) {
 		"permission map": func(e map[string]any) {
 			e["permission"] = map[string]any{"write": "allow", "edit": "deny", "task": "deny"}
 		},
-		"body without header": func(e map[string]any) { e["prompt"] = body },
+		"body without header": func(e map[string]any) { e["prompt"] = "For behavior changes" },
 	} {
 		e, _ := Entry(parity[1])
 		mutate(e)
@@ -86,7 +65,7 @@ func TestEntryEmitsExpectedVisibility(t *testing.T) {
 	}
 }
 
-func TestShapeRecognizesCurrentAndLegacyODDVisibility(t *testing.T) {
+func TestShapeRequiresTheInstalledVisibility(t *testing.T) {
 	for _, spec := range Parity() {
 		cur, err := Entry(spec)
 		if err != nil {
@@ -95,52 +74,21 @@ func TestShapeRecognizesCurrentAndLegacyODDVisibility(t *testing.T) {
 		if got, err := Shape(spec.Name, cur); err != nil || !got {
 			t.Fatalf("%s current Shape = (%v, %v), want (true, nil)", spec.Name, got, err)
 		}
-		if strings.HasPrefix(spec.Name, "gentle-ai-") {
-			legacyHidden := maps.Clone(cur)
-			legacyHidden["hidden"] = true
-			legacyHidden["model"] = "user/model"
-			legacyHidden["variant"] = "high"
-			if got, err := Shape(spec.Name, legacyHidden); err != nil || !got {
-				t.Fatalf("%s legacy hidden Shape = (%v, %v), want (true, nil)", spec.Name, got, err)
-			}
-
-			missingHidden := maps.Clone(cur)
-			delete(missingHidden, "hidden")
-			if got, err := Shape(spec.Name, missingHidden); err != nil || got {
-				t.Fatalf("%s missing hidden Shape = (%v, %v), want (false, nil)", spec.Name, got, err)
-			}
-
-			stringHidden := maps.Clone(cur)
-			stringHidden["hidden"] = "false"
-			if got, err := Shape(spec.Name, stringHidden); err != nil || got {
-				t.Fatalf("%s non-bool hidden Shape = (%v, %v), want (false, nil)", spec.Name, got, err)
-			}
-			continue
+		pinned := maps.Clone(cur)
+		pinned["model"], pinned["variant"] = "user/model", "high"
+		if got, err := Shape(spec.Name, pinned); err != nil || !got {
+			t.Fatalf("%s pinned Shape = (%v, %v), want (true, nil)", spec.Name, got, err)
 		}
-
-		unhiddenNonODD := maps.Clone(cur)
-		unhiddenNonODD["hidden"] = false
-		if got, err := Shape(spec.Name, unhiddenNonODD); err != nil || got {
-			t.Fatalf("%s unhidden non-ODD Shape = (%v, %v), want (false, nil)", spec.Name, got, err)
+		flipped := maps.Clone(cur)
+		flipped["hidden"] = !cur["hidden"].(bool)
+		missing := maps.Clone(cur)
+		delete(missing, "hidden")
+		text := maps.Clone(cur)
+		text["hidden"] = "false"
+		for name, entry := range map[string]map[string]any{"flipped": flipped, "missing": missing, "non-bool": text} {
+			if got, err := Shape(spec.Name, entry); err != nil || got {
+				t.Fatalf("%s %s hidden Shape = (%v, %v), want (false, nil)", spec.Name, name, got, err)
+			}
 		}
-	}
-
-	verifyEntry, err := Entry(parity[1]) // gentle-ai-verify
-	if err != nil {
-		t.Fatal(err)
-	}
-	releasedVerify, ok := releasedPrompt("gentle-ai-verify", verifyEntry["prompt"].(string))
-	if !ok {
-		t.Fatal("v4.5.0 verifier prompt derivation failed")
-	}
-	legacyPrompt, err := legacyVerifyPrompt(releasedVerify)
-	if err != nil {
-		t.Fatal(err)
-	}
-	verifyLegacy := maps.Clone(verifyEntry)
-	verifyLegacy["prompt"] = legacyPrompt
-	verifyLegacy["hidden"] = true
-	if got, err := Shape("gentle-ai-verify", verifyLegacy); err != nil || !got {
-		t.Fatalf("gentle-ai-verify pre-refactor+legacy-hidden Shape = (%v, %v), want (true, nil)", got, err)
 	}
 }

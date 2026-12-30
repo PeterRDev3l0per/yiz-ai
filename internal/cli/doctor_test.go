@@ -1180,6 +1180,9 @@ func TestCheckOpenCodeProfileReportsPersistence(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX login shells are not used on Windows")
 	}
+	// A real opencode installed on this machine must not reach the check.
+	system := t.TempDir()
+	t.Setenv("PATH", system)
 	// The check reads the profile the current login shell uses.
 	t.Setenv("SHELL", "/bin/sh")
 	t.Setenv("ZDOTDIR", "")
@@ -1191,12 +1194,12 @@ func TestCheckOpenCodeProfileReportsPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	missing := checkOpenCodeProfile(home, []string{"/usr/bin"})
+	missing := checkOpenCodeProfile(home, []string{system})
 	if missing.Status != CheckStatusWarn || missing.Remedy == nil || !strings.Contains(missing.Remedy.Description, opencode.ProfileExportLine(binDir)) {
 		t.Fatalf("missing persistence result = %#v", missing)
 	}
 
-	if onPath := checkOpenCodeProfile(home, []string{"/usr/bin", binDir}); onPath.Status != CheckStatusPass {
+	if onPath := checkOpenCodeProfile(home, []string{system, binDir}); onPath.Status != CheckStatusPass {
 		t.Fatalf("bin directory on PATH result = %#v", onPath)
 	}
 

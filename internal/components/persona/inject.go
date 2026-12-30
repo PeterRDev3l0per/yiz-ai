@@ -122,18 +122,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 			return InjectionResult{}, err
 		}
 
-		// Auto-heal: strip any legacy free-text Gentleman persona block that was
-		// written before the marker-based injection system existed. This is safe
-		// for StrategyMarkdownSections because InjectMarkdownSection preserves
-		// all existing marker sections — only the unmarked free-text preamble is
-		// removed, and StripLegacyPersonaBlock requires ALL three fingerprints
-		// to be present in the pre-marker zone before stripping.
-		healed := filemerge.StripLegacyPersonaBlock(existing)
-
-		// Also strip legacy Agent Teams Lite block (standalone ATL installer leftover).
-		healed = filemerge.StripLegacyATLBlock(healed)
-
-		updated := filemerge.InjectMarkdownSection(healed, "persona", content)
+		updated := filemerge.InjectMarkdownSection(existing, "persona", content)
 
 		writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(updated), 0o644)
 		if err != nil {
@@ -151,21 +140,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 				return InjectionResult{}, err
 			}
 
-			healed := existing
-
-			// Only strip legacy persona when a managed persona section already
-			// exists — that is the only strong proof the pre-marker content is
-			// stale installer output, not user-authored content.
-			if shouldStripManagedLegacyPersona(existing) {
-				healed = filemerge.StripLegacyPersonaBlock(existing)
-			} else if isExactLegacyPersonaAsset(existing) {
-				// The file is byte-for-byte the old installer asset with no
-				// markers. Safe to replace entirely — no user content to lose.
-				healed = ""
-			}
-
-			healed = filemerge.StripLegacyATLBlock(healed)
-			updated := filemerge.InjectMarkdownSection(healed, "persona", content)
+			updated := filemerge.InjectMarkdownSection(existing, "persona", content)
 
 			writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(updated), 0o644)
 			if err != nil {
@@ -188,9 +163,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 				return InjectionResult{}, err
 			}
 
-			healed := stripExactLegacyPersonaAsset(existing)
-			healed = filemerge.StripLegacyATLBlock(healed)
-			updated := injectPersonaBeforeManagedSections(healed, content)
+			updated := injectPersonaBeforeManagedSections(existing, content)
 
 			writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(updated), 0o644)
 			if err != nil {
@@ -333,68 +306,6 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 	return InjectionResult{Changed: changed, Files: files}, nil
 }
 
-// shouldStripManagedLegacyPersona returns true ONLY when the existing file
-// already contains a <!-- gentle-ai:persona --> section. That is the strongest
-// evidence that the pre-marker persona content is stale legacy text written by
-// an older installer, not user-authored content that happens to share headings.
-//
-// We intentionally do NOT trigger on ATL markers, engram markers, sdd markers,
-// or any other managed marker — their presence does not prove that the
-// pre-marker content is installer-owned.
-// isExactLegacyPersonaAsset returns true when the file content is an exact
-// match of one of the known persona assets (gentleman or neutral). This handles
-// the case where an old installer wrote the asset as the entire file with no
-// markers — we can safely replace it because there is zero user content.
-func isExactLegacyPersonaAsset(existing string) bool {
-	trimmed := strings.TrimSpace(existing)
-	if trimmed == "" {
-		return false
-	}
-	for _, assetPath := range []string{
-		"opencode/persona-gentleman.md",
-		"generic/persona-gentleman.md",
-		"generic/persona-neutral.md",
-	} {
-		asset := strings.TrimSpace(assets.MustRead(assetPath))
-		if trimmed == asset {
-			return true
-		}
-	}
-	return false
-}
-
-// stripExactLegacyPersonaAsset removes installer-owned legacy persona content
-// from existing when it is byte-for-byte one of the known legacy persona
-// assets. Two safe cases are handled:
-//
-//  1. The whole file is the legacy asset (no markers at all) — the old
-//     installer owned the entire file, so it can be replaced wholesale.
-//  2. The pre-marker zone (content before the first <!-- gentle-ai: -->
-//     marker) is exactly the legacy asset, followed by managed sections that
-//     later install steps appended (engram, SDD). Only the installer-owned
-//     zone is removed; every marker section is preserved. This migrates the
-//     markerless persona prose written by installers up to v1.43.2
-//     (issue #981).
-//
-// Anything else — including user content that merely resembles the persona —
-// is returned unchanged.
-func stripExactLegacyPersonaAsset(existing string) string {
-	if strings.TrimSpace(existing) == "" {
-		return existing
-	}
-	firstMarkerIdx := strings.Index(existing, "<!-- gentle-ai:")
-	if firstMarkerIdx < 0 {
-		if isExactLegacyPersonaAsset(existing) {
-			return ""
-		}
-		return existing
-	}
-	if isExactLegacyPersonaAsset(existing[:firstMarkerIdx]) {
-		return existing[firstMarkerIdx:]
-	}
-	return existing
-}
-
 func injectPersonaBeforeManagedSections(existing, content string) string {
 	if strings.Contains(existing, "<!-- gentle-ai:persona -->") {
 		return filemerge.InjectMarkdownSection(existing, "persona", content)
@@ -412,10 +323,6 @@ func injectPersonaBeforeManagedSections(existing, content string) string {
 		return section + "\n" + after
 	}
 	return before + "\n\n" + section + "\n" + after
-}
-
-func shouldStripManagedLegacyPersona(existing string) bool {
-	return strings.Contains(existing, "<!-- gentle-ai:persona -->")
 }
 
 // isGentlemanConversationPersona reports whether the persona keeps the voseo

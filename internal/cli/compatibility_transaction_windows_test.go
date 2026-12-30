@@ -62,10 +62,10 @@ func TestRunSyncWithSelectionRefreshesCompatibilityAndOpenCodeAssetsOnWindows(t 
 	for _, path := range compatibilityFiles {
 		writeStale(t, path)
 	}
-	// Managed plugins are replaced only when their bytes match a released
-	// Gentle AI version, so the stale plugin is a real older release.
+	// Managed plugins are replaced only when their bytes match recorded
+	// ones, so the stale plugin is the other runtime's asset.
 	pluginPath := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
-	stalePlugin := releasedOpenCodePlugin(t, "v1.33.2/plugins/model-variants.ts")
+	stalePlugin := recordedOpenCodePlugin("model-variants.ts")
 	mustWriteFile(t, pluginPath, stalePlugin)
 
 	if _, err := RunSyncWithSelection(home, windowsCompatibilitySelection()); err != nil {

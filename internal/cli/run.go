@@ -30,7 +30,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mcp"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
@@ -281,7 +280,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 		result.ManualActions = append(result.ManualActions, GGAHomebrewDeferredAction)
 	}
 	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
-	result.ManualActions = append(result.ManualActions, runtime.state.retiredSDDActions...)
 	result.Verify = runPostApplyVerification(postApplyVerificationInput{
 		HomeDir:      homeDir,
 		WorkspaceDir: runtime.workspaceDir,
@@ -748,7 +746,6 @@ type runtimeState struct {
 	manifest                 backup.Manifest
 	rollbackSnapshotDir      string
 	nativeAgentActions       []string
-	retiredSDDActions        []string
 	compatibilityTransaction compatibilityRefreshTransaction
 	ggaConfigCreationSkipped bool
 	ggaNotices               []string
@@ -903,7 +900,6 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 		apply = append(apply, openCodeBackgroundActivationStep{id: "opencode:background-activation", plan: r.backgroundActivation, state: r.state, ready: &r.runtimeReady})
 	}
 	// Before every prompt writer.
-	apply = append(apply, geminiLegacyRootSteps("agent:gemini-legacy-root", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
 
 	for _, agent := range r.resolved.Agents {
 		apply = append(apply, agentInstallStep{id: "agent:" + string(agent), agent: agent})
@@ -939,9 +935,6 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 			apply = append(apply, nativeAgentStep{id: "agent:native:" + string(agent), agent: agent, homeDir: r.homeDir, workspaceDir: r.workspaceDir, scope: r.scope, selection: r.selection, state: r.state})
 		}
 	}
-	apply = append(apply, retiredSDDAssetStepList(retiredSDDAssetSteps("agent:retire-sdd-assets:", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil, r.state))...)
-	apply = append(apply, retiredSDDAgentSteps("agent:retire-sdd:", r.homeDir, r.scope, r.resolved.Agents, nil, r.state)...)
-	apply = append(apply, retiredOpenCodeSDDSettingsSteps("agent:retire-sdd-settings:", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil, r.state)...)
 
 	// Routing guidance is scheduled per agent and outside the component loop:
 	// an agent that cannot choose between direct and delegated work is unusable,
@@ -1022,262 +1015,6 @@ func (s nativeAgentStep) Run() error {
 		for _, path := range res.Skipped {
 			s.state.nativeAgentActions = append(s.state.nativeAgentActions, nativeAgentPreservedAction(path))
 		}
-	}
-	return nil
-}
-
-// retiredSDDAssetsStep removes the SDD skills, slash commands, Codex profiles
-// and Claude Code preflight hook earlier releases installed for one runtime, and the SDD text they left in prompt
-// files routing guidance does not migrate. It reports what it cannot prove it
-// wrote (#5157). The pipeline snapshot captures the same inventory first
-// (retiredSDDAssetBackupPaths).
-type retiredSDDAssetsStep struct {
-	id           string
-	inventory    legacyassets.SDDInventory
-	changedFiles *[]string
-	state        *runtimeState
-}
-
-func (s retiredSDDAssetsStep) ID() string { return s.id }
-
-func (s retiredSDDAssetsStep) Run() error {
-	res, err := s.inventory.Retire()
-	if s.changedFiles != nil {
-		*s.changedFiles = append(*s.changedFiles, res.Removed...)
-		*s.changedFiles = append(*s.changedFiles, res.Rewritten...)
-	}
-	if err != nil {
-		return err
-	}
-	if s.state != nil {
-		s.state.retiredSDDActions = append(s.state.retiredSDDActions, res.ManualActions...)
-	}
-	return nil
-}
-
-// retiredSDDAssetSteps resolves where releases installed retired SDD files
-// for the selected runtimes in this scope: the legacyassets inventory under
-// the scoped config root, and the shared ~/.agents/skills root only in a global
-// run on platforms where the generic snapshot owns it.
-func retiredSDDAssetSteps(prefix, homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string, state *runtimeState) []retiredSDDAssetsStep {
-	var steps []retiredSDDAssetsStep
-	for _, adapter := range resolveAdapters(agentIDs) {
-		// A workspace-scoped install wrote these under the workspace too.
-		root := componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter)
-		inventory := legacyassets.RetiredSDDInventory(adapter, root)
-		// A workspace sync delivers no routing guidance to these runtimes, so
-		// nothing migrates the v3.7.0 SDD block of their project prompt.
-		if scope == ScopeWorkspace && workspaceRoutingGuidanceGlobalOnly(adapter.Agent()) &&
-			!agentguidance.DeliversThroughOrchestratorPrompt(adapter.Agent()) && adapter.SupportsSystemPrompt() {
-			prompt := adapter.SystemPromptFile(root)
-			inventory.Blocks = append(inventory.Blocks, legacyassets.SDDPromptFile{Root: filepath.Dir(prompt), Path: prompt})
-		}
-		steps = append(steps, retiredSDDAssetsStep{id: prefix + string(adapter.Agent()), inventory: inventory, changedFiles: changedFiles, state: state})
-	}
-	if scope != ScopeWorkspace && !usesAnchoredCompatibilityTransaction() {
-		if dir, ok, err := compatibilitySkillsDir(homeDir); err == nil && ok {
-			steps = append(steps, retiredSDDAssetsStep{id: prefix + "compatibility-skills", inventory: legacyassets.SDDInventory{Dirs: legacyassets.SDDAssetDirs{Skills: dir}}, changedFiles: changedFiles, state: state})
-		}
-	}
-	return steps
-}
-
-func retiredSDDAssetStepList(steps []retiredSDDAssetsStep) []pipeline.Step {
-	list := make([]pipeline.Step, 0, len(steps))
-	for _, step := range steps {
-		list = append(list, step)
-	}
-	return list
-}
-
-// retiredSDDAssetBackupPaths is the snapshot half of retiredSDDAssetSteps.
-// Retirement only removes files that exist, so only present inventory files
-// enter the snapshot; retired SDD paths never become install targets.
-func retiredSDDAssetBackupPaths(homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID) []string {
-	var paths []string
-	for _, step := range retiredSDDAssetSteps("", homeDir, workspaceDir, scope, agentIDs, nil, nil) {
-		paths = append(paths, step.inventory.BackupPaths()...)
-	}
-	return paths
-}
-
-// retiredSDDAgentsStep removes the native SDD sub-agents earlier releases
-// rendered and reports the ones whose ownership cannot be proven (#5157,
-// #5253). The pipeline snapshot captures every inventory path first.
-type retiredSDDAgentsStep struct {
-	id, homeDir  string
-	agent        model.AgentID
-	changedFiles *[]string
-	state        *runtimeState
-}
-
-func (s retiredSDDAgentsStep) ID() string { return s.id }
-
-func (s retiredSDDAgentsStep) Run() error {
-	adapter := resolveAdapters([]model.AgentID{s.agent})[0]
-	res, err := legacyassets.RetireSDDAgents(s.agent, adapter.SubAgentsDir(s.homeDir))
-	if s.changedFiles != nil {
-		*s.changedFiles = append(*s.changedFiles, res.Removed...)
-	}
-	if err != nil {
-		return fmt.Errorf("retire SDD agents for %q: %w", s.agent, err)
-	}
-	if s.state != nil {
-		s.state.retiredSDDActions = append(s.state.retiredSDDActions, res.ManualActions()...)
-	}
-	return nil
-}
-
-// retiredSDDAgentSteps schedules retirement for every selected runtime that
-// received native SDD agents. Releases installed them in the home directory,
-// so a workspace-scoped run never touches them (#1074).
-func retiredSDDAgentSteps(prefix, homeDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string, state *runtimeState) []pipeline.Step {
-	if scope == ScopeWorkspace {
-		return nil
-	}
-	var steps []pipeline.Step
-	for _, agent := range agentIDs {
-		if len(legacyassets.RetiredSDDAgentFiles(agent)) > 0 {
-			steps = append(steps, retiredSDDAgentsStep{id: prefix + string(agent), homeDir: homeDir, agent: agent, changedFiles: changedFiles, state: state})
-		}
-	}
-	return steps
-}
-
-// retiredSDDAgentBackupPaths is the snapshot half of retiredSDDAgentSteps.
-func retiredSDDAgentBackupPaths(homeDir string, scope InstallScope, adapters []agents.Adapter) []string {
-	if scope == ScopeWorkspace {
-		return nil
-	}
-	var paths []string
-	for _, adapter := range adapters {
-		paths = append(paths, legacyassets.RetiredSDDAgentPaths(adapter.Agent(), adapter.SubAgentsDir(homeDir))...)
-	}
-	return paths
-}
-
-// retiredOpenCodeSDDTarget is one OpenCode-family settings file that may hold
-// retired SDD agents, with the shared prompt directory retired beside it.
-type retiredOpenCodeSDDTarget struct {
-	homeDir  string
-	agent    model.AgentID
-	settings string
-	prompts  string
-	// agentDirs are markdown agent directories the runtime also loads,
-	// beyond the ones beside settings; they hold the `sdd-*` allow.
-	agentDirs []string
-}
-
-// retiredOpenCodeSDDTargets resolves where releases wrote OpenCode's
-// SDD agents: OpenCode's selected settings document in either scope and, in
-// the global scope only, the shared prompt directory, so a workspace-scoped run
-// never reaches the global config.
-func retiredOpenCodeSDDTargets(homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID) []retiredOpenCodeSDDTarget {
-	var targets []retiredOpenCodeSDDTarget
-	for _, agent := range agentIDs {
-		if agent == model.AgentOpenCode {
-			// The selected settings may be a project file; OpenCode still loads
-			// the global markdown agents beside it.
-			config := opencodeagent.ConfigPath(homeDir)
-			target := retiredOpenCodeSDDTarget{
-				homeDir: homeDir, agent: agent, settings: syncOpenCodeSettingsPath(homeDir, workspaceDir, scope, opencodeagent.NewAdapter()),
-				agentDirs: []string{filepath.Join(config, "agent"), filepath.Join(config, "agents")},
-			}
-			if scope != ScopeWorkspace {
-				target.prompts = legacyassets.SharedPromptDir(homeDir)
-			}
-			targets = append(targets, target)
-		}
-	}
-	return targets
-}
-
-// settingsPaths includes both global spellings, whose surviving entries may
-// still reference shared prompts even when project settings are selected.
-func (t retiredOpenCodeSDDTarget) settingsPaths() []string {
-	paths := []string{t.settings}
-	if t.prompts != "" {
-		config := filepath.Dir(filepath.Dir(t.prompts))
-		paths = append(paths, filepath.Join(config, "opencode.json"), filepath.Join(config, "opencode.jsonc"))
-	}
-	return dedupPaths(paths)
-}
-
-// retiredOpenCodeSDDSettingsSteps schedules the settings retirement for every
-// selected OpenCode-family runtime, before routing guidance writes settings.
-func retiredOpenCodeSDDSettingsSteps(prefix, homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string, state *runtimeState) []pipeline.Step {
-	var steps []pipeline.Step
-	for _, target := range retiredOpenCodeSDDTargets(homeDir, workspaceDir, scope, agentIDs) {
-		steps = append(steps, retiredOpenCodeSDDSettingsStep{id: prefix + string(target.agent), target: target, changedFiles: changedFiles, state: state})
-	}
-	return steps
-}
-
-// retiredOpenCodeSDDBackupPaths is the snapshot half of
-// retiredOpenCodeSDDSettingsSteps.
-func retiredOpenCodeSDDBackupPaths(homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID) []string {
-	var paths []string
-	for _, target := range retiredOpenCodeSDDTargets(homeDir, workspaceDir, scope, agentIDs) {
-		paths = append(paths, target.settings)
-		if target.prompts == "" {
-			continue
-		}
-		// Retirement never enters a prompts directory that is not a real
-		// directory (e.g. a symlink), so the snapshot must not declare paths
-		// through it either; a link outside the home would make rollback
-		// refuse paths it never needed to restore.
-		if info, err := os.Lstat(target.prompts); err == nil && !info.IsDir() {
-			continue
-		}
-		for _, phase := range legacyassets.SharedPromptPhases() {
-			paths = append(paths, filepath.Join(target.prompts, phase+".md"))
-		}
-	}
-	return paths
-}
-
-// retiredOpenCodeSDDSettingsStep removes the retired SDD agents Gentle AI
-// wrote to an OpenCode-family settings file, in the V1 and native shapes, and
-// the shared prompts it rendered for them (#5157, #5182). Entries and prompts
-// whose ownership cannot be proven are preserved and reported.
-type retiredOpenCodeSDDSettingsStep struct {
-	id           string
-	target       retiredOpenCodeSDDTarget
-	changedFiles *[]string
-	state        *runtimeState
-}
-
-func (s retiredOpenCodeSDDSettingsStep) ID() string { return s.id }
-
-func (s retiredOpenCodeSDDSettingsStep) Run() error {
-	settings, err := legacyassets.RetireOpenCodeSDDSettings(s.target.settings, s.target.agentDirs...)
-	if settings.Changed && s.changedFiles != nil {
-		*s.changedFiles = append(*s.changedFiles, s.target.settings)
-	}
-	if err != nil {
-		return fmt.Errorf("retire SDD agents in %q settings: %w", s.target.agent, err)
-	}
-	actions := settings.ManualActions()
-	if s.target.prompts != "" {
-		var references []string
-		for _, path := range s.target.settingsPaths() {
-			refs, err := opencodeactivation.SettingsFileReferences(path, s.target.homeDir)
-			if err != nil {
-				return err
-			}
-			references = append(references, refs...)
-		}
-		prompts, err := legacyassets.RetireOpenCodeSDDPrompts(s.target.prompts, references...)
-		if s.changedFiles != nil {
-			*s.changedFiles = append(*s.changedFiles, prompts.Removed...)
-		}
-		if err != nil {
-			return fmt.Errorf("retire SDD prompts for %q: %w", s.target.agent, err)
-		}
-		actions = append(actions, prompts.ManualActions()...)
-	}
-	if s.state != nil {
-		s.state.retiredSDDActions = append(s.state.retiredSDDActions, actions...)
 	}
 	return nil
 }
@@ -1886,12 +1623,6 @@ func (s managedOpenCodePluginsInstallStep) Run() error {
 	return err
 }
 
-// legacyTriggerRulesSection is the retired managed section that used to carry
-// prompt-owned WorkRun ceremony. Nothing authors it anymore, so any copy still
-// on disk is a stale instruction to invoke authority that no longer exists —
-// it has to be removed, not refreshed.
-const legacyTriggerRulesSection = "trigger-rules"
-
 // agentRoutingGuidanceStep delivers the organic routing guidance for one agent.
 //
 // It is deliberately not a component step. Routing guidance is what lets an
@@ -1964,9 +1695,6 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 	targetDir := routingGuidanceDir(s.homeDir, s.workspaceDir, s.scope, adapter)
 
 	var defaultAgentPlan *opencodedefault.InstallPlan
-	// legacyRemovedOpenCode carries the review agents the v3.7.0 marker migration
-	// removed in this run, so their task permissions can be retired below.
-	var legacyRemovedOpenCode []string
 	if s.agent == model.AgentOpenCode {
 		settingsPath := routingGuidanceOptions(s.homeDir, s.workspaceDir, adapter).SettingsPath
 		// The default-agent plan must observe settings before the managed
@@ -1976,23 +1704,7 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		if err != nil {
 			return fmt.Errorf("prepare OpenCode default agent: %w", err)
 		}
-		changed, removed, err := migrateLegacyOpenCodeAgents(settingsPath, model.AgentOpenCode)
-		legacyRemovedOpenCode = removed
-		if changed && s.changedFiles != nil {
-			*s.changedFiles = append(*s.changedFiles, settingsPath)
-		}
-		if err != nil {
-			return fmt.Errorf("migrate legacy OpenCode agents: %w", err)
-		}
 	}
-	// Strip first: an installation upgraded from an older release still carries
-	// the retired block, and leaving it beside fresh guidance would hand the
-	// agent two conflicting sets of instructions.
-	stripped, err := stripLegacyTriggerRules(targetDir, adapter, options.SettingsPath)
-	if err != nil {
-		return err
-	}
-
 	if s.agent == model.AgentCodex {
 		options.CodexPhaseModelAssignments = s.codexPhaseModels
 		options.CodexModelAssignments = s.codexEfforts
@@ -2007,13 +1719,7 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		return fmt.Errorf("inject routing guidance for %q: %w", s.agent, err)
 	}
 
-	s.recordChanged(stripped)
 	s.recordChanged(injected)
-	strict, err := agentguidance.InjectStrictTDDWithOptions(targetDir, s.agent, false, options)
-	if err != nil {
-		return fmt.Errorf("retire legacy strict TDD guidance for %q: %w", s.agent, err)
-	}
-	s.recordChanged(strict)
 	if s.agent == model.AgentOpenCode && !s.legacySDD {
 		policy, err := agentguidance.ApplyOpenCodeBackgroundPolicy(options.SettingsPath, s.backgroundPolicy)
 		if err != nil {
@@ -2033,11 +1739,7 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		if err != nil {
 			return fmt.Errorf("install OpenCode ODD parity agents: %w", err)
 		}
-		retiredChanged, err := retireOpenCodeFamilyReviewAgents(options.SettingsPath, model.AgentOpenCode, legacyRemovedOpenCode)
-		if err != nil {
-			return fmt.Errorf("retire OpenCode review agents: %w", err)
-		}
-		if (parityChanged || retiredChanged) && s.changedFiles != nil {
+		if parityChanged && s.changedFiles != nil {
 			*s.changedFiles = append(*s.changedFiles, options.SettingsPath)
 		}
 		// default_agent and share were owned by the retired SDD overlay; the
@@ -2058,159 +1760,6 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		}
 	}
 	return nil
-}
-
-// migrateLegacyOpenCodeAgents runs inside the routing apply step, after the
-// transaction snapshot and before guidance and parity overlays. The v3.7.0
-// marker is ownership proof: retired SDD roles and built-in overrides are
-// removed entirely (their model/variant no longer have a meaningful target).
-// Current roles are reset to model/variant only, so subsequent writers install
-// their current prompt and permissions without retaining obsolete keys. The
-// current role set comes from opencodeagents.Roles.
-//
-// It also reports the review agents it removed under the marker, which is the
-// ownership proof retireOpenCodeFamilyReviewAgents needs to drop their
-// orchestrator task permissions in the same run.
-func migrateLegacyOpenCodeAgents(settingsPath string, agent model.AgentID) (bool, []string, error) {
-	raw, err := os.ReadFile(settingsPath)
-	if os.IsNotExist(err) {
-		return false, nil, nil
-	}
-	if err != nil {
-		return false, nil, err
-	}
-	root, err := filemerge.UnmarshalJSONObject(raw)
-	if err != nil {
-		return false, nil, err
-	}
-	agents, _ := root["agent"].(map[string]any)
-	current := map[string]bool{"gentle-orchestrator": true}
-	for _, name := range opencodeagents.Roles() {
-		current[name] = true
-	}
-	changed := false
-	var removedReview []string
-	for name, value := range agents {
-		entry, ok := value.(map[string]any)
-		// Retired SDD agents belong to the settings retirement, which removes
-		// them without discarding comments; a marked one left here was kept
-		// for its comments and must keep its marker.
-		if !ok || entry["__managed_by"] != "gentle-ai/sdd" || strings.HasPrefix(name, "sdd-") {
-			continue
-		}
-		changed = true
-		switch {
-		case name == "general", name == "explore":
-			delete(agents, name)
-		case opencodeagents.IsReview(name):
-			// The v3.7.0 marker proves ownership of a retired review agent.
-			delete(agents, name)
-			removedReview = append(removedReview, name)
-		case current[name]:
-			fresh := map[string]any{}
-			for _, field := range []string{"model", "variant"} {
-				if value, ok := entry[field]; ok {
-					fresh[field] = value
-				}
-			}
-			agents[name] = fresh
-		default:
-			delete(entry, "__managed_by")
-		}
-	}
-	if !changed {
-		return false, nil, nil
-	}
-	// Only the agent value is rewritten, so JSONC comments and formatting
-	// elsewhere in the document survive, as with the other OpenCode writers.
-	overlay, err := json.Marshal(map[string]any{"agent": map[string]any{"__replace__": agents}})
-	if err != nil {
-		return false, nil, err
-	}
-	merged, err := filemerge.MergeJSONObjectsForPath(settingsPath, raw, overlay)
-	if err != nil {
-		return false, nil, err
-	}
-	result, err := filemerge.WriteFileAtomic(settingsPath, merged, filemerge.ExistingFileMode(settingsPath, 0o644))
-	// WriteFileAtomic may publish the replacement and still report an error;
-	// keep its Changed state so the caller records the file either way.
-	return result.Changed, removedReview, err
-}
-
-// retireOpenCodeFamilyReviewAgents removes the review agents earlier releases
-// wrote. An entry is removed
-// only while it still has the exact managed shape (a model or variant the user
-// assigned does not make it theirs); any other entry under a review name is the
-// user's and is preserved together with its orchestrator task permission.
-//
-// A task permission is dropped only for a review agent this run removed as
-// Gentle AI's: here in the managed shape, or earlier in the same run under the
-// v3.7.0 marker (legacyRemoved). A permission whose agent was already absent
-// carries no ownership proof and is the user's.
-func retireOpenCodeFamilyReviewAgents(settingsPath string, agent model.AgentID, legacyRemoved []string) (bool, error) {
-	raw, err := os.ReadFile(settingsPath)
-	if os.IsNotExist(err) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	root, err := filemerge.UnmarshalJSONObject(raw)
-	if err != nil {
-		return false, err
-	}
-	agents, _ := root["agent"].(map[string]any)
-	if agents == nil {
-		return false, nil
-	}
-	changed := false
-	removed := map[string]bool{}
-	for _, name := range legacyRemoved {
-		removed[name] = true
-	}
-	for _, name := range opencodeagents.ReviewNames() {
-		entry, ok := agents[name].(map[string]any)
-		if !ok {
-			continue
-		}
-		owned, err := opencodeagents.Shape(name, entry)
-		if err != nil {
-			return false, err
-		}
-		if owned {
-			delete(agents, name)
-			removed[name] = true
-			changed = true
-		}
-	}
-	orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
-	permission, _ := orchestrator["permission"].(map[string]any)
-	if task, ok := permission["task"].(map[string]any); ok {
-		for _, name := range opencodeagents.ReviewNames() {
-			if _, present := agents[name]; present || !removed[name] {
-				continue
-			}
-			if _, granted := task[name]; granted {
-				delete(task, name)
-				changed = true
-			}
-		}
-	}
-	if !changed {
-		return false, nil
-	}
-	// Only the agent value is rewritten, through the same merge as the other
-	// OpenCode-family writers.
-	overlay, err := json.Marshal(map[string]any{"agent": map[string]any{"__replace__": agents}})
-	if err != nil {
-		return false, err
-	}
-	merged, err := filemerge.MergeJSONObjectsForPath(settingsPath, raw, overlay)
-	if err != nil {
-		return false, err
-	}
-	result, err := filemerge.WriteFileAtomic(settingsPath, merged, filemerge.ExistingFileMode(settingsPath, 0o644))
-	return result.Changed, err
 }
 
 // installOpenCodeDelegationPermissions keeps the orchestrator's task
@@ -2347,17 +1896,6 @@ func installOpenCodeFamilyParityAgents(settingsPath string, agent model.AgentID)
 		if err != nil {
 			return false, err
 		}
-		if existing, ok := agents[spec.Name].(map[string]any); ok && spec.Name == "gentle-ai-explore" {
-			// The merge never loosens a deny. Releases through v5.3.1 wrote one for
-			// the explorer's shell; lift it only while the entry is still theirs.
-			owned, err := opencodeagents.Shape(spec.Name, existing)
-			if err != nil {
-				return false, err
-			}
-			if owned {
-				entry["permission"] = map[string]any{"__replace__": spec.Permission}
-			}
-		}
 		agentsOverlay[spec.Name] = entry
 	}
 	overlay, err := json.Marshal(map[string]any{"agent": agentsOverlay})
@@ -2377,131 +1915,6 @@ func (s agentRoutingGuidanceStep) recordChanged(result agentguidance.Result) {
 		return
 	}
 	*s.changedFiles = append(*s.changedFiles, result.Files...)
-}
-
-// stripLegacyTriggerRules removes the retired section from the scope the agent
-// actually loads, mirroring the three delivery strategies routing guidance uses.
-//
-// Removal reuses filemerge.InjectMarkdownSection with empty content, which is
-// already the defined "delete this section" operation, so no second merge
-// implementation exists that could drift from the injector.
-//
-// settingsPath is the caller-resolved settings authority the routing injector
-// writes (OpenCode's effective loaded file); when empty, orchestrator-prompt
-// adapters keep their targetDir-derived settings path.
-func stripLegacyTriggerRules(targetDir string, adapter agents.Adapter, settingsPath string) (agentguidance.Result, error) {
-	switch {
-	case adapter.Agent() == model.AgentOpenCode:
-		if settingsPath == "" {
-			settingsPath = adapter.SettingsPath(targetDir)
-		}
-		return stripLegacyTriggerRulesFromOrchestrator(settingsPath)
-	default:
-		return stripLegacyTriggerRulesFromPrompt(adapter.SystemPromptFile(targetDir))
-	}
-}
-
-func stripLegacyTriggerRulesFromPrompt(promptPath string) (agentguidance.Result, error) {
-	if strings.TrimSpace(promptPath) == "" {
-		return agentguidance.Result{}, nil
-	}
-
-	existing, err := os.ReadFile(promptPath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return agentguidance.Result{}, nil
-		}
-		return agentguidance.Result{}, fmt.Errorf("read system prompt %q: %w", promptPath, err)
-	}
-
-	updated := filemerge.InjectMarkdownSection(string(existing), legacyTriggerRulesSection, "")
-	if updated == string(existing) {
-		return agentguidance.Result{}, nil
-	}
-
-	writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(updated), 0o644)
-	if err != nil {
-		return agentguidance.Result{}, err
-	}
-	return agentguidance.Result{Changed: writeResult.Changed, Files: []string{promptPath}}, nil
-}
-
-// stripLegacyTriggerRulesFromOrchestrator removes the section from the managed
-// orchestrator prompt inside an agent settings document.
-//
-// Every unexpected shape yields a silent no-op rather than an error: this is
-// best-effort cleanup, and the routing injector that runs immediately after is
-// the fail-closed authority on an unreadable settings document. JSONC settings
-// (opencode.jsonc) are rewritten with the JSONC-preserving merge, so comments
-// and trailing commas around untouched members survive; a JSONC refusal is the
-// same silent no-op, because the injector fails closed on identical conditions.
-func stripLegacyTriggerRulesFromOrchestrator(settingsPath string) (agentguidance.Result, error) {
-	if strings.TrimSpace(settingsPath) == "" {
-		return agentguidance.Result{}, nil
-	}
-
-	raw, err := os.ReadFile(settingsPath)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return agentguidance.Result{}, nil
-		}
-		return agentguidance.Result{}, fmt.Errorf("read agent settings %q: %w", settingsPath, err)
-	}
-
-	prompt, ok := managedOrchestratorPromptFromSettings(raw)
-	if !ok {
-		return agentguidance.Result{}, nil
-	}
-
-	updated := filemerge.InjectMarkdownSection(prompt, legacyTriggerRulesSection, "")
-	if updated == prompt {
-		return agentguidance.Result{}, nil
-	}
-
-	overlay, err := json.Marshal(map[string]any{
-		"agent": map[string]any{
-			opencodedefault.ManagedAgent: map[string]any{"prompt": updated},
-		},
-	})
-	if err != nil {
-		return agentguidance.Result{}, fmt.Errorf("encode legacy %q removal for %q: %w", legacyTriggerRulesSection, settingsPath, err)
-	}
-
-	merged, err := filemerge.MergeJSONObjectsForPath(settingsPath, raw, overlay)
-	if err != nil {
-		if strings.HasSuffix(settingsPath, ".jsonc") {
-			// A JSONC refusal (duplicate keys, an escaped spelling of a touched
-			// key, or comments inside the touched agent value) must leave the
-			// user's document byte-for-byte intact. Cleanup stays best-effort:
-			// the routing injector that runs immediately after fails closed on
-			// the same conditions, so a silent no-op loses nothing.
-			return agentguidance.Result{}, nil
-		}
-		return agentguidance.Result{}, fmt.Errorf("merge legacy %q removal into %q: %w", legacyTriggerRulesSection, settingsPath, err)
-	}
-
-	writeResult, err := filemerge.WriteFileAtomic(settingsPath, merged, filemerge.ExistingFileMode(settingsPath, 0o644))
-	if err != nil {
-		return agentguidance.Result{}, err
-	}
-	return agentguidance.Result{Changed: writeResult.Changed, Files: []string{settingsPath}}, nil
-}
-
-func managedOrchestratorPromptFromSettings(raw []byte) (string, bool) {
-	settings, err := filemerge.UnmarshalJSONObject(raw)
-	if err != nil {
-		return "", false
-	}
-	agentsMap, ok := settings["agent"].(map[string]any)
-	if !ok {
-		return "", false
-	}
-	orchestrator, ok := agentsMap[opencodedefault.ManagedAgent].(map[string]any)
-	if !ok {
-		return "", false
-	}
-	prompt, ok := orchestrator["prompt"].(string)
-	return prompt, ok
 }
 
 // publishedGuidanceStep runs a publisher whose output file names depend on
@@ -3400,7 +2813,6 @@ func executeTUIInstall(homeDir string, selection model.Selection, resolved plann
 	result.ManualActions = append(result.ManualActions, runtime.state.ggaManualActions()...)
 	result.DeferredComponents = runtime.state.deferredComponents()
 	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
-	result.ManualActions = append(result.ManualActions, runtime.state.retiredSDDActions...)
 	return result, orchestrator, runtime.state.codexServiceTier
 }
 
@@ -3728,26 +3140,12 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 	for _, path := range routingGuidancePathsWithClaudeModules(homeDir, workspaceDir, scope, adapters, claudeModules) {
 		paths[path] = struct{}{}
 	}
-	for _, path := range retiredSDDAssetBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
-		paths[path] = struct{}{}
-	}
 	for _, path := range geminiModulesBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
 		paths[path] = struct{}{}
 	}
 	for _, adapter := range adapters {
-		if path := agentguidance.StrictTDDPath(routingGuidanceDir(homeDir, workspaceDir, scope, adapter), adapter.Agent()); path != "" {
-			paths[path] = struct{}{}
-		}
-	}
-	for _, adapter := range adapters {
 		if adapter.Agent() == model.AgentCodex {
 			paths[filepath.Join(adapter.GlobalConfigDir(homeDir), "hooks.json")] = struct{}{}
-		}
-		for _, path := range retiredSDDAgentBackupPaths(homeDir, scope, []agents.Adapter{adapter}) {
-			paths[path] = struct{}{}
-		}
-		for _, path := range retiredOpenCodeSDDBackupPaths(homeDir, workspaceDir, scope, []model.AgentID{adapter.Agent()}) {
-			paths[path] = struct{}{}
 		}
 		// Retained Claude hooks are installed independently of optional
 		// components. Snapshot the same scoped settings their writer uses.
@@ -3840,15 +3238,12 @@ func adapterSkillBackupTargets(homeDir, workspaceDir string, scope InstallScope,
 	return paths, nil
 }
 
-// skillSupportBackupTargets declares the shared references, skill commands,
-// and obsolete shared marker the skills component writes or removes.
+// skillSupportBackupTargets declares the shared references and skill commands
+// the skills component writes.
 func skillSupportBackupTargets(targetDir string, adapter agents.Adapter, selection model.Selection) ([]string, error) {
 	support, err := skills.SupportFilePaths(targetDir, adapter, selectedSkillIDs(selection))
 	if err != nil {
 		return nil, fmt.Errorf("enumerate %s skill support backup targets: %w", adapter.Agent(), err)
-	}
-	if skillDir := adapter.SkillsDir(targetDir); skillDir != "" {
-		support = append(support, skills.LegacySharedMarkerPath(skillDir))
 	}
 	return support, nil
 }
@@ -3964,24 +3359,10 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				!opencoderuntimeplugins.AgentReceivesManagedOpenCodePlugins(adapter.Agent()) {
 				paths = append(paths, adapter.SystemPromptFile(targetDir))
 			}
-			if adapter.SupportsSlashCommands() {
-				paths = append(paths, legacyassets.SlashCommandPaths(adapter.Agent(), adapter.CommandsDir(targetDir))...)
-			}
 			if adapter.Agent() == model.AgentOpenCode {
 				// The retired SDD step writes no OpenCode settings; the routing
 				// guidance owner declares the default-agent ownership file (#5025).
 				paths = append(paths, openCodeSDDPluginPaths(adapter, targetDir)...)
-				// Shared prompt files in the selected OpenCode config scope — back these up
-				// so a sync does not silently overwrite user-customized prompt content.
-				// These files are only written for multi-mode (SDDModeMulti), so we only
-				// include them in the path list when that mode is active. This prevents
-				// false-negative verification failures in single/empty mode syncs.
-				if selection.SDDMode == model.SDDModeMulti {
-					promptDir := legacyassets.SharedPromptDir(targetDir)
-					for _, phase := range legacyassets.SharedPromptPhases() {
-						paths = append(paths, filepath.Join(promptDir, phase+".md"))
-					}
-				}
 			}
 			paths = append(paths, sddSubAgentPaths(targetDir, adapter)...)
 			if adapter.Agent() == model.AgentCodex {
@@ -4239,13 +3620,10 @@ func sddSubAgentPaths(homeDir string, adapter agents.Adapter) []string {
 }
 
 func openCodeSDDPluginPaths(adapter agents.Adapter, targetDir string) []string {
-	// Legacy background-agents is removed during installation and therefore has
-	// an absence check. The retired reviewer plugin is part of the rollback
-	// snapshot but not post-apply verification because migration removes it.
 	// The plugin writer resolves the config directory through the adapter, so
 	// verification must ask the same resolver (#3219).
 	pluginsDir := filepath.Join(adapter.GlobalConfigDir(targetDir), "plugins")
-	paths := []string{filepath.Join(pluginsDir, "background-agents.ts")}
+	var paths []string
 	for _, name := range opencoderuntimeplugins.ManagedOpenCodePluginNames() {
 		paths = append(paths, filepath.Join(pluginsDir, name))
 	}
@@ -4318,22 +3696,6 @@ func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
 
 	for _, currentPath := range uniqueFilePaths {
 		path := currentPath
-		if isRetiredManagedPath(path) {
-			checks = append(checks, verify.Check{
-				ID:          "verify:file:" + path,
-				Description: "retired managed file removed",
-				Run: func(context.Context) error {
-					if _, err := os.Stat(path); err != nil {
-						if os.IsNotExist(err) {
-							return nil
-						}
-						return err
-					}
-					return fmt.Errorf("retired managed file still exists; rerun `gentle-ai sync` to finish retiring it")
-				},
-			})
-			continue
-		}
 		checks = append(checks, verify.Check{
 			ID:          "verify:file:" + path,
 			Description: "required file exists",
@@ -4372,28 +3734,6 @@ func openCodeConfigChecks(homeDir, workspaceDir string, agentIDs []model.AgentID
 			return nil
 		},
 	}}
-}
-
-// isRetiredManagedPath reports whether path names a managed file that install
-// and sync remove instead of write, so verification checks its absence.
-func isRetiredManagedPath(path string) bool {
-	return isLegacyOpenCodeBackgroundAgentsPlugin(path) || legacyassets.IsLegacyClaudeCommandPath(path)
-}
-
-func isLegacyOpenCodeBackgroundAgentsPlugin(path string) bool {
-	path = filepath.Clean(path)
-	pluginsDir := filepath.Dir(path)
-	opencodeDir := filepath.Dir(pluginsDir)
-	if filepath.Base(path) != "background-agents.ts" || filepath.Base(pluginsDir) != "plugins" || filepath.Base(opencodeDir) != "opencode" {
-		return false
-	}
-	if filepath.Base(filepath.Dir(opencodeDir)) == ".config" {
-		return true
-	}
-	// A home installed with XDG_CONFIG_HOME keeps its OpenCode config under
-	// $XDG_CONFIG_HOME/opencode instead of ~/.config/opencode (#3219).
-	xdgConfigHome := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME"))
-	return filepath.IsAbs(xdgConfigHome) && opencodeDir == filepath.Join(filepath.Clean(xdgConfigHome), "opencode")
 }
 
 func hasComponent(components []model.ComponentID, target model.ComponentID) bool {

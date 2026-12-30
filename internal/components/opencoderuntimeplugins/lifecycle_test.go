@@ -39,26 +39,6 @@ func TestInstallRefusesNonregularPluginBeforeWrites(t *testing.T) {
 	}
 }
 
-func TestInstallRefusesNonregularRetiredPluginBeforeWrites(t *testing.T) {
-	home := t.TempDir()
-	adapter := agent.NewAdapter()
-	dir := filepath.Join(adapter.GlobalConfigDir(home), "plugins")
-	retired := filepath.Join(dir, "background-agents.ts")
-	if err := os.MkdirAll(retired, 0755); err != nil {
-		t.Fatal(err)
-	}
-	result, err := InstallFromDirectory(home, adapter, "opencode/plugins/")
-	if err == nil || !strings.Contains(err.Error(), retired) || result.Changed {
-		t.Fatalf("nonregular retired plugin accepted: %+v %v", result, err)
-	}
-	if info, err := os.Stat(retired); err != nil || !info.IsDir() {
-		t.Fatalf("directory replaced: %v %v", info, err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "model-variants.ts")); !os.IsNotExist(err) {
-		t.Fatalf("partial write: %v", err)
-	}
-}
-
 func TestPluginVersionSelectionAndUserEdits(t *testing.T) {
 	old := opencode.VersionRunnerOverride
 	t.Cleanup(func() { opencode.VersionRunnerOverride = old })
@@ -136,25 +116,14 @@ func useRuntime(t *testing.T, version string) {
 	}
 }
 
-// releasedFixture returns plugin bytes exactly as a published release tag
-// shipped them (testdata/released/<tag>/<asset dir>/<name>).
-func releasedFixture(t *testing.T, rel string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", "released", filepath.FromSlash(rel)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
-}
-
 var runtimeAssetDirs = map[string]string{"1.18.30": "opencode/plugins/", "2.0.4": "opencode/plugins-v2/"}
 
-// Issue #5185: bytes a previous release shipped are Gentle AI-owned on both
-// runtime majors, whichever asset directory they came from.
-func TestInstallUpgradesPreviouslyReleasedPluginBytes(t *testing.T) {
+// Issue #5185: recorded bytes are owned on both runtime majors, whichever
+// asset directory they came from.
+func TestInstallReplacesRecordedPluginBytesFromEitherRuntime(t *testing.T) {
 	for version, assetDir := range runtimeAssetDirs {
-		for _, fixture := range []string{"v3.7.0/plugins/opencode-review-transport.ts", "v3.7.0/plugins-v2/opencode-review-transport.ts"} {
-			t.Run(version+"/"+fixture, func(t *testing.T) {
+		for _, source := range runtimeAssetDirs {
+			t.Run(version+"/"+source, func(t *testing.T) {
 				useRuntime(t, version)
 				home := t.TempDir()
 				adapter := agent.NewAdapter()
@@ -162,28 +131,17 @@ func TestInstallUpgradesPreviouslyReleasedPluginBytes(t *testing.T) {
 				if err := os.MkdirAll(dir, 0755); err != nil {
 					t.Fatal(err)
 				}
-				for name, data := range map[string][]byte{
-					"opencode-review-transport.ts": releasedFixture(t, fixture),
-					"background-agents.ts":         releasedFixture(t, "v1.7.19/plugins/background-agents.ts"),
-					LegacyOpenCodeReviewPluginName: releasedFixture(t, "v2.1.7/plugins/review-result-artifacts.ts"),
-					"sdd-task-result-artifacts.ts": releasedFixture(t, strings.Replace(fixture, "opencode-review-transport.ts", "sdd-task-result-artifacts.ts", 1)),
-				} {
-					if err := os.WriteFile(filepath.Join(dir, name), data, 0644); err != nil {
+				for _, name := range ManagedPluginNames(adapter.Agent()) {
+					if err := os.WriteFile(filepath.Join(dir, name), []byte(assets.MustRead(source+name)), 0644); err != nil {
 						t.Fatal(err)
 					}
 				}
-				result, err := Install(home, adapter)
-				if err != nil || !result.Changed {
-					t.Fatalf("upgrade refused released bytes: %+v %v", result, err)
+				if _, err := Install(home, adapter); err != nil {
+					t.Fatalf("recorded bytes refused: %v", err)
 				}
 				for _, name := range ManagedPluginNames(adapter.Agent()) {
 					if got, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(got) != assets.MustRead(assetDir+name) {
-						t.Fatalf("plugin %s not upgraded: %v", name, err)
-					}
-				}
-				for _, name := range []string{"background-agents.ts", LegacyOpenCodeReviewPluginName, "sdd-task-result-artifacts.ts"} {
-					if _, err := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(err) {
-						t.Fatalf("retired plugin %s kept: %v", name, err)
+						t.Fatalf("plugin %s not replaced: %v", name, err)
 					}
 				}
 			})
@@ -191,11 +149,11 @@ func TestInstallUpgradesPreviouslyReleasedPluginBytes(t *testing.T) {
 	}
 }
 
-// Bytes no release shipped stay untouched on both runtime majors, and the
-// refusal names the file and its recovery before any plugin is written.
+// Bytes this program never installed stay untouched on both runtime majors,
+// and the refusal names the file and its recovery before any plugin is written.
 func TestInstallPreservesUserEditedPluginBytes(t *testing.T) {
-	for version := range runtimeAssetDirs {
-		for _, name := range []string{"skill-registry.ts", "background-agents.ts", LegacyOpenCodeReviewPluginName, "sdd-task-result-artifacts.ts"} {
+	for version, assetDir := range runtimeAssetDirs {
+		for _, name := range []string{"model-variants.ts", "skill-registry.ts"} {
 			t.Run(version+"/"+name, func(t *testing.T) {
 				useRuntime(t, version)
 				home := t.TempDir()
@@ -205,7 +163,7 @@ func TestInstallPreservesUserEditedPluginBytes(t *testing.T) {
 					t.Fatal(err)
 				}
 				path := filepath.Join(dir, name)
-				edited := append(releasedFixture(t, "v3.7.0/plugins/opencode-review-transport.ts"), "// user edit\n"...)
+				edited := []byte(assets.MustRead(assetDir+name) + "// user edit\n")
 				if err := os.WriteFile(path, edited, 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -225,10 +183,9 @@ func TestInstallPreservesUserEditedPluginBytes(t *testing.T) {
 	}
 }
 
-// Released bytes authorize only the name they shipped under: the review
-// transport's shipped bytes placed at another managed name are user bytes.
-func TestInstallRefusesReleasedBytesUnderAnotherName(t *testing.T) {
-	for version := range runtimeAssetDirs {
+// Recorded bytes authorize only their own name.
+func TestInstallRefusesRecordedBytesUnderAnotherName(t *testing.T) {
+	for version, assetDir := range runtimeAssetDirs {
 		t.Run(version, func(t *testing.T) {
 			useRuntime(t, version)
 			home := t.TempDir()
@@ -238,14 +195,14 @@ func TestInstallRefusesReleasedBytesUnderAnotherName(t *testing.T) {
 				t.Fatal(err)
 			}
 			path := filepath.Join(dir, "skill-registry.ts")
-			shipped := releasedFixture(t, "v3.7.0/plugins/opencode-review-transport.ts")
-			if err := os.WriteFile(path, shipped, 0644); err != nil {
+			other := []byte(assets.MustRead(assetDir + "model-variants.ts"))
+			if err := os.WriteFile(path, other, 0644); err != nil {
 				t.Fatal(err)
 			}
 			if result, err := Install(home, adapter); err == nil || result.Changed {
-				t.Fatalf("cross-name released bytes accepted: %+v %v", result, err)
+				t.Fatalf("cross-name bytes accepted: %+v %v", result, err)
 			}
-			if got, err := os.ReadFile(path); err != nil || string(got) != string(shipped) {
+			if got, err := os.ReadFile(path); err != nil || string(got) != string(other) {
 				t.Fatalf("cross-name bytes changed: %v", err)
 			}
 		})

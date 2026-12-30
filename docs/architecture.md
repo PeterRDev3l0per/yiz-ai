@@ -34,7 +34,6 @@ internal/
     opencodeplugin/        OpenCode TUI plugin registration/local plugin helpers
     opencoderuntimeplugins/  Names and eligibility of managed OpenCode runtime plugins
     uninstall/             Managed uninstall cleanup service
-    legacyassets/          Retired managed paths for snapshots and rollback
     mutationjournal/       Before-images of mutated files for atomic rollback
     filemerge/             Marker-based file merging (inject without clobbering)
   skillregistry/           .atl skill registry refresh/list support
@@ -42,12 +41,12 @@ internal/
     <agent>/               One adapter per supported agent; see agents.md
   opencode/                OpenCode model/config parsing utilities
   state/                   Installation state tracking
-  update/                  Self-update + upgrade logic
+  update/                  External tool update + upgrade logic
     upgrade/               Tool upgrade execution and reporting
   verify/                  Post-apply health checks + reporting
   tui/                     Bubbletea TUI (Rose Pine theme)
     styles/  screens/
-scripts/                   Installer, release, and maintainer scripts (install.sh, release preflights)
+scripts/                   Installer, release, and maintainer scripts (install.sh, maintainer checks)
 e2e/                       Docker-based E2E tests (Ubuntu + Arch)
 testdata/                  Golden test fixtures
 ```

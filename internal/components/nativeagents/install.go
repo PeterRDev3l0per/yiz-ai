@@ -65,7 +65,6 @@ type claudeModelResolver interface {
 // InstallNativeAgents installs only the Judgment Day native agents.
 // It never removes legacy SDD files or user-owned agents; it removes only the
 // retired review agents Gentle AI owns (see RetiredNativeAgentManifest).
-// legacyassets.RetireSDDAgents retires SDD agents after this runs.
 func InstallNativeAgents(home string, adapter agents.Adapter, opts InstallOptions) (InstallResult, error) {
 	if !NativeAgentsSupported(adapter.Agent()) {
 		return InstallResult{}, fmt.Errorf("unsupported native agent runtime: %s", adapter.Agent())

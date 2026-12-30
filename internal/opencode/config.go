@@ -391,8 +391,8 @@ func looksLikeManagedOpenCodeAgent(name string, def map[string]any) bool {
 	return ok
 }
 
-// managedConfigPriority ranks explicit markers above the legacy shape heuristic.
-// The heuristic preserves old installs; it is not proof of ownership.
+// managedConfigPriority ranks a config that holds our agents above one that does not.
+// The heuristic is not proof of ownership.
 func managedConfigPriority(path string) int {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -403,12 +403,6 @@ func managedConfigPriority(path string) int {
 		return 0
 	}
 	agents, _ := root["agent"].(map[string]any)
-	for _, raw := range agents {
-		def, _ := raw.(map[string]any)
-		if def["__managed_by"] == "gentle-ai/sdd" {
-			return 2
-		}
-	}
 	for _, key := range managedOpenCodeAgentKeys() {
 		def, _ := agents[key].(map[string]any)
 		if looksLikeManagedOpenCodeAgent(key, def) {

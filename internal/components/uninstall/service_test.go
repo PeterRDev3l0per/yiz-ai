@@ -23,7 +23,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
@@ -1199,7 +1198,7 @@ func TestUninstallRestoreRootsSkipHomeWorkspace(t *testing.T) {
 	}
 }
 
-func TestComponentOperationsContext7ClaudeRemovesSettingsAndManagedLegacyFile(t *testing.T) {
+func TestComponentOperationsContext7ClaudeRemovesSettings(t *testing.T) {
 	homeDir := t.TempDir()
 	workspaceDir := t.TempDir()
 
@@ -1213,36 +1212,18 @@ func TestComponentOperationsContext7ClaudeRemovesSettingsAndManagedLegacyFile(t 
 	}
 
 	settingsPath := adapter.SettingsPath(homeDir)
-	legacyPath := adapter.MCPConfigPath(homeDir, "context7")
 	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
 		t.Fatalf("MkdirAll(settings dir) error = %v", err)
-	}
-	if err := os.MkdirAll(filepath.Dir(legacyPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(legacy dir) error = %v", err)
 	}
 	if err := os.WriteFile(settingsPath, []byte(`{"mcpServers":{"context7":{"command":"npx"},"engram":{"command":"engram"}},"theme":"dark"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(settings) error = %v", err)
 	}
-	legacyManaged := []byte(`{
-  "command": "npx",
-  "args": [
-    "-y",
-    "--package=@upstash/context7-mcp@1.0.0",
-    "--",
-    "context7-mcp"
-  ]
-}
-`)
-	if err := os.WriteFile(legacyPath, legacyManaged, 0o644); err != nil {
-		t.Fatalf("WriteFile(legacy) error = %v", err)
-	}
-
 	ops, targets, err := svc.componentOperations(adapter, model.ComponentContext7)
 	if err != nil {
 		t.Fatalf("componentOperations() error = %v", err)
 	}
-	if !slices.Contains(targets, settingsPath) || !slices.Contains(targets, legacyPath) {
-		t.Fatalf("targets = %#v, want settings and legacy paths", targets)
+	if !slices.Contains(targets, settingsPath) {
+		t.Fatalf("targets = %#v, want the settings path", targets)
 	}
 	for _, op := range ops {
 		if _, _, err := op.apply(op.path); err != nil {
@@ -1250,9 +1231,6 @@ func TestComponentOperationsContext7ClaudeRemovesSettingsAndManagedLegacyFile(t 
 		}
 	}
 
-	if _, err := os.Stat(legacyPath); !os.IsNotExist(err) {
-		t.Fatalf("legacy managed context7 file should be removed; stat err = %v", err)
-	}
 	settings := readJSONFileForTest(t, settingsPath)
 	mcpServers := settings["mcpServers"].(map[string]any)
 	if _, ok := mcpServers["context7"]; ok {
@@ -1765,7 +1743,7 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
     "SubagentStop": [
       {
         "hooks": [
-          {"type": "command", "command": "gentle-ai telemetry runtime codex --json", "async": true},
+          {"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true},
           {"type": "command", "command": "echo subagent keep"}
         ]
       }
@@ -1773,7 +1751,7 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
     "Stop": [
       {
         "hooks": [
-          {"type": "command", "command": "gentle-ai telemetry runtime codex --json", "async": true},
+          {"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true},
           {"type": "command", "command": "echo stop keep"}
         ]
       }
@@ -1801,139 +1779,11 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(raw)
-	if strings.Contains(text, "gentle-ai skill-registry refresh") || strings.Contains(text, "gentle-ai telemetry runtime codex") {
+	if strings.Contains(text, "gentle-ai skill-registry refresh") {
 		t.Fatalf("managed hook should be removed:\n%s", text)
 	}
 	if !strings.Contains(text, "echo keep") || !strings.Contains(text, "echo pre") || !strings.Contains(text, "echo subagent keep") || !strings.Contains(text, "echo stop keep") {
 		t.Fatalf("unrelated hooks should be preserved:\n%s", text)
-	}
-}
-
-func TestFullAgentClaudeRemovesReviewAndPreflightHooks(t *testing.T) {
-	homeDir := t.TempDir()
-	workspaceDir := t.TempDir()
-
-	svc, err := NewService(homeDir, workspaceDir, "dev")
-	if err != nil {
-		t.Fatalf("NewService() error = %v", err)
-	}
-	adapter, ok := svc.registry.Get(model.AgentClaudeCode)
-	if !ok {
-		t.Fatal("claude adapter not found in registry")
-	}
-	settingsPath := adapter.SettingsPath(homeDir)
-	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	initial := `{
-  "hooks": {
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {"type": "command", "command": "gentle-ai review stop-hook --agent claude-code", "timeout": 60},
-          {"type": "command", "command": "echo keep"}
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [
-          {"type": "command", "command": "gentle-ai review stop-hook --agent claude-code", "timeout": 30},
-          {"type": "command", "command": "echo custom session-start"}
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [{"type": "command", "command": "echo pre"}]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [{"type": "command", "command": "gentle-ai sdd-preflight-hook --agent claude-code"}]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "AskUserQuestion",
-        "hooks": [
-          {"type": "command", "command": "gentle-ai sdd-preflight-hook --agent claude-code"},
-          {"type": "command", "command": "echo post keep"}
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "matcher": "",
-        "hooks": [{"type": "command", "command": "gentle-ai sdd-preflight-hook --agent claude-code"}]
-      }
-    ]
-  }
-}`
-	if err := os.WriteFile(settingsPath, []byte(initial), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	built, err := svc.buildPlan([]model.AgentID{adapter.Agent()}, withoutComponent(fullAgentRemovalComponents, model.ComponentSDD))
-	ops := built.operations
-	if err != nil {
-		t.Fatalf("componentOperations() error = %v", err)
-	}
-	for _, op := range ops {
-		if op.typeID == opRewriteFile && op.path == settingsPath {
-			if _, _, err := op.apply(op.path); err != nil {
-				t.Fatalf("settings rewrite op.apply() error = %v", err)
-			}
-		}
-	}
-	raw, err := os.ReadFile(settingsPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(raw)
-	if strings.Contains(text, "gentle-ai review stop-hook") || strings.Count(text, "gentle-ai sdd-preflight-hook") != 3 {
-		t.Fatalf("review hooks should be removed; unmarked legacy hooks preserved:\n%s", text)
-	}
-	if !strings.Contains(text, "echo keep") || !strings.Contains(text, "echo pre") || !strings.Contains(text, "echo post keep") || !strings.Contains(text, "echo custom session-start") {
-		t.Fatalf("unrelated hooks should be preserved:\n%s", text)
-	}
-}
-
-func TestFullAgentClaudeRemovesTelemetryHooks(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	adapter, _ := svc.registry.Get(model.AgentClaudeCode)
-	settingsPath := adapter.SettingsPath(homeDir)
-	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	initial := `{"hooks":{"Stop":[{"matcher":"","hooks":[{"type":"command","command":"gentle-ai telemetry runtime claude --json","async":true},{"type":"command","command":"echo keep"}]}],"SubagentStop":[{"matcher":"","hooks":[{"type":"command","command":"gentle-ai telemetry runtime claude --json","async":true}]}]}}`
-	if err := os.WriteFile(settingsPath, []byte(initial), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	built, err := svc.buildPlan([]model.AgentID{adapter.Agent()}, withoutComponent(fullAgentRemovalComponents, model.ComponentSDD))
-	ops := built.operations
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, op := range ops {
-		if op.typeID == opRewriteFile && op.path == settingsPath {
-			if _, _, err := op.apply(op.path); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	raw, err := os.ReadFile(settingsPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(raw), "telemetry runtime claude") || !strings.Contains(string(raw), "echo keep") {
-		t.Fatalf("managed telemetry hook removal failed:\n%s", raw)
 	}
 }
 
@@ -2049,7 +1899,7 @@ func TestRetainedHooksOutsideFullAgentRemoval(t *testing.T) {
 
 // Uninstall owns every plugin byte sequence a Gentle AI release shipped under
 // that name, including retired plugins, and preserves all other bytes.
-func TestFullAgentOpenCodeUninstallRemovesReleasedPluginBytes(t *testing.T) {
+func TestFullAgentOpenCodeUninstallRemovesRecordedPluginBytes(t *testing.T) {
 	homeDir := t.TempDir()
 	svc, err := NewService(homeDir, t.TempDir(), "dev")
 	if err != nil {
@@ -2063,22 +1913,13 @@ func TestFullAgentOpenCodeUninstallRemovesReleasedPluginBytes(t *testing.T) {
 	if err := os.MkdirAll(pluginDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	released := func(rel string) []byte {
-		data, err := os.ReadFile(filepath.Join("..", "opencoderuntimeplugins", "testdata", "released", filepath.FromSlash(rel)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return data
-	}
+	asset := func(rel string) []byte { return []byte(assets.MustRead(rel)) }
 	owned := map[string][]byte{
-		"opencode-review-transport.ts": released("v3.7.0/plugins/opencode-review-transport.ts"),
-		"sdd-task-result-artifacts.ts": released("v3.7.0/plugins-v2/sdd-task-result-artifacts.ts"),
-		"background-agents.ts":         released("v1.33.2/plugins/background-agents.ts"),
-		"review-result-artifacts.ts":   released("v2.1.7/plugins/review-result-artifacts.ts"),
+		"model-variants.ts": asset("opencode/plugins/model-variants.ts"),
 	}
 	user := map[string][]byte{
-		"skill-registry.ts": append(released("v3.7.0/plugins/opencode-review-transport.ts"), "// user edit\n"...),
-		"model-variants.ts": released("v3.7.0/plugins/sdd-task-result-artifacts.ts"),
+		"skill-registry.ts": append(asset("opencode/plugins/skill-registry.ts"), "// user edit\n"...),
+		"user-plugin.ts":    []byte("export default {}\n"),
 	}
 	for _, files := range []map[string][]byte{owned, user} {
 		for name, data := range files {
@@ -2098,10 +1939,10 @@ func TestFullAgentOpenCodeUninstallRemovesReleasedPluginBytes(t *testing.T) {
 	for name := range owned {
 		path := filepath.Join(pluginDir, name)
 		if _, err := os.Lstat(path); !os.IsNotExist(err) {
-			t.Errorf("released plugin bytes %s kept: %v", name, err)
+			t.Errorf("recorded plugin bytes %s kept: %v", name, err)
 		}
 		if !slices.Contains(result.RemovedFiles, path) {
-			t.Errorf("released plugin removal not reported: %s", path)
+			t.Errorf("recorded plugin removal not reported: %s", path)
 		}
 	}
 	for name, data := range user {
@@ -2265,63 +2106,6 @@ func TestUpdateStateAfterUninstallReReadsLatestStateAfterLockContention(t *testi
 	}
 	if got.BackgroundIntent != "" {
 		t.Fatalf("BackgroundIntent = %q, want cleared after opencode removal", got.BackgroundIntent)
-	}
-}
-
-func TestUninstallSkillsRemovesLegacySharedMarkerAfterUpgrade(t *testing.T) {
-	for _, tt := range []struct {
-		name          string
-		dirMarker     bool
-		wantMarker    bool
-		wantSharedDir bool
-	}{
-		{name: "generated regular marker is removed with emptied _shared"},
-		{name: "non-regular marker is preserved", dirMarker: true, wantMarker: true, wantSharedDir: true},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			home := t.TempDir()
-			skillDir := claude.NewAdapter().SkillsDir(home)
-			shared, err := skills.SharedReferencePaths(skillDir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, path := range shared {
-				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(path, []byte("managed reference"), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			marker := skills.LegacySharedMarkerPath(skillDir)
-			if tt.dirMarker {
-				if err := os.MkdirAll(marker, 0o755); err != nil {
-					t.Fatal(err)
-				}
-			} else if err := os.WriteFile(marker, []byte("legacy generated marker"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-
-			svc, err := NewService(home, t.TempDir(), "dev")
-			if err != nil {
-				t.Fatal(err)
-			}
-			svc.snapshotter = stubSnapshotter{}
-			result, err := svc.PartialUninstall([]model.AgentID{model.AgentClaudeCode}, []model.ComponentID{model.ComponentSkills})
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			if _, err := os.Lstat(marker); (err == nil) != tt.wantMarker {
-				t.Fatalf("legacy marker present = %v, want %v (err %v)", err == nil, tt.wantMarker, err)
-			}
-			if got := slices.Contains(result.RemovedFiles, marker); got == tt.wantMarker {
-				t.Fatalf("RemovedFiles contains marker = %v, want %v: %v", got, !tt.wantMarker, result.RemovedFiles)
-			}
-			if _, err := os.Stat(filepath.Dir(marker)); (err == nil) != tt.wantSharedDir {
-				t.Fatalf("_shared present = %v, want %v (err %v)", err == nil, tt.wantSharedDir, err)
-			}
-		})
 	}
 }
 

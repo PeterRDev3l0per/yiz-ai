@@ -56,7 +56,7 @@ func makeResult(name string, status update.UpdateStatus, oldVer, newVer string, 
 func TestExecute_NoopWhenNothingIsExecutable(t *testing.T) {
 	results := []update.UpdateResult{
 		makeResult("gentle-ai", update.UpToDate, "1.0.0", "1.0.0", update.InstallBinary),
-		makeResult("engram", update.NotInstalled, "", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.NotInstalled, "", "0.4.0", update.InstallBrew),
 		// gga: CheckFailed — should also be omitted from results.
 		makeResult("gga", update.CheckFailed, "", "", update.InstallScript),
 	}
@@ -176,9 +176,8 @@ func TestExecute_BackupBeforeExecution(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -213,9 +212,8 @@ func TestExecuteProgressDoesNotIncludeBackupExclusionDiagnostics(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	var progress bytes.Buffer
 	report := Execute(context.Background(), results, linuxProfile(), home, false, &progress)
@@ -247,9 +245,8 @@ func TestExecute_DryRunNeverExecs(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), true)
 
@@ -278,20 +275,14 @@ func TestExecute_PerToolSuccessAndFailure(t *testing.T) {
 	origExecCommand := execCommand
 	t.Cleanup(func() { execCommand = origExecCommand })
 
-	execCommand = func(name string, args ...string) *exec.Cmd {
-		// engram go install succeeds, gga curl/download attempt fails — we simulate
-		// the failure by having execCommand return false for "gga" detection.
-		if name == "go" {
-			return mockCmd("echo", "go install ok")
-		}
-		// Any other exec attempt fails.
-		return mockCmd("false")
-	}
+	origDownloadFn := engramDownloadFn
+	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
+	engramDownloadFn = func(system.PlatformProfile) (string, error) { return "/tmp/engram", nil }
+	execCommand = func(string, ...string) *exec.Cmd { return mockCmd("false") }
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBinary),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -299,7 +290,7 @@ func TestExecute_PerToolSuccessAndFailure(t *testing.T) {
 		t.Fatalf("len(Results) = %d, want 1", len(report.Results))
 	}
 
-	// engram should succeed (go install echo'd "ok")
+	// engram should succeed (the download is stubbed)
 	if report.Results[0].Status != UpgradeSucceeded {
 		t.Errorf("engram status = %q, want UpgradeSucceeded", report.Results[0].Status)
 	}
@@ -320,9 +311,8 @@ func TestExecute_DevBuildIsSkipped(t *testing.T) {
 
 	results := []update.UpdateResult{
 		makeResult("gentle-ai", update.DevBuild, "dev", "1.0.0", update.InstallBinary),
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[1].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -373,9 +363,8 @@ func TestExecute_FailureDoesNotImplyConfigLoss(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -416,9 +405,8 @@ func TestExecute_DevBuildSurfacedAsSkipped(t *testing.T) {
 
 	results := []update.UpdateResult{
 		makeResult("gentle-ai", update.DevBuild, "dev", "1.0.0", update.InstallBinary),
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[1].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -492,9 +480,8 @@ func TestExecute_ConfigNotMutatedDuringUpgrade(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	profile := linuxProfile()
 
@@ -506,7 +493,7 @@ func TestExecute_ConfigNotMutatedDuringUpgrade(t *testing.T) {
 		t.Fatalf("len(Results) = %d, want 1", len(report.Results))
 	}
 	if report.Results[0].Status != UpgradeSucceeded {
-		t.Errorf("engram status = %q, want UpgradeSucceeded", report.Results[0].Status)
+		t.Errorf("engram status = %q, want UpgradeSucceeded: %v", report.Results[0].Status, report.Results[0].Err)
 	}
 
 	// Verify config files are byte-identical after upgrade.
@@ -587,43 +574,6 @@ func TestConfigPathsForBackup_CoversManagedAgentPaths(t *testing.T) {
 	}
 }
 
-// TestConfigPathsForBackup_HandlesEmptyDirs verifies that configPathsForBackup
-// returns a non-nil slice (possibly empty) when agent config directories don't exist.
-// It must NOT panic or error out — missing dirs simply contribute no paths.
-func TestConfigPathsForBackup_LegacyCommandSnapshot(t *testing.T) {
-	home := t.TempDir()
-	for _, name := range []string{"sdd-init", "sdd-new", "sdd-continue", "sdd-status", "sdd-explore", "sdd-research", "sdd-ff", "sdd-apply", "sdd-verify", "sdd-archive", "sdd-onboard"} {
-		for _, prefix := range []string{"", "gentle-"} {
-			path := filepath.Join(home, ".claude", "commands", prefix+name+".md")
-			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, []byte("historical user content"), 0644); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	paths := configPathsForBackup(home)
-	for _, name := range []string{"sdd-init", "sdd-new", "sdd-continue", "sdd-status", "sdd-explore", "sdd-research", "sdd-ff", "sdd-apply", "sdd-verify", "sdd-archive", "sdd-onboard"} {
-		for _, prefix := range []string{"", "gentle-"} {
-			path := filepath.Join(home, ".claude", "commands", prefix+name+".md")
-			found := false
-			for _, got := range paths {
-				if got == path {
-					found = true
-					break
-				}
-			}
-			if !found {
-				t.Errorf("historical path absent from snapshot: %s", path)
-			}
-			if _, err := os.Stat(path); err != nil {
-				t.Errorf("inventory removed user file %s: %v", path, err)
-			}
-		}
-	}
-}
-
 func TestConfigPathsForBackup_HandlesEmptyDirs(t *testing.T) {
 	homeDir := t.TempDir()
 	// No agent config directories exist in this temp dir.
@@ -666,9 +616,8 @@ func TestExecute_ForcedSnapshotFailureSurfacesWarningEndToEnd(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -735,9 +684,8 @@ func TestExecute_UpgradeBackupManifestHasUpgradeMetadata(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), homeDir, false)
 
@@ -784,9 +732,8 @@ func TestExecute_SuccessfulSnapshotHasNoWarning(t *testing.T) {
 	// snapshotCreator is intentionally left at its real default.
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallGoInstall),
+		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
-	results[0].Tool.GoImportPath = "github.com/Gentleman-Programming/engram/cmd/engram"
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -1466,7 +1413,7 @@ func TestManagedAgentBackupPathsOpenCodePluginsFollowXDGConfigHome(t *testing.T)
 			t.Fatalf("backup path %q ignores XDG_CONFIG_HOME", p)
 		}
 	}
-	for _, name := range opencoderuntimeplugins.OpenCodePluginLifecycleNames(model.AgentOpenCode) {
+	for _, name := range opencoderuntimeplugins.ManagedPluginNames(model.AgentOpenCode) {
 		want := filepath.Join(xdg, "opencode", "plugins", name)
 		if _, ok := pathSet[want]; !ok {
 			t.Fatalf("backup paths miss managed plugin %q; got %v", want, paths)
@@ -1505,58 +1452,6 @@ func TestManagedAgentBackupPathsOpenCodeDefaultAgentOwnershipFollowsConfigDir(t 
 	t.Fatalf("backup paths miss default-agent ownership record %q; got %v", want, paths)
 }
 
-// The upgrade snapshot declares the same retired SDD agent inventory the
-// upgraded binary's sync removes (#5157, #5253).
-func TestManagedAgentBackupPathsIncludeRetiredSDDAgents(t *testing.T) {
-	homeDir := t.TempDir()
-	reg, err := agents.NewDefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, agent := range []model.AgentID{model.AgentClaudeCode} {
-		adapter, ok := reg.Get(agent)
-		if !ok {
-			t.Fatalf("default registry does not contain %s", agent)
-		}
-		want := filepath.Join(adapter.SubAgentsDir(homeDir), "sdd-apply.md")
-		writeRetiredFixture(t, want)
-		paths := managedAgentBackupPaths(homeDir, adapter, &bytes.Buffer{})
-		if !slices.Contains(paths, want) {
-			t.Errorf("%s upgrade snapshot omits %s", agent, want)
-		}
-	}
-}
-
-// The upgraded binary's sync retires the OpenCode family's SDD settings
-// entries and shared prompts (#5157, #5182), so the snapshot holds them.
-func TestManagedAgentBackupPathsIncludeRetiredOpenCodeSDDSettings(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", "")
-	reg, err := agents.NewDefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	prompt := filepath.Join(homeDir, ".config", "opencode", "prompts", "sdd", "sdd-apply.md")
-	writeRetiredFixture(t, prompt)
-	for agent, want := range map[model.AgentID][]string{
-		model.AgentOpenCode: {
-			filepath.Join(homeDir, ".config", "opencode", "opencode.json"),
-			prompt,
-		},
-	} {
-		adapter, ok := reg.Get(agent)
-		if !ok {
-			t.Fatalf("default registry does not contain %s", agent)
-		}
-		paths := managedAgentBackupPaths(homeDir, adapter, &bytes.Buffer{})
-		for _, path := range want {
-			if !slices.Contains(paths, path) {
-				t.Errorf("%s upgrade snapshot omits %s", agent, path)
-			}
-		}
-	}
-}
-
 // writeRetiredFixture creates a leftover retired file: the snapshot only
 // records retired inventory paths that exist.
 func writeRetiredFixture(t *testing.T, path string) {
@@ -1566,116 +1461,6 @@ func writeRetiredFixture(t *testing.T, path string) {
 	}
 	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
-	}
-}
-
-// The upgraded binary's sync retires SDD skills and slash commands for every
-// runtime that received them (#5157), so the snapshot holds the same
-// inventory.
-func TestManagedAgentBackupPathsIncludeRetiredSDDSkillsAndCommands(t *testing.T) {
-	homeDir := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", "")
-	reg, err := agents.NewDefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for agent, want := range map[model.AgentID][]string{
-		model.AgentClaudeCode: {
-			filepath.Join(homeDir, ".claude", "skills", "sdd-apply", "SKILL.md"),
-			filepath.Join(homeDir, ".claude", "skills", "_shared", "openspec-convention.md"),
-			filepath.Join(homeDir, ".claude", "commands", "gentle-sdd-apply.md"),
-			filepath.Join(homeDir, ".claude", "commands", "sdd-apply.md"),
-		},
-		model.AgentCodex: {filepath.Join(homeDir, ".codex", "skills", "sdd-verify", "references", "report-format.md")},
-	} {
-		adapter, ok := reg.Get(agent)
-		if !ok {
-			t.Fatalf("default registry does not contain %s", agent)
-		}
-		for _, path := range want {
-			writeRetiredFixture(t, path)
-		}
-		paths := managedAgentBackupPaths(homeDir, adapter, &bytes.Buffer{})
-		for _, path := range want {
-			if !slices.Contains(paths, path) {
-				t.Errorf("%s upgrade snapshot omits %s", agent, path)
-			}
-		}
-	}
-}
-
-// A restore recreates the snapshot: a path recorded as absent would be
-// deleted, removing a file the user created there after the upgrade. Retired
-// SDD inventories therefore enter the snapshot only when present.
-func TestManagedAgentBackupPathsOmitAbsentRetiredSDDPaths(t *testing.T) {
-	homeDir := t.TempDir()
-	reg, err := agents.NewDefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	adapter, ok := reg.Get(model.AgentClaudeCode)
-	if !ok {
-		t.Fatal("default registry does not contain claude-code")
-	}
-	present := []string{
-		filepath.Join(homeDir, ".claude", "skills", "sdd-apply", "SKILL.md"),
-		filepath.Join(homeDir, ".claude", "agents", "sdd-apply.md"),
-		filepath.Join(homeDir, ".claude", "commands", "gentle-sdd-apply.md"),
-	}
-	for _, path := range present {
-		writeRetiredFixture(t, path)
-	}
-	paths := managedAgentBackupPaths(homeDir, adapter, &bytes.Buffer{})
-	for _, path := range present {
-		if !slices.Contains(paths, path) {
-			t.Errorf("snapshot omits present retired path %s", path)
-		}
-	}
-	for _, path := range []string{
-		filepath.Join(homeDir, ".claude", "skills", "sdd-verify", "SKILL.md"),
-		filepath.Join(homeDir, ".claude", "skills", "_shared", "openspec-convention.md"),
-		filepath.Join(homeDir, ".claude", "agents", "sdd-verify.md"),
-		filepath.Join(homeDir, ".claude", "commands", "gentle-sdd-verify.md"),
-	} {
-		if slices.Contains(paths, path) {
-			t.Errorf("snapshot records absent retired path %s", path)
-		}
-	}
-}
-
-// The upgraded binary's sync retires Codex's SDD profiles and the SDD block
-// of its lowercase agents.md, and Kimi's SDD module and its legacy include
-// (#5157), so the snapshot holds every one of them that exists.
-func TestManagedAgentBackupPathsIncludeRetiredCodexAndKimiSDDFiles(t *testing.T) {
-	homeDir := t.TempDir()
-	reg, err := agents.NewDefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for agent, want := range map[model.AgentID][]string{
-		model.AgentCodex: {
-			filepath.Join(homeDir, ".codex", "sdd-strong.config.toml"),
-			filepath.Join(homeDir, ".codex", "agents.md"),
-		},
-		// The current kimi-code root does not hide the legacy files.
-
-	} {
-		for _, path := range want {
-			writeRetiredFixture(t, path)
-		}
-		if err := os.MkdirAll(filepath.Join(homeDir, ".kimi-code"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		adapter, ok := reg.Get(agent)
-		if !ok {
-			t.Fatalf("default registry does not contain %s", agent)
-		}
-		paths := managedAgentBackupPaths(homeDir, adapter, &bytes.Buffer{})
-		for _, path := range want {
-			if !slices.Contains(paths, path) {
-				t.Errorf("%s upgrade snapshot omits %s", agent, path)
-			}
-		}
 	}
 }
 

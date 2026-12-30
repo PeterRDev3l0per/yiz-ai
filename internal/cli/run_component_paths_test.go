@@ -16,6 +16,7 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
@@ -362,47 +363,14 @@ func TestComponentPathsSDDExcludesSystemPromptForManagedOpenCodeAgents(t *testin
 	}
 }
 
-func TestComponentPathsLegacyCommandsExactAndAbsentFromODD(t *testing.T) {
-	home := t.TempDir()
-	for _, tc := range []struct {
-		agent  model.AgentID
-		dir    string
-		prefix string
-	}{
-		{model.AgentClaudeCode, ".claude/commands", "gentle-"},
-		{model.AgentOpenCode, ".config/opencode/commands", ""},
-	} {
-		adapter := resolveAdapters([]model.AgentID{tc.agent})[0]
-		paths := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, []agents.Adapter{adapter}, model.ComponentSDD)
-		names := []string{"sdd-init", "sdd-new", "sdd-continue", "sdd-status", "sdd-explore", "sdd-research", "sdd-ff", "sdd-apply", "sdd-verify", "sdd-archive", "sdd-onboard"}
-		for _, name := range names {
-			for _, prefix := range []string{tc.prefix, ""} {
-				path := filepath.Join(home, tc.dir, prefix+name+".md")
-				if !containsPath(paths, path) {
-					t.Errorf("legacy inventory missing %s", path)
-				}
-			}
-		}
-		active := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, []agents.Adapter{adapter}, model.ComponentPersona)
-		for _, path := range active {
-			if strings.Contains(path, "/commands/sdd-") || strings.Contains(path, "/commands/gentle-sdd-") {
-				t.Errorf("active ODD inventory includes legacy command %s", path)
-			}
-		}
-	}
-}
-
-// TestComponentPathsSDDOmitsOpenCodeSettingsButKeepsCommands pins that the
+// TestComponentPathsSDDOmitsOpenCodeSettings pins that the
 // retired SDD component declares no OpenCode settings or default-agent
 // ownership file: its apply step is a no-op, and the routing guidance owner
-// declares the ownership file it writes (#5025). Legacy commands stay in the
-// inventory for cleanup.
-func TestComponentPathsSDDOmitsOpenCodeSettingsButKeepsCommands(t *testing.T) {
+// declares the ownership file it writes (#5025).
+func TestComponentPathsSDDOmitsOpenCodeSettings(t *testing.T) {
 	home := t.TempDir()
 	workspace := t.TempDir()
 	adapters := resolveAdapters([]model.AgentID{model.AgentOpenCode})
-
-	paths := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, adapters, model.ComponentSDD)
 
 	for _, scope := range []InstallScope{ScopeGlobal, ScopeWorkspace} {
 		declared := componentPathsWithWorkspaceScoped(home, workspace, scope, model.Selection{}, adapters, model.ComponentSDD)
@@ -416,11 +384,6 @@ func TestComponentPathsSDDOmitsOpenCodeSettingsButKeepsCommands(t *testing.T) {
 				}
 			}
 		}
-	}
-
-	command := filepath.Join(home, ".config", "opencode", "commands", "sdd-init.md")
-	if !containsPath(paths, command) {
-		t.Fatalf("componentPaths(sdd) missing OpenCode command path %q\npaths=%v", command, paths)
 	}
 }
 
@@ -454,18 +417,10 @@ func assertRetainedOpenCodePluginPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, plugin := range []string{"model-variants.ts", "opencode-review-transport.ts", "skill-registry.ts"} {
+	for _, plugin := range opencoderuntimeplugins.ManagedPluginNames(model.AgentOpenCode) {
 		want := filepath.Join(home, ".config", "opencode", "plugins", plugin)
 		if !containsPath(targets, want) {
 			t.Errorf("ODD install snapshot missing retained plugin %s", want)
-		}
-	}
-	// Install removes retired plugins whose bytes a release shipped, so the
-	// snapshot must cover them for rollback.
-	for _, plugin := range []string{"background-agents.ts", "review-result-artifacts.ts", "sdd-task-result-artifacts.ts"} {
-		want := filepath.Join(home, ".config", "opencode", "plugins", plugin)
-		if !containsPath(targets, want) {
-			t.Errorf("install snapshot missing retired plugin %s", want)
 		}
 	}
 }
@@ -481,63 +436,6 @@ func TestComponentPathsWorkspaceScopedOpenCodeSDDUsesWorkspaceManagedPaths(t *te
 	}
 	if containsPath(paths, filepath.Join(home, ".config", "opencode", "skills", "go-testing", "SKILL.md")) {
 		t.Fatalf("home skill leaked: %v", paths)
-	}
-}
-
-// Issue #3219: a home installed with XDG_CONFIG_HOME keeps the legacy plugin
-// under $XDG_CONFIG_HOME/opencode/plugins, and the ~/.config form stays legacy
-// while XDG is set; the classification depends on the path and XDG alone.
-func TestLegacyOpenCodeBackgroundAgentsPluginUnderXDGConfigHome(t *testing.T) {
-	home := t.TempDir()
-	xdg := filepath.Join(t.TempDir(), "xdg")
-	t.Setenv("XDG_CONFIG_HOME", xdg)
-	for _, tt := range []struct {
-		name string
-		path string
-		want bool
-	}{
-		{name: "legacy plugin under XDG opencode config", path: filepath.Join(xdg, "opencode", "plugins", "background-agents.ts"), want: true},
-		{name: "legacy plugin under ~/.config while XDG is set", path: filepath.Join(home, ".config", "opencode", "plugins", "background-agents.ts"), want: true},
-		{name: "same file under unrelated opencode directory", path: filepath.Join(home, "opencode", "plugins", "background-agents.ts"), want: false},
-		{name: "managed replacement plugin under XDG is not legacy", path: filepath.Join(xdg, "opencode", "plugins", "model-variants.ts"), want: false},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := isLegacyOpenCodeBackgroundAgentsPlugin(tt.path); got != tt.want {
-				t.Fatalf("isLegacyOpenCodeBackgroundAgentsPlugin(%q) = %v, want %v", tt.path, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestLegacyOpenCodeBackgroundAgentsPluginRequiresConfigOpenCodePluginsPath(t *testing.T) {
-	home := t.TempDir()
-
-	for _, tt := range []struct {
-		name string
-		path string
-		want bool
-	}{
-		{
-			name: "legacy plugin under opencode config",
-			path: filepath.Join(home, ".config", "opencode", "plugins", "background-agents.ts"),
-			want: true,
-		},
-		{
-			name: "same file under unrelated opencode directory",
-			path: filepath.Join(home, "opencode", "plugins", "background-agents.ts"),
-			want: false,
-		},
-		{
-			name: "managed replacement plugin is not legacy",
-			path: filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts"),
-			want: false,
-		},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := isLegacyOpenCodeBackgroundAgentsPlugin(tt.path); got != tt.want {
-				t.Fatalf("isLegacyOpenCodeBackgroundAgentsPlugin(%q) = %v, want %v", tt.path, got, tt.want)
-			}
-		})
 	}
 }
 
@@ -1002,37 +900,6 @@ func TestInstallRoutingGuidanceSurvivesOpenCodePluginInstall(t *testing.T) {
 	}
 }
 
-func TestInstallStripsLegacyTriggerRulesSection(t *testing.T) {
-	home := t.TempDir()
-
-	promptPath := systemPromptFileFor(t, home, model.AgentClaudeCode)
-	if err := os.MkdirAll(filepath.Dir(promptPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(promptPath), err)
-	}
-	seeded := filemerge.InjectMarkdownSection("# My own notes\n", "trigger-rules", "Retired WorkRun ceremony\n")
-	if err := os.WriteFile(promptPath, []byte(seeded), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", promptPath, err)
-	}
-
-	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, model.Selection{
-		Agents: []model.AgentID{model.AgentClaudeCode},
-	}))
-
-	prompt := readTextFile(t, promptPath)
-	if strings.Contains(prompt, legacyTriggerRulesOpenMarker) {
-		t.Fatalf("legacy trigger-rules section survived the install:\n%s", prompt)
-	}
-	if strings.Contains(prompt, "Retired WorkRun ceremony") {
-		t.Fatalf("legacy trigger-rules content survived the install:\n%s", prompt)
-	}
-	if !strings.Contains(prompt, "# My own notes") {
-		t.Fatalf("stripping the legacy section destroyed unmanaged user content:\n%s", prompt)
-	}
-	if !strings.Contains(prompt, routingOpenMarker) {
-		t.Fatalf("routing guidance missing after the legacy strip:\n%s", prompt)
-	}
-}
-
 func TestInstallRoutingGuidanceSecondRunIsByteIdentical(t *testing.T) {
 	home := t.TempDir()
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode, model.AgentClaudeCode}}
@@ -1090,9 +957,6 @@ func TestInstallRoutingGuidanceWorkspaceScopeDeliversOpenCodeToHome(t *testing.T
 	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, routingCloseMarker) {
 		t.Fatalf("workspace-scoped install left the home OpenCode orchestrator prompt unrouted:\n%s", prompt)
 	}
-	if strings.Contains(prompt, "Retired WorkRun ceremony") {
-		t.Fatalf("legacy trigger-rules content survived the workspace-scoped install:\n%s", prompt)
-	}
 
 	stranded := filepath.Join(workspace, ".config", "opencode")
 	if _, err := os.Stat(stranded); !os.IsNotExist(err) {
@@ -1108,19 +972,18 @@ func TestInstallRoutingGuidanceWorkspaceScopeDeliversOpenCodeToHome(t *testing.T
 	}
 }
 
-// TestRoutingLegacyTriggerCleanupTargetsSelectedOpenCodeSettings covers issue
-// #5025 item 2: the retired trigger-rules cleanup must act on the settings file
+// TestRoutingGuidanceTargetsSelectedOpenCodeSettings covers issue
+// #5025 item 2: routing delivery must act on the settings file
 // OpenCode loads, never on a non-loaded global decoy, for install and sync.
-func TestRoutingLegacyTriggerCleanupTargetsSelectedOpenCodeSettings(t *testing.T) {
+func TestRoutingGuidanceTargetsSelectedOpenCodeSettings(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		sync bool
 	}{{"install", false}, {"sync", true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			home, workspace, selected, decoy, _ := themeSettingsFixture(t)
-			seeded := filemerge.InjectMarkdownSection("", "trigger-rules", "Retired WorkRun ceremony\n")
 			payload, err := json.Marshal(map[string]any{
-				"agent": map[string]any{opencodedefault.ManagedAgent: map[string]any{"prompt": seeded}},
+				"agent": map[string]any{opencodedefault.ManagedAgent: map[string]any{"prompt": "user prompt"}},
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -1144,13 +1007,13 @@ func TestRoutingLegacyTriggerCleanupTargetsSelectedOpenCodeSettings(t *testing.T
 			}
 
 			if got := readTextFile(t, decoy); got != string(payload) {
-				t.Fatalf("legacy cleanup rewrote the non-loaded decoy %q:\n%s", decoy, got)
+				t.Fatalf("routing delivery rewrote the non-loaded decoy %q:\n%s", decoy, got)
 			}
 			if containsPath(changed, decoy) {
 				t.Fatalf("sync reported the non-loaded decoy %q as changed: %v", decoy, changed)
 			}
-			if strings.Contains(readTextFile(t, selected), "Retired WorkRun ceremony") {
-				t.Fatalf("legacy trigger-rules content survived in the selected settings %q", selected)
+			if !strings.Contains(readTextFile(t, selected), "agent-routing") {
+				t.Fatalf("routing was not delivered to the selected settings %q", selected)
 			}
 			if tc.sync && !containsPath(changed, selected) {
 				t.Fatalf("sync did not report the selected settings %q as changed: %v", selected, changed)
@@ -1389,106 +1252,6 @@ func assertNoDuplicatePaths(t *testing.T, label string, paths []string) {
 			t.Fatalf("%s returned duplicate path %q\npaths = %v", label, path, paths)
 		}
 		seen[path] = struct{}{}
-	}
-}
-
-// ─── JSONC settings stay JSONC through the legacy trigger-rule cleanup ─────
-//
-// Issue #5035 slice A: cleanup must reuse the JSONC-preserving merge for
-// opencode.jsonc instead of normalizing the whole settings document. Comments
-// and trailing commas around untouched members survive, and documents the
-// JSONC rewrite cannot safely touch are a silent no-op: the cleanup is
-// best-effort and the routing injector that runs immediately after is the
-// fail-closed authority on the same conditions.
-func TestLegacyTriggerCleanupPreservesJSONCCommentsAndTrailingCommas(t *testing.T) {
-	home := t.TempDir()
-	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
-
-	seeded := filemerge.InjectMarkdownSection("# Existing orchestrator policy\n\nHand-written rules that must survive.\n", legacyTriggerRulesSection, "Retired WorkRun ceremony\n")
-	promptJSON, err := json.Marshal(map[string]any{"prompt": seeded})
-	if err != nil {
-		t.Fatal(err)
-	}
-	before := "{\n  // user provider note\n  \"provider\": {\n    \"local\": {\"models\": {\"m\": {},},},\n  },\n  \"theme\": \"default\",\n  \"agent\": {\n    \"gentle-orchestrator\": " + string(promptJSON) + ",\n  },\n}\n"
-	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(settingsPath), err)
-	}
-	if err := os.WriteFile(settingsPath, []byte(before), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", settingsPath, err)
-	}
-
-	result, err := stripLegacyTriggerRulesFromOrchestrator(settingsPath)
-	if err != nil {
-		t.Fatalf("stripLegacyTriggerRulesFromOrchestrator error = %v", err)
-	}
-	if !result.Changed {
-		t.Fatalf("cleanup reported no change for a seeded legacy section")
-	}
-
-	after := readTextFile(t, settingsPath)
-	for _, want := range []string{
-		"// user provider note",
-		`"m": {},`,
-		`"theme": "default",`,
-		",\n}",
-	} {
-		if !strings.Contains(after, want) {
-			t.Fatalf("JSONC comment or trailing comma %q was destroyed:\n%s", want, after)
-		}
-	}
-
-	settings, err := filemerge.UnmarshalJSONObject([]byte(after))
-	if err != nil {
-		t.Fatalf("cleaned JSONC no longer parses: %v\n%s", err, after)
-	}
-	prompt := settings["agent"].(map[string]any)[opencodedefault.ManagedAgent].(map[string]any)["prompt"].(string)
-	if strings.Contains(prompt, legacyTriggerRulesSection) || strings.Contains(prompt, "Retired WorkRun ceremony") {
-		t.Fatalf("legacy trigger-rules content survived the cleanup:\n%s", prompt)
-	}
-	if !strings.Contains(prompt, "# Existing orchestrator policy") {
-		t.Fatalf("cleanup destroyed unmanaged prompt content:\n%s", prompt)
-	}
-	if provider, ok := settings["provider"].(map[string]any); !ok || provider["local"] == nil {
-		t.Fatalf("untouched provider member was altered: %#v", settings["provider"])
-	}
-}
-
-func TestLegacyTriggerCleanupFailsClosedOnUnsafeJSONC(t *testing.T) {
-	seeded := filemerge.InjectMarkdownSection("# Existing orchestrator policy\n", legacyTriggerRulesSection, "Retired WorkRun ceremony\n")
-	promptJSON, err := json.Marshal(map[string]any{"prompt": seeded})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for _, tc := range []struct {
-		name, content string
-	}{
-		{"escaped touched key", `{"\u0061gent": {"gentle-orchestrator": ` + string(promptJSON) + `}}`},
-		{"comment inside touched value", `{"agent": {/* user note */ "gentle-orchestrator": ` + string(promptJSON) + `}}`},
-		{"duplicate top-level keys", `{"agent": {"gentle-orchestrator": ` + string(promptJSON) + `}, "theme": 1, "theme": 2}`},
-		{"malformed document", "// interrupted user edit\n{\n  \"agent\": {\n"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			home := t.TempDir()
-			settingsPath := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
-			if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
-				t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(settingsPath), err)
-			}
-			if err := os.WriteFile(settingsPath, []byte(tc.content), 0o644); err != nil {
-				t.Fatalf("WriteFile(%q) error = %v", settingsPath, err)
-			}
-
-			result, err := stripLegacyTriggerRulesFromOrchestrator(settingsPath)
-			if err != nil {
-				t.Fatalf("best-effort cleanup returned an error: %v", err)
-			}
-			if result.Changed || len(result.Files) != 0 {
-				t.Fatalf("cleanup reported work for unsafe JSONC: %+v", result)
-			}
-			if got := readTextFile(t, settingsPath); got != tc.content {
-				t.Fatalf("cleanup rewrote unsafe JSONC settings:\n got: %s\nwant: %s", got, tc.content)
-			}
-		})
 	}
 }
 

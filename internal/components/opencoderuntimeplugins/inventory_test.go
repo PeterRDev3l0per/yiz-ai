@@ -9,22 +9,18 @@ import (
 
 func TestManagedOpenCodePluginInventory(t *testing.T) {
 	for _, tc := range []struct {
-		name      string
-		agent     model.AgentID
-		managed   []string
-		lifecycle []string
-		eligible  bool
+		name     string
+		agent    model.AgentID
+		managed  []string
+		eligible bool
 	}{
-		{"OpenCode", model.AgentOpenCode, []string{"model-variants.ts", "skill-registry.ts"}, []string{"model-variants.ts", "skill-registry.ts", "background-agents.ts", "opencode-review-transport.ts", "review-result-artifacts.ts", "sdd-task-result-artifacts.ts"}, true},
+		{"OpenCode", model.AgentOpenCode, []string{"model-variants.ts", "skill-registry.ts"}, true},
 
-		{"Claude", model.AgentClaudeCode, nil, nil, false},
+		{"Claude", model.AgentClaudeCode, nil, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := ManagedPluginNames(tc.agent); !reflect.DeepEqual(got, tc.managed) {
 				t.Errorf("managed = %v, want %v", got, tc.managed)
-			}
-			if got := OpenCodePluginLifecycleNames(tc.agent); !reflect.DeepEqual(got, tc.lifecycle) {
-				t.Errorf("lifecycle = %v, want %v", got, tc.lifecycle)
 			}
 			if got := AgentReceivesManagedOpenCodePlugins(tc.agent); got != tc.eligible {
 				t.Errorf("eligible = %v, want %v", got, tc.eligible)

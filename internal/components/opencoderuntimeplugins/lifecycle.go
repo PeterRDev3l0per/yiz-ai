@@ -16,8 +16,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 )
 
-//go:generate bash ../../../scripts/gen-opencode-plugin-digests.sh released_digests.go
-
 type Result struct {
 	Changed bool
 	Files   []string
@@ -46,7 +44,7 @@ func userOwnedPath(path, format string) error {
 }
 
 // ValidateReplacement refuses, before any plugin changes, every path Install
-// would replace or remove unless it is a regular file holding bytes a Gentle AI
+// would replace unless it is a regular file holding bytes a Gentle AI
 // release shipped for that name. Any other bytes are user-owned.
 func ValidateReplacement(dir string, agent model.AgentID) error {
 	if info, err := os.Lstat(dir); err == nil && !info.IsDir() {
@@ -54,7 +52,7 @@ func ValidateReplacement(dir string, agent model.AgentID) error {
 	} else if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	for _, name := range OpenCodePluginLifecycleNames(agent) {
+	for _, name := range ManagedPluginNames(agent) {
 		path := filepath.Join(dir, name)
 		info, err := os.Lstat(path)
 		if os.IsNotExist(err) {
@@ -77,9 +75,8 @@ func ValidateReplacement(dir string, agent model.AgentID) error {
 	return nil
 }
 
-// ReleasedPlugin is the ownership proof for managed and retired plugins: data
-// is Gentle AI-owned only when some release shipped exactly these bytes under
-// name. Every other byte sequence belongs to the user.
+// ReleasedPlugin is the ownership proof for managed plugins: data is Gentle
+// AI-owned only when this program installed exactly these bytes under name. Every other byte sequence belongs to the user.
 func ReleasedPlugin(name string, data []byte) bool {
 	sum := sha256.Sum256(data)
 	return slices.Contains(releasedPluginDigests[name], hex.EncodeToString(sum[:]))
@@ -93,11 +90,11 @@ func Install(home string, adapter agents.Adapter) (Result, error) {
 	return InstallFromDirectory(home, adapter, assetDir)
 }
 
-// PluginPaths lists every path Install can write or remove for the adapter.
+// PluginPaths lists every path Install can write for the adapter.
 func PluginPaths(home string, adapter agents.Adapter) []string {
 	dir := filepath.Join(adapter.GlobalConfigDir(home), "plugins")
 	paths := make([]string, 0)
-	for _, name := range OpenCodePluginLifecycleNames(adapter.Agent()) {
+	for _, name := range ManagedPluginNames(adapter.Agent()) {
 		paths = append(paths, filepath.Join(dir, name))
 	}
 	return paths
@@ -112,16 +109,6 @@ func InstallFromDirectory(home string, adapter agents.Adapter, assetDir string) 
 		return Result{}, fmt.Errorf("create plugins dir: %w", err)
 	}
 	result := Result{}
-	for _, name := range retiredPluginNames(adapter.Agent()) {
-		path := filepath.Join(dir, name)
-		if err := os.Remove(path); os.IsNotExist(err) {
-			continue
-		} else if err != nil {
-			return result, err
-		}
-		result.Changed = true
-		result.Files = append(result.Files, path)
-	}
 	for _, name := range ManagedPluginNames(adapter.Agent()) {
 		path := filepath.Join(dir, name)
 		content := assets.MustRead(assetDir + name)

@@ -47,11 +47,7 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 				if err != nil {
 					t.Fatalf("InjectRoutingWithOptions(capability=%q): %v", capability, err)
 				}
-				tdd, err := agentguidance.InjectStrictTDDWithOptions(home, agent.ID, true, options)
-				if err != nil {
-					t.Fatalf("InjectStrictTDDWithOptions(capability=%q): %v", capability, err)
-				}
-				files := append(routing.Files, tdd.Files...)
+				files := append([]string(nil), routing.Files...)
 				if agent.ID == model.AgentOpenCode {
 					background := 0
 					for _, path := range routing.Files {

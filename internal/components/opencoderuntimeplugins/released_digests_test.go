@@ -12,12 +12,12 @@ import (
 )
 
 // Ratchet: every embedded plugin asset must stay recognizable as Gentle
-// AI-owned after it ships, so changing an asset requires regenerating the
-// registry (go generate ./internal/components/opencoderuntimeplugins/).
+// AI-owned after it ships, so changing an asset requires adding its new
+// digest to the registry.
 func TestReleasedPluginDigestsCoverEmbeddedAssets(t *testing.T) {
 	var names []string
 	for _, agent := range []model.AgentID{model.AgentOpenCode} {
-		for _, name := range OpenCodePluginLifecycleNames(agent) {
+		for _, name := range ManagedPluginNames(agent) {
 			if !slices.Contains(names, name) {
 				names = append(names, name)
 			}
@@ -25,7 +25,7 @@ func TestReleasedPluginDigestsCoverEmbeddedAssets(t *testing.T) {
 	}
 	slices.Sort(names)
 	if got := slices.Sorted(maps.Keys(releasedPluginDigests)); !slices.Equal(got, names) {
-		t.Fatalf("registry names = %v, want lifecycle names %v", got, names)
+		t.Fatalf("registry names = %v, want managed names %v", got, names)
 	}
 	for _, name := range names {
 		for _, dir := range []string{"opencode/plugins/", "opencode/plugins-v2/"} {
@@ -34,7 +34,7 @@ func TestReleasedPluginDigestsCoverEmbeddedAssets(t *testing.T) {
 				continue
 			}
 			if sum := sha256.Sum256([]byte(data)); !ReleasedPlugin(name, []byte(data)) {
-				t.Errorf("embedded %s%s digest %s missing from releasedPluginDigests; run go generate ./internal/components/opencoderuntimeplugins/", dir, name, hex.EncodeToString(sum[:]))
+				t.Errorf("embedded %s%s digest %s missing from releasedPluginDigests; add the digest and keep the earlier ones", dir, name, hex.EncodeToString(sum[:]))
 			}
 		}
 	}

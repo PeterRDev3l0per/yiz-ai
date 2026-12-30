@@ -8,13 +8,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
 )
 
-// geminiLegacyRootSteps runs before every prompt writer when Gemini CLI is
-// selected: it moves the Gentle AI content older releases wrote into
-// GEMINI.md into the staging file the writers now target (#1989).
-func geminiLegacyRootSteps(id, homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string) []pipeline.Step {
-	return geminiModulesStep(id, homeDir, workspaceDir, scope, agentIDs, changedFiles, geminimodules.MigrateLegacyRoot, "move Gentle AI guidance out of GEMINI.md")
-}
-
 // geminiModulesSteps runs after every prompt writer when Gemini CLI is
 // selected: it publishes the staged guidance as modules that GEMINI.md
 // imports.

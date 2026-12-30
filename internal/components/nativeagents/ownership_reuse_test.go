@@ -182,11 +182,14 @@ func TestOwnershipReuseRejectsLedgerWithoutMutation(t *testing.T) {
 			}
 			before := snapshotTree(t, home)
 			result, err := nativeagents.InstallNativeAgents(home, adapter, nativeagents.InstallOptions{})
-			if err == nil || err.Error() != want {
+			// Some Go versions add the map key to the field path of a JSON type
+			// error; only the part without it is stable.
+			const mapKey = ".jd-judge-a.md of type"
+			if err == nil || strings.Replace(err.Error(), mapKey, " of type", 1) != want {
 				t.Fatalf("error = %v, want %q", err, want)
 			}
 			var typeErr *json.UnmarshalTypeError
-			if tc.typeErr != "" && (!errors.As(err, &typeErr) || fmt.Sprintf("%s %v %q %d %s.%s", typeErr.Value, typeErr.Type, typeErr.Type.PkgPath(), typeErr.Offset, typeErr.Struct, typeErr.Field) != tc.typeErr) {
+			if tc.typeErr != "" && (!errors.As(err, &typeErr) || fmt.Sprintf("%s %v %q %d %s.%s", typeErr.Value, typeErr.Type, typeErr.Type.PkgPath(), typeErr.Offset, typeErr.Struct, strings.TrimSuffix(typeErr.Field, ".jd-judge-a.md")) != tc.typeErr) {
 				t.Fatalf("type error metadata = %+v, want %s", typeErr, tc.typeErr)
 			}
 			if !reflect.DeepEqual(result, nativeagents.InstallResult{}) {

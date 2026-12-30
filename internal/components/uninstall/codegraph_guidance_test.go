@@ -95,7 +95,6 @@ func TestUninstallChangesOnlyManagedPromptBytes(t *testing.T) {
 		prompt, want string
 		components   []model.ComponentID
 	}{
-		"earlier release":                     {prompt: "Mine.\n\n" + open + "\n" + readTestFile(t, filepath.Join("testdata", "codegraph_guidance_v1.43.0.md")) + close + "\n", want: "Mine.\n"},
 		"CRLF":                                {prompt: crlf("Mine.\n\n" + block), want: "Mine.\r\n"},
 		"no final newline":                    {prompt: "Mine.\n\n" + strings.TrimSuffix(block, "\n"), want: "Mine.\n"},
 		"blank lines around":                  {prompt: "Mine.\n\n\n\n" + block + "\n\nMore.\n", want: "Mine.\n\n\n\n\nMore.\n"},

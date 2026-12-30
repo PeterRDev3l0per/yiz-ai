@@ -86,9 +86,6 @@ const (
 	opRewriteFile opType = iota
 	opRemoveFile
 	opRemoveTree
-	// opRetireSDD runs after every file and tree removal, so the empty
-	// directories it leaves are still pruned by opRemoveIfEmpty.
-	opRetireSDD
 	opRemoveIfEmpty
 )
 
@@ -435,9 +432,8 @@ func (s *Service) CompleteUninstall() (Result, error) {
 type plan struct {
 	backupTargets []string
 	operations    []operation
-	// geminiModules moves what older releases wrote into GEMINI.md to the
-	// Gemini CLI staging file the operations target, then republishes the
-	// modules from what is left.
+	// geminiModules republishes the guidance modules GEMINI.md imports from
+	// what the operations leave in the Gemini CLI staging file.
 	geminiModules bool
 }
 
@@ -521,21 +517,6 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 				}
 				operationsByKey[key] = op
 			}
-		}
-	}
-	if removesAllAgentComponents(componentIDs) {
-		for _, agentID := range agentIDs {
-			adapter, _ := s.registry.Get(agentID)
-			op, targets, ok := s.retiredSDDOperation(adapter)
-			if !ok {
-				continue
-			}
-			for _, target := range targets {
-				backupTargets[target] = struct{}{}
-			}
-			// One retirement per runtime: runtimes sharing a config root
-			// still retire their own inventories.
-			operationsByKey["retire-sdd:"+string(agentID)] = op
 		}
 	}
 	if removesAllAgentComponents(componentIDs) {
@@ -689,18 +670,6 @@ func (s *Service) executePlan(p plan, agentsToRemove []model.AgentID) (Result, e
 	// their state removal.
 	failures := make([]operationFailure, 0)
 
-	var geminiFiles []string
-	if p.geminiModules {
-		migrated, err := geminimodules.MigrateLegacyRoot(s.homeDir)
-		if err != nil {
-			failures = append(failures, operationFailure{path: geminimodules.RootPath(s.homeDir), agents: []model.AgentID{model.AgentGeminiCLI}, err: err})
-		}
-		// Without the migration the operations miss the guidance, so the
-		// modules are not republished from an incomplete staging file.
-		p.geminiModules = err == nil
-		geminiFiles = migrated.Files
-	}
-
 	for _, op := range p.operations {
 		changed, removed, err := op.apply(op.path)
 		if op.report != nil {
@@ -737,7 +706,7 @@ func (s *Service) executePlan(p plan, agentsToRemove []model.AgentID) (Result, e
 
 	if p.geminiModules {
 		published, err := geminimodules.Publish(s.homeDir)
-		reportPublishedFiles(&result, append(geminiFiles, published.Files...))
+		reportPublishedFiles(&result, published.Files)
 		if err != nil {
 			failures = append(failures, operationFailure{path: geminimodules.ModulesDir(s.homeDir), agents: []model.AgentID{model.AgentGeminiCLI}, err: err})
 		}
@@ -1193,11 +1162,6 @@ func skillDirOperations(skillDir string) ([]operation, []string, error) {
 		targets = append(targets, path)
 		ops = append(ops, removeFile(path))
 	}
-	// Upgraded installs may still hold the obsolete generated marker; install
-	// only ever removes it as a regular file, so uninstall does the same.
-	marker := skills.LegacySharedMarkerPath(skillDir)
-	targets = append(targets, marker)
-	ops = append(ops, removeRegularFile(marker))
 	ops = append(ops, removeDirIfEmpty(filepath.Join(skillDir, "_shared")))
 	return ops, targets, nil
 }
@@ -1206,7 +1170,7 @@ func context7Targets(adapter agents.Adapter, homeDir string) []string {
 	switch adapter.MCPStrategy() {
 	case model.StrategySeparateMCPFiles:
 		if adapter.Agent() == model.AgentClaudeCode {
-			return []string{claude.UserConfigPath(homeDir), adapter.SettingsPath(homeDir), adapter.MCPConfigPath(homeDir, "context7")}
+			return []string{claude.UserConfigPath(homeDir), adapter.SettingsPath(homeDir)}
 		}
 		return []string{adapter.MCPConfigPath(homeDir, "context7")}
 	case model.StrategyMergeIntoSettings:
@@ -1223,8 +1187,7 @@ func context7Operations(adapter agents.Adapter, homeDir string) []operation {
 	switch adapter.MCPStrategy() {
 	case model.StrategySeparateMCPFiles:
 		if adapter.Agent() == model.AgentClaudeCode {
-			legacyPath := adapter.MCPConfigPath(homeDir, "context7")
-			return []operation{rewriteClaudeUserConfig(homeDir, jsonPath{"mcpServers", "context7"}), rewriteJSONFile(adapter.SettingsPath(homeDir), jsonPath{"mcpServers", "context7"}), removeManagedContext7File(legacyPath), removeDirIfEmpty(filepath.Dir(legacyPath))}
+			return []operation{rewriteClaudeUserConfig(homeDir, jsonPath{"mcpServers", "context7"}), rewriteJSONFile(adapter.SettingsPath(homeDir), jsonPath{"mcpServers", "context7"})}
 		}
 		path := adapter.MCPConfigPath(homeDir, "context7")
 		return []operation{removeFile(path), removeDirIfEmpty(filepath.Dir(path))}
@@ -1503,10 +1466,7 @@ func rewriteSkillRegistryHook(path string) operation {
 // Only exact installed commands are removed; arbitrary user commands remain intact.
 func managedRetainedHookCommand(cmd string) bool {
 	return cmd == `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
-		cmd == `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true` ||
-		cmd == "gentle-ai review stop-hook --agent "+string(model.AgentClaudeCode) ||
-		cmd == "gentle-ai telemetry runtime claude --json" ||
-		cmd == "gentle-ai telemetry runtime codex --json"
+		cmd == `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
 }
 
 // removeSkillRegistryHook removes the managed hook commands. Strict JSON is
@@ -1753,29 +1713,6 @@ func isModelVariantsRandomTempName(name string) bool {
 	return true
 }
 
-func removeManagedContext7File(path string) operation {
-	return operation{
-		typeID: opRemoveFile,
-		path:   path,
-		apply: func(path string) (bool, bool, error) {
-			content, err := os.ReadFile(path)
-			if err != nil {
-				if os.IsNotExist(err) {
-					return false, false, nil
-				}
-				return false, false, err
-			}
-			if !isManagedContext7ServerJSON(content) {
-				return false, false, nil
-			}
-			if err := removeFileIfExists(path); err != nil {
-				return false, false, err
-			}
-			return true, true, nil
-		},
-	}
-}
-
 // guardManagedContext7Entry runs op only when the context7 entry under
 // mcpServers matches the managed shape, so a project file uninstall never
 // deletes a context7 server the user authored by hand. A missing, unparsable,
@@ -1859,31 +1796,6 @@ func removeFile(path string) operation {
 					return false, false, nil
 				}
 				return false, false, statErr
-			}
-			if err := removeFileIfExists(path); err != nil {
-				return false, false, err
-			}
-			return true, true, nil
-		},
-	}
-}
-
-// removeRegularFile removes path only when it is a regular file, leaving
-// symlinks, directories, and other non-regular entries untouched.
-func removeRegularFile(path string) operation {
-	return operation{
-		typeID: opRemoveFile,
-		path:   path,
-		apply: func(path string) (bool, bool, error) {
-			info, err := os.Lstat(path)
-			if os.IsNotExist(err) {
-				return false, false, nil
-			}
-			if err != nil {
-				return false, false, err
-			}
-			if !info.Mode().IsRegular() {
-				return false, false, nil
 			}
 			if err := removeFileIfExists(path); err != nil {
 				return false, false, err

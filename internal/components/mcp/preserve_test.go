@@ -50,7 +50,7 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 		if !adapter.SupportsMCP() {
 			continue
 		}
-		for _, customization := range []string{"launcher", "remote", "version pin", "near-miss pin", "managed legacy"} {
+		for _, customization := range []string{"launcher", "remote", "version pin", "near-miss pin"} {
 			t.Run(string(id)+"/"+customization, func(t *testing.T) {
 				home := t.TempDir()
 				t.Setenv("HOME", home)
@@ -79,7 +79,6 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 					pin = "4.2.0"
 				}
 				pinned := customization == "version pin" || customization == "near-miss pin"
-				managed := customization == "managed legacy"
 				var custom []byte
 				switch adapter.MCPStrategy() {
 				case model.StrategyTOMLFile:
@@ -90,9 +89,6 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 					if pinned {
 						custom = []byte("[mcp_servers.context7]\ncommand = 'npx'\nargs = ['-y', '--package=@upstash/context7-mcp@" + pin + "', '--', 'context7-mcp']\n")
 					}
-					if managed {
-						custom = []byte("[mcp_servers.context7]\nargs = ['-y', '@upstash/context7-mcp']\ncommand = 'npx'\n")
-					}
 				case model.StrategyMergeIntoYAML:
 					custom = []byte("# user config\nmcp_servers:\n  context7:\n    command: /custom/launcher\n    args: ['--custom']\n    env: {TOKEN_SOURCE: keychain}\n")
 					if customization == "remote" {
@@ -100,9 +96,6 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 					}
 					if pinned {
 						custom = []byte("mcp_servers:\n  context7:\n    command: npx\n    args: ['-y', '--package=@upstash/context7-mcp@" + pin + "', '--', 'context7-mcp']\n")
-					}
-					if managed {
-						custom = []byte("mcp_servers:\n  context7:\n    args: ['-y', '@upstash/context7-mcp']\n    command: npx\n")
 					}
 				default:
 					var root map[string]any
@@ -126,9 +119,6 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 					if pinned {
 						entry = map[string]any{"command": "npx", "args": []string{"-y", "--package=@upstash/context7-mcp@" + pin, "--", "context7-mcp"}}
 					}
-					if managed {
-						entry = map[string]any{"command": "npx", "args": []string{"-y", "@upstash/context7-mcp"}}
-					}
 					if servers == nil {
 						root = entry
 					} else {
@@ -144,9 +134,6 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 					t.Fatal(err)
 				}
 				expected := custom
-				if managed {
-					expected = installed
-				}
 				for i := 0; i < 2; i++ {
 					result, err := Inject(home, home, adapter)
 					if err != nil {
@@ -159,8 +146,8 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 					if !bytes.Equal(got, expected) {
 						t.Fatalf("configured Context7 overwritten:\n%s", got)
 					}
-					if result.Changed != (managed && i == 0) {
-						t.Fatalf("Changed=%v; want migration only on first managed call", result.Changed)
+					if result.Changed {
+						t.Fatalf("Changed=%v; want a configured server left alone", result.Changed)
 					}
 				}
 			})

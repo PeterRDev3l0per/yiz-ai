@@ -4,12 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
@@ -131,36 +129,6 @@ func TestGeminiRootImportLinesMatchGeminiCLIImportGrammar(t *testing.T) {
 	}
 	if got := importedGuidance(t, home); got != readString(t, gemini.NewAdapter().SystemPromptFile(home)) {
 		t.Fatal("the imported modules do not reproduce the guidance the writers staged")
-	}
-}
-
-func TestRunInstallGeminiMigratesMonolithicGEMINIMD(t *testing.T) {
-	home := stubGeminiHome(t)
-	monolithic := assets.MustRead("generic/persona-gentleman.md") + "\n" +
-		filemerge.InjectMarkdownSection("", "engram-protocol", "engram guidance from an older release\n") + "\n# My notes\n"
-	if err := os.WriteFile(geminimodules.RootPath(home), []byte(monolithic), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(geminimodules.RootPath(home), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	// The neutral persona writer keeps the sections later writers own.
-	installGemini(t, "--agent", "gemini-cli", "--persona", "neutral", "--component", "persona")
-
-	root := readString(t, geminimodules.RootPath(home))
-	if !strings.Contains(root, "# My notes\n") || personaCopies(root) != 0 || strings.Contains(root, "engram guidance") {
-		t.Fatalf("GEMINI.md = %q, want the user notes and the import block only", root)
-	}
-	// Windows has no POSIX permission bits to preserve.
-	if runtime.GOOS != "windows" {
-		if info, err := os.Stat(geminimodules.RootPath(home)); err != nil || info.Mode().Perm() != 0o600 {
-			t.Fatalf("GEMINI.md mode changed: %v %v", info.Mode(), err)
-		}
-	}
-	guidance := importedGuidance(t, home)
-	if personaCopies(guidance) != 1 || !strings.Contains(guidance, "engram guidance from an older release") {
-		t.Fatal("the migrated persona and the unselected engram section must survive as modules")
 	}
 }
 

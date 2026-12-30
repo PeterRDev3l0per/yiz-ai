@@ -30,12 +30,12 @@ func TestCheckAllWithCooldown_FreshCacheSkipsNetwork(t *testing.T) {
 	}
 
 	checkCalled := 0
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		checkCalled++
 		return []UpdateResult{{Status: UpdateAvailable}}
 	}
 
-	results := CheckAllWithCooldown(context.Background(), "1.0.0", profile, home, 6*time.Hour,
+	results := CheckAllWithCooldown(context.Background(), profile, home, 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -68,12 +68,12 @@ func TestCheckAllWithCooldown_StaleCacheRefreshes(t *testing.T) {
 
 	stubResults := []UpdateResult{{Tool: ToolInfo{Name: "gentle-ai"}, Status: UpToDate}}
 	checkCalled := 0
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		checkCalled++
 		return stubResults
 	}
 
-	results := CheckAllWithCooldown(context.Background(), "1.0.0", profile, home, 6*time.Hour,
+	results := CheckAllWithCooldown(context.Background(), profile, home, 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -104,12 +104,12 @@ func TestCheckAllWithCooldown_MissingCache(t *testing.T) {
 	now := time.Date(2026, 6, 14, 12, 0, 0, 0, time.UTC)
 
 	checkCalled := 0
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		checkCalled++
 		return nil
 	}
 
-	CheckAllWithCooldown(context.Background(), "1.0.0", profile, home, 6*time.Hour,
+	CheckAllWithCooldown(context.Background(), profile, home, 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -141,11 +141,11 @@ func TestCheckAllWithCooldown_FailedCheckDoesNotAdvanceTimestamp(t *testing.T) {
 	failedResults := []UpdateResult{
 		{Tool: ToolInfo{Name: "gentle-ai"}, Status: CheckFailed},
 	}
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		return failedResults
 	}
 
-	CheckAllWithCooldown(context.Background(), "1.0.0", profile, home, 6*time.Hour,
+	CheckAllWithCooldown(context.Background(), profile, home, 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -179,12 +179,12 @@ func TestCheckAllWithCooldown_EmptyHomeDirAlwaysChecks(t *testing.T) {
 	_ = os.Remove(filepath.Join(cwd, ".gentle-ai"))
 
 	checkCalled := 0
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		checkCalled++
 		return []UpdateResult{{Tool: ToolInfo{Name: "gentle-ai"}, Status: UpToDate}}
 	}
 
-	results := CheckAllWithCooldown(context.Background(), "1.0.0", profile, "", 6*time.Hour,
+	results := CheckAllWithCooldown(context.Background(), profile, "", 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -211,7 +211,7 @@ func TestCheckAllWithCooldown_EmptyHomeDirNoStateRead(t *testing.T) {
 	recent := now.Add(-1 * time.Minute)
 
 	checkCalled := 0
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		checkCalled++
 		return nil
 	}
@@ -220,7 +220,7 @@ func TestCheckAllWithCooldown_EmptyHomeDirNoStateRead(t *testing.T) {
 	// never read state so the cooldown cannot engage — check must run.
 	_ = recent // intentionally unused: we cannot write to homeDir="" safely
 
-	CheckAllWithCooldown(context.Background(), "1.0.0", profile, "", 6*time.Hour,
+	CheckAllWithCooldown(context.Background(), profile, "", 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -249,12 +249,12 @@ func TestCheckAllWithCooldown_FutureTimestampAlwaysChecks(t *testing.T) {
 	}
 
 	checkCalled := 0
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		checkCalled++
 		return nil
 	}
 
-	CheckAllWithCooldown(context.Background(), "1.0.0", profile, home, 6*time.Hour,
+	CheckAllWithCooldown(context.Background(), profile, home, 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -283,14 +283,14 @@ func TestCheckAllWithCooldown_NonMissingReadErrorSkipsWrite(t *testing.T) {
 		t.Fatalf("WriteFile corrupt: %v", err)
 	}
 
-	stubCheckAll := func(_ context.Context, _ string, _ system.PlatformProfile) []UpdateResult {
+	stubCheckAll := func(_ context.Context, _ system.PlatformProfile) []UpdateResult {
 		// Return a successful result — checkSucceeded will be true.
 		return []UpdateResult{{Tool: ToolInfo{Name: "gentle-ai"}, Status: UpToDate}}
 	}
 
 	// stale first read: corrupt file → read error → always-check (skip cooldown).
 	// After check, re-read for write: corrupt → non-missing error → must skip write.
-	CheckAllWithCooldown(context.Background(), "1.0.0", profile, home, 6*time.Hour,
+	CheckAllWithCooldown(context.Background(), profile, home, 6*time.Hour,
 		func() time.Time { return now },
 		stubCheckAll,
 	)
@@ -303,4 +303,40 @@ func TestCheckAllWithCooldown_NonMissingReadErrorSkipsWrite(t *testing.T) {
 	if string(data) != "NOT VALID JSON" {
 		t.Errorf("state file was overwritten; got %q, want original corrupt content", string(data))
 	}
+}
+
+// CheckAllWithCooldown returns only the results of the gated check: it gates CheckAll behind a TTL-based cooldown. It reads
+// LastUpdateCheck from state.json in homeDir; if the elapsed time since the
+// last successful check is less than ttl, it returns nil (no network call).
+// When a check is performed and ALL results are non-failed, it writes the
+// current time back to LastUpdateCheck. On any read/write error the function
+// falls back to running the check (fail-open).
+//
+// When homeDir is "" (home directory resolution failed), both the state read
+// and write are skipped entirely: the check always runs and no state file is
+// touched, preventing writes to arbitrary CWD-relative paths.
+//
+// nowFn is injected for test determinism; pass func() time.Time { return time.Now() }
+// in production code. checkFn is injected for testing; pass CheckAll in production.
+func CheckAllWithCooldown(
+	ctx context.Context,
+	profile system.PlatformProfile,
+	homeDir string,
+	ttl time.Duration,
+	nowFn func() time.Time,
+	checkFn checkAllFn,
+) []UpdateResult {
+	return checkAllWithCooldown(ctx, profile, homeDir, ttl, nowFn, checkFn, persistLastUpdateCheck)
+}
+
+func checkAllWithCooldown(
+	ctx context.Context,
+	profile system.PlatformProfile,
+	homeDir string,
+	ttl time.Duration,
+	nowFn func() time.Time,
+	checkFn checkAllFn,
+	persistTimestamp func(string, time.Time) error,
+) []UpdateResult {
+	return checkAllWithCooldownReport(ctx, profile, homeDir, ttl, nowFn, checkFn, persistTimestamp).Results
 }

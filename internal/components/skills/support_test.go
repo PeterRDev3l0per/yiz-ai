@@ -51,10 +51,6 @@ func TestInjectWritesSupportFiles(t *testing.T) {
 			if err := os.MkdirAll(filepath.Join(adapter.SkillsDir(home), sharedDirName), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			marker := LegacySharedMarkerPath(adapter.SkillsDir(home))
-			if err := os.WriteFile(marker, []byte("legacy"), 0o644); err != nil {
-				t.Fatal(err)
-			}
 			result, err := Inject(home, adapter, []model.SkillID{model.SkillCreator, model.SkillJudgmentDay})
 			if err != nil {
 				t.Fatal(err)
@@ -67,9 +63,6 @@ func TestInjectWritesSupportFiles(t *testing.T) {
 			}
 			if _, err := os.Stat(filepath.Join(adapter.SkillsDir(home), sharedDirName, "odd-orchestrator-sections.md")); !os.IsNotExist(err) {
 				t.Fatalf("internal odd-orchestrator-sections.md installed: %v", err)
-			}
-			if _, err := os.Stat(marker); !os.IsNotExist(err) {
-				t.Fatalf("legacy _shared/SKILL.md marker not removed: %v", err)
 			}
 			commands, err := SkillCommandPaths(home, adapter, []model.SkillID{model.SkillCreator, model.SkillJudgmentDay})
 			if err != nil {
@@ -110,7 +103,7 @@ func TestInjectWritesSupportFiles(t *testing.T) {
 
 func TestInjectDirectoryWithWriterWritesSharedReferences(t *testing.T) {
 	skillDir := t.TempDir()
-	result, err := InjectDirectoryWithWriter(skillDir, []model.SkillID{model.SkillCreator}, filemerge.WriteFileAtomic, removeRegularTestFile)
+	result, err := InjectDirectoryWithWriter(skillDir, []model.SkillID{model.SkillCreator}, filemerge.WriteFileAtomic)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,60 +115,5 @@ func TestInjectDirectoryWithWriterWritesSharedReferences(t *testing.T) {
 		if !slices.Contains(result.Files, path) {
 			t.Fatalf("declared shared reference %s was not written: %v", path, result.Files)
 		}
-	}
-}
-
-func removeRegularTestFile(path string) (bool, error) {
-	info, err := os.Lstat(path)
-	if os.IsNotExist(err) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if !info.Mode().IsRegular() {
-		return false, nil
-	}
-	return true, os.Remove(path)
-}
-
-// TestInjectDirectoryWithWriterRemovesLegacySharedMarker proves the shared
-// compatibility operation, used by every transaction implementation, removes
-// the obsolete _shared/SKILL.md through the caller's remover (#4471).
-func TestInjectDirectoryWithWriterRemovesLegacySharedMarker(t *testing.T) {
-	skillDir := t.TempDir()
-	marker := LegacySharedMarkerPath(skillDir)
-	if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(marker, []byte("legacy generated marker"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	var removals []string
-	remove := func(path string) (bool, error) {
-		removals = append(removals, path)
-		return removeRegularTestFile(path)
-	}
-
-	result, err := InjectDirectoryWithWriter(skillDir, []model.SkillID{model.SkillCreator}, filemerge.WriteFileAtomic, remove)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(removals, []string{marker}) {
-		t.Fatalf("remover calls = %v, want only the legacy marker %s", removals, marker)
-	}
-	if _, err := os.Lstat(marker); !os.IsNotExist(err) {
-		t.Fatalf("legacy marker still present: %v", err)
-	}
-	if !result.Changed || !slices.Contains(result.Files, marker) {
-		t.Fatalf("result changed=%v files=%v, want the removed marker reported", result.Changed, result.Files)
-	}
-
-	again, err := InjectDirectoryWithWriter(skillDir, []model.SkillID{model.SkillCreator}, filemerge.WriteFileAtomic, remove)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.Changed || slices.Contains(again.Files, marker) {
-		t.Fatalf("second refresh changed=%v files=%v, want idempotent", again.Changed, again.Files)
 	}
 }

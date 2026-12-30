@@ -39,131 +39,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/verify"
 )
 
-func TestSyncMigratesLegacyOpenCodeMarkers(t *testing.T) {
-	home := t.TempDir()
-	setOpenCodeTestHome(t, home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
-	path := filepath.Join(home, "xdg", "opencode", "opencode.json")
-	original := `{"agent":{"gentle-orchestrator":{"__managed_by":"gentle-ai/sdd","prompt":"obsolete"},"sdd-apply":{"__managed_by":"gentle-ai/sdd"},"custom":{"__managed_by":"gentle-ai/sdd","prompt":"keep"},"user-owned":{"prompt":"mine"}},"theme":"user"}`
-	mustWriteFile(t, path, []byte(original))
-	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
-	targets, err := syncBackupTargetsScoped(home, "", ScopeGlobal, selection, resolveAdapters(selection.Agents))
-	if err != nil || !containsPath(targets, path) {
-		t.Fatalf("migration lacks snapshot: %v, %v", targets, err)
-	}
-	if _, err := RunSyncWithSelection(home, selection); err != nil {
-		t.Fatal(err)
-	}
-	first := readTextFile(t, path)
-	root, err := filemerge.UnmarshalJSONObject([]byte(first))
-	if err != nil {
-		t.Fatal(err)
-	}
-	agents := root["agent"].(map[string]any)
-	if _, ok := agents["sdd-apply"]; ok {
-		t.Fatal("retired owned sdd-apply survived upgrade")
-	}
-	if strings.Contains(first, `"__managed_by"`) {
-		t.Fatalf("final settings retain marker: %s", first)
-	}
-	if strings.Contains(agents["gentle-orchestrator"].(map[string]any)["prompt"].(string), "obsolete") {
-		t.Fatal("orchestrator was not refreshed")
-	}
-	if !reflect.DeepEqual(agents["custom"], map[string]any{"prompt": "keep"}) ||
-		!reflect.DeepEqual(agents["user-owned"], map[string]any{"prompt": "mine"}) || root["theme"] != "user" {
-		t.Fatalf("user settings changed: %s", first)
-	}
-	if _, err := RunSyncWithSelection(home, selection); err != nil {
-		t.Fatal(err)
-	}
-	if second := readTextFile(t, path); second != first {
-		t.Fatal("second sync changed settings bytes")
-	}
-}
-
-func TestSyncMarkerMigrationRefusesUnsafeSettingsAndRollsBack(t *testing.T) {
-	for _, tc := range []struct{ name, content string }{
-		{"duplicate keys", `{"agent":{"gentle-orchestrator":{"__managed_by":"gentle-ai/sdd"}},"theme":1,"theme":2}`},
-		{"attached comment", `{"agent":{"gentle-orchestrator":{/* keep */"__managed_by":"gentle-ai/sdd"}}}`},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			home := t.TempDir()
-			setOpenCodeTestHome(t, home)
-			t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
-			path := filepath.Join(home, "xdg", "opencode", "opencode.jsonc")
-			mustWriteFile(t, path, []byte(tc.content))
-			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{model.ComponentID("later-failure")}}
-			if _, err := RunSyncWithSelection(home, selection); err == nil {
-				t.Fatal("unsafe settings or later failure accepted")
-			}
-			if got := readTextFile(t, path); got != tc.content {
-				t.Fatalf("settings not restored: %q", got)
-			}
-		})
-	}
-}
-
-func TestSyncMarkerMigrationRollbackRestoresBeforeImage(t *testing.T) {
-	home := t.TempDir()
-	setOpenCodeTestHome(t, home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
-	path := filepath.Join(home, "xdg", "opencode", "opencode.jsonc")
-	before := []byte("{\n // user note\n \"agent\": {\"gentle-orchestrator\": {\"__managed_by\": \"gentle-ai/sdd\"}}\n}\n")
-	mustWriteFile(t, path, before)
-	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
-	failure := errors.New("injected failure after marker migration")
-	observedWrite := false
-	originalPlan := syncStagePlan
-	t.Cleanup(func() { syncStagePlan = originalPlan })
-	syncStagePlan = func(rt *syncRuntime) pipeline.StagePlan {
-		planned := rt.stagePlan()
-		var migration pipeline.Step
-		for _, step := range planned.Apply {
-			if step.ID() == "sync:opencode:legacy-markers" {
-				migration = step
-				break
-			}
-		}
-		if migration == nil {
-			t.Fatal("marker migration not planned")
-		}
-		if got := migration.(*openCodeMarkerMigrationSyncStep).path; got != path {
-			t.Fatalf("migration settings path = %q, want %q", got, path)
-		}
-		// Limit this transaction to the setting under test: other agent paths
-		// can be supplied by the host environment and are irrelevant here.
-		rt.managedPaths = []string{path}
-		return pipeline.StagePlan{
-			Prepare: []pipeline.Step{prepareBackupStep{
-				id: "prepare:backup-snapshot", snapshotter: backup.NewSnapshotter(),
-				snapshotDir: filepath.Join(rt.backupRoot, "marker-rollback"),
-				targets:     []string{path}, state: rt.state, backupRoot: rt.backupRoot,
-			}},
-			Apply: []pipeline.Step{
-				rollbackRestoreStep{id: "apply:rollback-restore", state: rt.state, homeDir: home, workspaceDir: rt.workspaceDir},
-				migration,
-				markerMigrationFailureStep{path: path, before: before, observedWrite: &observedWrite, cause: failure},
-			},
-		}
-	}
-	result, err := RunSyncWithSelection(home, selection)
-	if !errors.Is(err, failure) {
-		t.Fatalf("sync error = %v, want injected failure", err)
-	}
-	if !observedWrite {
-		t.Fatal("failure did not follow a marker migration write")
-	}
-	if !result.Execution.Rollback.Success {
-		t.Fatalf("rollback failed: %v", result.Execution.Rollback.Err)
-	}
-	if len(result.Execution.Apply.Steps) != 3 || result.Execution.Apply.Steps[1].StepID != "sync:opencode:legacy-markers" || result.Execution.Apply.Steps[1].Status != pipeline.StepStatusSucceeded {
-		t.Fatalf("migration did not succeed before failure: %#v", result.Execution.Apply.Steps)
-	}
-	if after, readErr := os.ReadFile(path); readErr != nil || !bytes.Equal(after, before) {
-		t.Fatalf("rollback did not restore exact settings bytes: %q, %v", after, readErr)
-	}
-}
-
 // markerMigrationFailureStep fails only once the migration's settings write is visible.
 type markerMigrationFailureStep struct {
 	path          string
@@ -183,25 +58,6 @@ func (s markerMigrationFailureStep) Run() error {
 	}
 	*s.observedWrite = true
 	return s.cause
-}
-
-func TestSyncMarkerMigrationRejectsSettingsSymlink(t *testing.T) {
-	home := t.TempDir()
-	path := filepath.Join(home, "opencode.json")
-	target := filepath.Join(home, "user.json")
-	original := []byte(`{"agent":{"gentle-orchestrator":{"__managed_by":"gentle-ai/sdd"}}}`)
-	mustWriteFile(t, target, original)
-	if err := os.Symlink(target, path); err != nil {
-		t.Skipf("symlinks unavailable: %v", err)
-	}
-	var changed []string
-	step := openCodeMarkerMigrationSyncStep{path: path, changedFiles: &changed}
-	if err := step.Run(); err == nil {
-		t.Fatal("symlink accepted")
-	}
-	if got := readTextFile(t, target); got != string(original) || len(changed) != 0 {
-		t.Fatalf("symlink target changed: %q, %v", got, changed)
-	}
 }
 
 func TestSyncOpenCodeAssignmentRejectsSettingsSymlink(t *testing.T) {
@@ -1536,9 +1392,7 @@ func TestRunSyncRefreshesInstalledOpenCodePluginsWithoutSDDComponent(t *testing.
 	stalePlugins := map[string]string{
 		"model-variants.ts": filepath.Join(pluginsDir, "model-variants.ts"),
 	}
-	mustWriteFile(t, stalePlugins["model-variants.ts"], releasedOpenCodePlugin(t, "v1.33.2/plugins/model-variants.ts"))
-	retired := filepath.Join(pluginsDir, "opencode-review-transport.ts")
-	mustWriteFile(t, retired, releasedOpenCodePlugin(t, "v3.7.0/plugins/opencode-review-transport.ts"))
+	mustWriteFile(t, stalePlugins["model-variants.ts"], recordedOpenCodePlugin("model-variants.ts"))
 
 	restoreHome := osUserHomeDir
 	restoreBackupHome := backup.UserHomeDirFn
@@ -1566,9 +1420,6 @@ func TestRunSyncRefreshesInstalledOpenCodePluginsWithoutSDDComponent(t *testing.
 		if !containsPath(result.ChangedFiles, path) {
 			t.Errorf("ChangedFiles missing refreshed plugin path %q\nchanged = %#v", path, result.ChangedFiles)
 		}
-	}
-	if _, err := os.Lstat(retired); !os.IsNotExist(err) {
-		t.Errorf("sync left the retired review transport plugin: %v", err)
 	}
 }
 
@@ -1637,7 +1488,7 @@ func TestSyncBackupTargetsIncludeManagedOpenCodePluginsWithoutSDD(t *testing.T) 
 	}
 
 	for configDir, agent := range map[string]model.AgentID{"opencode": model.AgentOpenCode} {
-		for _, plugin := range opencoderuntimeplugins.OpenCodePluginLifecycleNames(agent) {
+		for _, plugin := range opencoderuntimeplugins.ManagedPluginNames(agent) {
 			want := filepath.Join(home, ".config", configDir, "plugins", plugin)
 			if !containsPath(targets, want) {
 				t.Errorf("syncBackupTargets missing managed plugin path %q\ntargets = %v", want, targets)
@@ -1847,38 +1698,6 @@ func TestRunSyncRollbackRestoresCodexEngramInstructionFiles(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestSyncRollbackRestoresLegacyOpenCodePluginAndRemovesReplacement(t *testing.T) {
-	home := t.TempDir()
-	pluginsDir := filepath.Join(home, ".config", "opencode", "plugins")
-	legacyPath := filepath.Join(pluginsDir, opencoderuntimeplugins.LegacyOpenCodeReviewPluginName)
-	legacyBytes := releasedOpenCodePlugin(t, "v2.1.7/plugins/review-result-artifacts.ts")
-	mustWriteFile(t, legacyPath, legacyBytes)
-
-	selection := model.Selection{
-		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentSDD},
-	}
-	runtime, err := newSyncRuntimeWithScope(home, selection, ScopeGlobal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	plan := runtime.stagePlan()
-	plan.Apply = append(plan.Apply, failingSyncStep{})
-	result := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy()).Execute(plan)
-	if result.Err == nil || !result.Rollback.Success {
-		t.Fatalf("sync rollback = %#v", result)
-	}
-	got, err := os.ReadFile(legacyPath)
-	if err != nil || !bytes.Equal(got, legacyBytes) {
-		t.Fatalf("legacy plugin after rollback = %q, %v", got, err)
-	}
-	for _, plugin := range []string{"opencode-review-transport.ts", "sdd-task-result-artifacts.ts"} {
-		if _, statErr := os.Stat(filepath.Join(pluginsDir, plugin)); !os.IsNotExist(statErr) {
-			t.Fatalf("rollback retained replacement plugin %q: %v", plugin, statErr)
-		}
 	}
 }
 
@@ -2648,15 +2467,10 @@ func hasStepID(steps []pipeline.Step, id string) bool {
 	return false
 }
 
-// releasedOpenCodePlugin returns plugin bytes exactly as a published release
-// shipped them, from the opencoderuntimeplugins fixtures.
-func releasedOpenCodePlugin(t *testing.T, rel string) []byte {
-	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "components", "opencoderuntimeplugins", "testdata", "released", filepath.FromSlash(rel)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
+// recordedOpenCodePlugin returns plugin bytes this program owns that differ
+// from the ones a 1.x runtime installs: the other runtime's asset.
+func recordedOpenCodePlugin(name string) []byte {
+	return []byte(assets.MustRead("opencode/plugins-v2/" + name))
 }
 
 func mustWriteFile(t *testing.T, path string, data []byte) {
@@ -2676,10 +2490,6 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 	pluginsDir := filepath.Join(home, ".config", "opencode", "plugins")
 	if err := os.MkdirAll(pluginsDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(plugins) error = %v", err)
-	}
-	legacyPluginPath := filepath.Join(pluginsDir, "background-agents.ts")
-	if err := os.WriteFile(legacyPluginPath, releasedOpenCodePlugin(t, "v1.7.19/plugins/background-agents.ts"), 0o644); err != nil {
-		t.Fatalf("WriteFile(background-agents.ts) error = %v", err)
 	}
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	seed := `{"theme":"user-theme","agent":{"user-helper":{"mode":"subagent","description":"preserve me"},"gentle-orchestrator":{"permission":{"task":{"user-helper":"allow"}}}}}`
@@ -2750,9 +2560,6 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 	validatorPermissions := validator["permission"].(map[string]any)
 	if validatorPermissions["write"] != "deny" || validatorPermissions["edit"] != "deny" || validatorPermissions["task"] != "deny" {
 		t.Fatalf("Judgment Day judge is not read-only: %#v", validatorPermissions)
-	}
-	if _, err := os.Stat(legacyPluginPath); !os.IsNotExist(err) {
-		t.Errorf("expected sync to remove legacy OpenCode plugin %q; stat err = %v", legacyPluginPath, err)
 	}
 	for _, plugin := range []string{"model-variants.ts", "skill-registry.ts"} {
 		pluginPath := filepath.Join(pluginsDir, plugin)
@@ -5535,7 +5342,6 @@ func TestRunSyncPreservesCompletePersistedState(t *testing.T) {
 		Persona:         "neutral",
 		PersonaPresent:  true,
 		LastUpdateCheck: &lastUpdate,
-		PendingSync:     true,
 	}
 	writer, err := managedAssetDigest()
 	if err != nil {
@@ -5959,7 +5765,7 @@ func TestSyncRoutingGuidanceSurvivesOpenCodePluginRefresh(t *testing.T) {
 		t.Fatalf("install omitted OpenCode routing or remote authorization:\n%s", prompt)
 	}
 	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
-	if err := os.WriteFile(plugin, releasedOpenCodePlugin(t, "v1.33.2/plugins/model-variants.ts"), 0o644); err != nil {
+	if err := os.WriteFile(plugin, recordedOpenCodePlugin("model-variants.ts"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	changed := runSyncInjectionSteps(t, home, selection)
@@ -5971,29 +5777,6 @@ func TestSyncRoutingGuidanceSurvivesOpenCodePluginRefresh(t *testing.T) {
 	}
 	if got := openCodeOrchestratorPrompt(t, home); got != prompt {
 		t.Fatal("plugin refresh changed OpenCode routing prompt")
-	}
-}
-
-func TestSyncStripsLegacyTriggerRulesSection(t *testing.T) {
-	home := t.TempDir()
-
-	promptPath := systemPromptFileFor(t, home, model.AgentClaudeCode)
-	if err := os.MkdirAll(filepath.Dir(promptPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(promptPath), err)
-	}
-	seeded := filemerge.InjectMarkdownSection("# My own notes\n", "trigger-rules", "Retired WorkRun ceremony\n")
-	if err := os.WriteFile(promptPath, []byte(seeded), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", promptPath, err)
-	}
-
-	runSyncInjectionSteps(t, home, model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}})
-
-	prompt := readTextFile(t, promptPath)
-	if strings.Contains(prompt, legacyTriggerRulesOpenMarker) {
-		t.Fatalf("legacy trigger-rules section survived the sync:\n%s", prompt)
-	}
-	if !strings.Contains(prompt, "# My own notes") {
-		t.Fatalf("stripping the legacy section destroyed unmanaged user content:\n%s", prompt)
 	}
 }
 
@@ -6444,29 +6227,6 @@ func TestSyncPrepareValidationFollowsExistingContract(t *testing.T) {
 			t.Fatalf("user provider data destroyed by sync: %#v", after["provider"])
 		}
 	})
-}
-
-// Post-sync verification proves every retired managed plugin is gone, not
-// only the legacy review plugin.
-func TestPostSyncVerificationRequiresEveryRetiredPluginRemoved(t *testing.T) {
-	home := t.TempDir()
-	setOpenCodeTestHome(t, home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
-	t.Setenv("OPENCODE_CONFIG_DIR", "")
-	adapter := opencodeagent.NewAdapter()
-	stale := filepath.Join(adapter.GlobalConfigDir(home), "plugins", "sdd-task-result-artifacts.ts")
-	mustWriteFile(t, stale, []byte("stale"))
-	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
-	report := runPostSyncVerificationWithState(home, t.TempDir(), ScopeGlobal, selection, nil)
-	for _, check := range report.Checks {
-		if check.ID == "verify:sync:file:"+stale {
-			if check.Status != verify.CheckStatusFailed {
-				t.Fatalf("retired plugin check status = %v, want failed", check.Status)
-			}
-			return
-		}
-	}
-	t.Fatalf("no post-sync check for retired plugin %s; checks = %v", stale, report.Checks)
 }
 
 // Issue #5393: a hand-edited managed OpenCode plugin is refused and preserved,

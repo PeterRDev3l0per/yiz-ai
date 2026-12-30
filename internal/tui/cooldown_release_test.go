@@ -26,11 +26,9 @@ func TestCooldownReleaseWelcomeDoesNotClaimCurrent(t *testing.T) {
 	commands := m.Init()().(tea.BatchMsg)
 	next, _ := m.Update(commands[0]())
 	m = next.(Model)
-	next, _ = m.Update(AdvisoryMsg{Advisory: update.Advisory{Message: "Release 2.0.0 is available"}})
-	m = next.(Model)
 	view := m.View()
-	if !strings.Contains(view, "Release 2.0.0") || strings.Contains(view, "Upgrade tools (up to date)") {
-		t.Fatalf("contradictory welcome: %s", view)
+	if strings.Contains(view, "Upgrade tools (up to date)") {
+		t.Fatalf("a skipped check must not claim the tools are current: %s", view)
 	}
 	saved, err := state.Read(home)
 	if err != nil || saved.LastUpdateCheck == nil || !saved.LastUpdateCheck.Equal(recent) {
@@ -61,7 +59,7 @@ func TestCooldownReleaseRefreshOnUpgradeEntry(t *testing.T) {
 			t.Cleanup(func() { updateCheckFn, tuiNowFn = oldCheck, oldNow })
 			tuiNowFn = func() time.Time { return now }
 			calls := 0
-			updateCheckFn = func(context.Context, string, system.PlatformProfile) []update.UpdateResult {
+			updateCheckFn = func(context.Context, system.PlatformProfile) []update.UpdateResult {
 				calls++
 				return []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/release")}
 			}
@@ -126,7 +124,7 @@ func TestCooldownReleaseLateFailedStartupRefreshesOnce(t *testing.T) {
 				oldCheck := updateCheckFn
 				t.Cleanup(func() { updateCheckFn = oldCheck })
 				calls := 0
-				updateCheckFn = func(context.Context, string, system.PlatformProfile) []update.UpdateResult {
+				updateCheckFn = func(context.Context, system.PlatformProfile) []update.UpdateResult {
 					calls++
 					if calls == 2 && succeeds {
 						return []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/release")}

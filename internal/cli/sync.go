@@ -269,11 +269,7 @@ OPENCODE REFERENCES
 // This is the reusable managed-asset sync contract. A future `upgrade --sync`
 // flow can call this function to get the same managed-only selection semantics.
 func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selection {
-	// Order matters: Persona must run BEFORE Engram/MCP because those
-	// components inject content with substrings (e.g. "## Personality",
-	// "Senior Architect") that overlap with persona's legacy-block fingerprints.
-	// Running persona last would cause its StripLegacyPersonaBlock pass to
-	// detect the just-written managed sections as legacy and strip them.
+	// Persona runs before Engram and MCP, matching the install order.
 	components := []model.ComponentID{
 		model.ComponentPersona,
 		model.ComponentEngram,
@@ -420,6 +416,21 @@ func syncOpenCodeSettingsPath(homeDir, workspaceDir string, scope InstallScope, 
 	return effectiveOpenCodeSettingsPath(homeDir, workspaceDir, scope, adapter)
 }
 
+// openCodeReferenceSettingsPaths lists the OpenCode settings documents whose
+// {file:...} references must resolve after a sync: the selected one and, in the
+// global scope, both global spellings.
+func openCodeReferenceSettingsPaths(homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID) []string {
+	if !containsAgent(agentIDs, model.AgentOpenCode) {
+		return nil
+	}
+	paths := []string{syncOpenCodeSettingsPath(homeDir, workspaceDir, scope, opencodeagent.NewAdapter())}
+	if scope != ScopeWorkspace {
+		config := opencodeagent.ConfigPath(homeDir)
+		paths = append(paths, filepath.Join(config, "opencode.json"), filepath.Join(config, "opencode.jsonc"))
+	}
+	return dedupPaths(paths)
+}
+
 // workspaceOpenCodeSettingsPath resolves the project settings document a
 // workspace-scoped sync writes for OpenCode: <workspace>/opencode.json, or an
 // existing opencode.jsonc (OpenCode loads both from the project root),
@@ -543,7 +554,6 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 		apply = append(apply, openCodeBackgroundActivationStep{id: "sync:opencode:background-activation", plan: r.backgroundActivation, state: r.state, ready: &r.runtimeReady})
 	}
 	// Before every prompt writer.
-	apply = append(apply, geminiLegacyRootSteps("sync:agent:gemini-legacy-root", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles)...)
 
 	for _, component := range installOrderedComponents(r.selection.Components) {
 		apply = append(apply, componentSyncStep{
@@ -577,11 +587,8 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 			apply = append(apply, nativeAgentStep{id: "sync:agent:native:" + string(agent), agent: agent, homeDir: r.homeDir, workspaceDir: r.workspaceDir, scope: r.scope, selection: r.selection, changedFiles: &r.changedFiles, state: r.state})
 		}
 	}
-	apply = append(apply, retiredSDDAssetStepList(retiredSDDAssetSteps("sync:agent:retire-sdd-assets:", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles, r.state))...)
 	// After the native installer.
-	apply = append(apply, retiredSDDAgentSteps("sync:agent:retire-sdd:", r.homeDir, r.scope, r.agentIDs, &r.changedFiles, r.state)...)
 	// Before routing guidance, which rewrites the same settings documents.
-	apply = append(apply, retiredOpenCodeSDDSettingsSteps("sync:agent:retire-sdd-settings:", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles, r.state)...)
 
 	// Routing guidance is refreshed per agent and outside the component loop, for
 	// the same reason install schedules it there: a persisted selection without
@@ -627,17 +634,6 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 					assignments: r.selection.ModelAssignments, changedFiles: &r.changedFiles,
 				})
 			}
-		}
-	}
-
-	// Retire remaining markers only after routing has consumed them as ownership
-	// proof to remove retired agents and refresh current roles. Assignments may
-	// also write settings, so cleanup runs after those updates as well.
-	for _, adapter := range adapters {
-		if adapter.Agent() == model.AgentOpenCode {
-			apply = append(apply, &openCodeMarkerMigrationSyncStep{
-				path: syncOpenCodeSettingsPath(r.homeDir, r.workspaceDir, r.scope, adapter), changedFiles: &r.changedFiles,
-			})
 		}
 	}
 
@@ -761,9 +757,6 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 		if workspace && skipWorkspaceRoutingGuidance(adapter.Agent()) {
 			continue
 		}
-		if path := agentguidance.StrictTDDPath(routingGuidanceDir(homeDir, workspaceDir, scope, adapter), adapter.Agent()); path != "" {
-			paths[path] = struct{}{}
-		}
 	}
 	guidanceAdapters := adapters
 	if workspace {
@@ -777,17 +770,6 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 	}
 	for _, path := range routingGuidancePaths(homeDir, workspaceDir, scope, guidanceAdapters) {
 		paths[path] = struct{}{}
-	}
-	for _, path := range retiredSDDAssetBackupPaths(homeDir, workspaceDir, scope, selection.Agents) {
-		paths[path] = struct{}{}
-	}
-	for _, path := range retiredSDDAgentBackupPaths(homeDir, scope, adapters) {
-		paths[path] = struct{}{}
-	}
-	for _, adapter := range adapters {
-		for _, path := range retiredOpenCodeSDDBackupPaths(homeDir, workspaceDir, scope, []model.AgentID{adapter.Agent()}) {
-			paths[path] = struct{}{}
-		}
 	}
 	for _, adapter := range guidanceAdapters {
 		// The routing step installs the retained review and
@@ -1034,65 +1016,6 @@ func syncPersonaPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Ins
 // changedFiles is a shared slice pointer. Each step appends candidate paths
 // from its aggregate InjectionResult when any file changed. RunSync compares
 // candidates with pre-sync snapshots before exposing persisted changes.
-// openCodeMarkerMigrationSyncStep retires only known legacy generated-agent
-// markers. The pipeline snapshot includes its settings path for rollback.
-type openCodeMarkerMigrationSyncStep struct {
-	path         string
-	changedFiles *[]string
-	before       []byte
-	mode         os.FileMode
-	changed      bool
-}
-
-func (s *openCodeMarkerMigrationSyncStep) ID() string { return "sync:opencode:legacy-markers" }
-
-func (s *openCodeMarkerMigrationSyncStep) Run() error {
-	info, err := os.Lstat(s.path)
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("stat OpenCode settings: %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return fmt.Errorf("refuse non-regular OpenCode settings %q: inspect the path and use a regular settings file (not a symlink), then rerun gentle-ai sync", s.path)
-	}
-	raw, err := os.ReadFile(s.path)
-	if err != nil {
-		return fmt.Errorf("read OpenCode settings: %w", err)
-	}
-	// Retired sdd-* agents are never eligible: their marker is the ownership
-	// proof the settings retirement deletes them by.
-	names := append([]string{"gentle-orchestrator"}, opencodeactivation.GentleAIODDPhases()...)
-	names = append(names, opencodeactivation.JDPhases()...)
-	names = append(names, opencodeactivation.RetiredReviewPhases()...)
-	updated, err := filemerge.RemoveLegacyOpenCodeAgentMarkers(s.path, raw, names)
-	if err != nil {
-		return fmt.Errorf("migrate OpenCode agent markers: %w", err)
-	}
-	if bytes.Equal(raw, updated) {
-		return nil
-	}
-	s.before, s.mode = raw, info.Mode().Perm()
-	result, err := filemerge.WriteFileAtomic(s.path, updated, s.mode)
-	s.changed = result.Changed
-	if result.Changed && s.changedFiles != nil {
-		*s.changedFiles = append(*s.changedFiles, s.path)
-	}
-	if err != nil {
-		return fmt.Errorf("write OpenCode agent markers: %w", err)
-	}
-	return nil
-}
-
-func (s *openCodeMarkerMigrationSyncStep) Rollback() error {
-	if !s.changed {
-		return nil
-	}
-	_, err := filemerge.WriteFileAtomicMode(s.path, s.before, s.mode)
-	return err
-}
-
 // openCodeModelAssignmentSyncStep persists picker choices independently of the
 // retired SDD component. Only current picker identities are eligible; legacy
 // saved SDD keys must not be resurrected by an ordinary sync.
@@ -2013,7 +1936,6 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 		return result, fmt.Errorf("execute sync pipeline: %w", result.Execution.Err)
 	}
 	result.ManualActions = append(result.ManualActions, rt.state.nativeAgentActions...)
-	result.ManualActions = append(result.ManualActions, rt.state.retiredSDDActions...)
 	result.ManualActions = append(result.ManualActions, rt.skippedActions...)
 	result.SkippedAgents = append(result.SkippedAgents, rt.skippedParts...)
 	// Capture how many managed assets were actually changed.
@@ -2040,18 +1962,13 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	// Post-apply verification reuses the same component paths as install.
 	result.Verify = runPostSyncVerificationWithState(homeDir, rt.workspaceDir, scope, selection, rt.state)
 	configCheckList := openCodeConfigChecks(homeDir, rt.workspaceDir, agentIDs)
-	for _, target := range retiredOpenCodeSDDTargets(homeDir, rt.workspaceDir, scope, agentIDs) {
-		if target.agent != model.AgentOpenCode {
-			continue
-		}
-		for _, settingsPath := range target.settingsPaths() {
-			configCheckList = append(configCheckList, verify.Check{
-				ID: "verify:opencode:file-references:" + settingsPath, Description: "OpenCode file references exist",
-				Run: func(context.Context) error {
-					return opencodeactivation.ValidateSettingsFileReferences(settingsPath, homeDir)
-				},
-			})
-		}
+	for _, settingsPath := range openCodeReferenceSettingsPaths(homeDir, rt.workspaceDir, scope, agentIDs) {
+		configCheckList = append(configCheckList, verify.Check{
+			ID: "verify:opencode:file-references:" + settingsPath, Description: "OpenCode file references exist",
+			Run: func(context.Context) error {
+				return opencodeactivation.ValidateSettingsFileReferences(settingsPath, homeDir)
+			},
+		})
 	}
 	configChecks := verify.RunChecks(context.Background(), configCheckList)
 	result.Verify = verify.BuildReport(append(result.Verify.Checks, configChecks...))
@@ -2581,22 +2498,6 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 				continue
 			}
 			currentPath := path
-			if isRetiredManagedPath(currentPath) {
-				checks = append(checks, verify.Check{
-					ID:          "verify:sync:file:" + currentPath,
-					Description: "retired managed file removed",
-					Run: func(context.Context) error {
-						if _, err := os.Stat(currentPath); err != nil {
-							if os.IsNotExist(err) {
-								return nil
-							}
-							return err
-						}
-						return fmt.Errorf("retired managed file still exists; rerun `gentle-ai sync` to finish retiring it")
-					},
-				})
-				continue
-			}
 			checks = append(checks, verify.Check{
 				ID:          "verify:sync:file:" + currentPath,
 				Description: "synced file exists",
@@ -2642,34 +2543,6 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 					Description: "synced file exists",
 					Run: func(context.Context) error {
 						if _, err := os.Stat(currentPath); err != nil {
-							return err
-						}
-						return nil
-					},
-				})
-			}
-		}
-	}
-
-	// The global legacy-plugin check is a global-scope concern: workspace
-	// sync never touches the global plugin directory, so a pre-existing global
-	// legacy plugin must not fail (or be migrated by) a workspace refresh
-	// (issue #1074). Every plugin-receiving agent is checked.
-	if !workspace {
-		for _, adapter := range adapters {
-			if !opencoderuntimeplugins.AgentReceivesManagedOpenCodePlugins(adapter.Agent()) {
-				continue
-			}
-			pluginsDir := filepath.Join(adapter.GlobalConfigDir(homeDir), "plugins")
-			for _, name := range opencoderuntimeplugins.RetiredPluginNames(adapter.Agent()) {
-				retiredPath := filepath.Join(pluginsDir, name)
-				checks = append(checks, verify.Check{
-					ID:          "verify:sync:file:" + retiredPath,
-					Description: "retired OpenCode plugin " + name + " removed",
-					Run: func(context.Context) error {
-						if _, err := os.Lstat(retiredPath); err == nil {
-							return fmt.Errorf("retired OpenCode plugin %s still exists; rerun `gentle-ai sync` to complete the managed plugin migration", retiredPath)
-						} else if !os.IsNotExist(err) {
 							return err
 						}
 						return nil

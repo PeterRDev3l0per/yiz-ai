@@ -3,6 +3,7 @@ package uninstall
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
@@ -44,7 +45,7 @@ func removeOpenCodeGentleman(path string) operation {
 }
 
 // removeOpenCodeFamilyAgents rewrites only runtime-owned entries with a
-// managed shape or the legacy v3.7.0 ownership marker.
+// managed shape.
 func removeOpenCodeFamilyAgents(path string) operation {
 	var notes []string
 	return operation{typeID: opRewriteFile, path: path, notes: func() []string { return notes }, apply: func(path string) (bool, bool, error) {
@@ -70,28 +71,12 @@ func removeOpenCodeFamilyAgents(path string) operation {
 			if !ok {
 				continue
 			}
-			if entry["__managed_by"] == "gentle-ai/sdd" {
-				if strings.HasPrefix(name, "sdd-") {
-					// Retired SDD agents belong to the settings retirement
-					// (retiredSDDOperation), as in sync.
-					continue
-				}
-				// Mirror the migration ownership rules without requiring a sync.
-				if opencodeagents.LegacyOwned(name) {
-					delete(agents, name)
-					removed[name] = true
-				} else {
-					delete(entry, "__managed_by")
-				}
-				changed = true
-				continue
-			}
 			var owned bool
 			var err error
 			switch {
 			case name == "gentleman":
 				owned, err = opencodeagents.GentlemanShape(entry)
-			case opencodeagents.UninstallRole(name):
+			default:
 				owned, err = opencodeagents.Shape(name, entry)
 			}
 			if err != nil {
@@ -159,7 +144,7 @@ func removeOpenCodeFamilyAgents(path string) operation {
 }
 
 // installedQuestionShape proves question "allow" is Gentle AI's only inside
-// the permission object install and v3.7.0 wrote: question plus a task map of
+// the permission object install writes: question plus a task map of
 // Gentle AI delegation grants, with no rule of the user's beside them.
 func installedQuestionShape(permission map[string]any) bool {
 	task, ok := permission["task"].(map[string]any)
@@ -167,7 +152,7 @@ func installedQuestionShape(permission map[string]any) bool {
 		return false
 	}
 	for target, effect := range task {
-		granted := effect == "allow" && (opencodeagents.LegacyOwned(target) || opencodeagents.UninstallRole(target))
+		granted := effect == "allow" && slices.Contains(opencodeagents.Roles(), target)
 		if !granted && (target != "*" || effect != "deny") {
 			return false
 		}
