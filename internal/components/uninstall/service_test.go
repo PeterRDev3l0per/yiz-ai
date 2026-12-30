@@ -786,8 +786,8 @@ func TestPartialUninstallClaudeThemeRemovesOnlyThemeAssets(t *testing.T) {
 	}
 
 	managed := []string{
-		filepath.Join(homeDir, ".claude", "themes", "gentleman.json"),
-		filepath.Join(homeDir, ".claude", "themes", "gentleman-cute.json"),
+		filepath.Join(homeDir, ".claude", "themes", "yiz-acero.json"),
+		filepath.Join(homeDir, ".claude", "themes", "yiz-cromo.json"),
 		filepath.Join(homeDir, ".config", "opencode", "themes", "gentleman.json"),
 		filepath.Join(homeDir, ".config", "opencode", "themes", "gentleman-cute.json"),
 	}

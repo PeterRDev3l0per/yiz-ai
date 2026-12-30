@@ -39,6 +39,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/statusline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
@@ -2604,6 +2605,13 @@ func (s componentApplyStep) Run() error {
 			}
 		}
 		return nil
+	case model.ComponentStatusLine:
+		for _, adapter := range adapters {
+			if _, err := installStatusLine(s.homeDir, adapter); err != nil {
+				return err
+			}
+		}
+		return nil
 	case model.ComponentPermission:
 		for _, adapter := range adapters {
 			var err error
@@ -3431,6 +3439,10 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 					}
 				}
 			}
+		case model.ComponentStatusLine:
+			if adapter.Agent() == model.AgentClaudeCode {
+				paths = append(paths, adapter.SettingsPath(homeDir))
+			}
 		case model.ComponentPermission:
 			p := permissions.TargetPath(homeDir, adapter)
 			if adapter.Agent() == model.AgentOpenCode {
@@ -3452,6 +3464,9 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 			}
 		case model.ComponentClaudeTheme:
 			paths = append(paths, theme.VisualThemePaths(homeDir, adapter)...)
+			if adapter.Agent() == model.AgentClaudeCode {
+				paths = append(paths, adapter.SettingsPath(homeDir))
+			}
 		case model.ComponentOpenCodeGentleLogo:
 			if adapter.Agent() != model.AgentOpenCode {
 				break
@@ -3937,4 +3952,20 @@ func codexOrchestratorFromState(a *state.CodexOrchestratorAssignmentState) *mode
 		return nil
 	}
 	return &model.CodexOrchestratorAssignment{Model: a.Model, Effort: model.CodexEffort(a.Effort)}
+}
+
+// installStatusLine adds the yiz-ai line to Claude Code; other agents have no
+// place for it. A line that is not ours stays.
+func installStatusLine(homeDir string, adapter agents.Adapter) (bool, error) {
+	if adapter.Agent() != model.AgentClaudeCode {
+		return false, nil
+	}
+	changed, err := statusline.Edit(adapter.SettingsPath(homeDir), func(raw []byte) ([]byte, bool, error) {
+		updated, changed, _, err := statusline.Install(raw)
+		return updated, changed, err
+	})
+	if err != nil {
+		return false, fmt.Errorf("install the status line: %w", err)
+	}
+	return changed, nil
 }

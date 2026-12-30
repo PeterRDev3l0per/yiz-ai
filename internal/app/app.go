@@ -83,6 +83,10 @@ func RunArgs(args []string, stdout io.Writer) error {
 			return runSkillRegistry(args[1:], stdout)
 		case "codegraph":
 			return cli.RunCodeGraph(args[1:], stdout)
+		case "statusline":
+			return cli.RunStatusLine(os.Stdin, stdout)
+		case "compact":
+			return cli.RunCompact(args[1:], stdout)
 		case "install":
 			if hasHelpFlag(args[1:]) {
 				cli.PrintInstallHelp(stdout)

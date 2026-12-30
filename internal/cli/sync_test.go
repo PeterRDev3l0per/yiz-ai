@@ -1285,8 +1285,9 @@ func TestRunSyncRefreshesPersistedVisualComponents(t *testing.T) {
 	// purely visual selection still delivers it (issue #1794). Managed OpenCode
 	// plugins converge last, as install provisions them (issue #5192).
 	wantFiles := []string{
-		filepath.Join(home, ".claude", "themes", "gentleman.json"),
-		filepath.Join(home, ".claude", "themes", "gentleman-cute.json"),
+		filepath.Join(home, ".claude", "themes", "yiz-acero.json"),
+		filepath.Join(home, ".claude", "themes", "yiz-cromo.json"),
+		filepath.Join(home, ".claude", "settings.json"),
 		filepath.Join(home, ".config", "opencode", "themes", "gentleman.json"),
 		filepath.Join(home, ".config", "opencode", "themes", "gentleman-cute.json"),
 		filepath.Join(home, ".config", "opencode", "tui-plugins", "gentle-logo.tsx"),
@@ -1295,7 +1296,6 @@ func TestRunSyncRefreshesPersistedVisualComponents(t *testing.T) {
 		filepath.Join(home, ".claude", "agents", "jd-judge-a.md"),
 		filepath.Join(home, ".claude", "agents", "jd-judge-b.md"),
 		filepath.Join(home, ".claude", "agents", ".yiz-ai-native-agent-ownership.json"),
-		filepath.Join(home, ".claude", "settings.json"),
 		filepath.Join(home, ".claude", "CLAUDE.md"),
 		filepath.Join(home, ".config", "opencode", "opencode.json"),
 		filepath.Join(home, ".config", "opencode", ".yiz-ai-default-agent.json"),

@@ -8,7 +8,8 @@
 | Persona | `persona` | Define el tono de la conversación. |
 | Permisos | `permissions` | Modo de trabajo y archivos bloqueados. |
 | Revisión con GGA | `gga` | Revisa los cambios antes de cada commit, en los proyectos donde la actives. |
-| Temas Gentleman | `claude-theme` | Los temas de color originales de Gentle AI. Ningún paquete los incluye. |
+| Barra de estado | `statusline` | Modelo, contexto y uso de tu suscripción bajo la caja de texto. |
+| Temas yiz-ai | `claude-theme` | Acero y Cromo. Acero queda activo si no habías elegido un tema; cámbialo con `/theme`. |
 
 El método ODD, los agentes de apoyo y las reglas para trabajar en servidores remotos se instalan siempre.
 
@@ -16,8 +17,8 @@ El método ODD, los agentes de apoyo y las reglas para trabajar en servidores re
 
 | Paquete | ID | Incluye |
 | --- | --- | --- |
-| Completo | `full-gentleman` | Memoria, skills, documentación al día, permisos, GGA y persona |
-| Desarrollo | `ecosystem-only` | Memoria, skills, documentación al día, GGA y persona |
+| Completo | `full-gentleman` | Todas las piezas |
+| Desarrollo | `ecosystem-only` | Todas, menos permisos |
 | Solo memoria | `minimal` | Memoria y persona |
 | A la medida | `custom` | Lo que elijas |
 
@@ -66,6 +67,7 @@ gga install
 | `~/.claude/CLAUDE.md` | Instrucciones, entre marcas `<!-- yiz-ai:... -->`. Lo que escribas fuera de ellas se conserva. |
 | `~/.claude/skills/` | Skills |
 | `~/.claude/agents/` | Agentes de apoyo |
+| `~/.claude/themes/` | Temas Acero y Cromo |
 | `~/.claude/output-styles/` | Estilo de la persona |
 | `~/.claude/settings.json` | Hooks, permisos y estilo activo |
 | `~/.yiz-ai/` | Lo que elegiste al instalar y los respaldos |

@@ -8,15 +8,14 @@ func VisualPolishComponents() []ComponentID {
 }
 
 // ComponentsForPreset returns the managed components implied by a preset/persona
-// pair. PersonaCustom opts out of the managed persona only. No preset installs
-// themes: they are chosen one by one.
+// pair. PersonaCustom opts out of the managed persona only.
 func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 	var components []ComponentID
 	switch preset {
 	case PresetMinimal:
 		components = []ComponentID{ComponentEngram}
 	case PresetEcosystemOnly:
-		components = []ComponentID{ComponentEngram, ComponentSkills, ComponentContext7, ComponentGGA}
+		components = []ComponentID{ComponentEngram, ComponentSkills, ComponentContext7, ComponentGGA, ComponentStatusLine, ComponentClaudeTheme}
 	case PresetCustom:
 		return nil
 	default: // full-gentleman
@@ -26,6 +25,8 @@ func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 			ComponentContext7,
 			ComponentPermission,
 			ComponentGGA,
+			ComponentStatusLine,
+			ComponentClaudeTheme,
 		}
 	}
 	if persona != PersonaCustom {

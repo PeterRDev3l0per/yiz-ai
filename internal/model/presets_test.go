@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestNoPresetInstallsThemes(t *testing.T) {
+func TestFullPresetInstallsOnlyTheClaudeThemes(t *testing.T) {
 	tests := []struct {
 		name    string
 		persona PersonaID
@@ -18,13 +18,15 @@ func TestNoPresetInstallsThemes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := ComponentsForPreset(PresetFullGentleman, tt.persona)
 
-			for _, theme := range VisualPolishComponents() {
+			for _, theme := range []ComponentID{ComponentTheme, ComponentOpenCodeGentleLogo} {
 				if slices.Contains(got, theme) {
 					t.Errorf("ComponentsForPreset() includes theme %q: %v", theme, got)
 				}
 			}
-			if !slices.Contains(got, ComponentPermission) {
-				t.Errorf("ComponentsForPreset() misses permissions: %v", got)
+			for _, want := range []ComponentID{ComponentPermission, ComponentStatusLine, ComponentClaudeTheme} {
+				if !slices.Contains(got, want) {
+					t.Errorf("ComponentsForPreset() misses %q: %v", want, got)
+				}
 			}
 		})
 	}

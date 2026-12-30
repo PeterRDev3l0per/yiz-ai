@@ -34,6 +34,7 @@ var linearRoutes = map[Screen]Route{
 	ScreenModelConfig:             {Backward: ScreenWelcome},
 	ScreenCustomAgents:            {Backward: ScreenWelcome},
 	ScreenCustomAgentDelete:       {Backward: ScreenCustomAgents},
+	ScreenCompact:                 {Backward: ScreenWelcome},
 	ScreenAgentBuilderEngine:      {Backward: ScreenCustomAgents},
 	ScreenAgentBuilderPrompt:      {Backward: ScreenAgentBuilderEngine},
 	ScreenAgentBuilderGenerating:  {Backward: ScreenAgentBuilderPrompt},

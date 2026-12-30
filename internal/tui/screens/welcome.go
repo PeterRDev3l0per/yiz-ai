@@ -34,6 +34,7 @@ func WelcomeOptions(updateResults []update.UpdateResult, updateCheckDone bool, h
 	opts = append(opts, "Respaldos")
 	opts = append(opts, "Desinstalar")
 	opts = append(opts, "Herramientas extra")
+	opts = append(opts, "Compactación")
 	opts = append(opts, "Salir")
 	return opts
 }
