@@ -6,10 +6,10 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
-func TestSkillsForPresetMinimalRetainsJudgmentDay(t *testing.T) {
+func TestSkillsForPresetMinimalRetainsTheEssential(t *testing.T) {
 	skills := SkillsForPreset(model.PresetMinimal)
-	if len(skills) != 1 || skills[0] != model.SkillJudgmentDay {
-		t.Fatalf("SkillsForPreset(minimal) = %v, want judgment-day only", skills)
+	if len(skills) != 2 || skills[0] != model.SkillJudgmentDay || skills[1] != model.SkillArtifactCatchup {
+		t.Fatalf("SkillsForPreset(minimal) = %v, want judgment-day and artifact-catchup", skills)
 	}
 }
 

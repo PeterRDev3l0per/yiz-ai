@@ -217,6 +217,7 @@ Vienen todas marcadas. Marca o desmarca con espacio o enter.
 
 De revisión
 ▸ [x] Judgment Day
+  [x] Documentos al día
 
 De trabajo diario
   [x] Pruebas en Go

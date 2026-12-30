@@ -165,6 +165,18 @@ yiz-ai instala en todos los programas las mismas reglas, no negociables, para el
 
 Se basan en las listas de OWASP para [aplicaciones con IA](https://genai.owasp.org/top-10-for-llm-applications-2026/) y para [agentes](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/). Son instrucciones: ayudan, pero no son una garantía. Lo que se puede comprobar con un programa lo comprueban el guardia y `yiz-ai revisar`.
 
+## Documentos al día
+
+Todo proyecto en el que trabaje un asistente termina con sus documentos diciendo la verdad. Es una regla no negociable del núcleo, así que llega a todos los programas y proyectos:
+
+- **En cada commit**, corrige lo que ese cambio volvió falso.
+- **Antes de pasar a la rama principal o de entregar**, usa la skill `artifact-catchup` para revisar cada tipo de documento: planes, arquitectura, guías, datos, pruebas, operación, diagramas y memorias.
+- **Al terminar**, te dice qué documentos revisó y cuáles corrigió.
+
+No crea documentos que nadie pidió. Si dos fuentes se contradicen, te pregunta. Si tienes tu propia `artifact-catchup` en `~/yiz`, se usa la tuya.
+
+Es una instrucción para el asistente: yiz-ai todavía no comprueba por su cuenta que la cumpla.
+
 ## Instalar sin menús
 
 ```bash

@@ -10,7 +10,7 @@
 | Barra de estado | `statusline` | Modelo, contexto y uso de tu suscripción bajo la caja de texto. |
 | Temas yiz-ai | `claude-theme` | Acero y Cromo. Acero queda activo si no habías elegido un tema; cámbialo con `/theme`. |
 
-El método ODD, los agentes de apoyo, las [reglas de seguridad](uso.md#reglas-de-seguridad) y las reglas para trabajar en servidores remotos se instalan siempre.
+El método ODD, los agentes de apoyo, las [reglas de seguridad](uso.md#reglas-de-seguridad), la de [documentos al día](uso.md#documentos-al-día) y las reglas para trabajar en servidores remotos se instalan siempre.
 
 El guardia de commits viene incluido, apagado. Lo enciendes en cada proyecto con `yiz-ai guardia on`; cómo funciona está en [Uso](uso.md#guardia-de-commits).
 
@@ -30,6 +30,7 @@ También viene el [revisor de extensiones](uso.md#revisar-antes-de-instalar), `y
 | Skill | Para qué sirve |
 | --- | --- |
 | `judgment-day` | Dos jueces revisan el mismo cambio sin ver la opinión del otro. |
+| `artifact-catchup` | Pone al día todos los documentos del proyecto antes de entregar. |
 | `work-unit-commits` | Divide el trabajo en commits que se entienden solos. |
 | `branch-pr` | Prepara ramas y pull requests. |
 | `chained-pr` | Parte un cambio grande en varios pull requests. |

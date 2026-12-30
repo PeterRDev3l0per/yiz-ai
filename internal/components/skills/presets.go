@@ -2,8 +2,9 @@ package skills
 
 import "github.com/PeterRDev3l0per/yiz-ai/internal/model"
 
-// Retained orchestration skill installed by every non-custom preset.
-var orchestrationSkills = []model.SkillID{model.SkillJudgmentDay}
+// Skills installed by every non-custom preset. Documents up to date are a rule
+// of every project, so the skill that does it comes even with the smallest one.
+var orchestrationSkills = []model.SkillID{model.SkillJudgmentDay, model.SkillArtifactCatchup}
 
 // contributorSkills are this repository's own workflow skills. They stay
 // selectable through the TUI skill picker and explicit `--skills` resolution,

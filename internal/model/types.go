@@ -103,6 +103,7 @@ const (
 	SkillIssueCreation       SkillID = "issue-creation"
 	SkillSkillRegistry       SkillID = "skill-registry"
 	SkillChainedPR           SkillID = "chained-pr"
+	SkillArtifactCatchup     SkillID = "artifact-catchup"
 	SkillCognitiveDoc        SkillID = "cognitive-doc-design"
 	SkillCommentWriter       SkillID = "comment-writer"
 	SkillWorkUnitCommits     SkillID = "work-unit-commits"

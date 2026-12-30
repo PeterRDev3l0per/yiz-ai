@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
@@ -103,6 +104,10 @@ func InjectRoutingWithOptions(targetDir string, agent model.AgentID, options Rou
 	// persona and SDD selection. Nesting inside the owned routing section also
 	// preserves it when other component writers retain that section.
 	rendered = InjectRemoteAuthorization(rendered)
+
+	// The coordinator makes the commits, so only it carries the rule about
+	// documents. Its helpers, such as the read-only judges, do not pay for it.
+	rendered = strings.TrimRight(rendered, "\n") + "\n\n" + strings.TrimSpace(assets.MustRead("generic/documents-contract.md"))
 
 	// The orchestrator travels with routing into the same always-loaded scope
 	// and the same write, so the two can never land in different files or be

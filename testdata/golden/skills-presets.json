@@ -3,6 +3,7 @@
     "preset": "full-yiz",
     "skills": [
       "judgment-day",
+      "artifact-catchup",
       "go-testing",
       "skill-creator",
       "skill-improver",
@@ -16,6 +17,7 @@
     "preset": "ecosystem-only",
     "skills": [
       "judgment-day",
+      "artifact-catchup",
       "go-testing",
       "skill-creator",
       "skill-improver",
@@ -28,7 +30,8 @@
   {
     "preset": "minimal",
     "skills": [
-      "judgment-day"
+      "judgment-day",
+      "artifact-catchup"
     ]
   }
 ]

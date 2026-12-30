@@ -9,7 +9,7 @@ import (
 
 func TestSkillPickerCanonicalRowsAndActions(t *testing.T) {
 	skills := AllSkillsOrdered()
-	labels := []string{"Judgment Day", "Pruebas en Go", "Crear skills", "Mejorar skills", "Ramas y PR", "Crear issues", "Índice de skills", "PR encadenados", "Documentación clara", "Redactar comentarios", "Commits por unidad de trabajo", "Triage de issues"}
+	labels := []string{"Judgment Day", "Documentos al día", "Pruebas en Go", "Crear skills", "Mejorar skills", "Ramas y PR", "Crear issues", "Índice de skills", "PR encadenados", "Documentación clara", "Redactar comentarios", "Commits por unidad de trabajo", "Triage de issues"}
 	if len(skills) != len(labels) {
 		t.Fatalf("canonical skills = %d, want %d", len(skills), len(labels))
 	}
@@ -25,7 +25,7 @@ func TestSkillPickerCanonicalRowsAndActions(t *testing.T) {
 	if !strings.Contains(view, "De revisión\n"+styles.Cursor+"[x] Judgment Day") || !strings.Contains(view, "De trabajo diario\n  [x] Pruebas en Go") || strings.Contains(view, "SDD Skills") {
 		t.Fatalf("picker groups do not identify review and foundation skills: %q", view)
 	}
-	boundary := RenderSkillPicker(skills, 1, 9)
+	boundary := RenderSkillPicker(skills, 2, 9)
 	if !strings.Contains(boundary, "De trabajo diario\n"+styles.Cursor+"[x] Pruebas en Go") {
 		t.Fatalf("scrolled foundation boundary lost heading or cursor: %q", boundary)
 	}
@@ -34,7 +34,7 @@ func TestSkillPickerCanonicalRowsAndActions(t *testing.T) {
 			t.Errorf("cursor %d does not focus action %q", len(skills)+i, action)
 		}
 	}
-	if view := RenderSkillPicker(skills, len(skills)+1, 7); !strings.Contains(view, styles.Cursor+"Volver") || strings.Contains(view, "SDD Init") || !strings.Contains(view, "Filas 14 a 14 de 14") {
+	if view := RenderSkillPicker(skills, len(skills)+1, 7); !strings.Contains(view, styles.Cursor+"Volver") || strings.Contains(view, "SDD Init") || !strings.Contains(view, "Filas 15 a 15 de 15") {
 		t.Fatal("small viewport did not follow Back with a scroll hint")
 	}
 }

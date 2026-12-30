@@ -40,6 +40,7 @@ func TestMVPSkillsIncludeRequestedBundledSkillsWithCanonicalNames(t *testing.T) 
 	required := map[model.SkillID]string{
 		model.SkillCreator:             "skill-creator",
 		model.SkillSkillRegistry:       "skill-registry",
+		model.SkillArtifactCatchup:     "artifact-catchup",
 		model.SkillCognitiveDoc:        "cognitive-doc-design",
 		model.SkillCommentWriter:       "comment-writer",
 		model.SkillJudgmentDay:         "judgment-day",

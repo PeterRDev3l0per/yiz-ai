@@ -293,6 +293,10 @@ func TestInjectRoutingInstallsGuidanceForEverySupportedAgent(t *testing.T) {
 			if !strings.Contains(written, "First establish whether the requested outcome explicitly authorizes a change.") {
 				t.Fatalf("InjectRouting(%q) did not deliver the outcome-authorization guard:\n%s", agent.ID, written)
 			}
+			// The owner's rule: every project ends with its documents up to date.
+			if strings.Count(written, "Documents up to date (NON-NEGOTIABLE)") != 1 || !strings.Contains(written, "`artifact-catchup`") {
+				t.Fatalf("InjectRouting(%q) did not deliver the rule about documents once", agent.ID)
+			}
 		})
 	}
 }
