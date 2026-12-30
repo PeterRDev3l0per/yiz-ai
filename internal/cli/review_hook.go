@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -22,6 +24,16 @@ import (
 
 // hookLimit ends before Claude Code gives up, which would let the command run.
 const hookLimit = 100 * time.Second
+
+// maxReasons keeps the answer short, because an assistant reads it.
+const maxReasons = 6
+
+var unknown = map[command.Reason]string{
+	command.None:      "no pude saber de dónde viene ni qué versión exacta llega. Pide el enlace o la versión y revísalo con: yiz-ai revisar <origen>",
+	command.Elsewhere: "viene de un registro que no es el público, y ese no lo puedo revisar.",
+	command.Script:    "descarga un programa y lo ejecuta sin que nadie lo lea. Descárgalo en un archivo, léelo y luego ejecútalo.",
+	command.Unread:    "descarga un proyecto y lo instala en la misma orden, sin tiempo de revisarlo. Descárgalo primero y revísalo con: yiz-ai revisar <carpeta>",
+}
 
 type hookInput struct {
 	Event string `json:"hook_event_name"`
@@ -92,10 +104,21 @@ func judgeInstalls(ctx context.Context, home, dir string, installs []command.Ins
 	wait.Wait()
 	worst := slices.Max(levels)
 	var all []string
-	for i, reason := range reasons {
-		if reason != "" && levels[i] > intake.Pass {
+	hidden := 0
+	for _, level := range []intake.Level{intake.Stop, intake.Ask} { // The worst first.
+		for i, reason := range reasons {
+			if levels[i] != level || slices.Contains(all, reason) {
+				continue
+			}
+			if len(all) == maxReasons {
+				hidden++
+				continue
+			}
 			all = append(all, reason)
 		}
+	}
+	if hidden > 0 {
+		all = append(all, fmt.Sprintf("Y otros %d. Instala menos a la vez para verlos.", hidden))
 	}
 	return worst, "yiz-ai revisó lo que se va a instalar.\n" + strings.Join(all, "\n")
 }
@@ -106,39 +129,112 @@ func judgeInstall(ctx context.Context, home, dir string, install command.Install
 		// A server that yiz-ai does not know always needs a yes.
 		return max(report.Verdict(), intake.Ask), summary("Servidor MCP", max(report.Verdict(), intake.Ask), report, "")
 	}
-	spec := install.Source
+	spec, entry := install.Source, map[string]any(nil)
 	if install.Plugin != "" {
-		spec = pluginSource(home, install.Plugin)
+		spec, entry = pluginSource(home, install.Plugin)
 	}
 	if spec == "" {
-		return intake.Ask, "DECIDE TÚ: no pude saber de dónde viene ni qué versión exacta llega. Pide el enlace o la versión y revísalo con: yiz-ai revisar <origen>"
+		return intake.Ask, "DECIDE TÚ: " + unknown[install.Unknown]
 	}
-	if local, ok := localPath(home, dir, spec); ok {
-		if !install.Extension && (local == dir || strings.HasPrefix(local, dir+string(filepath.Separator))) {
-			return intake.Pass, "" // It is part of the project already.
+	project := dir
+	if root := os.Getenv("CLAUDE_PROJECT_DIR"); root != "" {
+		project = root
+	}
+	at := dir
+	if install.Dir != "" {
+		at, _ = localPath(home, dir, install.Dir)
+		at = cmp.Or(at, filepath.Join(dir, install.Dir))
+	}
+	if install.Program != "" && hasProgram(at, install.Program) {
+		return intake.Pass, "" // The project has it, and that one runs.
+	}
+	if strings.HasPrefix(spec, "npm:") && otherNPM(home, at) {
+		return intake.Ask, "DECIDE TÚ: " + unknown[command.Elsewhere]
+	}
+	if local, ok := localPath(home, at, spec); ok {
+		if install.Lost && !filepath.IsAbs(spec) && !strings.HasPrefix(spec, "~") && !strings.HasPrefix(spec, "$") {
+			return intake.Ask, "DECIDE TÚ: " + unknown[command.None]
 		}
 		if _, err := os.Stat(local); err != nil {
-			return intake.Ask, "DECIDE TÚ: no encontré la carpeta que se va a instalar."
+			return intake.Ask, "DECIDE TÚ: no encontré lo que se va a instalar. Si lo descarga la misma orden, descárgalo primero y repite."
+		}
+		into, _ := localPath(home, dir, install.Into)
+		if (!install.Extension || install.Into != "" && within(project, into)) && ownFile(project, local) {
+			return intake.Pass, "" // It is part of the project already.
 		}
 		spec = local
 	}
-	result, err := reviewSource(ctx, home, spec, install.Extension)
+	result, err := reviewSource(ctx, home, spec, install.Extension, install.Runs)
 	switch {
 	case errors.Is(err, intake.ErrInvented):
 		return intake.Stop, "NO PASA: " + strings.TrimPrefix(err.Error(), "revisar ")
 	case err != nil:
 		return intake.Ask, "DECIDE TÚ: no lo pude " + err.Error()
 	}
-	return decide(spec, install.Extension, result)
+	if extra := intake.ScanEntry(entry); len(extra.Findings) > 0 {
+		result.approved = false // The approval covers the folder, and this is not in it.
+		result.report.Findings = append(extra.Findings, result.report.Findings...)
+	}
+	return decide(install.Extension, result)
 }
 
-func decide(spec string, extension bool, result outcome) (intake.Level, string) {
+func within(root, path string) bool {
+	return path == root || strings.HasPrefix(path, root+string(filepath.Separator))
+}
+
+// ownFile reports whether a path is the project, or git keeps it as part of
+// it. What was just downloaded inside is not.
+func ownFile(project, path string) bool {
+	if path == project {
+		return true
+	}
+	if !within(project, path) {
+		return false
+	}
+	// Reading the list runs nothing that the project configures.
+	cmd := exec.Command("git", "-C", project, "-c", "core.fsmonitor=false", "ls-files", "-z", "--", path)
+	out, err := cmd.Output()
+	return err == nil && len(out) > 0
+}
+
+// hasProgram looks for the program where npx does before downloading it.
+func hasProgram(dir, name string) bool {
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "node_modules", ".bin", name)); err == nil {
+			return true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return false
+		}
+		dir = parent
+	}
+}
+
+// otherNPM reports whether a file chooses another registry for npm.
+func otherNPM(home, dir string) bool {
+	for _, folder := range []string{home, dir} {
+		data, err := os.ReadFile(filepath.Join(folder, ".npmrc"))
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			key, value, _ := strings.Cut(strings.ReplaceAll(line, " ", ""), "=")
+			if key == "registry" && !strings.HasPrefix(strings.Trim(value, `"'`), "https://registry.npmjs.org") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func decide(extension bool, result outcome) (intake.Level, string) {
 	level := result.report.Verdict()
 	name := sourceLabel(result.source.Name, result.source.Pin)
 	switch {
 	case result.approved:
 		return intake.Pass, ""
-	case !extension && level == intake.Ask && len(result.report.Findings) == 1 && result.source.New && result.source.Settled != "" && result.source.Name == spec:
+	case !extension && level == intake.Ask && len(result.report.Findings) == 1 && result.source.New && result.source.Settled != "" && !result.source.Exact:
 		// Nobody asked for this exact version, so the assistant can correct it.
 		return intake.Stop, fmt.Sprintf("USA OTRA VERSIÓN: %s se publicó hace menos de una semana, cuando suelen descubrirse las maliciosas. Repite con la versión %s. Si el dueño quiere la nueva, escribe su número completo y él decide.", name, result.source.Settled)
 	case level == intake.Stop:
@@ -190,16 +286,16 @@ func localPath(home, dir, spec string) (string, bool) {
 
 // pluginSource finds where a plugin comes from in the marketplaces that Claude
 // Code keeps on this computer.
-func pluginSource(home, plugin string) string {
+func pluginSource(home, plugin string) (string, map[string]any) {
 	name, from, _ := strings.Cut(plugin, "@")
 	var markets map[string]struct {
 		Folder string `json:"installLocation"`
 	}
 	data, err := os.ReadFile(filepath.Join(home, ".claude", "plugins", "known_marketplaces.json"))
 	if err != nil || json.Unmarshal(data, &markets) != nil {
-		return ""
+		return "", nil
 	}
-	found := ""
+	found, added := "", map[string]any(nil)
 	for market, place := range markets {
 		if from != "" && market != from {
 			continue
@@ -208,35 +304,32 @@ func pluginSource(home, plugin string) string {
 			Metadata struct {
 				Root string `json:"pluginRoot"`
 			} `json:"metadata"`
-			Plugins []struct {
-				Name   string          `json:"name"`
-				Source json.RawMessage `json:"source"`
-			} `json:"plugins"`
+			Plugins []map[string]any `json:"plugins"`
 		}
 		data, err := os.ReadFile(filepath.Join(place.Folder, ".claude-plugin", "marketplace.json"))
 		if err != nil || json.Unmarshal(data, &list) != nil {
 			continue
 		}
 		for _, one := range list.Plugins {
-			if one.Name != name {
+			if one["name"] != name {
 				continue
 			}
 			if found != "" {
-				return "" // Two marketplaces have it: which one is unknown.
+				return "", nil // Two marketplaces have it: which one is unknown.
 			}
-			var local string
-			if json.Unmarshal(one.Source, &local) == nil {
+			added = one
+			if local, ok := one["source"].(string); ok {
 				found = filepath.Join(place.Folder, list.Metadata.Root, local)
 				continue
 			}
 			var remote struct{ Source, Repo, URL, Path, Ref, SHA, Package, Version string }
-			if json.Unmarshal(one.Source, &remote) != nil {
-				return ""
+			if raw, err := json.Marshal(one["source"]); err != nil || json.Unmarshal(raw, &remote) != nil {
+				return "", nil
 			}
 			found = remoteSource(remote.Source, remote.Repo, remote.URL, remote.Path, remote.Ref, remote.SHA, remote.Package, remote.Version)
 		}
 	}
-	return found
+	return found, added
 }
 
 func remoteSource(kind, repo, url, inside, ref, sha, pack, version string) string {

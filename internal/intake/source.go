@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -74,6 +75,8 @@ type Source struct {
 	// that is not, when there is one.
 	New     bool
 	Settled string
+	// Exact means that this version was asked for by its whole number.
+	Exact bool
 	// Several means that each system gets a different file.
 	Several bool
 }
@@ -371,7 +374,8 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 	if at := strings.LastIndex(spec, "@"); at > 0 {
 		name, version = spec[:at], spec[at+1:]
 	}
-	if !npmName.MatchString(name) || !versionText.MatchString(version) {
+	inside := within(version, false)
+	if !npmName.MatchString(name) || !versionText.MatchString(version) && inside == nil {
 		return Source{}, fmt.Errorf("%q no es un paquete con una versión exacta. Ejemplo: npm:paquete@1.2.3", spec)
 	}
 	data, err := get(ctx, npmRegistry+"/"+url.PathEscape(name), 200<<20)
@@ -394,14 +398,27 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 	if err := json.Unmarshal(data, &info); err != nil {
 		return Source{}, errors.New("no entendí la respuesta de npm. Repite en unos minutos")
 	}
+	exact := false
 	if tagged, ok := info.Tags[version]; ok {
-		version = tagged
+		version, inside = tagged, nil
+	} else if _, exact = info.Versions[version]; exact {
+		inside = nil
+	} else if inside != nil {
+		var usable []string
+		for other, one := range info.Versions {
+			if one.Deprecated == nil || one.Deprecated == "" || one.Deprecated == false {
+				usable = append(usable, other)
+			}
+		}
+		if version = choose(usable, info.Tags["latest"], inside); version == "" {
+			return Source{}, fmt.Errorf("no supe qué versión de %s llegaría. Escribe el número completo", name)
+		}
 	}
 	chosen, ok := info.Versions[version]
 	if !ok || !versionText.MatchString(version) {
 		return Source{}, fmt.Errorf("npm no tiene la versión %q de %s", version, name)
 	}
-	source := Source{Name: "npm:" + name, Pin: version, Root: dir, Remote: true, Package: &Package{"npm", name, version}}
+	source := Source{Name: "npm:" + name, Pin: version, Root: dir, Remote: true, Exact: exact, Package: &Package{"npm", name, version}}
 	when := func(key string) time.Time {
 		text, _ := info.RawTime[key].(string)
 		at, _ := time.Parse(time.RFC3339, text)
@@ -411,7 +428,7 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 	if source.New {
 		others := map[string]time.Time{}
 		for other, one := range info.Versions {
-			if one.Deprecated == nil || one.Deprecated == "" || one.Deprecated == false {
+			if (one.Deprecated == nil || one.Deprecated == "" || one.Deprecated == false) && (inside == nil || inside(numeric(other))) {
 				others[other] = when(other)
 			}
 		}
@@ -445,6 +462,13 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 
 func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 	name, version, fixed := strings.Cut(spec, "==")
+	var inside func([]int) bool
+	if at := strings.IndexAny(spec, "=<>!~"); at > 0 && (!fixed || strings.ContainsAny(version, ",*") || strings.ContainsAny(name, "<>!~")) {
+		name, fixed = spec[:at], false
+		if inside = within(spec[at:], true); inside == nil {
+			return Source{}, fmt.Errorf("no supe qué versión de %s llegaría. Escribe el número completo", SafeName(name))
+		}
+	}
 	if !pypiName.MatchString(name) || fixed && !versionText.MatchString(version) {
 		return Source{}, fmt.Errorf("%q no es un paquete con una versión exacta. Ejemplo: pypi:paquete==1.2.3", spec)
 	}
@@ -482,6 +506,26 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 	if err := json.Unmarshal(data, &info); err != nil {
 		return Source{}, errors.New("no entendí la respuesta de PyPI. Repite en unos minutos")
 	}
+	usable := map[string]time.Time{}
+	for other, files := range info.Releases {
+		if len(files) > 0 && !files[0].Yanked && (inside == nil || inside(numeric(other))) {
+			usable[other] = files[0].Uploaded
+		}
+	}
+	if inside != nil {
+		wanted := choose(slices.Collect(maps.Keys(info.Releases)), "", func(v []int) bool { return inside(v) })
+		if _, ok := usable[wanted]; !ok {
+			return Source{}, fmt.Errorf("no supe qué versión de %s llegaría. Escribe el número completo", name)
+		}
+		if wanted != info.Info.Version {
+			source, err := fetchPyPI(ctx, name+"=="+wanted, dir)
+			source.Exact = false
+			if source.New {
+				source.Settled = settled(wanted, usable)
+			}
+			return source, err
+		}
+	}
 	version = info.Info.Version
 	if !versionText.MatchString(version) || len(info.URLs) == 0 {
 		return Source{}, fmt.Errorf("PyPI no ofrece archivos de %s", name)
@@ -504,7 +548,7 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 		}
 	}
 	file := info.URLs[best]
-	source := Source{Name: "pypi:" + name, Pin: version, Root: dir, Remote: true, Package: &Package{"PyPI", name, version}}
+	source := Source{Name: "pypi:" + name, Pin: version, Root: dir, Remote: true, Exact: fixed, Package: &Package{"PyPI", name, version}}
 	for _, need := range info.Info.Needs {
 		if !strings.Contains(need, "extra ==") {
 			source.Needs++
@@ -512,13 +556,7 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 	}
 	ages(&source, file.Uploaded, time.Time{})
 	if source.New {
-		others := map[string]time.Time{}
-		for other, files := range info.Releases {
-			if len(files) > 0 && !files[0].Yanked {
-				others[other] = files[0].Uploaded
-			}
-		}
-		source.Settled = settled(version, others)
+		source.Settled = settled(version, usable)
 	}
 	if file.Yanked {
 		source.ask("Su autor retiró esta versión")

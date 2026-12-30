@@ -124,7 +124,7 @@ La respuesta cabe en unas 15 líneas, con archivo y línea:
 
 Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude y OpenCode te preguntan antes de usar este comando. Algo con un enlace que sale de su carpeta no se puede aprobar.
 
-Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio, pero sí un programa que git correría.
+Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio si tiene el formato de git. Cualquier otra cosa escondida ahí, sí.
 
 ### En Claude Code se revisa solo
 
@@ -138,11 +138,13 @@ No tienes que acordarte. Al instalar yiz-ai, Claude Code le muestra cada comando
 | Algo dudoso, como un programa que corre al instalarse | Te pregunta, con los motivos a la vista. |
 | Algo peligroso o que no existe | Lo bloquea y explica por qué. |
 
-De una librería solo cuenta lo que hace al instalarse y si roba datos, porque tu asistente no la lee. Si apruebas algo, no vuelve a preguntar mientras su contenido no cambie.
+De una librería solo cuenta lo que hace al instalarse y si roba datos, porque tu asistente no la lee. De lo que se ejecuta al momento, como con `npx` o `uvx`, también cuentan sus programas.
+
+También te pregunta cuando nadie puede revisar antes lo que llega: un programa que se descarga y se ejecuta en la misma orden (`curl … | sh`), un proyecto que se clona y se instala en una sola orden, o un registro que no es el público. Si apruebas algo, no vuelve a preguntar mientras su contenido no cambie.
 
 Si instalas algo por tu cuenta, o una extensión cambia después, verás un aviso una sola vez, en ese momento o al abrir la siguiente sesión. El aviso es para ti: no llega al asistente.
 
-Reconoce las formas habituales de instalar, no todas: un programa que descargue otro por su cuenta no se detiene aquí. `npm install` sin nombres tampoco se revisa. Otros asistentes siguen la regla de usar `yiz-ai revisar`, pero yiz-ai no puede detenerlos.
+Reconoce las formas habituales de instalar, no todas: un programa que descargue otro por su cuenta no se detiene aquí. `npm install` sin nombres tampoco se revisa, porque usa la lista del proyecto. Otros asistentes siguen la regla de usar `yiz-ai revisar`, pero yiz-ai no puede detenerlos.
 
 ### Lo que ya tienes
 

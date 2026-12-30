@@ -109,7 +109,7 @@ func Fingerprint(root string) (string, error) {
 		if entry.IsDir() || isMark(name, file) {
 			return nil
 		}
-		if own := gitFile(filepath.ToSlash(name)); own != "" && entry.Type().IsRegular() && inertGit(own, file) {
+		if own := gitFile(filepath.ToSlash(name)); own != "" && entry.Type().IsRegular() && gitWrites(own, file) {
 			return nil
 		}
 		runs := 0

@@ -227,22 +227,23 @@ func secondOpinion(ctx context.Context, root string) (string, bool) {
 // Review brings an extension into dir and reads it. The text is the second
 // opinion, empty without one.
 func Review(ctx context.Context, spec, dir string) (Source, Report, string, error) {
-	return review(ctx, spec, dir, true)
+	return review(ctx, spec, dir, true, false)
 }
 
 // ReviewLibrary is Review for the packages of a project, which arrive many at a
 // time and no assistant reads: without second opinion or rules for documents.
-func ReviewLibrary(ctx context.Context, spec, dir string) (Source, Report, error) {
-	source, report, _, err := review(ctx, spec, dir, false)
+// runs means that its programs start at once, so they are judged in full.
+func ReviewLibrary(ctx context.Context, spec, dir string, runs bool) (Source, Report, error) {
+	source, report, _, err := review(ctx, spec, dir, false, runs)
 	return source, report, err
 }
 
-func review(ctx context.Context, spec, dir string, extension bool) (Source, Report, string, error) {
+func review(ctx context.Context, spec, dir string, extension, runs bool) (Source, Report, string, error) {
 	source, err := Fetch(ctx, spec, dir)
 	if err != nil {
 		return source, Report{}, "", err
 	}
-	report, err := scan(source.Root, source.Package != nil, !extension)
+	report, err := scan(source.Root, source.Package != nil, !extension, runs)
 	if err != nil {
 		return source, report, "", err
 	}

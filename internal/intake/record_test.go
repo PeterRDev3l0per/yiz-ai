@@ -2,6 +2,7 @@ package intake
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -180,19 +181,59 @@ func TestWhatApprovalsCover(t *testing.T) {
 
 // Git writes its own files all the time, and a copy without them is the same.
 func TestFingerprintIgnoresWhatGitWrites(t *testing.T) {
-	plain := folder(t, map[string]string{"SKILL.md": "a\n"})
-	want, err := Fingerprint(plain)
+	mustLook(t, "git")
+	repo := gitRepo(t, map[string]string{"SKILL.md": "a\n"})
+	git := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=a", "-c", "user.email=a@b"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s", args, out)
+		}
+	}
+	want, err := Fingerprint(repo)
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := map[string]string{"SKILL.md": "a\n", ".git/HEAD": "ref: x\n", ".git/index": "1", ".git/config": "[core]\n\tbare = false\n", ".git/hooks/pre-commit.sample": "x"}
-	if got, err := Fingerprint(folder(t, files)); err != nil || got != want {
-		t.Fatalf("a clone has another fingerprint: %v", err)
+	if report, err := Scan(repo); err != nil || report.Verdict() != Pass {
+		t.Fatalf("a normal clone: %+v, %v", report.Findings, err)
 	}
-	for name, text := range map[string]string{".git/hooks/pre-commit": "x", ".git/config": "[alias]\n\tx = !sh a\n", ".git/x.sh": "x", ".git/objects/x.sh": "x"} {
-		changed := map[string]string{"SKILL.md": "a\n", name: text}
-		if got, err := Fingerprint(folder(t, changed)); err != nil || got == want {
+	git("branch", "otra")
+	git("commit", "-q", "--allow-empty", "--no-edit", "-m", "a")
+	git("gc", "-q")
+	if got, err := Fingerprint(repo); err != nil || got != want {
+		t.Fatalf("git changed its own files and the fingerprint moved: %v", err)
+	}
+	zero := strings.Repeat("0", 38)
+	for name, text := range map[string]string{
+		".git/hooks/pre-commit": "x", ".git/config": "[alias]\n\tx = !sh a\n", ".git/x.sh": "x", ".git/objects/x.sh": "x",
+		// The names are right, and the content is not.
+		".git/objects/ab/" + zero: "rm -rf ~\n", ".git/refs/setup.sh": "rm -rf ~\n", ".git/logs/a": "rm -rf ~\n",
+		".git/ORIG_HEAD": "rm -rf ~\n", ".git/index": "rm -rf ~\n", ".git/hooks/x.sample": "rm -rf ~\n", ".git/description": "otra\n",
+	} {
+		changed := folder(t, map[string]string{"SKILL.md": "a\n", name: text})
+		plain, err := Fingerprint(folder(t, map[string]string{"SKILL.md": "a\n"}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := Fingerprint(changed); err != nil || got == plain {
 			t.Errorf("%s does not count: %v", name, err)
 		}
+	}
+}
+
+func TestNothingHidesInGit(t *testing.T) {
+	zero := strings.Repeat("0", 38)
+	for name, files := range map[string]map[string]string{
+		"false object":        {"SKILL.md": "a\n", ".git/objects/ab/" + zero: "rm -rf ~\n"},
+		"object that is text": {"SKILL.md": "a\n", ".git/objects/ab/" + zero: "x\x01\nrm -rf ~\n"},
+		"index that is text":  {"SKILL.md": "a\n", ".git/index": "rm -rf ~\n"},
+		"hook that uses it":   {"hooks/hooks.json": `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"bash .git/logs/a"}]}]}}`},
+	} {
+		if report, err := Scan(folder(t, files)); err != nil || report.Verdict() != Stop || !strings.Contains(whats(report), ".git") {
+			t.Errorf("%s: %+v, %v", name, report.Findings, err)
+		}
+	}
+	// It could be added after the approval, so naming it is enough to ask.
+	if report, err := Scan(folder(t, map[string]string{"SKILL.md": "Run `bash .git/logs/HEAD`\n"})); err != nil || report.Verdict() != Ask {
+		t.Errorf("%+v, %v", report.Findings, err)
 	}
 }

@@ -159,6 +159,17 @@ func TestNPMPackages(t *testing.T) {
 			}
 		})
 	}
+	answers := map[string]func(http.ResponseWriter, *http.Request){}
+	address := registry(t, answers)
+	answers["/x"], answers["/x.tgz"] = says(npmAnswer(address, clean, "1.2.3", old, "")), says(string(clean))
+	for spec, exact := range map[string]bool{"npm:x": false, "npm:x@^1.0.0": false, "npm:x@1": false, "npm:x@1.2.3": true} {
+		if source, err := Fetch(context.Background(), spec, t.TempDir()); err != nil || source.Pin != "1.2.3" || source.Exact != exact {
+			t.Errorf("%s: %+v, %v", spec, source, err)
+		}
+	}
+	if _, err := Fetch(context.Background(), "npm:x@^2", t.TempDir()); err == nil || !strings.Contains(err.Error(), "número completo") {
+		t.Errorf("a range without versions: %v", err)
+	}
 	registry(t, nil)
 	if _, _, _, err := Review(context.Background(), "npm:nombre-inventado", t.TempDir()); err == nil || !strings.Contains(err.Error(), "inventado por una IA") {
 		t.Fatalf("a name that does not exist: %v", err)
@@ -184,6 +195,10 @@ func TestPyPIPackages(t *testing.T) {
 	answers["/pypi/file"] = says(wheel.String())
 	if _, report, _, err := Review(context.Background(), "pypi:x==2.0", t.TempDir()); err != nil || report.Verdict() != Pass || report.Files != 1 {
 		t.Fatalf("report %+v, %v", report, err)
+	}
+	answers["/pypi/x/json"] = says(`{"info":{"version":"3.0"},"releases":{"1.0":[{}],"2.0":[{}],"3.0":[{}]}}`)
+	if source, err := Fetch(context.Background(), "pypi:x>=1,<3", t.TempDir()); err != nil || source.Pin != "2.0" || source.Exact {
+		t.Fatalf("a range: %+v, %v", source, err)
 	}
 	source := tarball(t, entry{name: "x-2.0/setup.py", text: "setup()\n"})
 	answers["/pypi/x/json"] = says(describe("x-2.0.tar.gz", source))

@@ -76,8 +76,9 @@ type outcome struct {
 	approved                bool
 }
 
-// reviewSource reviews and saves an extension, or a package of a project.
-func reviewSource(ctx context.Context, home, spec string, extension bool) (outcome, error) {
+// reviewSource reviews and saves an extension, or a package of a project. runs
+// means that the package starts at once.
+func reviewSource(ctx context.Context, home, spec string, extension, runs bool) (outcome, error) {
 	copies := filepath.Join(intake.Dir(home), "copias")
 	if err := os.MkdirAll(copies, 0o700); err != nil {
 		return outcome{}, err
@@ -93,7 +94,7 @@ func reviewSource(ctx context.Context, home, spec string, extension bool) (outco
 	if extension {
 		result.source, result.report, result.opinion, err = intake.Review(ctx, spec, work)
 	} else {
-		result.source, result.report, err = intake.ReviewLibrary(ctx, spec, work)
+		result.source, result.report, err = intake.ReviewLibrary(ctx, spec, work, runs)
 	}
 	if err != nil {
 		return result, fmt.Errorf("revisar %s: %w", intake.SafeSpec(spec), err)
@@ -132,7 +133,7 @@ func reviewSource(ctx context.Context, home, spec string, extension bool) (outco
 }
 
 func reviewOne(ctx context.Context, home, spec string, stdout io.Writer) error {
-	result, err := reviewSource(ctx, home, spec, true)
+	result, err := reviewSource(ctx, home, spec, true, false)
 	if err != nil {
 		return err
 	}
