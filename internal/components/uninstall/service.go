@@ -558,7 +558,34 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 	return plan{backupTargets: orderedTargets, operations: operations, geminiModules: geminiModules}, nil
 }
 
+// verifyOwnersFolder refuses, before any change, a plan that would reach the
+// owner's files. Links made by yiz-ai are safe: only the link is removed.
+func (s *Service) verifyOwnersFolder(p plan) error {
+	guard, err := preferences.NewGuard(s.homeDir)
+	if err != nil {
+		return fmt.Errorf("revisar tu carpeta ~/yiz antes de desinstalar: %w", err)
+	}
+	own := map[string]bool{}
+	for _, agentID := range s.registry.SupportedAgents() {
+		if adapter, ok := s.registry.Get(agentID); ok && adapter.SupportsSkills() {
+			for _, link := range preferences.Links(s.homeDir, adapter.SkillsDir(s.homeDir)) {
+				own[link] = true
+			}
+		}
+	}
+	paths := slices.Clone(p.backupTargets)
+	for _, op := range p.operations {
+		if !own[op.path] {
+			paths = append(paths, op.path)
+		}
+	}
+	return guard.Verify(paths)
+}
+
 func (s *Service) executePlan(p plan, agentsToRemove []model.AgentID) (Result, error) {
+	if err := s.verifyOwnersFolder(p); err != nil {
+		return Result{}, err
+	}
 	snapshotDir := filepath.Join(s.backupRoot, s.now().UTC().Format("20060102150405.000000000"))
 	manifest, err := s.snapshotter.Create(snapshotDir, p.backupTargets)
 	if err != nil {

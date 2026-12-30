@@ -333,3 +333,27 @@ func TestInitNeverOverwrites(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAliasTheOwnerMadeStays(t *testing.T) {
+	home := t.TempDir()
+	skill := filepath.Join(home, "yiz", "skills", "vault")
+	dir := filepath.Join(home, ".claude", "skills")
+	alias := filepath.Join(dir, "mi-alias")
+	for _, err := range []error{
+		os.MkdirAll(skill, 0o755), os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte("x"), 0o644),
+		os.MkdirAll(dir, 0o755), os.Symlink(skill, alias),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Connect(home, []Target{{Skills: dir}}); err != nil {
+		t.Fatal(err)
+	}
+	if destination, err := os.Readlink(alias); err != nil || destination != skill {
+		t.Errorf("alias = %q, %v", destination, err)
+	}
+	if links := Links(home, dir); len(links) != 1 || filepath.Base(links[0]) != "vault" {
+		t.Errorf("links = %v", links)
+	}
+}

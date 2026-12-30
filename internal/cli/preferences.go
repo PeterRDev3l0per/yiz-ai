@@ -72,6 +72,35 @@ func (s *preferencesStep) Rollback() error {
 	return s.connection.Undo()
 }
 
+// ownersFolderStep stops an install or sync before its first write when a link
+// would lead it into the owner's files.
+type ownersFolderStep struct {
+	id, homeDir string
+	agents      []model.AgentID
+	paths       []string
+}
+
+func ownersFolderSteps(homeDir string, agentIDs []model.AgentID, paths []string) []pipeline.Step {
+	if _, err := os.Lstat(preferences.Dir(homeDir)); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return []pipeline.Step{ownersFolderStep{id: "prepare:owners-folder", homeDir: homeDir, agents: agentIDs, paths: paths}}
+}
+
+func (s ownersFolderStep) ID() string { return s.id }
+
+func (s ownersFolderStep) Run() error {
+	guard, err := preferences.NewGuard(s.homeDir)
+	if err != nil {
+		return fmt.Errorf("revisar tu carpeta ~/yiz: %w", err)
+	}
+	paths := slices.Clone(s.paths)
+	for _, target := range preferences.Targets(s.homeDir, resolveAdapters(s.agents)) {
+		paths = append(paths, target.Paths()...)
+	}
+	return guard.Verify(paths)
+}
+
 func appendTo(list *[]string, path string) {
 	if list != nil {
 		*list = append(*list, path)

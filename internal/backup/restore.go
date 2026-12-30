@@ -108,15 +108,15 @@ func WithConfigRoots(roots []string, homeDir string, targets []string) []string 
 		if !filepath.IsAbs(configRoot) {
 			continue
 		}
-		canonicalRoot := canonicalPath(configRoot)
+		canonicalRoot := preferences.Canonical(configRoot)
 		covered := slices.ContainsFunc(roots, func(root string) bool {
-			return sameOrWithin(configRoot, filepath.Clean(root)) || sameOrWithin(canonicalRoot, canonicalPath(root))
+			return sameOrWithin(configRoot, filepath.Clean(root)) || sameOrWithin(canonicalRoot, preferences.Canonical(root))
 		})
 		if covered {
 			continue
 		}
 		if slices.ContainsFunc(targets, func(target string) bool {
-			return filepath.IsAbs(target) && canonicalWithin(canonicalPath(target), canonicalRoot)
+			return filepath.IsAbs(target) && canonicalWithin(preferences.Canonical(target), canonicalRoot)
 		}) {
 			roots = append(roots, configRoot)
 		}
@@ -140,39 +140,16 @@ func productConfigDirs(homeDir string) []string {
 	return []string{filepath.Join(appData, string(model.ComponentRetiredReview))}
 }
 
-// canonicalPath resolves symlinks and, on Windows, 8.3 short names in the
-// deepest existing ancestor of path and rejoins the rest, so a path that does
-// not exist yet still compares against its real location.
-func canonicalPath(path string) string {
-	clean := filepath.Clean(path)
-	existing := clean
-	for {
-		if _, err := os.Lstat(existing); err == nil {
-			break
-		}
-		parent := filepath.Dir(existing)
-		if parent == existing {
-			return clean
-		}
-		existing = parent
-	}
-	resolved, err := filepath.EvalSymlinks(existing)
-	if err != nil {
-		return clean
-	}
-	rest, err := filepath.Rel(existing, clean)
-	if err != nil {
-		return clean
-	}
-	return filepath.Join(resolved, rest)
-}
-
-// leadsToOwnersFolder reports whether path sits behind a link into ~/yiz. That
-// folder keeps its own history: a backup taken before the link existed must
-// not overwrite or delete anything there.
-func leadsToOwnersFolder(path string) bool {
+func ownersGuard() (preferences.Guard, error) {
 	home, err := UserHomeDirFn()
-	return err == nil && sameOrWithin(canonicalPath(filepath.Dir(path)), canonicalPath(preferences.Dir(home)))
+	if err != nil {
+		return preferences.Guard{}, err
+	}
+	guard, err := preferences.NewGuard(home)
+	if err != nil {
+		return preferences.Guard{}, fmt.Errorf("revisar tu carpeta ~/yiz antes de restaurar: %w", err)
+	}
+	return guard, nil
 }
 
 // sameOrWithin reports whether path is dir or lies inside it. Rel is
@@ -337,6 +314,10 @@ func (s RestoreService) restoreCompressed(manifest Manifest) error {
 	if err != nil {
 		return fmt.Errorf("resolve restore roots: %w", err)
 	}
+	guard, err := ownersGuard()
+	if err != nil {
+		return err
+	}
 
 	tempDir, err := os.MkdirTemp("", "yiz-ai-restore-*")
 	if err != nil {
@@ -355,7 +336,9 @@ func (s RestoreService) restoreCompressed(manifest Manifest) error {
 		if !filepath.IsAbs(entry.OriginalPath) || !isPathUnderRoots(entry.OriginalPath, roots) {
 			return invalidOriginalPathErr(entry.OriginalPath, roots)
 		}
-		if leadsToOwnersFolder(entry.OriginalPath) {
+		// The owner's folder keeps its own history: a backup older than the
+		// links to it must not overwrite or delete anything there.
+		if guard.Blocks(entry.OriginalPath) {
 			continue
 		}
 
@@ -461,6 +444,10 @@ func (s RestoreService) restorePlain(manifest Manifest) error {
 	if err != nil {
 		return fmt.Errorf("resolve restore roots: %w", err)
 	}
+	guard, err := ownersGuard()
+	if err != nil {
+		return err
+	}
 
 	for _, entry := range manifest.Entries {
 		// All paths must be absolute and under an allowed root — both
@@ -468,7 +455,9 @@ func (s RestoreService) restorePlain(manifest Manifest) error {
 		if !filepath.IsAbs(entry.OriginalPath) || !isPathUnderRoots(entry.OriginalPath, roots) {
 			return invalidOriginalPathErr(entry.OriginalPath, roots)
 		}
-		if leadsToOwnersFolder(entry.OriginalPath) {
+		// The owner's folder keeps its own history: a backup older than the
+		// links to it must not overwrite or delete anything there.
+		if guard.Blocks(entry.OriginalPath) {
 			continue
 		}
 

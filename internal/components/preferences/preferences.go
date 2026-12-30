@@ -154,7 +154,15 @@ func plan(home string, targets []Target) ([]change, []Problem, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	guard, err := NewGuard(home)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, target := range targets {
+		if i := slices.IndexFunc(target.Paths(), func(path string) bool { return path != "" && guard.Blocks(path) }); i >= 0 {
+			problems = append(problems, guard.problem(target.Paths()[i]))
+			continue
+		}
 		if !folder {
 			prompt, err := readOptional(target.Prompt)
 			if err != nil {
@@ -430,15 +438,16 @@ func planSkills(home string, target Target) ([]change, []Problem, error) {
 	return changes, problems, nil
 }
 
-// Links lists the links in a skills folder that point into the owner's folder.
+// Links lists the links in a skills folder that Connect makes: same name, and
+// into the owner's folder. An alias the owner made by hand is not one of them.
 func Links(home, skillsDir string) []string {
 	var links []string
-	root := filepath.Join(Dir(home), skillsName) + string(filepath.Separator)
-	for _, dir := range []string{skillsDir, filepath.Join(skillsDir, sharedName)} {
+	for _, part := range []string{"", sharedName} {
+		dir := filepath.Join(skillsDir, part)
 		entries, _ := os.ReadDir(dir)
 		for _, entry := range entries {
 			path := filepath.Join(dir, entry.Name())
-			if destination, err := os.Readlink(path); err == nil && strings.HasPrefix(destination, root) {
+			if destination, err := os.Readlink(path); err == nil && destination == filepath.Join(Dir(home), skillsName, part, entry.Name()) {
 				links = append(links, path)
 			}
 		}

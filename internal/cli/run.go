@@ -669,6 +669,7 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 	}
 	// Check prerequisites before any SDK package-manager operation.
 	prepare = append([]pipeline.Step{checkDependenciesStep{id: "prepare:check-dependencies", profile: r.profile, homeDir: r.homeDir, selection: r.selection, resolved: r.resolved}}, prepare...)
+	prepare = append(ownersFolderSteps(r.homeDir, r.resolved.Agents, targets), prepare...)
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
 	// fail before the SDK dependency install, plugin, Persona,
@@ -2607,7 +2608,7 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				paths = append(paths, filepath.Join(adapter.GlobalConfigDir(homeDir), "hooks.json"))
 			}
 		case model.ComponentSkills:
-			for _, skillID := range selectedSkillIDs(selection) {
+			for _, skillID := range skills.Unlinked(adapter.SkillsDir(targetDir), selectedSkillIDs(selection)) {
 				if skills.IsSDDSkill(skillID) {
 					continue
 				}

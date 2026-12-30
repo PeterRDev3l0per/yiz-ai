@@ -516,6 +516,7 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 	if containsAgent(r.agentIDs, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodePluginDependencyPreflightStep{id: "prepare:opencode-plugin-dependency", homeDir: r.homeDir}}, prepare...)
 	}
+	prepare = append(ownersFolderSteps(r.homeDir, r.agentIDs, targets), prepare...)
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
 	// fail before the SDK dependency install, plugin, Persona,
