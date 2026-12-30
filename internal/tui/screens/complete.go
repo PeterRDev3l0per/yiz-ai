@@ -60,6 +60,8 @@ func renderCompleteSuccess(data CompletePayload) string {
 	b.WriteString(styles.UnselectedStyle.Render("  3. Si es pequeño lo hace directo; si es grande, lleva bitácora"))
 	b.WriteString("\n")
 	b.WriteString(styles.UnselectedStyle.Render("  4. Míralo en vivo en tu panel: yiz-ai panel"))
+	b.WriteString("\n")
+	b.WriteString(styles.UnselectedStyle.Render("  5. Que nada roto entre a git: yiz-ai guardia on, en tu proyecto"))
 	b.WriteString("\n\n")
 
 	b.WriteString(styles.HelpStyle.Render("Presiona enter para salir."))

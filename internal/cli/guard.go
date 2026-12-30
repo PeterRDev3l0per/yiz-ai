@@ -13,7 +13,7 @@ import (
 const guardUsage = "uso: yiz-ai guardia [on|off|status]"
 
 // errCommitStopped ends the program with an error after the report is written.
-var errCommitStopped = errors.New("el guardia detuvo el commit")
+var errCommitStopped = errors.New("el guardia detuvo el commit; corrige y revisa otra vez con: yiz-ai guardia")
 
 // RunGuard checks the staged changes, or turns the guard on or off here.
 func RunGuard(args []string, stdout io.Writer) error {

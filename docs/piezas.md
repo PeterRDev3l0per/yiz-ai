@@ -12,6 +12,8 @@
 
 El método ODD, los agentes de apoyo y las reglas para trabajar en servidores remotos se instalan siempre.
 
+El guardia de commits viene incluido, apagado. Lo enciendes en cada proyecto con `yiz-ai guardia on`; cómo funciona está en [Uso](uso.md#guardia-de-commits).
+
 ## Paquetes
 
 | Paquete | ID | Incluye |
