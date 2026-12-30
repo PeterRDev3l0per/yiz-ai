@@ -55,6 +55,7 @@ internal/
   diagrams/        Diagramas: guías y motor de dibujo (Node)
   panel/           Panel en vivo
 scripts/           Compilar, instalar y probar
+.github/workflows/ Revisión automática y publicación
 odd/tasks/         Bitácora de cada trabajo grande
 odd/backlog.md     Ideas aprobadas que esperan turno
 testdata/          Resultados esperados de las pruebas
@@ -92,4 +93,31 @@ El instalador se revisa además con capturas de la terminal.
 
 La memoria, yiz-brain, vive en `brain/` como módulo aparte; está basada en Engram de Alan Buscaglia (MIT), y Engram es su marca.
 
-yiz-ai partió de Gentle AI 5.4.0 y conserva su historial. No se actualiza desde ese proyecto: las mejoras que valgan la pena se traen a mano. Se quitaron la telemetría, el desarrollo guiado por recibos (RDD), gentle-shell, Pi, otros 13 agentes, el actualizador y la publicación de versiones.
+yiz-ai partió de Gentle AI 5.4.0 y conserva su historial. No se actualiza desde ese proyecto: las mejoras que valgan la pena se traen a mano. Se quitaron la telemetría, el desarrollo guiado por recibos (RDD), gentle-shell, Pi, otros 13 agentes, el actualizador y su forma de publicar versiones.
+
+## Revisión automática
+
+Cada push corre en GitHub lo mismo que puedes correr en tu equipo:
+
+| Revisión | En tu equipo |
+| --- | --- |
+| Formato, análisis de Go para Linux y Windows, y scripts | `scripts/ci.sh codigo` |
+| Secretos en los commits nuevos, con el guardia de yiz-ai | `scripts/ci.sh secretos main` |
+| Pruebas de yiz-ai y de yiz-brain, en Linux y en Windows | `scripts/test.sh` |
+| Instalar, usar y desinstalar, en Linux y en Windows | `scripts/ci.sh recorrido` |
+
+No usa IA ni piezas de terceros: solo git, Go y los scripts del repositorio. `yiz-ai revisar` marcó «NO PASA» a la pieza que se usa normalmente para traer el código, así que se hace con git.
+
+En la configuración del repositorio, además:
+
+- **CodeQL** busca fallas de seguridad en el código.
+- **Dependabot** avisa cuando una dependencia tiene una falla conocida. Solo avisa: no abre pull requests.
+- **La búsqueda de secretos** de GitHub rechaza un push que traiga una llave conocida.
+- **`main`** no se puede borrar ni reescribir.
+- **Actions** solo acepta piezas de este repositorio y de GitHub, fijas en una versión exacta, y con permiso de solo lectura.
+
+## Publicar una versión
+
+1. Cambia `VERSION`, pasa el cambio a `main` y sube la etiqueta `v` más ese número.
+2. GitHub repite todas las revisiones y comprueba que la etiqueta coincida con `VERSION` y esté en `main`.
+3. Si todo pasa, compila los programas de Linux y Windows con sus huellas SHA-256 y prepara un **borrador**. Solo el dueño lo publica.
