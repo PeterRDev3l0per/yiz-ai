@@ -1,6 +1,7 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { rendererEnv } from '../shared/renderer-context.mjs';
 import { rectContains } from './architecture-boundaries.mjs';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import { renderDiagramHtml } from '../shared/cli.mjs';
 import { recordDiagnostic, withIsolatedDiagnosticRecording } from '../shared/diagnostics.mjs';
 import { addCardBackedLabelRepair, addCardBackedSublabelRepair,

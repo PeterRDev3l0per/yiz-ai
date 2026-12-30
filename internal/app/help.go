@@ -33,6 +33,10 @@ COMANDOS
   revisar aprobar <huella> [--aun-asi]
                Registra que aceptas una extensión ya revisada; --aun-asi, si
                no pasó
+  diagrama <archivo.json> [salida.html] [--svg]
+               Dibuja un diagrama del proyecto, sin internet
+  diagrama guia [tipo]
+               Muestra los tipos de diagrama, o cómo se escribe uno
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

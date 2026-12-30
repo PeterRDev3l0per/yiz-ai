@@ -1,3 +1,4 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { rendererContext, rendererEnv } from '../shared/renderer-context.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ import { compileArchitecture } from './architecture-compiler.mjs';
 import { architectureRouteAdvisories } from './architecture-validation.mjs';
 import { validateWithRepairs } from './architecture-repairs.mjs';
 import { parseLayoutFormatArg } from '../shared/layout-report.mjs';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import { compositionCost, bestComposition } from '../shared/composition-choice.mjs';
 import { ARCHITECTURE_TEXT_FLOOR, readingArea, readingFonts } from './architecture-reading.mjs';
 import { automaticGeometry, layeredPlans } from './layered-placement.mjs';

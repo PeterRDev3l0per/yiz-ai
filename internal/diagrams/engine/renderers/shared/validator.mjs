@@ -1,3 +1,4 @@
+// Modified by yiz-ai: see CHANGES.md.
 import * as validators from './generated-validators.mjs';
 import { normalizeCardDot, throwDiagnosticError } from './diagnostics.mjs';
 
@@ -77,7 +78,7 @@ export function validateSchema(diagramType, data, { sourceReferencesOnly = false
         'false schema': [`remove unsupported value at ${annotated.path}`],
         required: [`add required property ${JSON.stringify(error.params?.missingProperty)}`],
         type: [`use ${JSON.stringify(error.params?.type)} at ${annotated.path}`],
-        enum: [`choose one of the allowed values`],
+        enum: [`choose one of: ${(error.params?.allowedValues || []).join(', ')}`],
         pattern: [`match the required pattern ${JSON.stringify(error.params?.pattern)}`],
         minimum: [`use a value ${error.params?.comparison || '>='} ${error.params?.limit}`],
         maximum: [`use a value ${error.params?.comparison || '<='} ${error.params?.limit}`],

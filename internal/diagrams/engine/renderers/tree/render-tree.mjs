@@ -1,12 +1,12 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { rendererEnv, rendererContext } from '../shared/renderer-context.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, renderDefinitions, textUnits } from '../shared/utils.mjs';
-import { measureGlyphs } from '../shared/glyph-fit.mjs';
 import { identifierLines } from '../shared/wrapped-lines.mjs';
 import { loadDiagram, renderDiagramHtml, writeDiagram } from '../shared/cli.mjs';
 import { bestComposition, compositionCost } from '../shared/composition-choice.mjs';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import {
   animateAttr,
   focusEdgeAttrs,
@@ -978,16 +978,6 @@ async function compileForDelivery(tree, options) {
   } catch (error) {
     if (error.archifyDiagnostics?.[0]?.code !== 'tree/canvas-overflow') throw error;
     overflow = error;
-  }
-  const labels = tree.nodes.flatMap(node => [node.label, node.sublabel]);
-  const measureText = await measureGlyphs(labels, options.template, rendererEnv()).catch(() => null);
-  if (measureText) {
-    try {
-      const measured = withIsolatedDiagnosticRecording(() => chooseTreeLayout(tree, { ...options, measureText }));
-      if (overflow || measured.readable) return measured;
-    } catch (error) {
-      if (!error.archifyDiagnostics?.length) throw error;
-    }
   }
   if (overflow) throw overflow;
   return initial;

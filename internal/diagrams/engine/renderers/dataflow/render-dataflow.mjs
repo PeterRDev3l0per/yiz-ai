@@ -1,9 +1,10 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { bestComposition, compositionCost } from '../shared/composition-choice.mjs';
 import { hasPinnedFlowGeometry } from './joint-label-routing.mjs';
 import { rendererEnv, rendererContext } from '../shared/renderer-context.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import { loadDiagramWithBrandMarks, renderDiagramHtml, writeDiagram } from '../shared/cli.mjs';
 import { recordDiagnostic, rendererFailure, withIsolatedDiagnosticRecording } from '../shared/diagnostics.mjs';
 import { layoutReportFromSvg } from '../shared/layout-report.mjs';

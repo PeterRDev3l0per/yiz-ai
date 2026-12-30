@@ -1,4 +1,5 @@
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+// Modified by yiz-ai: see CHANGES.md.
+import { checkRenderOutputHtml } from './check-html.mjs';
 import { cloneDiagramWithBrandMarks } from './brand-marks.mjs';
 import { renderDiagramHtml } from './cli.mjs';
 import { validateCrossCollectionContracts } from './diagram-semantics.mjs';

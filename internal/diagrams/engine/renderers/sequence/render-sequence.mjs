@@ -1,10 +1,11 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { identifierLines, lineSpans } from '../shared/wrapped-lines.mjs';
 import { reflowTimeline } from './reflow.mjs';
 import { rendererEnv, rendererContext } from '../shared/renderer-context.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import { esc, renderDefinitions, renderSemanticSigil, textUnits } from '../shared/utils.mjs';
 import { markerTone, portMarkerId } from '../shared/connector-style.mjs';
 import { loadDiagramWithBrandMarks, renderDiagramHtml, writeDiagram } from '../shared/cli.mjs';

@@ -1,10 +1,11 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { chooseWorkflow } from './workflow-choice.mjs';
 import { alignedExitColumns } from './lane-channels.mjs';
 import { canFoldWorkflow, unpinnedWorkflowEdges } from './semantic-placement.mjs';
 import { rendererEnv, rendererContext } from '../shared/renderer-context.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import { loadDiagramWithBrandMarks, renderDiagramHtml, writeDiagram } from '../shared/cli.mjs';
 import { installRendererDiagnosticBoundary, recordDiagnostic, throwDiagnosticError, withIsolatedDiagnosticRecording } from '../shared/diagnostics.mjs';
 import { layoutReportToV2, normalizeLayoutFormat, parseLayoutFormatArg } from '../shared/layout-report.mjs';

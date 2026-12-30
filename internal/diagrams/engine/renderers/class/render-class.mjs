@@ -1,10 +1,11 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { identifierLines, lineSpans } from '../shared/wrapped-lines.mjs';
 import { rendererEnv, rendererContext } from '../shared/renderer-context.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, renderDefinitions, textUnits } from '../shared/utils.mjs';
 import { loadDiagram, renderDiagramHtml, writeDiagram } from '../shared/cli.mjs';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import {
   animateAttr,
   focusEdgeAttrs,

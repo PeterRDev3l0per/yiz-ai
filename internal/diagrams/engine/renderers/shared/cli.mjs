@@ -1,3 +1,4 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { rendererEnv, rendererContext } from './renderer-context.mjs';
 import { softwareNoticesHtml } from './software-notices.mjs';
 import { createHash } from 'node:crypto';
@@ -6,6 +7,7 @@ import path from 'node:path';
 import { withElementDetails } from './element-details.mjs';
 import { applyTemplate, renderCards } from './utils.mjs';
 import { validateSchema } from './validator.mjs';
+import { withDefaults } from './defaults.mjs';
 import { verifyRepositoryEvidence } from './repository-evidence.mjs';
 import { installRendererDiagnosticBoundary, throwDiagnosticError, recordDiagnostic } from './diagnostics.mjs';
 import { validateEngineeringProfile, validateShowcaseSourceText } from './engineering-profiles.mjs';
@@ -49,7 +51,7 @@ function applyLocaleTranslations(diagramType, diagram) {
   for (const diagnostic of localeDiagnostics(diagramType, diagram.meta)) {
     recordDiagnostic(diagnostic);
     if (rendererEnv().ARCHIFY_DIAGNOSTIC_FORMAT !== 'json') {
-      (rendererContext() ?? process).stderr.write(`archify: ${diagnostic.message}\n`);
+      (rendererContext() ?? process).stderr.write(`yiz-ai: ${diagnostic.message}\n`);
     }
   }
 }
@@ -105,6 +107,7 @@ export function loadDiagram({
       supportedFixes: ['repair the JSON syntax and run validation again'],
     }]);
   }
+  withDefaults(diagramType, diagram);
   validateDiagramInput(diagramType, diagram, cwd, qualityProfile);
   const sourceWarnings = [];
   const sourceEvidence = verifyRepositoryEvidence(diagramType, diagram, rendererEnv().ARCHIFY_REPO_ROOT, { warnings: sourceWarnings });
@@ -288,7 +291,7 @@ export function writeDiagram({ outPath, layoutReport = null, warnings = [], ...c
   if (warnings.length && rendererEnv().ARCHIFY_DIAGNOSTIC_FORMAT === 'json') {
     runtime.stderr.write(`${JSON.stringify({ schemaVersion: 1, ok: true, source: 'renderer', diagnostics: warnings })}\n`);
   } else {
-    for (const warning of warnings) runtime.stderr.write(`archify: ${warning.message}\n`);
+    for (const warning of warnings) runtime.stderr.write(`yiz-ai: ${warning.message}\n`);
   }
   runtime.stdout.write(`${outPath}\n`);
 }

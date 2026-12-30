@@ -1,7 +1,8 @@
+// Modified by yiz-ai: see CHANGES.md.
 import { bestComposition, compositionCost } from '../shared/composition-choice.mjs';
 import { layoutReportFromSvg } from '../shared/layout-report.mjs';
 import { withIsolatedDiagnosticRecording } from '../shared/diagnostics.mjs';
-import { checkRenderOutputHtml } from '../../scripts/check-render-output.mjs';
+import { checkRenderOutputHtml } from '../shared/check-html.mjs';
 import { renderDiagramHtml } from '../shared/cli.mjs';
 import { measureSemanticCard, WORKFLOW_CARD_WIDTH } from './workflow-layout.mjs';
 import { orderMetrics, workflowOrderFailure } from './workflow-order.mjs';

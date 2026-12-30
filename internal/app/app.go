@@ -97,6 +97,8 @@ func RunArgs(args []string, stdout io.Writer) error {
 			return cli.RunGuard(args[1:], stdout)
 		case "revisar":
 			return cli.RunReview(args[1:], stdout)
+		case "diagrama":
+			return cli.RunDiagram(args[1:], stdout)
 		case "install":
 			if hasHelpFlag(args[1:]) {
 				cli.PrintInstallHelp(stdout)
