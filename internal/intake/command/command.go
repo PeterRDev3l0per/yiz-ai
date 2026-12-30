@@ -3,6 +3,7 @@
 package command
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -44,6 +45,7 @@ const (
 	Elsewhere        // It comes from a registry that is not the public one.
 	Script           // It is downloaded and run at once.
 	Unread           // It is downloaded and installed by the same line.
+	Unclear          // The line never closes what it opens.
 )
 
 var (
@@ -55,6 +57,7 @@ var (
 	registries = regexp.MustCompile(`(?i)^(?:npm_config_(?:@[^:]+:)?registry|npm_config_userconfig|yarn_registry|yarn_npm_registry_server|bun_config_registry|pip_(?:extra_)?index_url|pip_find_links|pip_config_file|uv_(?:default_|extra_)?index(?:_url)?|uv_find_links)$`)
 	snake      = regexp.MustCompile(`^(python|pip)[0-9.]*$`)
 	shells     = []string{"sh", "bash", "zsh", "dash", "ksh", "fish"}
+	installer  = regexp.MustCompile(`\b(?:npx|bunx|pnpx|uvx|degit|(?:npm|pnpm|yarn|bun|pip[0-9.]*|pipx|uv|poetry|pdm|pipenv|rye|claude|gemini|agy|codex)\b[^\n;|&]*\b(?:install|i|add|exec|x|dlx|create|init|inject|run|ci|it|mcp|plugin|skills|extensions))\b`)
 	languages  = []string{"python", "node", "perl", "ruby", "bun", "deno", "php"}
 	readers    = []string{"grep", "egrep", "fgrep", "rg", "ag", "git"}
 )
@@ -64,8 +67,9 @@ type finder struct {
 	dir       string
 	lost      bool
 	elsewhere bool // Another registry was chosen before.
-	fetched   bool // Something was downloaded before.
-	found     []Install
+	// arrived are the folders and files that the line itself downloads.
+	arrived []string
+	found   []Install
 }
 
 // Find returns what a command line installs, in order and without repeats.
@@ -92,9 +96,13 @@ func (f *finder) line(line string, depth int) {
 		lost bool
 	}
 	var outside []place
+	pieces, closed := split(line)
+	if !closed && installer.MatchString(line) {
+		f.add(Install{Unknown: Unclear})
+	}
 	downloads := false // The pipeline brings something from the internet.
 	given := ""        // The text that the previous command writes.
-	for _, one := range split(line) {
+	for _, one := range pieces {
 		if len(one.words) == 1 && one.words[0] == "(" {
 			outside = append(outside, place{f.dir, f.lost})
 			continue
@@ -113,12 +121,12 @@ func (f *finder) line(line string, depth int) {
 			before := place{f.dir, f.lost}
 			f.line(inner, depth+1)
 			f.dir, f.lost = before.dir, before.lost
-			innerDownloads = innerDownloads || slices.ContainsFunc(split(inner), func(p piece) bool { return isDownload(p.words) })
+			innerDownloads = innerDownloads || bringsText(inner)
 		}
 		words, variables, listed := unwrap(one.words)
 		elsewhere := f.elsewhere
 		for name, value := range variables {
-			elsewhere = elsewhere || registries.MatchString(name) && !official(value)
+			elsewhere = elsewhere || registries.MatchString(name) && !Official(value)
 		}
 		if len(words) == 0 {
 			f.elsewhere = elsewhere // The variables stay for the rest of the line.
@@ -146,7 +154,7 @@ func (f *finder) line(line string, depth int) {
 			f.lost = true
 		case program == "export" || program == "declare":
 			for _, arg := range args {
-				if m := assignment.FindStringSubmatch(arg); m != nil && registries.MatchString(m[1]) && !official(m[2]) {
+				if m := assignment.FindStringSubmatch(arg); m != nil && registries.MatchString(m[1]) && !Official(m[2]) {
 					f.elsewhere = true
 				}
 			}
@@ -170,15 +178,17 @@ func (f *finder) line(line string, depth int) {
 				}
 			}
 			switch {
-			case innerDownloads, len(script) == 0 && downloads:
+			case innerDownloads, len(script) == 0 && downloads, len(script) > 0 && f.arrives(script[0]):
 				f.add(Install{Unknown: Script})
 			case len(script) == 0:
 				f.line(one.input+text, depth+1)
 			}
 		case program == "source" || program == ".":
-			if innerDownloads {
+			if innerDownloads || len(args) > 0 && f.arrives(args[0]) {
 				f.add(Install{Unknown: Script})
 			}
+		case (slices.Contains(languages, program) || strings.Contains(words[0], "/")) && f.runsArrived(words):
+			f.add(Install{Unknown: Script})
 		case slices.Contains(languages, program) && one.piped && downloads && len(positional(args)) == 0 && !hasCode(args):
 			f.add(Install{Unknown: Script})
 		case program == "tee" && downloads && slices.ContainsFunc(args, f.inSkills):
@@ -186,23 +196,98 @@ func (f *finder) line(line string, depth int) {
 		default:
 			f.found = append(f.found, f.one(program, args, listed)...)
 		}
+		elsewhere = elsewhere || otherRegistry(program, args)
 		for i := first; i < len(f.found); i++ {
 			item := &f.found[i]
-			if (elsewhere || otherRegistry(program, args)) && (strings.HasPrefix(item.Source, "npm:") || strings.HasPrefix(item.Source, "pypi:")) {
+			if elsewhere && (strings.HasPrefix(item.Source, "npm:") || strings.HasPrefix(item.Source, "pypi:")) {
 				item.Source, item.Unknown = "", Elsewhere
 			}
 			if strings.ContainsAny(item.Source, "$`{*") && !strings.HasPrefix(item.Source, "$HOME/") && !strings.HasPrefix(item.Source, "${HOME}/") {
 				item.Source = "" // It depends on something that only the shell knows.
 			}
+			if isPath(*item) && f.arrives(item.Source) {
+				item.Source, item.Unknown = "", Unread
+			}
 			if item.Dir == "" && !item.Lost {
 				item.Dir, item.Lost = f.dir, f.lost
 			}
 		}
-		f.fetched = f.fetched || downloads || program == "git" && slices.Contains(args, "clone") || program == "gh" && slices.Contains(args, "clone")
+		f.arrived = append(f.arrived, f.arriving(program, args, one.into, downloads)...)
 	}
 }
 
-func (f *finder) add(one Install) { f.found = append(f.found, one) }
+func isPath(one Install) bool {
+	return one.Into != "" || anchored(one.Source) || strings.HasPrefix(one.Source, ".") ||
+		one.Source != "" && !strings.Contains(one.Source, ":") && !shortRepo.MatchString(one.Source)
+}
+
+// arriving lists where a command leaves what it downloads.
+func (f *finder) arriving(program string, args, into []string, downloads bool) []string {
+	var places []string
+	switch program {
+	case "git", "gh", "degit", "tiged":
+		if _, to, ok := cloned(program, args); ok {
+			places = append(places, to)
+		}
+	case "tar", "bsdtar", "unzip":
+		if to := options(args, "-C", "-d", "--directory"); len(to) > 0 {
+			places = append(places, to...)
+		} else if program == "unzip" || !listsOnly(args) {
+			places = append(places, ".")
+		}
+		if !downloads && !slices.ContainsFunc(args, f.arrives) {
+			return nil // A file that was already here.
+		}
+	case "curl", "wget":
+		for i, arg := range args {
+			short := strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--")
+			if (short && (strings.HasSuffix(arg, "o") || program == "wget" && strings.HasSuffix(arg, "O")) || arg == "--output" || arg == "--output-document") && i+1 < len(args) {
+				places = append(places, args[i+1])
+			}
+		}
+		if len(places) == 0 {
+			for _, arg := range args { // The name comes from the address.
+				if strings.Contains(arg, "://") {
+					places = append(places, filepath.Base(arg))
+				}
+			}
+		}
+	}
+	if downloads {
+		places = append(places, into...)
+	}
+	for i := range places {
+		places[i] = filepath.ToSlash(filepath.Clean(join(f.dir, places[i])))
+	}
+	return places
+}
+
+// arrives reports whether a path is inside something that this line downloads.
+func (f *finder) arrives(path string) bool {
+	path = filepath.ToSlash(filepath.Clean(join(f.dir, strings.TrimPrefix(path, "file:"))))
+	return slices.ContainsFunc(f.arrived, func(place string) bool {
+		return path == place || strings.HasPrefix(path, place+"/") || place == "." && !anchored(path) && !strings.HasPrefix(path, "..") || f.lost && !anchored(path)
+	})
+}
+
+// runsArrived is true for a program, or the file that a language runs, that
+// was just downloaded.
+func (f *finder) runsArrived(words []string) bool {
+	if strings.Contains(words[0], "/") {
+		return f.arrives(words[0])
+	}
+	files := positional(words[1:])
+	return len(files) > 0 && !hasCode(words[1:]) && f.arrives(files[0])
+}
+
+// manyInstalls is more than anybody reviews. The rest of the line is not kept.
+const manyInstalls = 500
+
+func (f *finder) add(one Install) {
+	if len(f.found) < manyInstalls {
+		f.found = append(f.found, one)
+	}
+}
 
 func (f *finder) move(args []string) {
 	rest := positional(args)
@@ -234,6 +319,11 @@ func join(dir, path string) string {
 // inSkills reports whether a path is where an assistant loads extensions.
 func (f *finder) inSkills(path string) bool { return skillsDir.MatchString(join(f.dir, path)) }
 
+func bringsText(line string) bool {
+	pieces, _ := split(line)
+	return slices.ContainsFunc(pieces, func(p piece) bool { return isDownload(p.words) })
+}
+
 func isDownload(words []string) bool {
 	words, _, _ = unwrap(words)
 	return len(words) > 0 && slices.Contains([]string{"curl", "wget"}, filepath.Base(words[0]))
@@ -245,9 +335,9 @@ func hasCode(args []string) bool {
 	})
 }
 
-// official recognises the public registries, which are the ones that the
+// Official recognises the public registries, which are the ones that the
 // review reads.
-func official(address string) bool {
+func Official(address string) bool {
 	parsed, err := url.Parse(address)
 	return err == nil && parsed.Scheme == "https" && slices.Contains([]string{"registry.npmjs.org", "registry.yarnpkg.com", "pypi.org"}, parsed.Host)
 }
@@ -257,7 +347,16 @@ func otherRegistry(program string, args []string) bool {
 	if slices.Contains([]string{"python", "pip", "pipx", "uv", "uvx"}, program) {
 		names = []string{"-i", "--index-url", "--extra-index-url", "--index", "--default-index", "-f", "--find-links"}
 	}
-	return slices.ContainsFunc(options(args, names...), func(value string) bool { return !official(value) })
+	for i, arg := range args {
+		name, value, together := strings.Cut(arg, "=")
+		if !together && i+1 < len(args) {
+			value = args[i+1]
+		}
+		if (slices.Contains(names, name) || strings.HasPrefix(name, "--@") && strings.HasSuffix(name, ":registry")) && !Official(value) {
+			return true
+		}
+	}
+	return false
 }
 
 // Approves reports whether a line gives the owner's yes to an extension, or
@@ -265,7 +364,7 @@ func otherRegistry(program string, args []string) bool {
 func Approves(line string) bool { return approves(line, 0) }
 
 func approves(line string, depth int) bool {
-	pieces := split(line)
+	pieces, _ := split(line)
 	shell := slices.ContainsFunc(pieces, func(one piece) bool {
 		words, _, _ := unwrap(one.words)
 		return len(words) > 0 && slices.Contains(shells, filepath.Base(words[0]))
@@ -335,7 +434,7 @@ var (
 		"--include", "--before", "--script-shell", "--otp", "--install-strategy", "--workspace", "--access", "--location", "--os", "--cpu", "--libc", "--reporter",
 		"--store-dir", "--modules-dir", "--modules-folder", "--cache-folder", "--network-concurrency", "--network-timeout", "--fetch-timeout", "--fetch-retries",
 		"--proxy", "--https-proxy", "--cafile", "--backend", "--filter", "--filter-prod", "--mutex", "--min-release-age", "--depth", "--node-options"}
-	pipValues = []string{"-r", "--requirement", "-c", "--constraint", "-i", "--index-url", "--extra-index-url", "-f", "--find-links", "-t", "--target", "--timeout",
+	pipValues = []string{"-e", "--editable", "-r", "--requirement", "-c", "--constraint", "-i", "--index-url", "--extra-index-url", "-f", "--find-links", "-t", "--target", "--timeout",
 		"--trusted-host", "--proxy", "--retries", "--exists-action", "--cert", "--client-cert", "--cache-dir", "--log", "--platform", "--python-version",
 		"--implementation", "--abi", "--root", "--prefix", "--src", "--upgrade-strategy", "--no-binary", "--only-binary", "--progress-bar", "-C", "--config-settings",
 		"--global-option", "--report", "--use-feature", "--use-deprecated", "--keyring-provider", "--python", "--group", "--resume-retries", "--uploaded-prior-to"}
@@ -352,7 +451,17 @@ func (f *finder) one(program string, args []string, listed bool) []Install {
 	case "npx", "bunx", "pnpx":
 		return remote(args, program != "pnpx")
 	case "pip", "pipx", "uv", "uvx", "python", "poetry", "pdm", "pipenv", "rye":
+		if rest := positional(args); len(rest) > 3 && slices.Contains(rest, "config") && slices.Contains(rest, "set") {
+			key := rest[len(rest)-2]
+			f.elsewhere = f.elsewhere || (strings.Contains(key, "index") || strings.Contains(key, "find-links")) && !Official(rest[len(rest)-1])
+			return nil
+		}
 		found := python(program, args)
+		for _, list := range options(args, "-r", "--requirement", "--requirements", "--with-requirements") {
+			if !strings.Contains(list, "://") && f.arrives(list) {
+				found = append(found, Install{Unknown: Unread})
+			}
+		}
 		if listed && len(found) == 0 && slices.Contains(args, "install") {
 			found = []Install{{}}
 		}
@@ -371,11 +480,8 @@ func (f *finder) one(program string, args []string, listed bool) []Install {
 		here := program == "unzip" || program == "tar" || program == "wget" || slices.ContainsFunc(args, func(arg string) bool {
 			return arg == "--remote-name" || strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && strings.Contains(arg, "O")
 		})
-		if program == "tar" && len(args) > 0 {
-			letters := strings.TrimPrefix(args[0], "-")
-			if !strings.HasPrefix(args[0], "--") && strings.ContainsAny(letters, "ctru") && !strings.Contains(letters, "x") || slices.Contains(args, "--create") || slices.Contains(args, "--list") {
-				return nil
-			}
+		if program == "tar" && listsOnly(args) {
+			return nil
 		}
 		if slices.ContainsFunc(args, skillsDir.MatchString) || here && f.inSkills(".") || slices.ContainsFunc(options(args, "-o", "--output", "--output-dir", "-O", "-P", "-d", "-C"), f.inSkills) {
 			return []Install{{Extension: true}}
@@ -394,7 +500,7 @@ func (f *finder) npm(program string, args []string, listed bool) []Install {
 	}
 	rest := positional(args, values...)
 	if len(rest) == 0 {
-		if program == "yarn" && f.fetched {
+		if program == "yarn" && f.arrives(".") {
 			return []Install{{Unknown: Unread}}
 		}
 		return nil
@@ -411,7 +517,7 @@ func (f *finder) npm(program string, args []string, listed bool) []Install {
 			if !ok && i+1 < len(names) {
 				value = names[i+1]
 			}
-			if (key == "registry" || strings.HasSuffix(key, ":registry") || key == "npmRegistryServer") && value != "" && !official(value) && names[0] != "get" {
+			if (key == "registry" || strings.HasSuffix(key, ":registry") || key == "npmRegistryServer") && value != "" && !Official(value) && names[0] != "get" {
 				f.elsewhere = true
 			}
 		}
@@ -423,7 +529,7 @@ func (f *finder) npm(program string, args []string, listed bool) []Install {
 		if len(found) == 0 && listed {
 			return []Install{{}} // The names come from another command.
 		}
-		if len(found) == 0 && f.fetched {
+		if len(found) == 0 && f.arrives(cmp.Or(option(args, "--prefix", "-C", "--dir", "--cwd"), ".")) {
 			return []Install{{Unknown: Unread}}
 		}
 		return found
@@ -457,37 +563,56 @@ func creator(name string) string {
 }
 
 func (f *finder) clone(program string, args []string) []Install {
+	from, into, ok := cloned(program, args)
+	if !ok || !f.inSkills(into) {
+		return nil
+	}
+	if from = source(from); from != "" {
+		if branch := option(args, "-b", "--branch"); branch != "" {
+			from += "#" + branch
+		}
+	}
+	return []Install{{Source: from, Extension: true}}
+}
+
+// cloned returns what a command clones and where it leaves it.
+func cloned(program string, args []string) (from, into string, ok bool) {
 	rest := positional(args, "-C", "-c", "-b", "--branch", "--depth", "-o", "--origin", "--config", "-j", "--jobs", "--reference", "--filter", "--name", "-u", "--upstream-remote-name")
 	if program == "gh" {
-		if len(rest) < 2 || rest[0] != "repo" {
-			return nil
+		if len(rest) == 0 || rest[0] != "repo" {
+			return "", "", false
 		}
 		rest = rest[1:]
 	}
 	if program == "git" && len(rest) > 1 && rest[0] == "submodule" {
 		rest = rest[1:]
+	} else if program == "git" && len(rest) > 0 && rest[0] != "clone" {
+		return "", "", false
 	}
 	if program == "git" || program == "gh" {
-		if len(rest) < 2 || rest[0] != "clone" && rest[0] != "add" {
-			return nil
+		if len(rest) == 0 || rest[0] != "clone" && rest[0] != "add" {
+			return "", "", false
 		}
 		rest = rest[1:]
 	}
 	if len(rest) == 0 {
-		return nil
+		return "", "", false
 	}
-	into := join(option(args, "-C"), ".")
+	into = "."
 	if len(rest) > 1 {
-		into = join(option(args, "-C"), rest[1])
+		into = rest[1]
+	} else if program == "git" || program == "gh" {
+		into = strings.TrimSuffix(filepath.Base(strings.TrimSuffix(rest[0], "/")), ".git")
 	}
-	if !f.inSkills(into) {
-		return nil
+	return rest[0], join(option(args, "-C"), into), true
+}
+
+func listsOnly(args []string) bool {
+	if len(args) == 0 || slices.Contains(args, "--create") || slices.Contains(args, "--list") {
+		return true
 	}
-	from := source(rest[0])
-	if branch := option(args, "-b", "--branch"); branch != "" && from != "" {
-		from += "#" + branch
-	}
-	return []Install{{Source: from, Extension: true}}
+	letters := strings.TrimPrefix(args[0], "-")
+	return !strings.HasPrefix(args[0], "--") && strings.ContainsAny(letters, "ctru") && !strings.Contains(letters, "x")
 }
 
 func (f *finder) copied(args []string) []Install {
@@ -649,6 +774,12 @@ func python(program string, args []string) []Install {
 		if strings.Contains(list, "://") {
 			found = append(found, Install{Unknown: Elsewhere})
 		}
+	}
+	for _, path := range options(args, "-e", "--editable") {
+		if !strings.Contains(path, "://") && !anchored(path) && !strings.HasPrefix(path, ".") {
+			path = "./" + path // It is always a folder, never a name.
+		}
+		add(false, path)
 	}
 	add(false, rest...)
 	return found

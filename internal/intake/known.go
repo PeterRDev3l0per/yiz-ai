@@ -129,6 +129,13 @@ func npmLock(file string) ([]Package, bool) {
 	return found, true
 }
 
+const whatReported = "Es, o usa, un paquete reportado como malicioso"
+
+// Reported is true when others already found that it is malicious.
+func (r Report) Reported() bool {
+	return slices.ContainsFunc(r.Findings, func(f Finding) bool { return f.What == whatReported })
+}
+
 // known asks osv.dev, the public list of flaws, about each package.
 func known(ctx context.Context, packages []Package, report *Report) {
 	slices.SortFunc(packages, func(a, b Package) int {
@@ -183,7 +190,7 @@ func known(ctx context.Context, packages []Package, report *Report) {
 			}
 			for _, flaw := range result.Vulns {
 				if strings.HasPrefix(flaw.ID, "MAL-") {
-					report.add(Stop, "Es, o usa, un paquete reportado como malicioso", where)
+					report.add(Stop, whatReported, where)
 				} else {
 					report.add(Ask, "Es, o usa, una versión con fallas de seguridad conocidas", where)
 				}
@@ -246,6 +253,13 @@ func review(ctx context.Context, spec, dir string, extension, runs bool) (Source
 	report, err := scan(source.Root, source.Package != nil, !extension, runs)
 	if err != nil {
 		return source, report, "", err
+	}
+	if !extension && source.Veteran && !source.New {
+		// A stolen package is usually found in the first week. Before that, or
+		// in what an assistant obeys, a suspicion still stops it.
+		for i := range report.Findings {
+			report.Findings[i].Level = min(report.Findings[i].Level, Ask)
+		}
 	}
 	packages, unread := dependencies(source.Root)
 	for _, what := range unread {

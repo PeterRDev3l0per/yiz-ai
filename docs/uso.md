@@ -124,7 +124,7 @@ La respuesta cabe en unas 15 líneas, con archivo y línea:
 
 Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude y OpenCode te preguntan antes de usar este comando. Algo con un enlace que sale de su carpeta no se puede aprobar.
 
-Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio si tiene el formato de git. Cualquier otra cosa escondida ahí, sí.
+Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio si tiene el formato de git y ningún archivo de la extensión usa git. En otro caso, todo cuenta.
 
 ### En Claude Code se revisa solo
 
@@ -136,9 +136,10 @@ No tienes que acordarte. Al instalar yiz-ai, Claude Code le muestra cada comando
 | Una librería publicada hace menos de una semana | Le dice al asistente qué versión anterior usar. |
 | Una skill, un plugin o un servidor MCP | Te pregunta, con los motivos a la vista. |
 | Algo dudoso, como un programa que corre al instalarse | Te pregunta, con los motivos a la vista. |
+| Una librería veterana y muy usada con algo sospechoso | Te pregunta: leer llaves puede ser su trabajo. |
 | Algo peligroso o que no existe | Lo bloquea y explica por qué. |
 
-De una librería solo cuenta lo que hace al instalarse y si roba datos, porque tu asistente no la lee. De lo que se ejecuta al momento, como con `npx` o `uvx`, también cuentan sus programas.
+De una librería solo cuenta lo que hace al instalarse y si roba datos, porque tu asistente no la lee. De lo que se ejecuta al momento, como con `npx` o `uvx`, también cuentan sus programas y lo que estos usan. "Veterana" es la que tiene un año o más de historia, diez versiones, 50,000 descargas por semana en npm y una versión con más de una semana. PyPI no publica sus descargas, así que ahí solo cuenta la historia.
 
 También te pregunta cuando nadie puede revisar antes lo que llega: un programa que se descarga y se ejecuta en la misma orden (`curl … | sh`), un proyecto que se clona y se instala en una sola orden, o un registro que no es el público. Si apruebas algo, no vuelve a preguntar mientras su contenido no cambie.
 

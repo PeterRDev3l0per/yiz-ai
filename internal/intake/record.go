@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
@@ -98,6 +99,7 @@ func Fingerprint(root string) (string, error) {
 		return "", err
 	}
 	sum := sha256.New()
+	keepsGit := sync.OnceValue(func() bool { return usesGit(root) })
 	err = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -109,7 +111,7 @@ func Fingerprint(root string) (string, error) {
 		if entry.IsDir() || isMark(name, file) {
 			return nil
 		}
-		if own := gitFile(filepath.ToSlash(name)); own != "" && entry.Type().IsRegular() && gitWrites(own, file) {
+		if own := gitFile(filepath.ToSlash(name)); own != "" && entry.Type().IsRegular() && gitWrites(own, file) && !keepsGit() {
 			return nil
 		}
 		runs := 0

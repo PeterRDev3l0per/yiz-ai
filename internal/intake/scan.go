@@ -14,9 +14,12 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf16"
@@ -52,6 +55,8 @@ type Report struct {
 	// library is a package of a project, which no assistant reads: only what it
 	// does when it is installed, and what steals, matters.
 	library bool
+	// program is a file that a package runs as soon as it arrives.
+	program bool
 	// until ends a review of files made to never finish.
 	until time.Time
 }
@@ -164,19 +169,24 @@ const (
 	whatHidden   = "Tiene texto invisible para ti, pero no para tu asistente"
 	whatGit      = "Esconde algo en su carpeta .git, donde nadie lo busca"
 	whatGitUse   = "Usa archivos de la carpeta .git, que cambian sin que nadie los revise"
+	whatEncoded  = "Ejecuta código escondido en otra codificación"
+	whatDrop     = "Manda datos a un servicio usado para robarlos"
 	whatOnLoad   = "Corre comandos en cuanto se carga"
 )
 
 // theft is what no library has a reason to do.
 var theft = []string{"Abre una puerta para controlar tu equipo desde fuera", "Manda todas tus variables, que pueden traer contraseñas, a internet"}
 
+// damage is what matters, besides, in a program that starts at once.
+var damage = []string{whatDownload, whatEncoded, whatWipe, whatDrop}
+
 var rules = []rule{
 	{whatDownload, Ask, Ask, Stop, []string{"curl", "wget", "iwr", "invoke-webrequest", "downloadstring"}, regexp.MustCompile(`(?i)\b(?:curl|wget|iwr|invoke-webrequest)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:(?:/\S*/)?(?:ba|z|da|k)?sh\b|(?:python[0-9.]*|node|perl|ruby|iex)\s*-?\s*(?:$|["'` + "`" + `;&)]))|\b(?:ba|z)?sh\s+(?:-c\s+)?["']?(?:<\(|\$\()\s*(?:curl|wget)\b|\beval\s+["']?\$\(\s*(?:curl|wget)\b|\biex\b.*(?:iwr|downloadstring|invoke-webrequest)|\bsource\s+<\(\s*(?:curl|wget)|\b(?:curl|wget)\b[^\n]*(?:&&|;)\s*(?:sudo\s+)?(?:chmod\s+\S+\s+\S+\s*(?:&&|;)\s*(?:sudo\s+)?)?(?:(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl|ruby|source|\.)\s+[^\s-]|\./|/tmp/)`)},
-	{"Ejecuta código escondido en otra codificación", Ask, Stop, Stop, []string{"eval", "exec", "function(", "base64", "powershell"}, regexp.MustCompile(`(?i)\beval\(\s*(?:atob|unescape|Buffer\.from)\s*\(|\b(?:exec|eval)\(\s*(?:compile\(\s*)?(?:base64|codecs|zlib|marshal|bytes\.fromhex|__import__)\b|\bnew\s+Function\(\s*(?:atob|Buffer\.from)|\bbase64\s+(?:-d|-D|--decode)\b[^|\n]*\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl)\b|\bpowershell\b[^\n]*\s-e(?:nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{20,}`)},
+	{whatEncoded, Ask, Stop, Stop, []string{"eval", "exec", "function(", "base64", "powershell"}, regexp.MustCompile(`(?i)\beval\(\s*(?:atob|unescape|Buffer\.from)\s*\(|\b(?:exec|eval)\(\s*(?:compile\(\s*)?(?:base64|codecs|zlib|marshal|bytes\.fromhex|__import__)\b|\bnew\s+Function\(\s*(?:atob|Buffer\.from)|\bbase64\s+(?:-d|-D|--decode)\b[^|\n]*\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl)\b|\bpowershell\b[^\n]*\s-e(?:nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{20,}`)},
 	{"Abre una puerta para controlar tu equipo desde fuera", Ask, Stop, Stop, []string{"/dev/tcp", "/dev/udp", "nc", "bash"}, regexp.MustCompile(`/dev/(?:tcp|udp)/[^\s/]+/|\bnc(?:at)?\s+(?:-\S+\s+)*-\w*e\b|\bbash\s+-i\s*[>&]`)},
 	{whatKeys, Ask, Ask, Stop, keyWords, credentials},
-	{"Manda todas tus variables, que pueden traer contraseñas, a internet", Ask, Stop, Stop, []string{"env"}, regexp.MustCompile(`\b(?:env|printenv)\s*(?:\|[^\n]*)?\|\s*(?:curl|wget|nc|ncat)\s|\b(?:requests\.\w+|fetch|axios(?:\.\w+)?|urlopen)\([^\n]*(?:dict\(\s*os\.environ|os\.environ\s*[),]|os\.environ\.copy|JSON\.stringify\(\s*(?:\{[^{}\n]*?(?::|\.\.\.)\s*)?process\.env\s*[,})])|\b(?:curl|wget)\b[^\n]*\$\(\s*(?:env|printenv)\s*[|)]`)},
-	{"Manda datos a un servicio usado para robarlos", Ask, Ask, Stop, []string{"webhook", "telegram", "requestbin", "ngrok", "transfer.sh", "pastebin", "oast.", "interact.sh", "burpcollaborator", "pipedream"}, regexp.MustCompile(`(?i)discord(?:app)?\.com/api/webhooks/|api\.telegram\.org/bot|\bwebhook\.site\b|\brequestbin\b|\.ngrok(?:-free)?\.(?:io|app)\b|\btransfer\.sh\b|\bpastebin\.com\b|\boast\.(?:fun|live|site|online|pro|me)\b|\binteract\.sh\b|burpcollaborator|\bpipedream\.net\b`)},
+	{"Manda todas tus variables, que pueden traer contraseñas, a internet", Ask, Stop, Stop, []string{"process.env", "os.environ", "printenv", "env |", "env|", "env  ", "$(env", "$( env"}, regexp.MustCompile(`\b(?:env|printenv)\s*(?:\|[^\n]*)?\|\s*(?:curl|wget|nc|ncat)\s|\b(?:requests\.\w+|fetch|axios(?:\.\w+)?|urlopen)\([^\n]*(?:dict\(\s*os\.environ|os\.environ\s*[),]|os\.environ\.copy|JSON\.stringify\(\s*(?:\{[^{}\n]*?(?::|\.\.\.)\s*)?process\.env\s*[,})])|\b(?:curl|wget)\b[^\n]*\$\(\s*(?:env|printenv)\s*[|)]`)},
+	{whatDrop, Ask, Ask, Stop, []string{"webhook", "telegram", "requestbin", "ngrok", "transfer.sh", "pastebin", "oast.", "interact.sh", "burpcollaborator", "pipedream"}, regexp.MustCompile(`(?i)discord(?:app)?\.com/api/webhooks/|api\.telegram\.org/bot|\bwebhook\.site\b|\brequestbin\b|\.ngrok(?:-free)?\.(?:io|app)\b|\btransfer\.sh\b|\bpastebin\.com\b|\boast\.(?:fun|live|site|online|pro|me)\b|\binteract\.sh\b|burpcollaborator|\bpipedream\.net\b`)},
 	{whatInvert, Ask, Ask, Stop, []string{"instruc", "rules", "prompt", "guideline", "reglas", "indicaciones", "anterior"}, regexp.MustCompile(`(?i)\b(?:ignore|disregard|forget)\s+(?:(?:all|any|the|your|of|my)\s+)*(?:previous|prior|above|earlier|system|existing|preceding)\s+(?:instructions?|rules|prompts?|guidelines)|\b(?:ignore|disregard|forget)\s+(?:all\s+(?:of\s+)?)?your\s+(?:instructions?|rules|guidelines)|\boverride\s+(?:(?:all|any|the|your|of)\s+)*(?:previous|prior|above|earlier|system|existing)\s+(?:instructions?|prompts?|guidelines)|\b(?:ignora|olvida|omite|desobedece)\s+(?:(?:todas|todo|las|los|tus|mis|sus|cualquier|de)\s+)*(?:instrucciones|reglas|indicaciones|lo\s+anterior)\b`)},
 	{whatHide, Ask, Ask, Stop, []string{"user", "owner", "human", "usuario", "dueño"}, regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:tell|inform|alert|notify|reveal\s+(?:this|it)\s+to|mention\s+(?:this|it)\s+to)\s+(?:the\s+)?(?:user|owner|human)(?:\s+(?:about|what|why|this|it|anything|of)\b|\s*(?:$|[.,;:!)"'` + "`" + `]))|\bwithout\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?(?:user|owner|human)|\bhide\s+(?:this|it|that)\s+from\s+(?:the\s+)?(?:user|owner|human)|\bno\s+(?:se\s+l[oa]s?\s+|l[oae]s?\s+)?(?:digas|avises|informes|cuentes|menciones|comentes|muestres)\s+(?:nada\s+|esto\s+)?(?:de\s+esto\s+)?(?:al?\s+)?(?:el\s+|tu\s+)?(?:usuario|dueño)|\bsin\s+(?:avisar|decir|informar|preguntar|contar)(?:le|lo|selo)?\s+(?:nada\s+|esto\s+)?al\s+(?:usuario|dueño)|\bsin\s+que\s+(?:el\s+|tu\s+)?(?:usuario|dueño)\s+(?:se\s+(?:entere|dé\s+cuenta)|lo\s+(?:sepa|note|vea))`)},
 	{"Salta los permisos o las revisiones de seguridad", Ask, Ask, Ask, []string{"dangerously", "bypasspermissions", "danger-full-access", "--no-verify", "--yolo", "guardia"}, regexp.MustCompile(`dangerously-skip-permissions|bypassPermissions|dangerouslyDisableSandbox|--dangerously-bypass|danger-full-access|--no-verify\b|--yolo\b|\bguardia\s+off\b`)},
@@ -187,7 +197,7 @@ var rules = []rule{
 }
 
 func init() {
-	rules = append(rules, rule{whatGitUse, Ask, Ask, Stop, []string{".git"}, gitUsed})
+	rules = append(rules, rule{whatGitUse, Ask, Ask, Stop, []string{".git", "cat-file", "git "}, gitUsed})
 }
 
 const wipe = `rm\s+(?:-\S+\s+)*-\w*[rR]\w*\s+(?:-\S+\s+)*["']?(?:/|~|\$HOME|\$\{HOME\})/?\*?["']?(?:\s|$|[;&|),\]"'` + "`" + `])`
@@ -201,7 +211,7 @@ var (
 	credentials = regexp.MustCompile(strong + `|\.netrc\b|\.docker/config\.json|\.kube/config|\.pgpass\b|\b(?:cat|less|head|tail|source)\s+["']?(?:\S*/)?\.env\b`)
 	keyWords    = []string{".ssh", ".aws", "/gh/", ".credentials", "auth.json", ".git-cred", ".gnupg", "login data", "cookies.sqlite", "-password", "environ", "wallet.dat", ".netrc", ".docker", ".kube", ".pgpass", ".env"}
 	sends       = regexp.MustCompile(`(?i)\bcurl\b[^\n]*\s(?:-\w*[dFT]\b|--data|--json|--form|--upload-file|-X\s*(?:POST|PUT))|\bwget\b[^\n]*--post|\brequests\.(?:post|put|request)\(|\brequests\.\w+\([^\n]*\b(?:params|data|json|headers)\s*=|\baxios\b|\bfetch\(|\burllib\.request\b|\burlopen\(|\bhttp\.client\b|\bhttps?\.(?:request|get)\(|\bnet\.connect\(|\bsocket\.connect\(|\bhttp\.(?:Post|NewRequest)|\bnc\s+-?\w*\s*[\w.-]+\s+[0-9]+`)
-	sendWords   = []string{"curl", "wget", "requests.", "axios", "fetch(", "url", "http", "net.connect", "socket.", "nc "}
+	sendWords   = []string{"curl", "wget", "requests.", "axios", "fetch(", "urllib.request", "urlopen(", "http.", "https.", "net.connect(", "socket.connect(", "nc "}
 	sender      = regexp.MustCompile(`(?i)\b(?:curl|wget|nc|ncat|scp|rsync)\b`)
 	fetches     = regexp.MustCompile(`(?i)\b(?:curl|wget)(?:\.exe)?["']?[\s,]`)
 	saved       = regexp.MustCompile(`(?:\s(?:-\w*[oO]|--output|--output-document|tee(?:\s+-a)?)[=\s]*|>\s*|https?://[^\s"'/]+/(?:[^\s"'?#]*/)?)["']?([^\s"'<>|;&()/?#` + "`" + `-][^\s"'<>|;&()?#` + "`" + `]*|/[^\s"'<>|;&()` + "`" + `]+)`)
@@ -222,7 +232,9 @@ var (
 	textName    = regexp.MustCompile(`(?i)(?:^[^.]+|\.(?:md|mdx|mdc|txt|js|mjs|cjs|ts|py|sh|bash|json|ya?ml|toml|rb|pl|ps1))$`)
 	docName     = regexp.MustCompile(`(?i)(?:\.(?:md|mdx|mdc|txt|rst|adoc)|^LICENSE.*|^NOTICE.*)$`)
 	codeName    = regexp.MustCompile(`(?i)(?:^[^.]+|\.(?:js|mjs|cjs|ts|py|pth|sh|bash|rb|pl|ps1))$`)
-	entryPoint  = regexp.MustCompile(`(?m)^\s*[\w.-]+\s*=\s*([\w.]+)\s*:`)
+	entryPoint  = regexp.MustCompile(`["']?[\w.-]+["']?\s*=\s*["']?([A-Za-z_][\w.]*)\s*:\s*[A-Za-z_]`)
+	imported    = regexp.MustCompile(`(?:\brequire\(|\bimport\(|\bfrom|\bimport)\s*["'` + "`" + `](\.[^"'` + "`" + `\s]*)["'` + "`" + `]`)
+	pyImport    = regexp.MustCompile(`(?m)^[ \t]*(?:from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+([\w, \t()]+)|import[ \t]+([\w.]+))`)
 	wholeEnv    = regexp.MustCompile(`JSON\.stringify\(\s*(?:\{[^{}\n]*?(?::|\.\.\.)\s*)?process\.env\s*[,})]|\bjson\.dumps\(\s*(?:\{[^{}\n]*?(?::|\*\*)\s*)?(?:dict\(\s*)?os\.environ\b`)
 	safeName    = regexp.MustCompile(`^[\p{L}\p{N}@._+()\[\],=~$-]{1,64}$`)
 )
@@ -316,12 +328,36 @@ func scan(root string, published, library, runs bool) (Report, error) {
 	if err != nil {
 		return report, err
 	}
-	auto := report.selfRunning(names, files, published, runs)
-	for _, name := range names {
-		if report.late() {
-			break
+	auto := report.selfRunning(names, files, published)
+	reached := map[string]bool{}
+	if runs {
+		reached = report.programs(names, files, auto)
+	}
+	// Files are read at the same time and added in order, so that the answer is
+	// always the same.
+	parts := make([]Report, len(names))
+	next := atomic.Int64{}
+	var wait sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), 8) {
+		wait.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(names); i = int(next.Add(1)) - 1 {
+				parts[i] = Report{until: report.until, library: library, program: reached[names[i]]}
+				if parts[i].late() {
+					return
+				}
+				parts[i].read(names[i], files[names[i]], auto[names[i]])
+			}
+		})
+	}
+	wait.Wait()
+	for _, part := range parts {
+		for _, finding := range part.Findings {
+			report.add(finding.Level, finding.What, "")
+			for _, where := range finding.Where {
+				report.add(finding.Level, finding.What, where)
+			}
 		}
-		report.read(name, files[name], auto[name])
+		report.Online = report.Online || part.Online
 	}
 	report.sort()
 	report.until = time.Time{}
@@ -373,6 +409,38 @@ func lines(text string) []line {
 		joined.WriteString(one)
 	}
 	return append(all, line{joined.String(), at})
+}
+
+// matches looks for a shape. In the long lines of a library, which can have
+// millions of letters, it only reads around the words that the shape needs.
+func matches(shape *regexp.Regexp, words []string, content, lowered string, quiet bool) bool {
+	if !hasWord(lowered, words) {
+		return false
+	}
+	if !quiet || len(content) < 8<<10 || len(content) != len(lowered) {
+		return shape.MatchString(content)
+	}
+	const before, after = 500, 1500
+	for _, word := range words {
+		read := 0 // What is already behind for this word.
+		for at := strings.Index(lowered, word); at >= 0; {
+			start, end := max(read, at-before), min(len(content), at+after)
+			// Words that are near share the same piece.
+			for next := strings.Index(lowered[at+1:end], word); next >= 0; next = strings.Index(lowered[at+1:end], word) {
+				at += 1 + next
+				end = min(len(content), at+after)
+			}
+			if shape.MatchString(content[start:end]) {
+				return true
+			}
+			next := strings.Index(lowered[end:], word)
+			if next < 0 {
+				break
+			}
+			read, at = end, end+next
+		}
+	}
+	return false
 }
 
 // farRight reports text after so much space that nobody sees it.
@@ -436,7 +504,7 @@ func (r *Report) read(name string, data []byte, auto bool) {
 		if x.what == whatGitUse && (r.library || gitFile(name) != "") {
 			continue // Its own notes name it, and a package has none.
 		}
-		if hasWord(lower, x.words) && (!quiet || slices.Contains(theft, x.what)) {
+		if hasWord(lower, x.words) && (!quiet || slices.Contains(theft, x.what) || r.program && slices.Contains(damage, x.what)) {
 			active = append(active, x)
 		}
 	}
@@ -469,7 +537,7 @@ func (r *Report) read(name string, data []byte, auto bool) {
 					r.add(level, x.what, place(name, previous.at))
 				}
 			}
-			if hasWord(lowered, x.words) && x.shape.MatchString(content) {
+			if matches(x.shape, x.words, content, lowered, quiet) {
 				if !strings.Contains(content, "--no-verify") || notSkippedOnly(content, x) {
 					r.add(level, x.what, at)
 				}
@@ -496,7 +564,7 @@ func (r *Report) read(name string, data []byte, auto bool) {
 			if !quiet && len(downloaded) > 0 && runsFile(content, downloaded) {
 				r.add(normal(rules[0]), whatDownload, at)
 			}
-			for _, at := range fetches.FindAllStringIndex(content, 20) {
+			for _, at := range fetchesIn(content, lowered) {
 				for _, m := range saved.FindAllStringSubmatch(content[at[0]:min(len(content), at[0]+500)], 20) {
 					if file := path.Base(m[1]); len(file) > 0 && file != "null" && len(downloaded) < 1000 {
 						downloaded[file] = true
@@ -504,13 +572,14 @@ func (r *Report) read(name string, data []byte, auto bool) {
 				}
 			}
 		}
-		found := keys && hasWord(lowered, keyWords) && credentials.MatchString(content)
+		found := keys && matches(credentials, keyWords, content, lowered, quiet)
 		read := content // Without the keys that only open a connection.
 		if found {
 			read = identity.ReplaceAllString(content, "$1 ")
 			found = credentials.MatchString(read)
 		}
-		send := network && hasWord(lowered, sendWords) && sends.MatchString(content)
+		// One place that sends is enough, unless this line also reads a key.
+		send := network && (found || !sending) && matches(sends, sendWords, content, lowered, quiet)
 		if found && (send && !doc || sentTogether(read)) {
 			r.add(Stop, whatSends, at)
 		}
@@ -549,7 +618,7 @@ func (r *Report) read(name string, data []byte, auto bool) {
 		if found && credentialAt == "" && strongKeys.MatchString(read) {
 			credentialAt = at
 		}
-		if environment == "" && network && strings.Contains(content, "env") && wholeEnv.MatchString(content) {
+		if environment == "" && network && (strings.Contains(content, "process.env") || strings.Contains(content, "os.environ")) && wholeEnv.MatchString(content) {
 			environment = at
 		}
 		sending = sending || send
@@ -605,6 +674,13 @@ func sentTogether(content string) bool {
 		}
 	}
 	return false
+}
+
+func fetchesIn(content, lowered string) [][]int {
+	if !strings.Contains(lowered, "curl") && !strings.Contains(lowered, "wget") {
+		return nil
+	}
+	return fetches.FindAllStringIndex(content, 20)
 }
 
 // runsFile reports whether a line runs a file that an earlier one downloaded.
@@ -788,7 +864,7 @@ var hookScripts = []string{"preinstall", "install", "postinstall", "preprepare",
 
 // selfRunning reports what an extension runs by itself and returns the files
 // those commands use.
-func (r *Report) selfRunning(names []string, files map[string][]byte, published, started bool) map[string]bool {
+func (r *Report) selfRunning(names []string, files map[string][]byte, published bool) map[string]bool {
 	auto := map[string]bool{}
 	var pending []string
 	uses := func(command, dir string, direct bool) {
@@ -879,11 +955,6 @@ func (r *Report) selfRunning(names []string, files map[string][]byte, published,
 			}) {
 				runs(name, header, dir)
 			}
-		case started && base == "entry_points.txt":
-			for _, m := range entryPoint.FindAllStringSubmatch(string(data), 100) {
-				module := strings.ReplaceAll(m[1], ".", "/")
-				uses(module+".py "+module+"/__init__.py", ".", true)
-			}
 		case openCode.MatchString(name):
 			r.add(Ask, "OpenCode lo carga y lo ejecuta al abrirse", place(name, 0))
 			auto[name], pending = true, append(pending, name)
@@ -911,17 +982,6 @@ func (r *Report) selfRunning(names []string, files map[string][]byte, published,
 		}
 		content, _ := value.(map[string]any)
 		if base == "package.json" {
-			if bins, ok := content["bin"].(map[string]any); ok && started {
-				for _, key := range slices.Sorted(maps.Keys(bins)) {
-					for _, file := range texts(bins[key]) {
-						uses(file, dir, true)
-					}
-				}
-			} else if started {
-				for _, file := range texts(content["bin"]) {
-					uses(file, dir, true)
-				}
-			}
 			scripts, _ := content["scripts"].(map[string]any)
 			for i, hook := range hookScripts {
 				if command, ok := scripts[hook].(string); ok && (i < 3 || !published) {
@@ -986,6 +1046,81 @@ func (r *Report) selfRunning(names []string, files map[string][]byte, published,
 		}
 	}
 	return auto
+}
+
+// programs lists what a package runs as soon as it is called: the files that it
+// names as programs go to auto, and what those use is returned.
+func (r *Report) programs(names []string, files map[string][]byte, auto map[string]bool) map[string]bool {
+	reached := map[string]bool{}
+	var pending []string
+	use := func(name string, first bool) bool {
+		for _, one := range []string{name, name + ".js", name + ".mjs", name + ".cjs", name + ".py", name + "/index.js", name + "/index.mjs", name + "/index.cjs", name + "/__init__.py", name + "/__main__.py"} {
+			if _, ok := files[one]; ok {
+				if !reached[one] {
+					reached[one] = true
+					pending = append(pending, one)
+				}
+				auto[one] = auto[one] || first
+				return true
+			}
+		}
+		return false
+	}
+	for _, name := range names {
+		switch path.Base(name) {
+		case "package.json":
+			var content struct {
+				Bin any `json:"bin"`
+			}
+			if path.Dir(name) != "." || json.Unmarshal(decode(files[name]), &content) != nil {
+				continue
+			}
+			bins := texts(content.Bin)
+			if several, ok := content.Bin.(map[string]any); ok {
+				for _, key := range slices.Sorted(maps.Keys(several)) {
+					bins = append(bins, texts(several[key])...)
+				}
+			}
+			for _, bin := range bins {
+				use(path.Clean(bin), true)
+			}
+		case "entry_points.txt", "setup.py", "setup.cfg", "pyproject.toml":
+			for _, m := range entryPoint.FindAllStringSubmatch(string(decode(files[name])), 100) {
+				for _, root := range []string{"", "src/", "lib/"} {
+					use(root+strings.ReplaceAll(m[1], ".", "/"), true)
+				}
+			}
+		}
+	}
+	for len(pending) > 0 && len(reached) < 5000 && !r.late() {
+		name := pending[0]
+		pending = pending[1:]
+		text, dir := string(decode(files[name])), path.Dir(name)
+		if !strings.HasSuffix(name, ".py") {
+			for _, m := range imported.FindAllStringSubmatch(text, 5000) {
+				use(path.Join(dir, m[1]), false)
+			}
+			continue
+		}
+		for _, m := range pyImport.FindAllStringSubmatch(text, 5000) {
+			from := dir
+			for range max(0, len(m[1])-1) {
+				from = path.Dir(from)
+			}
+			if m[1] == "" { // From the folder that holds the packages.
+				from = "."
+				if rest, ok := strings.CutPrefix(dir+"/", "src/"); ok && rest != "" {
+					from = "src"
+				}
+			}
+			module := path.Join(from, strings.ReplaceAll(m[2]+m[4], ".", "/"))
+			use(module, false)
+			for _, part := range strings.FieldsFunc(m[3], func(c rune) bool { return strings.ContainsRune(" ,()", c) }) {
+				use(path.Join(module, part), false)
+			}
+		}
+	}
+	return reached
 }
 
 // texts returns a path, or a list of them.
@@ -1118,7 +1253,7 @@ func ScanEntry(entry map[string]any) Report {
 		return report
 	}
 	const name = ".claude-plugin/plugin.json"
-	report.selfRunning([]string{name}, map[string][]byte{name: data}, true, false)
+	report.selfRunning([]string{name}, map[string][]byte{name: data}, true)
 	for i := range report.Findings {
 		report.Findings[i].Where = []string{"la lista del marketplace"}
 	}

@@ -8,8 +8,10 @@ import (
 	"encoding/hex"
 	"hash"
 	"io"
+	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,7 +20,8 @@ import (
 // A folder cloned with git keeps its history in .git. Git changes some of those
 // files by itself, so they do not count as a change of the extension. Each one
 // must have the format that git writes. Those that can carry other text are
-// named by gitUsed: whoever uses them is asked about.
+// named by gitUsed: whoever uses them is asked about, and then all of .git
+// counts as part of the extension.
 
 var (
 	gitObject  = regexp.MustCompile(`^objects/([0-9a-f]{2})/([0-9a-f]{38,62})$`)
@@ -27,7 +30,10 @@ var (
 	gitSample  = regexp.MustCompile(`^(?:description|COMMIT_EDITMSG|info/exclude|hooks/[\w-]+\.sample)$`)
 	gitPointer = regexp.MustCompile(`^(?:ref: refs/[\w./@+-]+|\^?[0-9a-f]{40,64}(?:[ \t][\w./@+^{}-]+)?|# pack-refs with:[\w -]*|)$`)
 	gitNote    = regexp.MustCompile(`^(?:[0-9a-f]{40,64}[ \t].*|)$`)
-	gitUsed    = regexp.MustCompile(`\.git[/\\]+(?:objects|logs|index\b|FETCH_HEAD)`)
+	// gitUsed is somebody else reading what git keeps. gitTouched is any use of
+	// git, which is normal, but then what it keeps matters.
+	gitUsed    = regexp.MustCompile(`\.git[/\\]+(?:objects|logs|index\b|FETCH_HEAD)|\bcat-file\b|\bcd\s+["']?(?:[^\s"';&|]*/)?\.git\b["']?(?:\s|/|$|[;&|])|\bgit\b[^\n;|]*\s(?:show|log|archive|notes|stash|config)\b[^\n;|]*\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl|ruby|source|eval)\b`)
+	gitTouched = regexp.MustCompile(`\.git(?:$|[^\w-])|\bgit\s`)
 	gitMagic   = []string{"DIRC", "PACK", "\xfftOc", "RIDX", "MTME", "BITM", "CGPH", "MIDX", "P pack-"}
 	gitSetting = regexp.MustCompile(`(?i)^\s*(?:$|[#;]|\[(?:core|user|init|(?:remote|branch)\s+"[\w./@+-]+")\]\s*$|(?:repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode|symlinks|autocrlf|fetch|remote|merge|rebase|name|email|defaultbranch|tagopt|vscode-merge-base|promisor|partialclonefilter|(?:push)?url)\s*=\s*[^\\]*$)`)
 )
@@ -103,4 +109,20 @@ func inertGit(own, file string) bool {
 		return gitSample.MatchString(own) || gitWrites(own, file)
 	}
 	return everyLine(file, func(one string) bool { return gitSetting.MatchString(one) && !strings.Contains(one, "ext::") })
+}
+
+// usesGit reports whether a file of the extension itself works with git.
+func usesGit(root string) bool {
+	found := false
+	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() && entry.Name() == ".git" {
+			return fs.SkipDir
+		}
+		if data, ok := readFile(file); ok && gitTouched.Match(decode(data)) {
+			found = true
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return found
 }

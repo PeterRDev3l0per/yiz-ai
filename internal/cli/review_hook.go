@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -28,10 +29,14 @@ const hookLimit = 100 * time.Second
 // maxReasons keeps the answer short, because an assistant reads it.
 const maxReasons = 6
 
+// maxInstalls ends a line made to take forever.
+const maxInstalls = 80
+
 var unknown = map[command.Reason]string{
 	command.None:      "no pude saber de dónde viene ni qué versión exacta llega. Pide el enlace o la versión y revísalo con: yiz-ai revisar <origen>",
 	command.Elsewhere: "viene de un registro que no es el público, y ese no lo puedo revisar.",
 	command.Script:    "descarga un programa y lo ejecuta sin que nadie lo lea. Descárgalo en un archivo, léelo y luego ejecútalo.",
+	command.Unclear:   "la orden abre una comilla o un paréntesis que nunca cierra, así que no sé qué instala. Escríbela completa o en partes.",
 	command.Unread:    "descarga un proyecto y lo instala en la misma orden, sin tiempo de revisarlo. Descárgalo primero y revísalo con: yiz-ai revisar <carpeta>",
 }
 
@@ -56,8 +61,8 @@ func runReviewHook(home string, stdin io.Reader, stdout io.Writer) error {
 	level, reason := intake.Pass, ""
 	if command.Approves(input.Tool.Command) {
 		level, reason = intake.Ask, "Solo el dueño aprueba extensiones: esto registra su sí."
-	} else if installs := command.Find(input.Tool.Command); len(installs) > 0 {
-		level, reason = judgeInTime(home, input.Dir, installs)
+	} else {
+		level, reason = judgeInTime(home, input.Dir, input.Tool.Command)
 	}
 	decision := map[intake.Level]string{intake.Ask: "ask", intake.Stop: "deny"}[level]
 	if decision == "" {
@@ -69,7 +74,7 @@ func runReviewHook(home string, stdin io.Reader, stdout io.Writer) error {
 }
 
 // judgeInTime answers before the limit even when a review never ends.
-func judgeInTime(home, dir string, installs []command.Install) (intake.Level, string) {
+func judgeInTime(home, dir, line string) (intake.Level, string) {
 	ctx, cancel := context.WithTimeout(context.Background(), hookLimit-10*time.Second)
 	defer cancel()
 	type answer struct {
@@ -78,6 +83,15 @@ func judgeInTime(home, dir string, installs []command.Install) (intake.Level, st
 	}
 	done := make(chan answer, 1)
 	go func() {
+		installs := command.Find(line)
+		if len(installs) == 0 {
+			done <- answer{}
+			return
+		}
+		if len(installs) > maxInstalls {
+			done <- answer{intake.Ask, "DECIDE TÚ: instala demasiadas cosas a la vez para revisarlas. Repite en grupos más chicos."}
+			return
+		}
 		level, reason := judgeInstalls(ctx, home, dir, installs)
 		done <- answer{level, reason}
 	}()
@@ -148,7 +162,7 @@ func judgeInstall(ctx context.Context, home, dir string, install command.Install
 	if install.Program != "" && hasProgram(at, install.Program) {
 		return intake.Pass, "" // The project has it, and that one runs.
 	}
-	if strings.HasPrefix(spec, "npm:") && otherNPM(home, at) {
+	if otherRegistry(home, project, at, spec) {
 		return intake.Ask, "DECIDE TÚ: " + unknown[command.Elsewhere]
 	}
 	if local, ok := localPath(home, at, spec); ok {
@@ -211,17 +225,51 @@ func hasProgram(dir, name string) bool {
 	}
 }
 
-// otherNPM reports whether a file chooses another registry for npm.
-func otherNPM(home, dir string) bool {
-	for _, folder := range []string{home, dir} {
-		data, err := os.ReadFile(filepath.Join(folder, ".npmrc"))
-		if err != nil {
-			continue
+var (
+	registryLine = regexp.MustCompile(`(?m)^\s*["']?(?:(@[^:\s"']+):)?(?:registry|npmRegistryServer)["']?\s*[:= ]\s*["']?(https?://[^\s"']+)`)
+	indexLine    = regexp.MustCompile(`(?m)^\s*(?:extra[-_])?(?:index[-_]url|default-index|find-links)\s*=\s*\[?\s*["']?(\S+)`)
+	uvIndex      = regexp.MustCompile(`(?ms)^\s*\[\[(?:tool\.uv\.)?index\]\](?:[^\[]*?)^\s*url\s*=\s*["'](https?://[^"']+)`)
+)
+
+// otherRegistry reports whether a file of the owner or of the project sends a
+// package to a registry that is not the public one.
+func otherRegistry(home, project, at, spec string) bool {
+	folders := []string{home}
+	for dir := at; within(project, dir); dir = filepath.Dir(dir) {
+		folders = append(folders, dir)
+		if dir == filepath.Dir(dir) {
+			break
 		}
-		for _, line := range strings.Split(string(data), "\n") {
-			key, value, _ := strings.Cut(strings.ReplaceAll(line, " ", ""), "=")
-			if key == "registry" && !strings.HasPrefix(strings.Trim(value, `"'`), "https://registry.npmjs.org") {
-				return true
+	}
+	if !within(project, at) {
+		folders = append(folders, at)
+	}
+	read := func(names ...string) (all []string) {
+		for _, folder := range folders {
+			for _, name := range names {
+				if data, err := os.ReadFile(filepath.Join(folder, name)); err == nil {
+					all = append(all, string(data))
+				}
+			}
+		}
+		return all
+	}
+	if name, ok := strings.CutPrefix(spec, "npm:"); ok {
+		for _, text := range read(".npmrc", ".yarnrc", ".yarnrc.yml", "bunfig.toml") {
+			for _, m := range registryLine.FindAllStringSubmatch(text, -1) {
+				if (m[1] == "" || strings.HasPrefix(name, m[1]+"/")) && !command.Official(m[2]) {
+					return true
+				}
+			}
+		}
+	}
+	if strings.HasPrefix(spec, "pypi:") {
+		texts := read("uv.toml", "pyproject.toml", ".config/pip/pip.conf", ".pip/pip.conf", ".config/uv/uv.toml", "Library/Application Support/pip/pip.conf", "pip/pip.ini")
+		for _, text := range texts {
+			for _, m := range append(indexLine.FindAllStringSubmatch(text, -1), uvIndex.FindAllStringSubmatch(text, -1)...) {
+				if !command.Official(m[1]) {
+					return true
+				}
 			}
 		}
 	}
@@ -234,7 +282,7 @@ func decide(extension bool, result outcome) (intake.Level, string) {
 	switch {
 	case result.approved:
 		return intake.Pass, ""
-	case !extension && level == intake.Ask && len(result.report.Findings) == 1 && result.source.New && result.source.Settled != "" && !result.source.Exact:
+	case !extension && (level == intake.Ask && len(result.report.Findings) == 1 || level == intake.Stop && result.source.Veteran && !result.report.Reported()) && result.source.New && result.source.Settled != "" && !result.source.Exact:
 		// Nobody asked for this exact version, so the assistant can correct it.
 		return intake.Stop, fmt.Sprintf("USA OTRA VERSIÓN: %s se publicó hace menos de una semana, cuando suelen descubrirse las maliciosas. Repite con la versión %s. Si el dueño quiere la nueva, escribe su número completo y él decide.", name, result.source.Settled)
 	case level == intake.Stop:

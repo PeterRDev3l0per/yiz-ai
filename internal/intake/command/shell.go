@@ -28,15 +28,82 @@ type heredoc struct {
 
 // split cuts a line into its commands and words. An expansion stays as it is
 // written, so a word that depends on one keeps its "$". Parentheses come as a
-// piece of their own.
-func split(line string) []piece {
-	var all []piece
+// piece of their own. It is false for a line that never closes what it opens,
+// which cannot be trusted.
+func split(line string) ([]piece, bool) {
+	r := reader{text: []rune(line), closed: true}
+	r.commands(false)
+	return r.all, r.closed
+}
+
+type reader struct {
+	text   []rune
+	at     int
+	closed bool
+	depth  int
+	all    []piece
+}
+
+func (r *reader) next(want string) bool {
+	for i, c := range []rune(want) {
+		if r.at+1+i >= len(r.text) || r.text[r.at+1+i] != c {
+			return false
+		}
+	}
+	return true
+}
+
+// inner reads a substitution that starts at the parenthesis, with the same
+// rules as the rest, and leaves the reader on the one that closes it.
+func (r *reader) inner() string {
+	start := r.at + 1
+	if r.depth > 20 {
+		r.closed, r.at = false, len(r.text)
+		return string(r.text[min(start, len(r.text)):])
+	}
+	if r.next("(") { // Arithmetic, where "<<" is a number moving.
+		depth := 0
+		for ; r.at < len(r.text); r.at++ {
+			switch r.text[r.at] {
+			case '(':
+				depth++
+			case ')':
+				if depth--; depth == 0 {
+					return string(r.text[start:r.at])
+				}
+			}
+		}
+		r.closed = false
+		return string(r.text[start:])
+	}
+	nested := reader{text: r.text, at: start, closed: true, depth: r.depth + 1}
+	if !nested.commands(true) || !nested.closed {
+		r.closed = false
+	}
+	r.at = nested.at
+	return string(r.text[start:min(r.at, len(r.text))])
+}
+
+func (r *reader) ticks() string {
+	start := r.at + 1
+	for r.at++; r.at < len(r.text) && r.text[r.at] != '`'; r.at++ {
+		if r.text[r.at] == '\\' {
+			r.at++
+		}
+	}
+	if r.at >= len(r.text) {
+		r.closed = false
+	}
+	return string(r.text[min(start, len(r.text)):min(r.at, len(r.text))])
+}
+
+// commands reads until the end, or until the parenthesis that closes a
+// substitution. It is false when that one never comes.
+func (r *reader) commands(nested bool) bool {
 	var now piece
 	var word strings.Builder
 	var waiting []heredoc
-	open, quoted, quote, redirect := false, false, rune(0), ""
-	runes := []rune(line)
-	i := 0
+	open, quoted, quote, redirect, parentheses := false, false, rune(0), "", 0
 
 	endWord := func() {
 		text := word.String()
@@ -45,7 +112,7 @@ func split(line string) []piece {
 			case redirect == "":
 				now.words = append(now.words, text)
 			case redirect == "<<" || redirect == "<<-":
-				waiting = append(waiting, heredoc{text, redirect == "<<-", !quoted, len(all)})
+				waiting = append(waiting, heredoc{text, redirect == "<<-", !quoted, len(r.all)})
 			case redirect == "<<<":
 				now.input += text + "\n"
 			case strings.HasPrefix(redirect, ">") && strings.Trim(text, "0123456789-") != "":
@@ -59,172 +126,174 @@ func split(line string) []piece {
 	endPiece := func(pipe bool) {
 		endWord()
 		redirect = ""
-		if len(now.words)+len(now.into)+len(now.inner) > 0 || now.input != "" || len(waiting) > 0 && waiting[len(waiting)-1].at == len(all) {
-			all = append(all, now)
+		if len(now.words)+len(now.into)+len(now.inner) > 0 || now.input != "" || len(waiting) > 0 && waiting[len(waiting)-1].at == len(r.all) {
+			r.all = append(r.all, now)
 		}
 		now = piece{piped: pipe}
 	}
-	// inside returns what a substitution holds and leaves i on its last rune.
-	inside := func() string {
-		start, depth, in := i+1, 0, rune(0)
-		for ; i < len(runes); i++ {
-			switch r := runes[i]; {
-			case r == '\\' && in != '\'':
-				i++
-			case in != 0:
-				if r == in {
-					in = 0
-				}
-			case r == '\'' || r == '"':
-				in = r
-			case r == '(':
-				depth++
-			case r == ')':
-				if depth--; depth == 0 {
-					return string(runes[start:i])
-				}
-			}
-		}
-		return string(runes[min(start, len(runes)):])
+	expand := func(text string) {
+		now.inner = append(now.inner, text)
+		word.WriteRune('$')
+		open = true
 	}
-	ticks := func() string {
-		start := i + 1
-		for i++; i < len(runes) && runes[i] != '`'; i++ {
-			if runes[i] == '\\' {
-				i++
-			}
-		}
-		return string(runes[min(start, len(runes)):min(i, len(runes))])
-	}
+	braces := 0 // Inside ${…}, where only quotes and substitutions matter.
 
-	for ; i < len(runes); i++ {
-		r := runes[i]
-		next := func(want rune) bool { return i+1 < len(runes) && runes[i+1] == want }
+	for ; r.at < len(r.text); r.at++ {
+		c := r.text[r.at]
 		switch {
 		case quote == '\'':
-			if r == quote {
+			if c == quote {
 				quote = 0
 			} else {
-				word.WriteRune(r)
+				word.WriteRune(c)
 			}
-		case r == '\\':
-			if i++; i < len(runes) && runes[i] != '\n' {
-				if quote != 0 && !strings.ContainsRune("$`\"\\", runes[i]) {
+		case c == '\\':
+			if r.at++; r.at < len(r.text) && r.text[r.at] != '\n' {
+				if quote != 0 && !strings.ContainsRune("$`\"\\", r.text[r.at]) {
 					word.WriteRune('\\')
 				}
-				word.WriteRune(runes[i])
+				word.WriteRune(r.text[r.at])
 				open = true
 			}
-		case r == '$' && next('('), quote == 0 && (r == '<' || r == '>') && next('('):
-			i++
-			now.inner = append(now.inner, inside())
-			word.WriteRune('$')
+		case c == '$' && r.next("("), quote == 0 && braces == 0 && (c == '<' || c == '>') && r.next("("):
+			r.at++
+			expand(r.inner())
+		case c == '`':
+			expand(r.ticks())
+		case c == '$' && r.next("{"):
+			r.at++
+			braces++
+			word.WriteString("${")
 			open = true
-		case r == '`':
-			now.inner = append(now.inner, ticks())
-			word.WriteRune('$')
-			open = true
-		case r == '$' && next('{'):
-			for ; i < len(runes) && runes[i] != '}'; i++ {
-				word.WriteRune(runes[i])
-			}
-			word.WriteRune('}')
-			open = true
+		case braces > 0 && c == '}':
+			braces--
+			word.WriteRune(c)
 		case quote != 0:
-			if r == quote {
+			if c == quote {
 				quote = 0
 			} else {
-				word.WriteRune(r)
+				word.WriteRune(c)
 			}
-		case r == '$' && (next('\'') || next('"')):
-		case r == '\'' || r == '"':
-			quote, open, quoted = r, true, true
-		case r == '&' && next('>'):
+		case c == '$' && r.next("'"): // Here a backslash protects the quote.
+			for r.at += 2; r.at < len(r.text) && r.text[r.at] != '\''; r.at++ {
+				if r.text[r.at] == '\\' && r.at+1 < len(r.text) {
+					r.at++
+				}
+				word.WriteRune(r.text[r.at])
+			}
+			if r.at >= len(r.text) {
+				r.closed = false
+			}
+			open, quoted = true, true
+		case c == '$' && r.next(`"`):
+		case c == '\'' && braces > 0 && quote == '"':
+			word.WriteRune(c)
+		case c == '\'' || c == '"':
+			quote, open, quoted = c, true, true
+		case braces > 0:
+			word.WriteRune(c)
+		case c == '&' && r.next(">"):
 			endWord()
-		case r == '<' || r == '>':
+		case c == '<' || c == '>':
 			if open && !quoted && strings.Trim(word.String(), "0123456789") == "" {
 				word.Reset() // The number of the output.
 				open = false
 			}
 			endWord()
-			operator := string(r)
-			for i+1 < len(runes) && len(operator) < 3 && strings.ContainsRune("<>&|-", runes[i+1]) {
-				if runes[i+1] == '-' && operator != "<<" {
+			operator := string(c)
+			for r.at+1 < len(r.text) && len(operator) < 3 && strings.ContainsRune("<>&|-", r.text[r.at+1]) {
+				if r.text[r.at+1] == '-' && operator != "<<" {
 					break
 				}
-				i++
-				operator += string(runes[i])
+				r.at++
+				operator += string(r.text[r.at])
 			}
 			redirect = operator
-		case r == '\n':
+		case c == '\n':
 			endPiece(false)
 			if len(waiting) > 0 {
-				i = bodies(runes, i+1, waiting, all) - 1
+				r.bodies(waiting)
 				waiting = nil
 			}
-		case r == ';':
+		case c == ';':
 			endPiece(false)
-		case r == '&':
-			if next('&') {
-				i++
+		case c == '&':
+			if r.next("&") {
+				r.at++
 			}
 			endPiece(false)
-		case r == '|':
-			pipe := !next('|')
-			if !pipe || next('&') {
-				i++
+		case c == '|':
+			pipe := !r.next("|")
+			if !pipe || r.next("&") {
+				r.at++
 			}
 			endPiece(pipe)
-		case r == '(' || r == ')':
+		case c == '(' && !open && len(now.words) == 0 && r.next("("):
+			now.inner = append(now.inner, r.inner())
 			endPiece(false)
-			all = append(all, piece{words: []string{string(r)}})
-		case r == '#' && !open:
-			for i+1 < len(runes) && runes[i+1] != '\n' {
-				i++
+		case c == '(':
+			parentheses++
+			endPiece(false)
+			r.all = append(r.all, piece{words: []string{"("}})
+		case c == ')':
+			endPiece(false)
+			if nested && parentheses == 0 {
+				return true
 			}
-		case r == ' ' || r == '\t' || r == '\r':
+			parentheses--
+			r.all = append(r.all, piece{words: []string{")"}})
+		case c == '#' && !open:
+			for r.at+1 < len(r.text) && r.text[r.at+1] != '\n' {
+				r.at++
+			}
+		case c == ' ' || c == '\t' || c == '\r':
 			endWord()
 		default:
-			word.WriteRune(r)
+			word.WriteRune(c)
 			open = true
 		}
 	}
+	r.closed = r.closed && quote == 0 && braces == 0
 	endPiece(false)
-	return all
+	return false
 }
 
-// bodies gives each piece the text written below its line, and returns where
-// the next line starts.
-func bodies(runes []rune, at int, waiting []heredoc, all []piece) int {
+// bodies gives each piece the text written below its line, and leaves the
+// reader on the end of the last one.
+func (r *reader) bodies(waiting []heredoc) {
+	at := r.at + 1
 	for _, one := range waiting {
 		var body strings.Builder
-		for at < len(runes) {
+		found := false
+		for at < len(r.text) && !found {
 			end := at
-			for end < len(runes) && runes[end] != '\n' {
+			for end < len(r.text) && r.text[end] != '\n' {
 				end++
 			}
-			text := string(runes[at:end])
-			at = end + 1
+			text := string(r.text[at:end])
 			if one.tabs {
 				text = strings.TrimLeft(text, "\t")
 			}
-			if text == one.end {
-				break
+			if found = text == one.end; !found {
+				body.WriteString(text + "\n")
 			}
-			body.WriteString(text + "\n")
+			at = end + 1
 		}
-		if one.at >= len(all) {
+		r.closed = r.closed && found
+		if one.at >= len(r.all) {
 			continue
 		}
-		all[one.at].input += body.String()
+		r.all[one.at].input += body.String()
 		if one.expanded && strings.ContainsAny(body.String(), "`$") {
-			// Between double quotes only the substitutions are read.
-			for _, found := range split(`"` + strings.ReplaceAll(body.String(), `"`, "") + `"`) {
-				all[one.at].inner = append(all[one.at].inner, found.inner...)
+			// As between double quotes, only the substitutions are read.
+			pieces, closed := split(`"` + strings.ReplaceAll(body.String(), `"`, "") + `"`)
+			r.closed = r.closed && closed
+			for _, found := range pieces {
+				r.all[one.at].inner = append(r.all[one.at].inner, found.inner...)
 			}
 		}
 	}
-	return min(at, len(runes)+1)
+	r.at = min(at, len(r.text)) - 1
 }
 
 var assignment = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_@:]*)=(.*)$`)

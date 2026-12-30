@@ -11,7 +11,8 @@ import (
 // that would arrive, so what is not understood has no answer.
 
 var (
-	numbers    = regexp.MustCompile(`^v?([0-9]{1,9}(?:\.[0-9]{1,9}){0,4})$`)
+	numbers    = regexp.MustCompile(`^v?([0-9]{1,9}(?:\.[0-9]{1,9}){0,4})(?:[.-]?post([0-9]{1,8}))?$`)
+	beginning  = regexp.MustCompile(`^v?[0-9]{1,9}(?:\.[0-9]{1,9}){0,4}`)
 	comparator = regexp.MustCompile(`^(\^|~=|~|>=|<=|==|!=|>|<|=)?\s*v?([0-9]{1,9}(?:\.[0-9]{1,9}){0,4})((?:\.[x*]){1,2})?$`)
 	afterSign  = regexp.MustCompile(`([\^~<>=!])\s+`)
 	trial      = regexp.MustCompile(`(?i)[0-9][._-]?(?:a|b|c|rc|alpha|beta|pre|preview|dev)[._-]?[0-9]*`)
@@ -26,6 +27,10 @@ func numeric(version string) []int {
 	for _, part := range strings.Split(m[1], ".") {
 		number, _ := strconv.Atoi(part)
 		parts = append(parts, number)
+	}
+	if m[2] != "" { // A repair of the same version, after all its numbers.
+		number, _ := strconv.Atoi(m[2])
+		parts = append(append(parts, make([]int, 5-len(parts))...), number+1)
 	}
 	return parts
 }
@@ -138,13 +143,15 @@ func within(text string, python bool) func([]int) bool {
 // inside, as npm does, and otherwise the highest one.
 func choose(versions []string, preferred string, inside func([]int) bool) string {
 	best, found := []int(nil), ""
+	var strange [][]int // What old versions with letters start with.
 	for _, version := range versions {
 		parts := numeric(version)
 		if parts == nil {
 			if trial.MatchString(version) || strings.ContainsAny(version, "-") {
 				continue
 			}
-			return "" // It could be the one that arrives.
+			strange = append(strange, numeric(beginning.FindString(version)))
+			continue
 		}
 		if !inside(parts) {
 			continue
@@ -155,6 +162,9 @@ func choose(versions []string, preferred string, inside func([]int) bool) string
 		if best == nil || compare(parts, best) > 0 {
 			best, found = parts, version
 		}
+	}
+	if slices.ContainsFunc(strange, func(parts []int) bool { return parts == nil || best == nil || compare(parts, best) >= 0 }) {
+		return "" // It could be the one that arrives.
 	}
 	return found
 }

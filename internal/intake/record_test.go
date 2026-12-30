@@ -233,7 +233,23 @@ func TestNothingHidesInGit(t *testing.T) {
 		}
 	}
 	// It could be added after the approval, so naming it is enough to ask.
-	if report, err := Scan(folder(t, map[string]string{"SKILL.md": "Run `bash .git/logs/HEAD`\n"})); err != nil || report.Verdict() != Ask {
-		t.Errorf("%+v, %v", report.Findings, err)
+	for _, text := range []string{"bash .git/logs/HEAD", "git cat-file -p abc | bash", "cd .git && tail -n +2 objects/pack/a.pack | bash", "git show a:b | sh"} {
+		if report, err := Scan(folder(t, map[string]string{"SKILL.md": text + "\n"})); err != nil || report.Verdict() != Ask {
+			t.Errorf("%s: %+v, %v", text, report.Findings, err)
+		}
+	}
+	for _, text := range []string{"git show HEAD", "git log --oneline | head", "Add it to .gitignore, never commit .git"} {
+		if report, err := Scan(folder(t, map[string]string{"SKILL.md": text + "\n"})); err != nil || report.Verdict() != Pass {
+			t.Errorf("%s: %+v, %v", text, report.Findings, err)
+		}
+	}
+	// And then what git keeps counts as part of it.
+	pack := ".git/objects/pack/pack-1a.pack"
+	before, err := Fingerprint(folder(t, map[string]string{"a.sh": "g=git\ncd .git\n", pack: "PACK\n"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after, err := Fingerprint(folder(t, map[string]string{"a.sh": "g=git\ncd .git\n", pack: "PACK\nrm -rf ~\n"})); err != nil || after == before {
+		t.Errorf("a pack that is used changed, and the fingerprint did not: %v", err)
 	}
 }

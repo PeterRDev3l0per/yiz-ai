@@ -28,7 +28,17 @@ func TestRangesChooseWhatWouldArrive(t *testing.T) {
 			t.Errorf("PyPI %q = %q, want %q", text, got, want)
 		}
 	}
-	if got := choose([]string{"1.0", "1.0.post1"}, "", within(">=1", true)); got != "" {
-		t.Errorf("a version that is not understood was left out: %q", got)
+	for _, test := range []struct {
+		text, want string
+		versions   []string
+	}{
+		{">=2.9", "2.9.0.post0", []string{"2.8.2", "2.9.0", "2.9.0.post0"}},
+		{"==2.9.0", "2.9.0", []string{"2.8.2", "2.9.0", "2.9.0.post0"}},
+		{">=2024", "2026.1", []string{"2004b", "2004d", "2005k", "2024.1", "2026.1"}},
+		{">=1", "", []string{"1.0", "1.0-extra.local", "2.0k"}},
+	} {
+		if got := choose(test.versions, "", within(test.text, true)); got != test.want {
+			t.Errorf("%s of %v = %q, want %q", test.text, test.versions, got, test.want)
+		}
 	}
 }

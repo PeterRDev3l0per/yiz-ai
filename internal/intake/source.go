@@ -75,6 +75,9 @@ type Source struct {
 	// that is not, when there is one.
 	New     bool
 	Settled string
+	// Veteran is a package with years of versions that many use. What it does
+	// with keys may be its job, so for a library the owner decides.
+	Veteran bool
 	// Exact means that this version was asked for by its whole number.
 	Exact bool
 	// Several means that each system gets a different file.
@@ -365,6 +368,22 @@ func settled(current string, published map[string]time.Time) string {
 	return found
 }
 
+const manyDownloads = 50000 // In a week.
+
+// veteran reports a package with a year of history and ten versions or more.
+func veteran(published []time.Time) bool {
+	old, oldest := 0, now()
+	for _, at := range published {
+		if !at.IsZero() && now().Sub(at) >= 7*24*time.Hour {
+			old++
+			if at.Before(oldest) {
+				oldest = at
+			}
+		}
+	}
+	return old >= 10 && now().Sub(oldest) >= 365*24*time.Hour
+}
+
 func (s *Source) ask(what string) {
 	s.Findings = append(s.Findings, Finding{Level: Ask, What: what})
 }
@@ -440,8 +459,15 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 	var weekly struct {
 		Downloads *int `json:"downloads"`
 	}
-	if data, err := get(ctx, npmDownloads+"/"+name, 1<<20); err == nil && json.Unmarshal(data, &weekly) == nil && weekly.Downloads != nil && *weekly.Downloads < 500 {
-		source.ask("Casi nadie lo descarga. Confirma que el nombre sea el del proyecto que buscas")
+	if data, err := get(ctx, npmDownloads+"/"+name, 1<<20); err == nil && json.Unmarshal(data, &weekly) == nil && weekly.Downloads != nil {
+		if *weekly.Downloads < 500 {
+			source.ask("Casi nadie lo descarga. Confirma que el nombre sea el del proyecto que buscas")
+		}
+		var published []time.Time
+		for other := range info.Versions {
+			published = append(published, when(other))
+		}
+		source.Veteran = *weekly.Downloads >= manyDownloads && veteran(published)
 	}
 	if !strings.HasPrefix(chosen.Dist.Tarball, npmRegistry+"/") {
 		return Source{}, errors.New("npm manda a descargar este paquete desde otro sitio, y no lo hice. No lo instales")
@@ -555,6 +581,18 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 		}
 	}
 	ages(&source, file.Uploaded, time.Time{})
+	if fixed { // The answer for one version does not list the others.
+		if data, err := get(ctx, pypiRegistry+"/"+name+"/json", 50<<20); err == nil {
+			_ = json.Unmarshal(data, &info) // Without a list it is not a veteran.
+		}
+	}
+	var published []time.Time
+	for _, files := range info.Releases {
+		if len(files) > 0 {
+			published = append(published, files[0].Uploaded)
+		}
+	}
+	source.Veteran = veteran(published)
 	if source.New {
 		source.Settled = settled(version, usable)
 	}
