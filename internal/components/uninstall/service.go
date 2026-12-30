@@ -24,6 +24,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
@@ -1073,7 +1074,7 @@ func (s *Service) componentOperations(adapter agents.Adapter, componentID model.
 			targets = append(targets, path)
 			switch adapter.Agent() {
 			case model.AgentClaudeCode:
-				ops = append(ops, rewriteJSONFile(path, jsonPath{"permissions"}))
+				ops = append(ops, rewriteJSONFileWith(path, permissions.RemoveClaudeCodeDefaults))
 			case model.AgentOpenCode:
 				ops = append(ops, rewriteJSONFile(path, jsonPath{"permission"}))
 			case model.AgentGeminiCLI:
@@ -1353,6 +1354,12 @@ func cutLeadingEOL(s string) (string, bool) {
 }
 
 func rewriteJSONFile(path string, jsonPaths ...jsonPath) operation {
+	return rewriteJSONFileWith(path, func(raw []byte) ([]byte, bool, error) {
+		return removeJSONPaths(raw, jsonPaths...)
+	})
+}
+
+func rewriteJSONFileWith(path string, rewrite func([]byte) ([]byte, bool, error)) operation {
 	return operation{
 		typeID: opRewriteFile,
 		path:   path,
@@ -1364,7 +1371,7 @@ func rewriteJSONFile(path string, jsonPaths ...jsonPath) operation {
 				}
 				return false, false, fmt.Errorf("read json file %q: %w", path, err)
 			}
-			updated, changed, err := removeJSONPaths(raw, jsonPaths...)
+			updated, changed, err := rewrite(raw)
 			if err != nil {
 				return false, false, fmt.Errorf("clean json file %q: %w", path, err)
 			}

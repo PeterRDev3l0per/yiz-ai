@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
@@ -27,11 +28,65 @@ func TargetPath(homeDir string, adapter agents.Adapter) string {
 	return adapter.SettingsPath(homeDir)
 }
 
-// claudeCodeOverlayJSON sets Claude Code to bypassPermissions mode (auto-accept all).
-// Valid modes: "acceptEdits", "bypassPermissions", "default", "dontAsk", "plan".
+// claudeCodeOverlayJSON lets Claude Code work on its own and ask before the
+// delicate actions. In auto mode a classifier reviews each action instead of
+// prompting; ask rules prompt in every mode, and deny rules always win. The ask
+// rules cover the usual form of a command, not every way to run the program:
+// https://code.claude.com/docs/en/permissions
 var claudeCodeOverlayJSON = []byte(`{
   "permissions": {
-    "defaultMode": "bypassPermissions",
+    "defaultMode": "auto",
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git clean *)",
+      "Bash(git reset --hard *)",
+      "Bash(git branch -D *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh release *)",
+      "Bash(gh repo create *)",
+      "Bash(gh repo delete *)",
+      "Bash(gh repo edit *)",
+      "Bash(npm publish *)",
+      "Bash(docker push *)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(shred *)",
+      "Bash(sudo *)",
+      "Bash(npm install *)",
+      "Bash(npm i *)",
+      "Bash(npm add *)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm add *)",
+      "Bash(yarn add *)",
+      "Bash(bun install *)",
+      "Bash(bun add *)",
+      "Bash(pip install *)",
+      "Bash(pip3 install *)",
+      "Bash(pipx install *)",
+      "Bash(uv add *)",
+      "Bash(uv pip install *)",
+      "Bash(uv tool install *)",
+      "Bash(cargo install *)",
+      "Bash(go install *)",
+      "Bash(brew install *)",
+      "Bash(pacman *)",
+      "Bash(yay *)",
+      "Bash(paru *)",
+      "Bash(apt *)",
+      "Bash(apt-get *)",
+      "Bash(dnf *)",
+      "Bash(claude mcp add *)",
+      "Bash(claude plugin install *)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(sftp *)",
+      "Bash(rsync *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)"
+    ],
     "deny": [
       "Bash(rm -rf /)",
       "Bash(sudo rm -rf /)",
@@ -154,7 +209,8 @@ var staleClaudeCodeDenyRules = map[string]string{
 	"Edit(.config/gh/hosts.yml)": "Edit(~/.config/gh/hosts.yml)",
 }
 
-// mergeClaudeCodePermissionsForPath seeds deny only when absent. Existing lists,
+// mergeClaudeCodePermissionsForPath seeds the mode and the ask and
+// deny lists only when absent. Existing lists,
 // including an explicit empty list, belong to the user; reinjection must neither
 // replace them nor append defaults that undo a deliberately narrowed policy. It
 // only anchors stale package rules in place, dropping any duplicate.
@@ -164,7 +220,7 @@ func mergeClaudeCodePermissionsForPath(path string, base, overlay []byte) ([]byt
 		return filemerge.MergeJSONObjectsForPath(path, base, overlay)
 	}
 	permissions, _ := existing["permissions"].(map[string]any)
-	if _, exists := permissions["deny"]; !exists {
+	if len(permissions) == 0 {
 		return filemerge.MergeJSONObjectsForPath(path, base, overlay)
 	}
 	defaults, err := filemerge.UnmarshalJSONObject(overlay)
@@ -172,7 +228,9 @@ func mergeClaudeCodePermissionsForPath(path string, base, overlay []byte) ([]byt
 		return nil, err
 	}
 	if defaultPermissions, ok := defaults["permissions"].(map[string]any); ok {
-		delete(defaultPermissions, "deny")
+		for key := range permissions {
+			delete(defaultPermissions, key)
+		}
 		if deny, ok := permissions["deny"].([]any); ok {
 			defaultPermissions["deny"] = anchorStaleClaudeCodeDenyRules(deny)
 		}
@@ -394,4 +452,68 @@ var osReadFile = func(path string) ([]byte, error) {
 	}
 
 	return content, nil
+}
+
+// RemoveClaudeCodeDefaults takes back what this package wrote to a Claude Code
+// settings document: the default mode and the default ask and deny
+// rules. Every other
+// rule or mode belongs to the user and stays. It reports whether it changed
+// anything.
+func RemoveClaudeCodeDefaults(raw []byte) ([]byte, bool, error) {
+	settings, err := filemerge.UnmarshalJSONObject(raw)
+	if err != nil {
+		return nil, false, err
+	}
+	current, ok := settings["permissions"].(map[string]any)
+	if !ok {
+		return raw, false, nil
+	}
+	var defaults struct {
+		Permissions struct {
+			DefaultMode string   `json:"defaultMode"`
+			Ask         []string `json:"ask"`
+			Deny        []string `json:"deny"`
+		} `json:"permissions"`
+	}
+	if err := json.Unmarshal(claudeCodeOverlayJSON, &defaults); err != nil {
+		return nil, false, err
+	}
+
+	changed := false
+	if current["defaultMode"] == defaults.Permissions.DefaultMode {
+		delete(current, "defaultMode")
+		changed = true
+	}
+	for key, ours := range map[string][]string{"ask": defaults.Permissions.Ask, "deny": defaults.Permissions.Deny} {
+		rules, ok := current[key].([]any)
+		if !ok {
+			continue
+		}
+		// A list that misses one of our rules was written or edited by the
+		// user, so all of it stays.
+		if slices.ContainsFunc(ours, func(rule string) bool { return !slices.Contains(rules, any(rule)) }) {
+			continue
+		}
+		kept := slices.DeleteFunc(slices.Clone(rules), func(rule any) bool {
+			name, isString := rule.(string)
+			return isString && slices.Contains(ours, name)
+		})
+		changed = true
+		if len(kept) == 0 {
+			delete(current, key)
+		} else {
+			current[key] = kept
+		}
+	}
+	if !changed {
+		return raw, false, nil
+	}
+	if len(current) == 0 {
+		delete(settings, "permissions")
+	}
+	updated, err := json.MarshalIndent(settings, "", "  ")
+	if err != nil {
+		return nil, false, err
+	}
+	return append(updated, '\n'), true, nil
 }

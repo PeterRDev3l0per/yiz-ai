@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -696,7 +697,7 @@ func TestInjectClaudeCodePreservesExistingDeny(t *testing.T) {
 			want := map[string]any{
 				"permissions": map[string]any{
 					"deny": wantDeny, "allow": []any{"Read(public.txt)"},
-					"ask": []any{"Bash(git push *)"}, "defaultMode": "bypassPermissions",
+					"ask": []any{"Bash(git push *)"}, "defaultMode": "auto",
 				},
 				"unrelated": "keep",
 			}
@@ -825,7 +826,7 @@ func TestInjectAddsEnvToDenyList(t *testing.T) {
 	t.Fatalf("deny list missing explicit .env rule: %#v", denyList)
 }
 
-func TestInjectClaudeCodeUsesBypassPermissions(t *testing.T) {
+func TestInjectClaudeCodeAsksBeforeDelicateActions(t *testing.T) {
 	home := t.TempDir()
 
 	if _, err := Inject(home, claudeAdapter()); err != nil {
@@ -849,8 +850,14 @@ func TestInjectClaudeCodeUsesBypassPermissions(t *testing.T) {
 	}
 
 	mode, ok := perms["defaultMode"].(string)
-	if !ok || mode != "bypassPermissions" {
-		t.Fatalf("expected defaultMode=bypassPermissions, got %q", mode)
+	if !ok || mode != "auto" {
+		t.Fatalf("defaultMode = %q, want auto", mode)
+	}
+	ask, _ := perms["ask"].([]any)
+	for _, rule := range []string{"Bash(git push *)", "Bash(rm *)", "Bash(npm install *)", "Bash(sudo *)", "Bash(ssh *)"} {
+		if !slices.Contains(ask, any(rule)) {
+			t.Errorf("ask rules miss %q: %v", rule, ask)
+		}
 	}
 }
 
@@ -1166,10 +1173,10 @@ func TestInjectClaudeCodeDefaultDenyRulesApplied(t *testing.T) {
 		}
 	}
 
-	// The overlay wins for defaultMode because arrays replace but maps deep-merge.
+	// A mode that is already set belongs to the user.
 	mode, _ := perms["defaultMode"].(string)
-	if mode != "bypassPermissions" {
-		t.Errorf("expected defaultMode=bypassPermissions after overlay, got %q", mode)
+	if mode != "default" {
+		t.Errorf("defaultMode = %q after overlay, want the user's default", mode)
 	}
 }
 
@@ -1326,5 +1333,44 @@ func TestInjectKeepsUserAskByDefault(t *testing.T) {
 	}
 	if got := remoteAction(t, raw, "git push"); got != "ask" {
 		t.Errorf("overlay ask lost: got %s", got)
+	}
+}
+
+// The permission mode belongs to the user once it is set: only a missing one
+// gets the default.
+func TestInjectClaudeCodeKeepsTheChosenMode(t *testing.T) {
+	for _, mode := range []string{"default", "acceptEdits", "plan"} {
+		t.Run(mode, func(t *testing.T) {
+			home := t.TempDir()
+			settingsPath := filepath.Join(home, ".claude", "settings.json")
+			if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(settingsPath, []byte(`{"permissions":{"defaultMode":"`+mode+`"}}`), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Inject(home, claudeAdapter()); err != nil {
+				t.Fatal(err)
+			}
+			content, err := os.ReadFile(settingsPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got struct {
+				Permissions struct {
+					DefaultMode string   `json:"defaultMode"`
+					Deny        []string `json:"deny"`
+				} `json:"permissions"`
+			}
+			if err := json.Unmarshal(content, &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Permissions.DefaultMode != mode {
+				t.Errorf("defaultMode = %q, want the user's %q", got.Permissions.DefaultMode, mode)
+			}
+			if len(got.Permissions.Deny) == 0 {
+				t.Error("the missing deny list was not added")
+			}
+		})
 	}
 }
