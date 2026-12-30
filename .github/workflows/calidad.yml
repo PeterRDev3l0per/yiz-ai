@@ -1,0 +1,94 @@
+# Runs on every push. It uses no actions made by others: only git, Go and the
+# scripts of this repository, so the same checks run on any computer.
+name: Calidad
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GOTOOLCHAIN: auto
+  REPO: ${{ github.server_url }}/${{ github.repository }}
+
+jobs:
+  codigo:
+    name: Código y secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - name: Traer el código
+        run: |
+          git init -q .
+          # The scan of secrets reads the history that the push brings.
+          git fetch -q --no-tags "$REPO" "$GITHUB_SHA" main
+          git checkout -q "$GITHUB_SHA"
+      - name: Formato, análisis de Go y scripts
+        run: scripts/ci.sh codigo
+      - name: Secretos en los commits nuevos
+        run: |
+          base="$(git ls-remote "$REPO" refs/heads/main | cut -f1)"
+          if [ "$GITHUB_REF" = refs/heads/main ] && git cat-file -e "$BEFORE" 2>/dev/null; then base="$BEFORE"; fi
+          scripts/ci.sh secretos "$base"
+
+  pruebas:
+    name: Pruebas de ${{ matrix.modulo }} en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-latest, windows-latest]
+        modulo: [yiz-ai, yiz-brain]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 45
+    steps:
+      - &traer
+        name: Traer el código
+        run: |
+          git init -q .
+          git fetch -q --no-tags --depth 1 "$REPO" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Pruebas
+        working-directory: ${{ matrix.modulo == 'yiz-brain' && 'brain' || '.' }}
+        run: '"$GITHUB_WORKSPACE/scripts/test.sh" -timeout 40m ./...'
+
+  recorrido:
+    name: Instalar y usar en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 20
+    steps:
+      - *traer
+      - name: Instalar, usar y desinstalar
+        run: scripts/ci.sh recorrido
+
+  aprobado:
+    # The only check that main requires, so the list of jobs can change.
+    name: Calidad aprobada
+    needs: [codigo, pruebas, recorrido]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Todo pasó
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for one in $RESULTS; do [ "$one" = success ]; done

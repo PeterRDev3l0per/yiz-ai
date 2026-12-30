@@ -1,0 +1,45 @@
+# Prepares a release when the owner pushes a version tag. It stays as a draft:
+# only the owner publishes it.
+name: Publicar
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  calidad:
+    uses: ./.github/workflows/calidad.yml
+
+  borrador:
+    name: Preparar el borrador
+    needs: calidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GOTOOLCHAIN: auto
+      REPO: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - name: Traer el código
+        run: |
+          git init -q .
+          git fetch -q --no-tags "$REPO" "$GITHUB_SHA" "refs/heads/main:refs/heads/main"
+          git checkout -q "$GITHUB_SHA"
+      - name: La etiqueta corresponde a la versión y está en main
+        run: |
+          [ "$GITHUB_REF_NAME" = "v$(cat VERSION)" ] || { echo "La etiqueta $GITHUB_REF_NAME no coincide con VERSION: $(cat VERSION)"; exit 1; }
+          git merge-base --is-ancestor HEAD main || { echo "Esta versión no está en main"; exit 1; }
+      - name: Compilar
+        run: scripts/ci.sh paquetes salida
+      - name: Crear el borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "yiz-ai $GITHUB_REF_NAME" --generate-notes salida/*
