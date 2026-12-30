@@ -111,9 +111,9 @@ func TestComponentTreesMatchPackages(t *testing.T) {
 }
 
 func TestComponentParsersReportInventedNamesOfAnyShape(t *testing.T) {
-	actual := map[string]bool{"communitytool": true, "engram": true}
+	actual := map[string]bool{"communitytool": true, "yiz-brain": true}
 
-	tree := "  components/              Per-component logic\n    engram/  ghost-pkg/\n    Ghost.Pkg/             Invented\n\n    ghost/                 After a blank line\n  skillregistry/\n"
+	tree := "  components/              Per-component logic\n    yiz-brain/  ghost-pkg/\n    Ghost.Pkg/             Invented\n\n    ghost/                 After a blank line\n  skillregistry/\n"
 	_, invented := diffPackages(architectureComponentTree(t, tree), actual, true)
 	if got := strings.Join(invented, ","); got != "Ghost.Pkg,ghost,ghost-pkg" {
 		t.Fatalf("architecture tree invented = %q, want %q", got, "Ghost.Pkg,ghost,ghost-pkg")
@@ -122,12 +122,12 @@ func TestComponentParsersReportInventedNamesOfAnyShape(t *testing.T) {
 
 func TestArchitectureComponentTreeParsesOnlyComponents(t *testing.T) {
 	content := "internal/\n  catalog/                 Registry (agents, skills/)\n  components/              Per-component logic\n" +
-		"    engram/  skills/\n    filemerge/             Marker-based install/inject merging\n    ghost_pkg/             Invented\n  skillregistry/           Refresh\n    nested/\n"
+		"    yiz-brain/  skills/\n    filemerge/             Marker-based install/inject merging\n    ghost_pkg/             Invented\n  skillregistry/           Refresh\n    nested/\n"
 	listed := architectureComponentTree(t, content)
-	if got := strings.Join(listed, ","); got != "engram,skills,filemerge,ghost_pkg" {
-		t.Fatalf("architectureComponentTree = %q, want %q", got, "engram,skills,filemerge,ghost_pkg")
+	if got := strings.Join(listed, ","); got != "yiz-brain,skills,filemerge,ghost_pkg" {
+		t.Fatalf("architectureComponentTree = %q, want %q", got, "yiz-brain,skills,filemerge,ghost_pkg")
 	}
-	missing, invented := diffPackages(listed, map[string]bool{"engram": true, "skills": true, "uninstall": true}, true)
+	missing, invented := diffPackages(listed, map[string]bool{"yiz-brain": true, "skills": true, "uninstall": true}, true)
 	if strings.Join(missing, ",") != "uninstall" || strings.Join(invented, ",") != "filemerge,ghost_pkg" {
 		t.Fatalf("diffPackages missing=%v invented=%v, want [uninstall] [filemerge ghost_pkg]", missing, invented)
 	}

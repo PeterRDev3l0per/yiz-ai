@@ -31,7 +31,7 @@ func TestBackupRootsHonorYizAIHome(t *testing.T) {
 				want = filepath.Join(override, "backups")
 			}
 
-			rt, err := newInstallRuntime(home, ScopeGlobal, ChannelStable, model.Selection{}, planner.ResolvedPlan{}, system.PlatformProfile{})
+			rt, err := newInstallRuntime(home, ScopeGlobal, model.Selection{}, planner.ResolvedPlan{}, system.PlatformProfile{})
 			if err != nil {
 				t.Fatalf("newInstallRuntime() error = %v", err)
 			}
@@ -61,30 +61,30 @@ func TestBackupRootsHonorYizAIHome(t *testing.T) {
 	}
 }
 
-// writeFakeEngram writes a POSIX script that records its arguments and
-// answers `version` like a real Engram binary.
-func writeFakeEngram(t *testing.T, dir string) (bin, log string) {
+// writeFakeBrain writes a POSIX script that records its arguments and
+// answers `version` like a real yiz-brain binary.
+func writeFakeBrain(t *testing.T, dir string) (bin, log string) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("POSIX script stands in for the engram binary")
+		t.Skip("POSIX script stands in for the yiz-brain binary")
 	}
-	bin = filepath.Join(dir, "engram")
-	log = filepath.Join(dir, "engram.log")
-	script := "#!/bin/sh\necho \"$*\" >> '" + log + "'\nif [ \"$1\" = version ]; then echo 'engram 1.15.3'; fi\nexit 0\n"
+	bin = filepath.Join(dir, "yiz-brain")
+	log = filepath.Join(dir, "yiz-brain.log")
+	script := "#!/bin/sh\necho \"$*\" >> '" + log + "'\nif [ \"$1\" = version ]; then echo 'yiz-brain 1.15.3'; fi\nexit 0\n"
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	return bin, log
 }
 
-func TestEngramStepUsesCallerSuppliedBinary(t *testing.T) {
+func TestBrainStepUsesCallerSuppliedBinary(t *testing.T) {
 	home := t.TempDir()
-	bin, log := writeFakeEngram(t, t.TempDir())
-	t.Setenv(system.EngramBinEnv, bin)
+	bin, log := writeFakeBrain(t, t.TempDir())
+	t.Setenv(system.BrainBinEnv, bin)
 
-	restoreHome, restoreCommand, restoreLookPath, restoreDownload, restorePath := osUserHomeDir, runCommand, cmdLookPath, engramDownloadFn, addUserPath
+	restoreHome, restoreCommand, restoreLookPath, restorePath := osUserHomeDir, runCommand, cmdLookPath, addUserPath
 	t.Cleanup(func() {
-		osUserHomeDir, runCommand, cmdLookPath, engramDownloadFn, addUserPath = restoreHome, restoreCommand, restoreLookPath, restoreDownload, restorePath
+		osUserHomeDir, runCommand, cmdLookPath, addUserPath = restoreHome, restoreCommand, restoreLookPath, restorePath
 	})
 	osUserHomeDir = func() (string, error) { return home, nil }
 	lookedUp := []string{}
@@ -94,10 +94,6 @@ func TestEngramStepUsesCallerSuppliedBinary(t *testing.T) {
 	}
 	recorder := &commandRecorder{}
 	runCommand = recorder.record
-	engramDownloadFn = func(system.PlatformProfile) (string, error) {
-		t.Fatal("engram download must not run with a caller-supplied binary")
-		return "", nil
-	}
 	addUserPath = func(string) error {
 		t.Fatal("PATH must not change with a caller-supplied binary")
 		return nil
@@ -105,55 +101,58 @@ func TestEngramStepUsesCallerSuppliedBinary(t *testing.T) {
 
 	state := &runtimeState{}
 	step := componentApplyStep{
-		component: model.ComponentEngram, homeDir: home, workspaceDir: t.TempDir(), scope: ScopeGlobal,
-		agents: []model.AgentID{model.AgentClaudeCode}, selection: model.Selection{Components: []model.ComponentID{model.ComponentEngram}},
-		profile: system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true}, channel: ChannelStable, state: state,
+		component: model.ComponentBrain, homeDir: home, workspaceDir: t.TempDir(), scope: ScopeGlobal,
+		agents: []model.AgentID{model.AgentClaudeCode}, selection: model.Selection{Components: []model.ComponentID{model.ComponentBrain}},
+		profile: system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true}, state: state,
 	}
 	if err := step.Run(); err != nil {
-		t.Fatalf("engram step error = %v", err)
+		t.Fatalf("yiz-brain step error = %v", err)
 	}
 
 	for _, command := range recorder.get() {
 		if !strings.HasPrefix(command, bin+" ") {
-			t.Fatalf("engram step ran %q; only the caller-supplied binary may run", command)
+			t.Fatalf("yiz-brain step ran %q; only the caller-supplied binary may run", command)
 		}
 	}
 	for _, name := range lookedUp {
-		if name == "engram" || name == "brew" || name == "go" {
-			t.Fatalf("engram step looked up %q on PATH despite %s", name, system.EngramBinEnv)
+		if name == "yiz-brain" || name == "brew" || name == "go" {
+			t.Fatalf("yiz-brain step looked up %q on PATH despite %s", name, system.BrainBinEnv)
 		}
 	}
-	if state.engramVersion != "engram 1.15.3" || state.engramVersionErr != nil {
-		t.Fatalf("engram version = %q, %v; want the caller binary's version", state.engramVersion, state.engramVersionErr)
+	registry, err := os.ReadFile(filepath.Join(home, ".claude.json"))
+	if err != nil || !strings.Contains(string(registry), bin) {
+		t.Fatalf("MCP registry = %q, %v; want the caller-supplied binary", registry, err)
+	}
+	if err := requireBrainForPlan(step.selection.Components); err != nil {
+		t.Fatalf("requireBrainForPlan() error = %v", err)
 	}
 	if raw, _ := os.ReadFile(log); !strings.Contains(string(raw), "version") {
 		t.Fatalf("caller binary was not validated with `version`; log = %q", raw)
 	}
 }
 
-func TestEngramHealthChecksUseCallerSuppliedBinary(t *testing.T) {
-	bin, _ := writeFakeEngram(t, t.TempDir())
-	t.Setenv(system.EngramBinEnv, bin)
+func TestBrainHealthChecksUseCallerSuppliedBinary(t *testing.T) {
+	bin, _ := writeFakeBrain(t, t.TempDir())
+	t.Setenv(system.BrainBinEnv, bin)
 	t.Setenv("PATH", t.TempDir())
 
-	state := &runtimeState{engramVersionResolved: true, engramVersion: "engram 1.15.3"}
-	for _, check := range engramHealthChecks(state, []model.AgentID{model.AgentClaudeCode}) {
+	for _, check := range brainHealthChecks() {
 		if err := check.Run(t.Context()); err != nil {
 			t.Fatalf("%s error = %v", check.ID, err)
 		}
 	}
 }
 
-func TestPreparedInstallRejectsEngramBinaryThatDoesNotRun(t *testing.T) {
+func TestPreparedInstallRejectsBrainBinaryThatDoesNotRun(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("POSIX script stands in for the engram binary")
+		t.Skip("POSIX script stands in for the yiz-brain binary")
 	}
 	home := t.TempDir()
-	bin := filepath.Join(t.TempDir(), "engram")
+	bin := filepath.Join(t.TempDir(), "yiz-brain")
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nexit 3\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(system.EngramBinEnv, bin)
+	t.Setenv(system.BrainBinEnv, bin)
 	restoreHome, restoreCommand, restoreLookPath := osUserHomeDir, runCommand, cmdLookPath
 	t.Cleanup(func() { osUserHomeDir, runCommand, cmdLookPath = restoreHome, restoreCommand, restoreLookPath })
 	osUserHomeDir = func() (string, error) { return home, nil }
@@ -163,24 +162,24 @@ func TestPreparedInstallRejectsEngramBinaryThatDoesNotRun(t *testing.T) {
 	runCommand = recorder.record
 	cmdLookPath = missingBinaryLookPath
 
-	prepared, err := PrepareInstall([]string{"--agent", "claude-code", "--component", "engram"}, macOSDetectionResult())
+	prepared, err := PrepareInstall([]string{"--agent", "claude-code", "--component", "brain"}, macOSDetectionResult())
 	if err != nil {
 		t.Fatalf("PrepareInstall() error = %v", err)
 	}
 	_, err = RunPreparedInstall(prepared, macOSDetectionResult())
-	if err == nil || !strings.Contains(err.Error(), system.EngramBinEnv) {
-		t.Fatalf("RunPreparedInstall() error = %v, want an error naming %s", err, system.EngramBinEnv)
+	if err == nil || !strings.Contains(err.Error(), system.BrainBinEnv) {
+		t.Fatalf("RunPreparedInstall() error = %v, want an error naming %s", err, system.BrainBinEnv)
 	}
 	entries, _ := os.ReadDir(home)
 	if len(entries) != 0 || len(recorder.get()) != 0 {
-		t.Fatalf("nothing may be installed for an Engram binary that does not run; home has %v, commands %v", entries, recorder.get())
+		t.Fatalf("nothing may be installed for a yiz-brain binary that does not run; home has %v, commands %v", entries, recorder.get())
 	}
 }
 
 func TestInstallHelpListsIsolationVariables(t *testing.T) {
 	var help strings.Builder
 	PrintInstallHelp(&help)
-	for _, name := range []string{state.HomeEnv, system.EngramBinEnv} {
+	for _, name := range []string{state.HomeEnv, system.BrainBinEnv} {
 		if !strings.Contains(help.String(), name) {
 			t.Fatalf("install help does not list %s:\n%s", name, help.String())
 		}

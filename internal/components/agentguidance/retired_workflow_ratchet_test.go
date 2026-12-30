@@ -10,8 +10,8 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
@@ -22,12 +22,12 @@ var retiredWorkflowReference = regexp.MustCompile(`(?i)sdd|openspec`)
 
 // TestRenderedGuidanceHasNoRetiredWorkflowReferences is a ratchet over what
 // yiz-ai writes into each runtime: guidance and orchestrator blocks, strict
-// TDD, personas and output styles, Engram protocol, CodeGraph guidance, and
+// TDD, personas and output styles, yiz-brain protocol, CodeGraph guidance, and
 // native review/Judgment Day agents. Every scan starts from an empty home, so
 // any match was rendered by yiz-ai itself. There is no allowlist: retirement
 // inventories live in Go cleanup code and are never rendered.
 func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
-	engram.SetLookPathForTest(t, "/usr/local/bin/engram", "")
+	brain.SetLookPathForTest(t, "/usr/local/bin/yiz-brain", "")
 	codeGraph := communitytool.CodeGraphGuidanceMarkdown()
 	assertNoRetiredWorkflowReference(t, "CodeGraphGuidanceMarkdown", codeGraph)
 
@@ -87,12 +87,12 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 				assertRenderedFilesClean(t, result.Files)
 			}
 
-			for _, version := range []string{"", "engram 1.18.0"} {
+			{
 				home := t.TempDir()
 				t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-				result, err := engram.InjectWithOptions(home, adapter, engram.InjectOptions{Version: version})
+				result, err := brain.InjectWithOptions(home, adapter, brain.InjectOptions{})
 				if err != nil {
-					t.Fatalf("engram.InjectWithOptions(version=%q): %v", version, err)
+					t.Fatalf("brain.InjectWithOptions: %v", err)
 				}
 				assertRenderedFilesClean(t, result.Files)
 			}

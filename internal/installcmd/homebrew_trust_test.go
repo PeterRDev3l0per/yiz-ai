@@ -54,8 +54,8 @@ func TestResolveComponentInstallHomebrewExecutable(t *testing.T) {
 				}
 				return nil
 			}
-			got, err := NewResolver().ResolveComponentInstall(system.PlatformProfile{OS: "darwin", PackageManager: "brew"}, model.ComponentEngram)
-			expected := CommandSequence{{"brew", "tap", "Gentleman-Programming/homebrew-tap"}, {"brew", "trust", "--formula", "gentleman-programming/tap/engram"}, {"brew", "install", "engram"}}
+			got, err := NewResolver().ResolveComponentInstall(system.PlatformProfile{OS: "darwin", PackageManager: "brew"}, model.ComponentGGA)
+			expected := CommandSequence{{"brew", "tap", "Gentleman-Programming/homebrew-tap"}, {"brew", "trust", "--formula", "gentleman-programming/tap/gga"}, {"brew", "reinstall", "gga"}}
 			if err != nil || !reflect.DeepEqual(got, expected) || calls != 1 {
 				t.Fatalf("got %v, %v, %d probes; want %v, nil, 1", got, err, calls, expected)
 			}
@@ -65,7 +65,7 @@ func TestResolveComponentInstallHomebrewExecutable(t *testing.T) {
 
 func TestResolveComponentInstallHomebrewTrust(t *testing.T) {
 	for _, os := range []string{"darwin", "linux"} {
-		for _, component := range []model.ComponentID{model.ComponentEngram, model.ComponentGGA} {
+		for _, component := range []model.ComponentID{model.ComponentGGA} {
 			for _, supported := range []bool{true, false} {
 				t.Run(fmt.Sprintf("%s/%s/trust=%t", os, component, supported), func(t *testing.T) {
 					original := cmdBrewHelpTrust

@@ -126,12 +126,12 @@ func TestNativeAgentOwnedModelUpdates(t *testing.T) {
 	}
 }
 
-// Engram reaches Claude Code under two namespaces: the user-scope MCP server
-// registered by `engram setup claude-code` (mcp__engram__*) and the older
-// plugin-namespaced one (mcp__plugin_engram_engram__*). Assets declare Engram
-// tools through {{ENGRAM_TOOL_PREFIX}} so both are granted; a template that
-// hardcodes one namespace silently strips the agents' Engram access.
-func TestClaudeAgentsGrantBothEngramNamespaces(t *testing.T) {
+// yiz-brain reaches Claude Code under two namespaces: the user-scope MCP server
+// registered by `yiz-brain setup claude-code` (mcp__yiz-brain__*) and the older
+// plugin-namespaced one (mcp__plugin_brain_brain__*). Assets declare yiz-brain
+// tools through {{BRAIN_TOOL_PREFIX}} so both are granted; a template that
+// hardcodes one namespace silently strips the agents' yiz-brain access.
+func TestClaudeAgentsGrantTheUserScopeBrainTools(t *testing.T) {
 	adapter, err := agents.NewAdapter(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
@@ -147,8 +147,8 @@ func TestClaudeAgentsGrantBothEngramNamespaces(t *testing.T) {
 				t.Fatal(err)
 			}
 			rendered := string(data)
-			if strings.Contains(rendered, "ENGRAM_TOOL_PREFIX") {
-				t.Fatal("unrendered Engram tool placeholder shipped to the runtime")
+			if strings.Contains(rendered, "BRAIN_TOOL_PREFIX") {
+				t.Fatal("unrendered yiz-brain tool placeholder shipped to the runtime")
 			}
 			var tools string
 			for _, line := range strings.Split(rendered, "\n") {
@@ -160,11 +160,11 @@ func TestClaudeAgentsGrantBothEngramNamespaces(t *testing.T) {
 				t.Fatal("agent grants no tools line")
 			}
 			for _, tool := range []string{"mem_search", "mem_get_observation"} {
-				if !strings.Contains(tools, "mcp__engram__"+tool) {
-					t.Errorf("%s missing user-scope mcp__engram__%s: %s", name, tool, tools)
+				if !strings.Contains(tools, "mcp__yiz-brain__"+tool) {
+					t.Errorf("%s missing user-scope mcp__yiz-brain__%s: %s", name, tool, tools)
 				}
-				if !strings.Contains(tools, "mcp__plugin_engram_engram__"+tool) {
-					t.Errorf("%s missing plugin-scoped mcp__plugin_engram_engram__%s: %s", name, tool, tools)
+				if strings.Contains(tools, "mcp__plugin_") {
+					t.Errorf("%s grants a plugin-scoped tool, but yiz-ai installs no plugin: %s", name, tools)
 				}
 			}
 		})

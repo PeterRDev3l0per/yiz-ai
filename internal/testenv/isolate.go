@@ -9,7 +9,7 @@ import "os"
 // a test's temporary home during agent-path resolution:
 //   - OPENCODE_CONFIG_DIR (internal/opencode.ResolveRuntimeConfigForHome)
 //   - XDG_CONFIG_HOME (OpenCode config resolution when homeDir is the OS home)
-//   - YIZ_AI_HOME, YIZ_AI_ENGRAM_BIN (isolated installs: an inherited
+//   - YIZ_AI_HOME, YIZ_AI_BRAIN_BIN (isolated installs: an inherited
 //     value would make a test run write into that real prefix)
 //
 // Inherited overrides can redirect tests into external configuration instead
@@ -20,7 +20,7 @@ var overrideEnvVars = []string{
 	"OPENCODE_CONFIG_DIR",
 	"XDG_CONFIG_HOME",
 	"YIZ_AI_HOME",
-	"YIZ_AI_ENGRAM_BIN",
+	"YIZ_AI_BRAIN_BIN",
 }
 
 // Isolate unsets every known agent runtime-dir override environment

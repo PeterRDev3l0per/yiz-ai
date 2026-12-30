@@ -8,7 +8,7 @@ import (
 
 // #3814: the shipped prose used to document the defect as the contract. It told
 // actors that the native dispatcher "always emits artifactStore: openspec" and
-// that for an Engram store they must skip the dispatcher and resolve artifacts
+// that for a yiz-brain store they must skip the dispatcher and resolve artifacts
 // by hand. That instruction is the origin of the store branching in every phase
 // agent, and the native surface now resolves the declared store itself.
 //
@@ -20,7 +20,7 @@ func TestNoAssetInstructsActorsToBypassTheDispatcher(t *testing.T) {
 		"do NOT invoke the dispatcher",
 		"do not invoke the dispatcher",
 		"always emits `artifactStore: openspec`",
-		"cannot observe Engram-backed",
+		"cannot observe yiz-brain-backed",
 	}
 
 	err := fs.WalkDir(FS, ".", func(path string, entry fs.DirEntry, walkErr error) error {

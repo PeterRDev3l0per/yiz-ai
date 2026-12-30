@@ -16,8 +16,8 @@ type UninstallModeOption struct {
 	Description string
 }
 
-type UninstallEngramScopeOption struct {
-	Scope       model.EngramUninstallScope
+type UninstallBrainScopeOption struct {
+	Scope       model.BrainUninstallScope
 	Label       string
 	Description string
 }
@@ -171,24 +171,24 @@ func RenderUninstallComponents(selected []model.ComponentID, cursor int) string 
 	return b.String()
 }
 
-func uninstallEngramScopeOptions(projectScopeAvailable bool) []UninstallEngramScopeOption {
-	options := make([]UninstallEngramScopeOption, 0, 2)
+func uninstallBrainScopeOptions(projectScopeAvailable bool) []UninstallBrainScopeOption {
+	options := make([]UninstallBrainScopeOption, 0, 2)
 	if projectScopeAvailable {
-		options = append(options, UninstallEngramScopeOption{
-			Scope:       model.EngramUninstallScopeProject,
+		options = append(options, UninstallBrainScopeOption{
+			Scope:       model.BrainUninstallScopeProject,
 			Label:       "Solo este proyecto",
-			Description: "Borra la carpeta .engram/ del proyecto actual",
+			Description: "Borra la carpeta .yiz-brain/ del proyecto actual",
 		})
 	}
-	options = append(options, UninstallEngramScopeOption{
-		Scope:       model.EngramUninstallScopeGlobal,
+	options = append(options, UninstallBrainScopeOption{
+		Scope:       model.BrainUninstallScopeGlobal,
 		Label:       "En todo el equipo",
-		Description: "Desconecta Engram de Claude Code",
+		Description: "Desconecta yiz-brain de Claude Code",
 	})
 	return options
 }
 
-func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngramScope model.EngramUninstallScope, cursor int) string {
+func RenderUninstallBrainScope(brainProjectScopeAvailable bool, selectedBrainScope model.BrainUninstallScope, cursor int) string {
 	var b strings.Builder
 
 	b.WriteString(styles.TitleStyle.Render("Alcance"))
@@ -196,15 +196,15 @@ func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngram
 	b.WriteString(styles.HelpStyle.Render("Muévete con ↑↓, elige con espacio y continúa con enter."))
 	b.WriteString("\n\n")
 
-	engramScopeOptions := uninstallEngramScopeOptions(engramProjectScopeAvailable)
-	engramScopeDisplayed := 0
-	if len(engramScopeOptions) > 1 {
-		engramScopeDisplayed = len(engramScopeOptions)
+	brainScopeOptions := uninstallBrainScopeOptions(brainProjectScopeAvailable)
+	brainScopeDisplayed := 0
+	if len(brainScopeOptions) > 1 {
+		brainScopeDisplayed = len(brainScopeOptions)
 		b.WriteString(styles.SubtextStyle.Render("Hasta dónde quitar la memoria:"))
 		b.WriteString("\n")
-		for idx, option := range engramScopeOptions {
+		for idx, option := range brainScopeOptions {
 			focused := idx == cursor
-			checked := selectedEngramScope == option.Scope
+			checked := selectedBrainScope == option.Scope
 			b.WriteString(renderCheckbox(option.Label, checked, focused))
 			b.WriteString(styles.SubtextStyle.Render("    " + option.Description))
 			b.WriteString("\n")
@@ -212,7 +212,7 @@ func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngram
 	}
 
 	b.WriteString("\n")
-	relCursor := cursor - engramScopeDisplayed
+	relCursor := cursor - brainScopeDisplayed
 	b.WriteString(renderOptions([]string{"Continuar", "Volver"}, relCursor))
 	b.WriteString("\n")
 	b.WriteString(styles.HelpStyle.Render("espacio elegir   enter continuar   esc volver"))
@@ -220,7 +220,7 @@ func RenderUninstallEngramScope(engramProjectScopeAvailable bool, selectedEngram
 	return b.String()
 }
 
-func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, components []model.ComponentID, engramScope model.EngramUninstallScope, engramProjectScopeAvailable bool, cursor int, operationRunning bool, spinnerFrame int) string {
+func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, components []model.ComponentID, brainScope model.BrainUninstallScope, brainProjectScopeAvailable bool, cursor int, operationRunning bool, spinnerFrame int) string {
 	var b strings.Builder
 
 	b.WriteString(styles.TitleStyle.Render("Confirma"))
@@ -282,15 +282,15 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 		b.WriteString("\n")
 	}
 
-	if hasSelectedComponent(components, model.ComponentEngram) {
+	if hasSelectedComponent(components, model.ComponentBrain) {
 		b.WriteString("\n")
 		b.WriteString(styles.SubtextStyle.Render("Memoria:"))
 		b.WriteString("\n")
 		scopeLabel := "En todo el equipo"
-		detail := "  • Desconecta Engram de Claude Code"
-		if engramScope == model.EngramUninstallScopeProject && engramProjectScopeAvailable {
+		detail := "  • Desconecta yiz-brain de Claude Code"
+		if brainScope == model.BrainUninstallScopeProject && brainProjectScopeAvailable {
 			scopeLabel = "Solo este proyecto"
-			detail = "  • Borra la carpeta .engram/ del proyecto actual"
+			detail = "  • Borra la carpeta .yiz-brain/ del proyecto actual"
 		}
 		b.WriteString(styles.UnselectedStyle.Render("  • " + scopeLabel))
 		b.WriteString("\n")
@@ -313,7 +313,7 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 		b.WriteString("\n")
 		b.WriteString(styles.SubtextStyle.Render("  Al quitar las skills también se borran:"))
 		b.WriteString("\n")
-		b.WriteString(styles.SubtextStyle.Render("  • .engram/ (memoria del proyecto)"))
+		b.WriteString(styles.SubtextStyle.Render("  • .yiz-brain/ (memoria del proyecto)"))
 		b.WriteString("\n")
 		b.WriteString(styles.SubtextStyle.Render("  • Carpetas de skills"))
 		b.WriteString("\n\n")
@@ -330,7 +330,7 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 	return b.String()
 }
 
-func RenderUninstallResult(result componentuninstall.Result, err error, mode model.UninstallMode, engramScope model.EngramUninstallScope, engramProjectScopeAvailable bool, syncFiles []string, syncErr error) string {
+func RenderUninstallResult(result componentuninstall.Result, err error, mode model.UninstallMode, brainScope model.BrainUninstallScope, brainProjectScopeAvailable bool, syncFiles []string, syncErr error) string {
 	var b strings.Builder
 
 	b.WriteString(styles.TitleStyle.Render("Resultado"))
@@ -372,12 +372,12 @@ func RenderUninstallResult(result componentuninstall.Result, err error, mode mod
 		}
 		writeManualActions(&b, result.ManualActions)
 
-		if hasEngramArtifacts(result) {
+		if hasBrainArtifacts(result) {
 			b.WriteString("\n\n")
-			if engramScope == model.EngramUninstallScopeProject && engramProjectScopeAvailable {
-				b.WriteString(styles.UnselectedStyle.Render("Memoria: se borró .engram/ de este proyecto"))
+			if brainScope == model.BrainUninstallScopeProject && brainProjectScopeAvailable {
+				b.WriteString(styles.UnselectedStyle.Render("Memoria: se borró .yiz-brain/ de este proyecto"))
 			} else {
-				b.WriteString(styles.UnselectedStyle.Render("Memoria: Engram quedó desconectado"))
+				b.WriteString(styles.UnselectedStyle.Render("Memoria: yiz-brain quedó desconectado"))
 			}
 		}
 
@@ -415,19 +415,19 @@ func writeManualActions(b *strings.Builder, actions []string) {
 	}
 }
 
-func hasEngramArtifacts(result componentuninstall.Result) bool {
+func hasBrainArtifacts(result componentuninstall.Result) bool {
 	for _, path := range result.ChangedFiles {
-		if strings.Contains(path, "engram") {
+		if strings.Contains(path, "yiz-brain") {
 			return true
 		}
 	}
 	for _, path := range result.RemovedFiles {
-		if strings.Contains(path, "engram") {
+		if strings.Contains(path, "yiz-brain") {
 			return true
 		}
 	}
 	for _, path := range result.RemovedDirectories {
-		if strings.Contains(path, ".engram") {
+		if strings.Contains(path, ".yiz-brain") {
 			return true
 		}
 	}

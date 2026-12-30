@@ -1105,7 +1105,7 @@ func TestCompletionViewShowsExecutionErrorWhenStepsSucceeded(t *testing.T) {
 func TestBuildProgressLabelsFromResolvedPlan(t *testing.T) {
 	resolved := planner.ResolvedPlan{
 		Agents:            []model.AgentID{model.AgentClaudeCode},
-		OrderedComponents: []model.ComponentID{model.ComponentEngram, model.ComponentSDD},
+		OrderedComponents: []model.ComponentID{model.ComponentBrain, model.ComponentSDD},
 	}
 
 	labels := buildProgressLabels(resolved, []model.CommunityToolID{model.CommunityToolCodeGraph})
@@ -1116,7 +1116,7 @@ func TestBuildProgressLabelsFromResolvedPlan(t *testing.T) {
 		"apply:rollback-restore",
 		"agent:claude-code",
 		"community-tool:codegraph",
-		"component:engram",
+		"component:brain",
 		"component:sdd",
 	}
 
@@ -1184,19 +1184,19 @@ func TestShouldShowClaudeModelPickerScreen(t *testing.T) {
 		{
 			name:       "Claude + SDD installer = false",
 			agents:     []model.AgentID{model.AgentClaudeCode},
-			components: []model.ComponentID{model.ComponentEngram, model.ComponentSDD},
+			components: []model.ComponentID{model.ComponentBrain, model.ComponentSDD},
 			want:       false,
 		},
 		{
 			name:       "OpenCode + SDD = false",
 			agents:     []model.AgentID{model.AgentOpenCode},
-			components: []model.ComponentID{model.ComponentEngram, model.ComponentSDD},
+			components: []model.ComponentID{model.ComponentBrain, model.ComponentSDD},
 			want:       false,
 		},
 		{
 			name:       "Claude + no SDD = false",
 			agents:     []model.AgentID{model.AgentClaudeCode},
-			components: []model.ComponentID{model.ComponentEngram},
+			components: []model.ComponentID{model.ComponentBrain},
 			want:       false,
 		},
 	}
@@ -1218,7 +1218,7 @@ func TestPresetFlowShowsClaudeModelPickerBeforeDependencyTree(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Cursor = 0
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -1236,7 +1236,7 @@ func TestClaudeModelPickerBalancedSelectionStoresAssignments(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenClaudeModelPicker
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.ClaudeModelPicker = screens.NewClaudeModelPickerState()
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -1560,7 +1560,7 @@ func TestUpgradePhaseCompletedMsg_SetsReport(t *testing.T) {
 
 	report := upgrade.UpgradeReport{
 		Results: []upgrade.ToolUpgradeResult{
-			{ToolName: "engram", Status: upgrade.UpgradeSucceeded},
+			{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded},
 		},
 	}
 	updated, _ := m.Update(UpgradePhaseCompletedMsg{Report: report})
@@ -1608,13 +1608,13 @@ func TestUpgradeDoneClearsUpdateResults(t *testing.T) {
 	m.Screen = ScreenUpgrade
 	m.OperationRunning = true
 	m.UpdateResults = []update.UpdateResult{
-		{Tool: update.ToolInfo{Name: "engram"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: update.UpdateAvailable},
+		{Tool: update.ToolInfo{Name: "yiz-brain"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: update.UpdateAvailable},
 	}
 	m.UpdateCheckDone = true
 
 	report := upgrade.UpgradeReport{
 		Results: []upgrade.ToolUpgradeResult{
-			{ToolName: "engram", Status: upgrade.UpgradeSucceeded},
+			{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded},
 		},
 	}
 	updated, _ := m.Update(UpgradeDoneMsg{Report: report})
@@ -1636,13 +1636,13 @@ func TestUpgradePhaseCompletedClearsUpdateResults(t *testing.T) {
 	m.Screen = ScreenUpgradeSync
 	m.OperationRunning = true
 	m.UpdateResults = []update.UpdateResult{
-		{Tool: update.ToolInfo{Name: "engram"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: update.UpdateAvailable},
+		{Tool: update.ToolInfo{Name: "yiz-brain"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: update.UpdateAvailable},
 	}
 	m.UpdateCheckDone = true
 
 	report := upgrade.UpgradeReport{
 		Results: []upgrade.ToolUpgradeResult{
-			{ToolName: "engram", Status: upgrade.UpgradeSucceeded},
+			{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded},
 		},
 	}
 	updated, _ := m.Update(UpgradePhaseCompletedMsg{Report: report})
@@ -2070,7 +2070,7 @@ func TestUninstallModeScreen_CleanInstallNavigatesToConfirm(t *testing.T) {
 	}
 }
 
-func TestUninstallModeScreen_FullSkipsEngramScopeSelection(t *testing.T) {
+func TestUninstallModeScreen_FullSkipsBrainScopeSelection(t *testing.T) {
 	m := NewModel(system.DetectionResult{Configs: []system.ConfigState{{Agent: string(model.AgentOpenCode), Exists: true}}}, "dev")
 	m.Screen = ScreenUninstallMode
 	m.Cursor = 1 // Full Uninstall option
@@ -2081,8 +2081,8 @@ func TestUninstallModeScreen_FullSkipsEngramScopeSelection(t *testing.T) {
 	if state.Screen != ScreenUninstallConfirm {
 		t.Fatalf("screen = %v, want %v", state.Screen, ScreenUninstallConfirm)
 	}
-	if state.UninstallEngramScopeSelected {
-		t.Fatal("full uninstall must not mark the Engram scope as selected")
+	if state.UninstallBrainScopeSelected {
+		t.Fatal("full uninstall must not mark the yiz-brain scope as selected")
 	}
 }
 
@@ -2116,7 +2116,7 @@ func TestUninstallComponents_ContinueNavigatesToConfirm(t *testing.T) {
 	}
 }
 
-func TestUninstallComponents_ContinueWithoutEngramSkipsScopeSelection(t *testing.T) {
+func TestUninstallComponents_ContinueWithoutBrainSkipsScopeSelection(t *testing.T) {
 	m := NewModel(system.DetectionResult{Configs: []system.ConfigState{{Agent: string(model.AgentOpenCode), Exists: true}}}, "dev")
 	m.Screen = ScreenUninstallComponents
 	m.UninstallMode = model.UninstallModePartial
@@ -2127,14 +2127,14 @@ func TestUninstallComponents_ContinueWithoutEngramSkipsScopeSelection(t *testing
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
-	if state.Screen != ScreenUninstallConfirm || state.UninstallEngramScopeSelected {
-		t.Fatalf("partial component uninstall without Engram: screen=%v scopeSelected=%v", state.Screen, state.UninstallEngramScopeSelected)
+	if state.Screen != ScreenUninstallConfirm || state.UninstallBrainScopeSelected {
+		t.Fatalf("partial component uninstall without yiz-brain: screen=%v scopeSelected=%v", state.Screen, state.UninstallBrainScopeSelected)
 	}
 }
 
-func TestUninstallEngramScope_ContinueNavigatesToConfirm(t *testing.T) {
+func TestUninstallBrainScope_ContinueNavigatesToConfirm(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUninstallEngramScope
+	m.Screen = ScreenUninstallBrainScope
 	m.Cursor = 0
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -2143,8 +2143,8 @@ func TestUninstallEngramScope_ContinueNavigatesToConfirm(t *testing.T) {
 	if state.Screen != ScreenUninstallConfirm {
 		t.Fatalf("screen = %v, want %v", state.Screen, ScreenUninstallConfirm)
 	}
-	if !state.UninstallEngramScopeSelected {
-		t.Fatal("continuing from the Engram scope screen must mark the scope as selected")
+	if !state.UninstallBrainScopeSelected {
+		t.Fatal("continuing from the yiz-brain scope screen must mark the scope as selected")
 	}
 }
 
@@ -2339,24 +2339,24 @@ func TestStartUninstall_FullRemoveNonBrewRemovesBinary(t *testing.T) {
 	}
 }
 
-func TestStartUninstall_UsesEngramScopeUninstallWhenSelected(t *testing.T) {
+func TestStartUninstall_UsesBrainScopeUninstallWhenSelected(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.UninstallMode = model.UninstallModePartial
 	m.UninstallAgents = []model.AgentID{model.AgentOpenCode}
-	m.UninstallComponents = []model.ComponentID{model.ComponentEngram}
-	m.UninstallEngramScopeSelected = true
-	m.UninstallEngramScope = model.EngramUninstallScopeProject
+	m.UninstallComponents = []model.ComponentID{model.ComponentBrain}
+	m.UninstallBrainScopeSelected = true
+	m.UninstallBrainScope = model.BrainUninstallScopeProject
 
 	called := false
-	m.UninstallWithEngramScopeFn = func(agentIDs []model.AgentID, componentIDs []model.ComponentID, engramScope model.EngramUninstallScope) (componentuninstall.Result, error) {
+	m.UninstallWithBrainScopeFn = func(agentIDs []model.AgentID, componentIDs []model.ComponentID, brainScope model.BrainUninstallScope) (componentuninstall.Result, error) {
 		called = true
-		if engramScope != model.EngramUninstallScopeProject {
-			t.Fatalf("engramScope = %q, want %q", engramScope, model.EngramUninstallScopeProject)
+		if brainScope != model.BrainUninstallScopeProject {
+			t.Fatalf("brainScope = %q, want %q", brainScope, model.BrainUninstallScopeProject)
 		}
 		return componentuninstall.Result{}, nil
 	}
 	m.UninstallFn = func(agentIDs []model.AgentID, componentIDs []model.ComponentID) (componentuninstall.Result, error) {
-		t.Fatalf("UninstallFn should not be called when UninstallWithEngramScopeFn is configured")
+		t.Fatalf("UninstallFn should not be called when UninstallWithBrainScopeFn is configured")
 		return componentuninstall.Result{}, nil
 	}
 
@@ -2365,14 +2365,14 @@ func TestStartUninstall_UsesEngramScopeUninstallWhenSelected(t *testing.T) {
 		t.Fatalf("UninstallDoneMsg.Err = %v, want nil", msg.Err)
 	}
 	if !called {
-		t.Fatal("UninstallWithEngramScopeFn was not called")
+		t.Fatal("UninstallWithBrainScopeFn was not called")
 	}
 }
 
-func TestUninstallComponents_ContinueWithEngramProjectScopeNavigatesToSubSelection(t *testing.T) {
+func TestUninstallComponents_ContinueWithBrainProjectScopeNavigatesToSubSelection(t *testing.T) {
 	tempWorkspace := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(tempWorkspace, ".engram"), 0o755); err != nil {
-		t.Fatalf("MkdirAll(.engram) error = %v", err)
+	if err := os.MkdirAll(filepath.Join(tempWorkspace, ".yiz-brain"), 0o755); err != nil {
+		t.Fatalf("MkdirAll(.yiz-brain) error = %v", err)
 	}
 	restoreGetwd := setOSGetwdForTest(tempWorkspace, nil)
 	defer restoreGetwd()
@@ -2381,20 +2381,20 @@ func TestUninstallComponents_ContinueWithEngramProjectScopeNavigatesToSubSelecti
 	m.Screen = ScreenUninstallComponents
 	m.UninstallMode = model.UninstallModePartial
 	m.UninstallAgents = []model.AgentID{model.AgentOpenCode}
-	m.UninstallComponents = []model.ComponentID{model.ComponentEngram}
+	m.UninstallComponents = []model.ComponentID{model.ComponentBrain}
 	m.Cursor = len(screens.UninstallComponentOptions())
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
-	if state.Screen != ScreenUninstallEngramScope {
-		t.Fatalf("screen = %v, want %v", state.Screen, ScreenUninstallEngramScope)
+	if state.Screen != ScreenUninstallBrainScope {
+		t.Fatalf("screen = %v, want %v", state.Screen, ScreenUninstallBrainScope)
 	}
-	if !state.UninstallEngramProjectScopeAvailable {
-		t.Fatal("UninstallEngramProjectScopeAvailable = false, want true")
+	if !state.UninstallBrainProjectScopeAvailable {
+		t.Fatal("UninstallBrainProjectScopeAvailable = false, want true")
 	}
-	if state.UninstallEngramScope != model.EngramUninstallScopeGlobal {
-		t.Fatalf("UninstallEngramScope = %q, want %q", state.UninstallEngramScope, model.EngramUninstallScopeGlobal)
+	if state.UninstallBrainScope != model.BrainUninstallScopeGlobal {
+		t.Fatalf("UninstallBrainScope = %q, want %q", state.UninstallBrainScope, model.BrainUninstallScopeGlobal)
 	}
 }
 
@@ -3440,7 +3440,7 @@ func TestDependencyTreeEnterBackNavigatesToPreset(t *testing.T) {
 	m.Screen = ScreenDependencyTree
 	m.Selection.Preset = model.PresetFullGentleman // non-custom
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Selection.SDDMode = model.SDDModeSingle
 	// cursor == 1 → the "Back" option in DependencyTreeOptions() = ["Continue", "Back"]
 	m.Cursor = 1
@@ -3459,7 +3459,7 @@ func TestModelPickerEnterBackNavigatesToConfig(t *testing.T) {
 	m.Screen = ScreenModelPicker
 	m.Selection.Preset = model.PresetFullGentleman // non-custom
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Selection.SDDMode = model.SDDModeMulti
 	m.ModelConfigMode = false
 	m.ModelPicker.AvailableIDs = []string{"openai"}
@@ -3481,7 +3481,7 @@ func TestModelPickerContinueReturnsToConfig(t *testing.T) {
 	m.Screen = ScreenModelPicker
 	m.Selection.Preset = model.PresetFullGentleman // non-custom
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	m.Selection.SDDMode = model.SDDModeMulti
 	m.ModelConfigMode = false
 	m.ModelPicker.AvailableIDs = []string{"openai"}
@@ -4342,7 +4342,7 @@ func TestPersonaScreenRecomputesComponentsWhenPresetAlreadySet(t *testing.T) {
 			t.Fatalf("ComponentTheme must not be in full preset components; got: %v", state.Selection.Components)
 		}
 	}
-	for _, want := range []model.ComponentID{model.ComponentEngram, model.ComponentPermission} {
+	for _, want := range []model.ComponentID{model.ComponentBrain, model.ComponentPermission} {
 		if !slices.Contains(state.Selection.Components, want) {
 			t.Fatalf("other components should remain after switching to PersonaCustom; missing %v in %v", want, state.Selection.Components)
 		}
@@ -4368,7 +4368,7 @@ func TestPersonaScreenDoesNotRecomputeForCustomPreset(t *testing.T) {
 	}
 }
 
-func TestCustomPersonaCustomPresetCanSelectEngramWithoutPersonaOrPolish(t *testing.T) {
+func TestCustomPersonaCustomPresetCanSelectBrainWithoutPersonaOrPolish(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenPreset
 	m.Selection.Persona = model.PersonaCustom
@@ -4387,22 +4387,22 @@ func TestCustomPersonaCustomPresetCanSelectEngramWithoutPersonaOrPolish(t *testi
 		t.Fatalf("custom preset should start with no components selected; got %v", state.Selection.Components)
 	}
 
-	engramCursor := -1
+	brainCursor := -1
 	for idx, component := range screens.AllComponents() {
-		if component.ID == model.ComponentEngram {
-			engramCursor = idx
+		if component.ID == model.ComponentBrain {
+			brainCursor = idx
 			break
 		}
 	}
-	if engramCursor < 0 {
-		t.Fatal("Engram component not found in custom component picker")
+	if brainCursor < 0 {
+		t.Fatal("yiz-brain component not found in custom component picker")
 	}
-	state.Cursor = engramCursor
+	state.Cursor = brainCursor
 	updated, _ = state.Update(tea.KeyMsg{Type: tea.KeySpace})
 	state = updated.(Model)
 
-	if !slices.Equal(state.Selection.Components, []model.ComponentID{model.ComponentEngram}) {
-		t.Fatalf("components = %v, want only Engram selected", state.Selection.Components)
+	if !slices.Equal(state.Selection.Components, []model.ComponentID{model.ComponentBrain}) {
+		t.Fatalf("components = %v, want only yiz-brain selected", state.Selection.Components)
 	}
 	for _, unwanted := range append([]model.ComponentID{model.ComponentPersona}, model.VisualPolishComponents()...) {
 		if slices.Contains(state.Selection.Components, unwanted) {
@@ -4414,7 +4414,7 @@ func TestCustomPersonaCustomPresetCanSelectEngramWithoutPersonaOrPolish(t *testi
 func TestShouldShowCodexModelPickerScreen_FalseForInstaller(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Selection.Agents = []model.AgentID{model.AgentCodex}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	if m.shouldShowCodexModelPickerScreen() {
 		t.Fatal("installer must not show Codex phase picker")
 	}
@@ -4423,7 +4423,7 @@ func TestShouldShowCodexModelPickerScreen_FalseForInstaller(t *testing.T) {
 func TestShouldShowCodexModelPickerScreen_FalseWhenNoCodex(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Selection.Agents = []model.AgentID{model.AgentClaudeCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	if m.shouldShowCodexModelPickerScreen() {
 		t.Fatal("shouldShowCodexModelPickerScreen() = true, want false when Codex not in agents")
 	}
@@ -4432,7 +4432,7 @@ func TestShouldShowCodexModelPickerScreen_FalseWhenNoCodex(t *testing.T) {
 func TestShouldShowCodexModelPickerScreen_FalseWhenNoSDD(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Selection.Agents = []model.AgentID{model.AgentCodex}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain}
 	if m.shouldShowCodexModelPickerScreen() {
 		t.Fatal("shouldShowCodexModelPickerScreen() = true, want false when SDD not in components")
 	}
@@ -4601,7 +4601,7 @@ func TestCodexPresetSelection_PopulatesPendingSyncOverrides(t *testing.T) {
 			m.Screen = ScreenCodexModelPicker
 			m.ModelConfigMode = true
 			m.Selection.Agents = []model.AgentID{model.AgentCodex}
-			m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+			m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 			m.CodexModelPicker = screens.NewCodexModelPickerState()
 			m.Cursor = tt.cursor
 
@@ -4758,7 +4758,7 @@ func TestStartUpgradeSync_RunsSyncAfterUpgrade(t *testing.T) {
 	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
 		return upgrade.UpgradeReport{
 			Results: []upgrade.ToolUpgradeResult{
-				{ToolName: "engram", Status: upgrade.UpgradeSucceeded, NewVersion: "1.16.4"},
+				{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded, NewVersion: "1.16.4"},
 			},
 		}
 	}
@@ -4820,7 +4820,7 @@ func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 			if tc.withOptional {
 				m.UpdateCheckDone = true
 				m.UpdateResults = []update.UpdateResult{{
-					Tool:             update.ToolInfo{Name: "engram"},
+					Tool:             update.ToolInfo{Name: "yiz-brain"},
 					InstalledVersion: "1.0.0",
 					LatestVersion:    "1.1.0",
 					Status:           update.UpdateAvailable,
@@ -5632,7 +5632,7 @@ func TestPickerFlowSlice(t *testing.T) {
 				m := NewModel(system.DetectionResult{}, "dev")
 				m.Selection.Preset = model.PresetFullGentleman
 				m.Selection.Agents = allPickerAgents
-				m.Selection.Components = []model.ComponentID{model.ComponentEngram}
+				m.Selection.Components = []model.ComponentID{model.ComponentBrain}
 				return m
 			},
 			wantSlice: []Screen{ScreenPreset, ScreenDependencyTree},
@@ -5752,7 +5752,7 @@ func TestPickerNextScreen(t *testing.T) {
 				m := NewModel(system.DetectionResult{}, "dev")
 				m.Selection.Preset = model.PresetCustom
 				m.Selection.Agents = []model.AgentID{model.AgentClaudeCode}
-				m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+				m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 				return m
 			},
 			screen:     ScreenDependencyTree,
@@ -5819,7 +5819,7 @@ func TestPickerPreviousScreen(t *testing.T) {
 			model.AgentCodex,
 			model.AgentOpenCode,
 		}
-		m.Selection.Components = []model.ComponentID{model.ComponentEngram}
+		m.Selection.Components = []model.ComponentID{model.ComponentBrain}
 		return m
 	}
 
@@ -5903,7 +5903,7 @@ func TestPickerPreviousScreen(t *testing.T) {
 // ─── Unit 3: applyPickerEntry ─────────────────────────────────────────────
 
 func TestApplyPickerEntry(t *testing.T) {
-	sddComponents := []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	sddComponents := []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 
 	tests := []struct {
 		name     string
@@ -6125,7 +6125,7 @@ func TestRuntimeCatalogDiscoveryIgnoresStaleProjectResults(t *testing.T) {
 // ─── ODD installer and Configure models back-row regression ─────────────────
 
 func TestPickerBackRowRegression(t *testing.T) {
-	components := []model.ComponentID{model.ComponentEngram}
+	components := []model.ComponentID{model.ComponentBrain}
 
 	// codexBackRow returns the cursor index for the "← Back" row in ScreenCodexModelPicker.
 	codexBackRow := screens.CodexModelPickerOptionCount(screens.NewCodexModelPickerState()) - 1
@@ -6244,7 +6244,7 @@ func TestGoBackCustomSkipsRetiredModelPicker(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen, m.Selection.Preset, m.Selection.SDDMode = ScreenReview, model.PresetCustom, model.SDDModeMulti
 	m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
-	m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+	m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
 	if got := updated.(Model); got.Screen != ScreenDependencyTree || cmd != nil {
 		t.Fatalf("screen/cmd = %v/%v", got.Screen, cmd)
@@ -6266,7 +6266,7 @@ func TestDependencyTreeForward(t *testing.T) {
 				m.Screen = ScreenDependencyTree
 				m.Selection.Preset = model.PresetCustom
 				m.Selection.Agents = []model.AgentID{model.AgentOpenCode}
-				m.Selection.Components = []model.ComponentID{model.ComponentEngram, model.ComponentSDD}
+				m.Selection.Components = []model.ComponentID{model.ComponentBrain, model.ComponentSDD}
 				m.Selection.SDDMode = model.SDDModeSingle
 				m.Cursor = len(screens.AllComponents())
 				return m

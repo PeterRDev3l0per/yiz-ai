@@ -25,7 +25,7 @@ import (
 // RDD ships (rdd_gating_test.go), not here.
 //
 // Deliberately absent: Organic feature continuity and the memory lifecycle
-// rule (owned by the routing block's ODD protocol and the Engram protocol),
+// rule (owned by the routing block's ODD protocol and the yiz-brain protocol),
 // yiz-ai RDD ownership (RDD-specific), Judgment Day dispatch (owned by the
 // judgment-day skill), and every Pi-only binding (phase signaling, subagent
 // model routing, background policy, and runtime overlays).

@@ -833,7 +833,7 @@ func TestInjectOpenCodePreservesUserPrefaceAboveManagedMarkers(t *testing.T) {
 	// existing managed markers. This is the exact scenario where aggressive
 	// legacy stripping would destroy user content.
 	existing := "## Rules\n\n- My team's custom rules.\n\n## Personality\n\nSenior Architect in my org.\n\n" +
-		"<!-- yiz-ai:engram-protocol -->\nEngram protocol here.\n<!-- /yiz-ai:engram-protocol -->\n"
+		"<!-- yiz-ai:brain-protocol -->\nBrain protocol here.\n<!-- /yiz-ai:brain-protocol -->\n"
 	if err := os.WriteFile(path, []byte(existing), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
@@ -855,15 +855,15 @@ func TestInjectOpenCodePreservesUserPrefaceAboveManagedMarkers(t *testing.T) {
 	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("AGENTS.md missing managed persona section after inject")
 	}
-	if !strings.Contains(text, "<!-- yiz-ai:engram-protocol -->") {
-		t.Fatal("existing engram section was lost")
+	if !strings.Contains(text, "<!-- yiz-ai:brain-protocol -->") {
+		t.Fatal("existing yiz-brain section was lost")
 	}
 }
 
 func TestInjectOpenCodeNeutralPreservesManagedSections(t *testing.T) {
 	home := t.TempDir()
 
-	// First install gentleman persona + simulate SDD/engram sections
+	// First install gentleman persona + simulate SDD/yiz-brain sections
 	_, err := Inject(home, opencodeAdapter(), model.PersonaGentleman)
 	if err != nil {
 		t.Fatalf("Inject(gentleman) error = %v", err)
@@ -871,12 +871,12 @@ func TestInjectOpenCodeNeutralPreservesManagedSections(t *testing.T) {
 
 	path := filepath.Join(home, ".config", "opencode", "AGENTS.md")
 
-	// Simulate SDD and engram sections appended by sdd.Inject and engram.Inject
+	// Simulate SDD and yiz-brain sections appended by sdd.Inject and brain.Inject
 	existing, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
-	withSections := string(existing) + "\n\n<!-- yiz-ai:sdd-orchestrator -->\nSDD orchestrator content here\n<!-- /yiz-ai:sdd-orchestrator -->\n\n<!-- yiz-ai:engram-protocol -->\nEngram protocol content here\n<!-- /yiz-ai:engram-protocol -->\n"
+	withSections := string(existing) + "\n\n<!-- yiz-ai:sdd-orchestrator -->\nSDD orchestrator content here\n<!-- /yiz-ai:sdd-orchestrator -->\n\n<!-- yiz-ai:brain-protocol -->\nBrain protocol content here\n<!-- /yiz-ai:brain-protocol -->\n"
 	if err := os.WriteFile(path, []byte(withSections), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
@@ -908,8 +908,8 @@ func TestInjectOpenCodeNeutralPreservesManagedSections(t *testing.T) {
 	if !strings.Contains(text, "<!-- yiz-ai:sdd-orchestrator -->") {
 		t.Fatal("AGENTS.md lost SDD orchestrator section after switching to neutral persona")
 	}
-	if !strings.Contains(text, "<!-- yiz-ai:engram-protocol -->") {
-		t.Fatal("AGENTS.md lost engram protocol section after switching to neutral persona")
+	if !strings.Contains(text, "<!-- yiz-ai:brain-protocol -->") {
+		t.Fatal("AGENTS.md lost yiz-brain protocol section after switching to neutral persona")
 	}
 
 	// Gentleman-specific language should be gone — neutral has the same personality but no regional language
@@ -2043,8 +2043,8 @@ var claudeGentlemanMovedRules = []movedPersonaRule{
 	{frozen: "- Match the user's current language in your REPLY ONLY (see Persona Scope above).",
 		checkAgainst: "Always match the user's current language in your reply.",
 		mergedNote:   "JD-019: the persona's 'REPLY ONLY' phrasing was folded into the style's own Language Rules opener; this is the exact combined-channel phrase"},
-	{frozen: "- Determine the reply language from the latest actual user request, not from Engram or memory context, repository/project language, tool output, previous assistant turns, examples, or persona momentum.",
-		checkAgainst: "Determine the reply language from the latest actual user request, not from Engram or memory context, repository/project language, tool output, previous assistant turns, persona wording, examples, or stylistic momentum.",
+	{frozen: "- Determine the reply language from the latest actual user request, not from yiz-brain or memory context, repository/project language, tool output, previous assistant turns, examples, or persona momentum.",
+		checkAgainst: "Determine the reply language from the latest actual user request, not from yiz-brain or memory context, repository/project language, tool output, previous assistant turns, persona wording, examples, or stylistic momentum.",
 		mergedNote:   "style expanded the exclusion list ('persona wording'/'stylistic momentum' vs 'persona momentum') without dropping the priority-ordering rule"},
 	{frozen: "- For mixed-language prompts, use the dominant language of the user's direct request. Quoted text, filenames, project names, isolated borrowed words, or phrases like \"the Spanish part\" do not switch the reply language by themselves.", checkAgainst: "- For mixed-language prompts, use the dominant language of the user's direct request. Quoted text, filenames, project names, isolated borrowed words, or phrases like \"the Spanish part\" do not switch the reply language by themselves."},
 	{frozen: "- Do not switch languages unless the user does, asks you to, or you are quoting/translating content.", checkAgainst: "- Do not switch languages unless the user does, asks you to, or you are quoting/translating content."},

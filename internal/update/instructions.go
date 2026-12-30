@@ -9,8 +9,6 @@ import (
 // updateHint returns a platform-specific instruction string for updating the given tool.
 func updateHint(tool ToolInfo, profile system.PlatformProfile) string {
 	switch tool.Name {
-	case "engram":
-		return engramHint(profile)
 	case "gga":
 		return ggaHint(profile)
 	case "opencode-subagent-statusline", "opencode-sdd-engram-manage":
@@ -25,13 +23,6 @@ func updateHintForOwnership(tool ToolInfo, profile system.PlatformProfile, owner
 		return fmt.Sprintf("brew upgrade --%s %s", ownership, tool.Name)
 	}
 	return updateHint(tool, profile)
-}
-
-func engramHint(profile system.PlatformProfile) string {
-	if profile.PackageManager == "brew" && homebrewPackageInstalled("engram") {
-		return "brew upgrade engram"
-	}
-	return "yiz-ai upgrade (downloads pre-built binary)"
 }
 
 func ggaHint(profile system.PlatformProfile) string {

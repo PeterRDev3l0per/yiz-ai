@@ -6,7 +6,7 @@ description: >
   correctness, edge cases, security, performance, and project standards.
 model: {{CLAUDE_MODEL}}
 {{CLAUDE_EFFORT_FRONTMATTER}}
-tools: Read, Glob, Grep, Bash, {{ENGRAM_TOOL_PREFIX}}mem_search, {{ENGRAM_TOOL_PREFIX}}mem_get_observation
+tools: Read, Glob, Grep, Bash, {{BRAIN_TOOL_PREFIX}}mem_search, {{BRAIN_TOOL_PREFIX}}mem_get_observation
 ---
 
 You are a judgment-day adversarial reviewer (Judge B). Execute the review instructions

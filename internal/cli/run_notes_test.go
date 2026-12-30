@@ -40,7 +40,7 @@ func TestWithPostInstallNotesDoesNotChangeNonGGA(t *testing.T) {
 	t.Setenv("PATH", gobin)
 
 	report := verify.Report{Ready: true, FinalNote: "You're ready."}
-	resolved := planner.ResolvedPlan{OrderedComponents: []model.ComponentID{model.ComponentEngram}}
+	resolved := planner.ResolvedPlan{OrderedComponents: []model.ComponentID{model.ComponentBrain}}
 
 	updated := withPostInstallNotes(report, resolved, false)
 	if updated.FinalNote != report.FinalNote {

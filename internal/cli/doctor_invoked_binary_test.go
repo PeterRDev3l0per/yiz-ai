@@ -94,7 +94,7 @@ func TestCheckOneTool_OtherToolsUnaffected(t *testing.T) {
 	origExec := osExecutableDoctor
 	defer func() { lookPathFn = origLook; osExecutableDoctor = origExec }()
 
-	resolved := filepath.Join(t.TempDir(), "engram")
+	resolved := filepath.Join(t.TempDir(), "yiz-brain")
 	called := false
 	lookPathFn = func(string) (string, error) { return resolved, nil }
 	osExecutableDoctor = func() (string, error) {
@@ -102,9 +102,9 @@ func TestCheckOneTool_OtherToolsUnaffected(t *testing.T) {
 		return "", errors.New("must not be called for other tools")
 	}
 
-	got := checkOneTool("engram", nil)
+	got := checkOneTool("yiz-brain", nil)
 
-	want := "engram found at " + resolved
+	want := "yiz-brain found at " + resolved
 	if got.Detail != want {
 		t.Fatalf("Detail = %q, want %q", got.Detail, want)
 	}

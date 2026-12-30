@@ -32,10 +32,9 @@ func TestNativeReviewPostApplyErrorsRestoreDeduplicatedSnapshot(t *testing.T) {
 			for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "PI_CODING_AGENT_DIR", "TEMP", "TMP"} {
 				t.Setenv(key, home)
 			}
-			originalAddPath, originalPrioritizePath := addUserPath, ensureUserPathFirst
+			originalAddPath := addUserPath
 			addUserPath = func(string) error { return nil }
-			ensureUserPathFirst = func(string) error { return nil }
-			t.Cleanup(func() { addUserPath, ensureUserPathFirst = originalAddPath, originalPrioritizePath })
+			t.Cleanup(func() { addUserPath = originalAddPath })
 			originalHome, originalCommand, originalLookPath := osUserHomeDir, runCommand, cmdLookPath
 			osUserHomeDir = func() (string, error) { return home, nil }
 			runCommand = func(string, ...string) error { return nil }
@@ -575,36 +574,36 @@ func TestComponentPathsContext7ClaudeRespectsWorkspaceScope(t *testing.T) {
 	}
 }
 
-func TestComponentPathsEngramClaudeUsesUserRegistryAndPreservesWorkspaceScope(t *testing.T) {
+func TestComponentPathsBrainClaudeUsesUserRegistryAndPreservesWorkspaceScope(t *testing.T) {
 	home := t.TempDir()
 	workspace := t.TempDir()
 	adapters := resolveAdapters([]model.AgentID{model.AgentClaudeCode})
 
-	global := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, adapters, model.ComponentEngram)
+	global := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, adapters, model.ComponentBrain)
 	registry := filepath.Join(home, ".claude.json")
-	legacy := filepath.Join(home, ".claude", "mcp", "engram.json")
+	legacy := filepath.Join(home, ".claude", "mcp", "yiz-brain.json")
 	if !containsPath(global, registry) || containsPath(global, legacy) {
-		t.Fatalf("global Engram paths must use only Claude's user registry; paths=%v", global)
+		t.Fatalf("global yiz-brain paths must use only Claude's user registry; paths=%v", global)
 	}
 
-	workspacePaths := componentPathsWithWorkspaceScoped(home, workspace, ScopeWorkspace, model.Selection{}, adapters, model.ComponentEngram)
-	workspaceLegacy := filepath.Join(workspace, ".claude", "mcp", "engram.json")
+	workspacePaths := componentPathsWithWorkspaceScoped(home, workspace, ScopeWorkspace, model.Selection{}, adapters, model.ComponentBrain)
+	workspaceLegacy := filepath.Join(workspace, ".claude", "mcp", "yiz-brain.json")
 	if !containsPath(workspacePaths, workspaceLegacy) || containsPath(workspacePaths, filepath.Join(workspace, ".claude.json")) {
-		t.Fatalf("workspace Engram paths must remain unchanged; paths=%v", workspacePaths)
+		t.Fatalf("workspace yiz-brain paths must remain unchanged; paths=%v", workspacePaths)
 	}
 }
 
-// TestComponentPathsEngramCodexIncludesConfigTOML verifies that componentPaths
-// for ComponentEngram + Codex reports ~/.codex/config.toml as a backup target.
-func TestComponentPathsEngramCodexIncludesConfigTOML(t *testing.T) {
+// TestComponentPathsBrainCodexIncludesConfigTOML verifies that componentPaths
+// for ComponentBrain + Codex reports ~/.codex/config.toml as a backup target.
+func TestComponentPathsBrainCodexIncludesConfigTOML(t *testing.T) {
 	home := t.TempDir()
 	adapters := resolveAdapters([]model.AgentID{model.AgentCodex})
 
-	paths := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, adapters, model.ComponentEngram)
+	paths := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, adapters, model.ComponentBrain)
 
 	want := filepath.Join(home, ".codex", "config.toml")
 	if !containsPath(paths, want) {
-		t.Fatalf("componentPaths(engram,codex) missing %q\npaths=%v", want, paths)
+		t.Fatalf("componentPaths(yiz-brain,codex) missing %q\npaths=%v", want, paths)
 	}
 }
 
@@ -694,7 +693,7 @@ func newTestInstallRuntime(t *testing.T, home string, selection model.Selection)
 	t.Helper()
 
 	resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components}
-	rt, err := newInstallRuntime(home, ScopeGlobal, ChannelStable, selection, resolved, system.PlatformProfile{PackageManager: "brew"})
+	rt, err := newInstallRuntime(home, ScopeGlobal, selection, resolved, system.PlatformProfile{PackageManager: "brew"})
 	if err != nil {
 		t.Fatalf("newInstallRuntime() error = %v", err)
 	}
@@ -1106,9 +1105,9 @@ func TestBackupTargetsIncludeRoutingGuidancePathsWithoutAnyComponent(t *testing.
 	}
 }
 
-func TestBackupTargetsEngramClaudeIncludeRegistryAndLegacyMigrationSource(t *testing.T) {
+func TestBackupTargetsBrainClaudeIncludeRegistryAndLegacyMigrationSource(t *testing.T) {
 	home := t.TempDir()
-	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentBrain}}
 	resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components}
 
 	targets, err := backupTargets(home, "", ScopeGlobal, selection, resolved)
@@ -1117,10 +1116,10 @@ func TestBackupTargetsEngramClaudeIncludeRegistryAndLegacyMigrationSource(t *tes
 	}
 	for _, want := range []string{
 		filepath.Join(home, ".claude.json"),
-		filepath.Join(home, ".claude", "mcp", "engram.json"),
+		filepath.Join(home, ".claude", "mcp", "yiz-brain.json"),
 	} {
 		if !containsPath(targets, want) {
-			t.Fatalf("backupTargets missing Claude Engram path %q; targets=%v", want, targets)
+			t.Fatalf("backupTargets missing Claude yiz-brain path %q; targets=%v", want, targets)
 		}
 	}
 }
@@ -1230,7 +1229,7 @@ func TestBackupTargetsContainNoDuplicatePaths(t *testing.T) {
 	agentIDs := []model.AgentID{model.AgentClaudeCode, model.AgentOpenCode}
 	selection := model.Selection{
 		Agents:     agentIDs,
-		Components: []model.ComponentID{model.ComponentSDD, model.ComponentEngram, model.ComponentPersona},
+		Components: []model.ComponentID{model.ComponentSDD, model.ComponentBrain, model.ComponentPersona},
 		SDDMode:    model.SDDModeSingle,
 	}
 	resolved := planner.ResolvedPlan{Agents: agentIDs, OrderedComponents: selection.Components}
@@ -1276,9 +1275,8 @@ func TestInstallPrepareRefusesUnsafeOpenCodeSettingsBeforeAnyMutation(t *testing
 			settingsPath := filepath.Join(home, "xdg", "opencode", "opencode.jsonc")
 			mustWriteFile(t, settingsPath, []byte(tc.content))
 
-			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{model.ComponentEngram}}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{model.ComponentBrain}}
 			rt := newTestInstallRuntime(t, home, selection)
-			rt.channel = ChannelBeta
 			result := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy()).Execute(rt.stagePlan())
 
 			if result.Err == nil {

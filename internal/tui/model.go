@@ -455,9 +455,9 @@ type SyncDetailedFunc func(overrides *model.SyncOverrides) ([]string, []string, 
 // UninstallFunc is the signature of the function injected to perform managed uninstall.
 type UninstallFunc func(agentIDs []model.AgentID, componentIDs []model.ComponentID) (componentuninstall.Result, error)
 
-// UninstallWithEngramScopeFunc is an uninstall function variant that accepts an
-// explicit Engram cleanup scope.
-type UninstallWithEngramScopeFunc func(agentIDs []model.AgentID, componentIDs []model.ComponentID, engramScope model.EngramUninstallScope) (componentuninstall.Result, error)
+// UninstallWithBrainScopeFunc is an uninstall function variant that accepts an
+// explicit yiz-brain cleanup scope.
+type UninstallWithBrainScopeFunc func(agentIDs []model.AgentID, componentIDs []model.ComponentID, brainScope model.BrainUninstallScope) (componentuninstall.Result, error)
 
 // ExecuteFunc builds and runs the installation pipeline. It receives the
 // effective and publishable OpenCode and Pi background choices plus a
@@ -522,7 +522,7 @@ const (
 	ScreenUninstallMode
 	ScreenUninstall
 	ScreenUninstallComponents
-	ScreenUninstallEngramScope
+	ScreenUninstallBrainScope
 	ScreenUninstallConfirm
 	ScreenUninstallResult
 	ScreenCustomAgents
@@ -695,14 +695,14 @@ type Model struct {
 	UninstallMode model.UninstallMode
 
 	// UninstallAgents holds the current TUI selection for the uninstall flow.
-	UninstallAgents              []model.AgentID
-	UninstallComponents          []model.ComponentID
-	UninstallEngramScopeSelected bool
-	// UninstallEngramProjectScopeAvailable indicates whether .engram project data
+	UninstallAgents             []model.AgentID
+	UninstallComponents         []model.ComponentID
+	UninstallBrainScopeSelected bool
+	// UninstallBrainProjectScopeAvailable indicates whether .yiz-brain project data
 	// was detected for the current workspace, enabling project-only cleanup.
-	UninstallEngramProjectScopeAvailable bool
-	// UninstallEngramScope controls Engram cleanup behavior in uninstall.
-	UninstallEngramScope model.EngramUninstallScope
+	UninstallBrainProjectScopeAvailable bool
+	// UninstallBrainScope controls yiz-brain cleanup behavior in uninstall.
+	UninstallBrainScope model.BrainUninstallScope
 
 	// UninstallResult holds the last uninstall execution result.
 	UninstallResult componentuninstall.Result
@@ -719,9 +719,9 @@ type Model struct {
 	// UninstallFn performs the managed uninstall operation.
 	UninstallFn UninstallFunc
 
-	// UninstallWithEngramScopeFn performs managed uninstall with an explicit
-	// Engram cleanup scope when the current flow requires it.
-	UninstallWithEngramScopeFn UninstallWithEngramScopeFunc
+	// UninstallWithBrainScopeFn performs managed uninstall with an explicit
+	// yiz-brain cleanup scope when the current flow requires it.
+	UninstallWithBrainScopeFn UninstallWithBrainScopeFunc
 
 	// AgentBuilder holds the transient state for the agent-builder TUI flow.
 	AgentBuilder AgentBuilderState
@@ -773,15 +773,15 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 	}
 
 	return Model{
-		agentBuilderEngines:  detectAgentBuilderEngines(),
-		Screen:               ScreenWelcome,
-		Version:              version,
-		Selection:            selection,
-		Detection:            detection,
-		BackgroundIntent:     s.BackgroundIntent,
-		UninstallAgents:      agents,
-		UninstallComponents:  defaultUninstallComponents(),
-		UninstallEngramScope: model.EngramUninstallScopeGlobal,
+		agentBuilderEngines: detectAgentBuilderEngines(),
+		Screen:              ScreenWelcome,
+		Version:             version,
+		Selection:           selection,
+		Detection:           detection,
+		BackgroundIntent:    s.BackgroundIntent,
+		UninstallAgents:     agents,
+		UninstallComponents: defaultUninstallComponents(),
+		UninstallBrainScope: model.BrainUninstallScopeGlobal,
 		Progress: NewProgressState([]string{
 			"Instalar dependencias",
 			"Configurar agentes",
@@ -1322,12 +1322,12 @@ func (m Model) screenView() string {
 		return screens.RenderUninstall(m.UninstallAgents, m.Cursor)
 	case ScreenUninstallComponents:
 		return screens.RenderUninstallComponents(m.UninstallComponents, m.Cursor)
-	case ScreenUninstallEngramScope:
-		return screens.RenderUninstallEngramScope(m.UninstallEngramProjectScopeAvailable, m.UninstallEngramScope, m.Cursor)
+	case ScreenUninstallBrainScope:
+		return screens.RenderUninstallBrainScope(m.UninstallBrainProjectScopeAvailable, m.UninstallBrainScope, m.Cursor)
 	case ScreenUninstallConfirm:
-		return screens.RenderUninstallConfirm(m.UninstallMode, m.UninstallAgents, m.UninstallComponents, m.UninstallEngramScope, m.UninstallEngramProjectScopeAvailable, m.Cursor, m.OperationRunning, m.SpinnerFrame)
+		return screens.RenderUninstallConfirm(m.UninstallMode, m.UninstallAgents, m.UninstallComponents, m.UninstallBrainScope, m.UninstallBrainProjectScopeAvailable, m.Cursor, m.OperationRunning, m.SpinnerFrame)
 	case ScreenUninstallResult:
-		return screens.RenderUninstallResult(m.UninstallResult, m.UninstallErr, m.UninstallMode, m.UninstallEngramScope, m.UninstallEngramProjectScopeAvailable, m.SyncCleanInstallFiles, m.SyncCleanInstallErr)
+		return screens.RenderUninstallResult(m.UninstallResult, m.UninstallErr, m.UninstallMode, m.UninstallBrainScope, m.UninstallBrainProjectScopeAvailable, m.SyncCleanInstallFiles, m.SyncCleanInstallErr)
 	case ScreenDetection:
 		return screens.RenderDetection(m.Detection, m.Cursor)
 	case ScreenAgents:
@@ -1690,8 +1690,8 @@ func (m Model) handleKeyPress(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.toggleCurrentUninstallAgent()
 		case ScreenUninstallComponents:
 			m.toggleCurrentUninstallComponent()
-		case ScreenUninstallEngramScope:
-			m.toggleCurrentUninstallEngramScope()
+		case ScreenUninstallBrainScope:
+			m.toggleCurrentUninstallBrainScope()
 		case ScreenDependencyTree:
 			if m.Selection.Preset == model.PresetCustom {
 				m.toggleCurrentComponent()
@@ -1877,7 +1877,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		m.saveCompact(screens.CompactPercents[m.Cursor])
 		return m, nil
 	case ScreenUninstallMode:
-		m.refreshUninstallEngramScope()
+		m.refreshUninstallBrainScope()
 		options := screens.UninstallModeOptions()
 		switch {
 		case m.Cursor < len(options):
@@ -1902,7 +1902,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 				for _, component := range allComponents {
 					m.UninstallComponents = append(m.UninstallComponents, component.ID)
 				}
-				m.UninstallEngramScopeSelected = false
+				m.UninstallBrainScopeSelected = false
 				m.setScreen(ScreenUninstallConfirm)
 			}
 		case m.Cursor == len(options):
@@ -1926,9 +1926,9 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		case m.Cursor < componentCount:
 			m.toggleCurrentUninstallComponent()
 		case m.Cursor == componentCount && len(m.UninstallComponents) > 0:
-			m.refreshUninstallEngramScope()
-			if m.shouldShowUninstallEngramScopeSelection() {
-				m.setScreen(ScreenUninstallEngramScope)
+			m.refreshUninstallBrainScope()
+			if m.shouldShowUninstallBrainScopeSelection() {
+				m.setScreen(ScreenUninstallBrainScope)
 			} else {
 				m.setScreen(ScreenUninstallConfirm)
 			}
@@ -1936,16 +1936,16 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.setScreen(m.screenBeforeUninstallComponents())
 		}
 		return m, nil
-	case ScreenUninstallEngramScope:
+	case ScreenUninstallBrainScope:
 		continueIdx := 0
-		if m.shouldShowUninstallEngramScopeSelection() {
+		if m.shouldShowUninstallBrainScopeSelection() {
 			continueIdx = 2
 		}
 		switch {
 		case m.Cursor < continueIdx:
-			m.toggleCurrentUninstallEngramScope()
+			m.toggleCurrentUninstallBrainScope()
 		case m.Cursor == continueIdx:
-			m.UninstallEngramScopeSelected = true
+			m.UninstallBrainScopeSelected = true
 			m.setScreen(ScreenUninstallConfirm)
 		case m.Cursor == continueIdx+1:
 			if m.UninstallMode == model.UninstallModePartial {
@@ -1967,8 +1967,8 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		// Route cancel/back based on uninstall mode:
 		// - partial: go back to components selection
 		// - full/full-remove: go back to uninstall mode selection
-		if m.UninstallEngramScopeSelected {
-			m.setScreen(ScreenUninstallEngramScope)
+		if m.UninstallBrainScopeSelected {
+			m.setScreen(ScreenUninstallBrainScope)
 		} else {
 			switch m.UninstallMode {
 			case model.UninstallModePartial:
@@ -2645,9 +2645,9 @@ func (m Model) withResetUninstallState() Model {
 	m.UninstallMode = model.UninstallModePartial
 	m.UninstallAgents = offeredOnly(detectedAgentIDs(m.Detection))
 	m.UninstallComponents = defaultUninstallComponents()
-	m.UninstallEngramScopeSelected = false
-	m.UninstallEngramProjectScopeAvailable = false
-	m.UninstallEngramScope = model.EngramUninstallScopeGlobal
+	m.UninstallBrainScopeSelected = false
+	m.UninstallBrainProjectScopeAvailable = false
+	m.UninstallBrainScope = model.BrainUninstallScopeGlobal
 	m.UninstallResult = componentuninstall.Result{}
 	m.UninstallErr = nil
 	m.SyncCleanInstallFiles = nil
@@ -2880,15 +2880,15 @@ func executeExternalCommand(commandFn func(string, ...string) *exec.Cmd, name st
 
 func (m Model) startUninstall() tea.Cmd {
 	uninstallFn := m.UninstallFn
-	uninstallWithEngramScopeFn := m.UninstallWithEngramScopeFn
+	uninstallWithBrainScopeFn := m.UninstallWithBrainScopeFn
 	syncFn := m.SyncFn
 	agentIDs := append([]model.AgentID(nil), m.UninstallAgents...)
 	componentIDs := append([]model.ComponentID(nil), m.UninstallComponents...)
-	engramScope := m.UninstallEngramScope
-	engramScopeSelected := m.UninstallEngramScopeSelected
+	brainScope := m.UninstallBrainScope
+	brainScopeSelected := m.UninstallBrainScopeSelected
 	mode := m.UninstallMode
 	return func() tea.Msg {
-		if uninstallFn == nil && uninstallWithEngramScopeFn == nil {
+		if uninstallFn == nil && uninstallWithBrainScopeFn == nil {
 			return UninstallDoneMsg{Err: fmt.Errorf("uninstall function not configured")}
 		}
 
@@ -2896,8 +2896,8 @@ func (m Model) startUninstall() tea.Cmd {
 			result componentuninstall.Result
 			err    error
 		)
-		if uninstallWithEngramScopeFn != nil && engramScopeSelected {
-			result, err = uninstallWithEngramScopeFn(agentIDs, componentIDs, engramScope)
+		if uninstallWithBrainScopeFn != nil && brainScopeSelected {
+			result, err = uninstallWithBrainScopeFn(agentIDs, componentIDs, brainScope)
 		} else {
 			result, err = uninstallFn(agentIDs, componentIDs)
 		}
@@ -2934,21 +2934,21 @@ func (m Model) startUninstall() tea.Cmd {
 	}
 }
 
-func (m *Model) refreshUninstallEngramScope() {
-	m.UninstallEngramProjectScopeAvailable = m.detectProjectEngramData()
-	m.UninstallEngramScope = model.EngramUninstallScopeGlobal
-	m.UninstallEngramScopeSelected = false
+func (m *Model) refreshUninstallBrainScope() {
+	m.UninstallBrainProjectScopeAvailable = m.detectProjectBrainData()
+	m.UninstallBrainScope = model.BrainUninstallScopeGlobal
+	m.UninstallBrainScopeSelected = false
 }
 
-func (m Model) detectProjectEngramData() bool {
-	if !hasSelectedComponent(m.UninstallComponents, model.ComponentEngram) {
+func (m Model) detectProjectBrainData() bool {
+	if !hasSelectedComponent(m.UninstallComponents, model.ComponentBrain) {
 		return false
 	}
 	cwd, err := osGetwdFn()
 	if err != nil || strings.TrimSpace(cwd) == "" {
 		return false
 	}
-	info, err := osStatPathFn(filepath.Join(cwd, ".engram"))
+	info, err := osStatPathFn(filepath.Join(cwd, ".yiz-brain"))
 	if err != nil {
 		return false
 	}
@@ -3130,12 +3130,12 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 	}
 
 	// ScreenUninstallConfirm: dynamic back navigation based on uninstall mode.
-	// - with Engram scope selection: go back to the Engram scope screen
+	// - with yiz-brain scope selection: go back to the yiz-brain scope screen
 	// - partial: go back to component selection (ScreenUninstallComponents)
 	// - full/full-remove: go back to mode selection (ScreenUninstallMode)
 	if m.Screen == ScreenUninstallConfirm {
-		if m.UninstallEngramScopeSelected {
-			m.setScreen(ScreenUninstallEngramScope)
+		if m.UninstallBrainScopeSelected {
+			m.setScreen(ScreenUninstallBrainScope)
 		} else {
 			switch m.UninstallMode {
 			case model.UninstallModePartial:
@@ -3147,7 +3147,7 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 		return m
 	}
 
-	if m.Screen == ScreenUninstallEngramScope {
+	if m.Screen == ScreenUninstallBrainScope {
 		if m.UninstallMode == model.UninstallModePartial {
 			m.setScreen(ScreenUninstallComponents)
 		} else {
@@ -3328,7 +3328,7 @@ func (m *Model) setScreen(next Screen) {
 		m.PinErr = nil
 	}
 	if next == ScreenUninstallMode {
-		m.refreshUninstallEngramScope()
+		m.refreshUninstallBrainScope()
 	}
 	if next == ScreenCustomAgents {
 		m.loadCustomAgents()
@@ -3417,9 +3417,9 @@ func (m Model) optionCount() int {
 		return len(screens.UninstallAgentOptions()) + 2
 	case ScreenUninstallComponents:
 		return len(screens.UninstallComponentOptions()) + 2
-	case ScreenUninstallEngramScope:
+	case ScreenUninstallBrainScope:
 		count := 2
-		if m.shouldShowUninstallEngramScopeSelection() {
+		if m.shouldShowUninstallBrainScopeSelection() {
 			count += 2
 		}
 		return count
@@ -3605,17 +3605,17 @@ func (m *Model) toggleCurrentUninstallComponent() {
 	m.UninstallComponents = append(m.UninstallComponents, componentID)
 }
 
-func (m *Model) toggleCurrentUninstallEngramScope() {
-	if !m.shouldShowUninstallEngramScopeSelection() {
+func (m *Model) toggleCurrentUninstallBrainScope() {
+	if !m.shouldShowUninstallBrainScopeSelection() {
 		return
 	}
 	idx := m.Cursor
 	if idx == 0 {
-		m.UninstallEngramScope = model.EngramUninstallScopeProject
+		m.UninstallBrainScope = model.BrainUninstallScopeProject
 		return
 	}
 	if idx == 1 {
-		m.UninstallEngramScope = model.EngramUninstallScopeGlobal
+		m.UninstallBrainScope = model.BrainUninstallScopeGlobal
 	}
 }
 
@@ -4046,11 +4046,11 @@ func installedComponentCount(selected, deferred []model.ComponentID) int {
 	return count
 }
 
-func (m Model) shouldShowUninstallEngramScopeSelection() bool {
-	if !hasSelectedComponent(m.UninstallComponents, model.ComponentEngram) {
+func (m Model) shouldShowUninstallBrainScopeSelection() bool {
+	if !hasSelectedComponent(m.UninstallComponents, model.ComponentBrain) {
 		return false
 	}
-	return m.UninstallEngramProjectScopeAvailable
+	return m.UninstallBrainProjectScopeAvailable
 }
 
 // isScrollableScreen returns true for screens that use scroll-based navigation

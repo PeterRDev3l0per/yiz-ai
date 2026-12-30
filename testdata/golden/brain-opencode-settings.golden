@@ -1,0 +1,12 @@
+{
+  "mcp": {
+    "yiz-brain": {
+      "command": [
+        "yiz-brain",
+        "mcp",
+        "--tools=agent"
+      ],
+      "type": "local"
+    }
+  }
+}

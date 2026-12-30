@@ -18,7 +18,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
@@ -78,9 +77,9 @@ type Service struct {
 	registry     *agents.Registry
 	now          func() time.Time
 
-	// engramUninstallScope controls whether Engram cleanup removes global
-	// integration files/config (global) or project-local .engram data only.
-	engramUninstallScope model.EngramUninstallScope
+	// brainUninstallScope controls whether yiz-brain cleanup removes global
+	// integration files/config (global) or project-local .yiz-brain data only.
+	brainUninstallScope model.BrainUninstallScope
 }
 
 type opType int
@@ -95,7 +94,7 @@ const (
 var (
 	allManagedComponents = []model.ComponentID{
 		model.ComponentPersona,
-		model.ComponentEngram,
+		model.ComponentBrain,
 		model.ComponentContext7,
 		model.ComponentPermission,
 		model.ComponentStatusLine,
@@ -107,7 +106,7 @@ var (
 	}
 	fullAgentRemovalComponents = []model.ComponentID{
 		model.ComponentPersona,
-		model.ComponentEngram,
+		model.ComponentBrain,
 		model.ComponentContext7,
 		model.ComponentPermission,
 		model.ComponentStatusLine,
@@ -156,14 +155,14 @@ func NewService(homeDir, workspaceDir, appVersion string) (*Service, error) {
 	}
 
 	return &Service{
-		homeDir:              homeDir,
-		workspaceDir:         workspaceDir,
-		backupRoot:           backupRoot,
-		appVersion:           appVersion,
-		snapshotter:          backup.NewSnapshotter(),
-		registry:             registry,
-		now:                  time.Now,
-		engramUninstallScope: model.EngramUninstallScopeGlobal,
+		homeDir:             homeDir,
+		workspaceDir:        workspaceDir,
+		backupRoot:          backupRoot,
+		appVersion:          appVersion,
+		snapshotter:         backup.NewSnapshotter(),
+		registry:            registry,
+		now:                 time.Now,
+		brainUninstallScope: model.BrainUninstallScopeGlobal,
 	}, nil
 }
 
@@ -186,7 +185,7 @@ func PartialUninstall(homeDir, workspaceDir, appVersion string, agentIDs []strin
 	return svc.PartialUninstall(agentsTyped, componentsTyped)
 }
 
-func PartialUninstallWithEngramScopeSelection(homeDir, workspaceDir, appVersion string, agentIDs []string, componentIDs []string, engramScope model.EngramUninstallScope) (Result, error) {
+func PartialUninstallWithBrainScopeSelection(homeDir, workspaceDir, appVersion string, agentIDs []string, componentIDs []string, brainScope model.BrainUninstallScope) (Result, error) {
 	svc, err := NewService(homeDir, workspaceDir, appVersion)
 	if err != nil {
 		return Result{}, err
@@ -202,7 +201,7 @@ func PartialUninstallWithEngramScopeSelection(homeDir, workspaceDir, appVersion 
 		componentsTyped = append(componentsTyped, model.ComponentID(componentID))
 	}
 
-	return svc.PartialUninstallWithEngramScope(agentsTyped, componentsTyped, engramScope)
+	return svc.PartialUninstallWithBrainScope(agentsTyped, componentsTyped, brainScope)
 }
 
 func CompleteUninstall(homeDir, workspaceDir, appVersion string) (Result, error) {
@@ -214,22 +213,22 @@ func CompleteUninstall(homeDir, workspaceDir, appVersion string) (Result, error)
 }
 
 func (s *Service) PartialUninstall(agentIDs []model.AgentID, componentIDs []model.ComponentID) (Result, error) {
-	s.engramUninstallScope = model.EngramUninstallScopeGlobal
+	s.brainUninstallScope = model.BrainUninstallScopeGlobal
 
 	return s.partialUninstall(agentIDs, componentIDs)
 }
 
-func (s *Service) PartialUninstallWithEngramScope(agentIDs []model.AgentID, componentIDs []model.ComponentID, engramScope model.EngramUninstallScope) (Result, error) {
-	s.SetEngramUninstallScope(engramScope)
+func (s *Service) PartialUninstallWithBrainScope(agentIDs []model.AgentID, componentIDs []model.ComponentID, brainScope model.BrainUninstallScope) (Result, error) {
+	s.SetBrainUninstallScope(brainScope)
 	defer func() {
-		s.engramUninstallScope = model.EngramUninstallScopeGlobal
+		s.brainUninstallScope = model.BrainUninstallScopeGlobal
 	}()
 
 	return s.partialUninstall(agentIDs, componentIDs)
 }
 
 // partialUninstall is the shared body of PartialUninstall and
-// PartialUninstallWithEngramScope. It resolves the requested components,
+// PartialUninstallWithBrainScope. It resolves the requested components,
 // downgrades any that are still shared with an agent this run is not
 // removing (see reconcileSharedComponents), and executes the resulting plan.
 func (s *Service) partialUninstall(agentIDs []model.AgentID, componentIDs []model.ComponentID) (Result, error) {
@@ -409,16 +408,16 @@ func expandVisualPolishUninstallComponents(components []model.ComponentID) []mod
 	return expanded
 }
 
-func (s *Service) SetEngramUninstallScope(scope model.EngramUninstallScope) {
-	if scope == model.EngramUninstallScopeProject {
-		s.engramUninstallScope = model.EngramUninstallScopeProject
+func (s *Service) SetBrainUninstallScope(scope model.BrainUninstallScope) {
+	if scope == model.BrainUninstallScopeProject {
+		s.brainUninstallScope = model.BrainUninstallScopeProject
 		return
 	}
-	s.engramUninstallScope = model.EngramUninstallScopeGlobal
+	s.brainUninstallScope = model.BrainUninstallScopeGlobal
 }
 
 func (s *Service) CompleteUninstall() (Result, error) {
-	s.engramUninstallScope = model.EngramUninstallScopeGlobal
+	s.brainUninstallScope = model.BrainUninstallScopeGlobal
 
 	allAgents := s.registry.SupportedAgents()
 	plan, err := s.buildPlan(allAgents, allManagedComponents)
@@ -479,7 +478,7 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 				}
 				if op.typeID == opRewriteFile {
 					// Merge rewrite operations on the same file so both
-					// mutations apply (e.g. persona + engram on system prompt).
+					// mutations apply (e.g. persona + yiz-brain on system prompt).
 					operationsByKey[key] = mergeRewriteOps(existing, op)
 					continue
 				}
@@ -981,8 +980,8 @@ func settingsTargets(homeDir string, adapter agents.Adapter) []string {
 
 func (s *Service) componentOperations(adapter agents.Adapter, componentID model.ComponentID) ([]operation, []string, error) {
 	if adapter.Agent() == model.AgentCodex {
-		globalEngram := componentID == model.ComponentEngram && s.engramUninstallScope != model.EngramUninstallScopeProject
-		if globalEngram || componentID == model.ComponentPersona || componentID == model.ComponentContext7 || componentID == model.ComponentSkills {
+		globalBrain := componentID == model.ComponentBrain && s.brainUninstallScope != model.BrainUninstallScopeProject
+		if globalBrain || componentID == model.ComponentPersona || componentID == model.ComponentContext7 || componentID == model.ComponentSkills {
 			if err := system.ValidateCodexHome(s.homeDir); err != nil {
 				return nil, nil, err
 			}
@@ -1036,9 +1035,9 @@ func (s *Service) componentOperations(adapter agents.Adapter, componentID model.
 				ops = append(ops, guardManagedContext7Entry(rewriteJSONFile(p, jsonPath{"mcpServers", "context7"})))
 			}
 		}
-	case model.ComponentEngram:
-		if s.engramUninstallScope == model.EngramUninstallScopeProject {
-			projectDataPath := filepath.Join(s.workspaceDir, ".engram")
+	case model.ComponentBrain:
+		if s.brainUninstallScope == model.BrainUninstallScopeProject {
+			projectDataPath := filepath.Join(s.workspaceDir, ".yiz-brain")
 			if strings.TrimSpace(s.workspaceDir) != "" {
 				targets = append(targets, projectDataPath)
 				ops = append(ops, removeTree(projectDataPath))
@@ -1046,13 +1045,13 @@ func (s *Service) componentOperations(adapter agents.Adapter, componentID model.
 			break
 		}
 
-		targets = append(targets, engramTargets(adapter, homeDir)...)
-		ops = append(ops, engramOperations(adapter, homeDir)...)
+		targets = append(targets, brainTargets(adapter, homeDir)...)
+		ops = append(ops, brainOperations(adapter, homeDir)...)
 		if adapter.SupportsSystemPrompt() {
 			path := adapter.SystemPromptFile(homeDir)
 			targets = append(targets, path)
 			ops = append(ops, rewriteMarkdownFile(path, func(content string) (string, bool) {
-				return removeMarkdownSections(content, "engram-protocol")
+				return removeMarkdownSections(content, "brain-protocol", "engram-protocol")
 			}))
 		}
 	case model.ComponentPermission:
@@ -1204,48 +1203,48 @@ func context7Operations(adapter agents.Adapter, homeDir string) []operation {
 	}
 }
 
-func engramTargets(adapter agents.Adapter, homeDir string) []string {
+func brainTargets(adapter agents.Adapter, homeDir string) []string {
 	targets := make([]string, 0, 3)
 	switch adapter.MCPStrategy() {
 	case model.StrategySeparateMCPFiles:
 		if adapter.Agent() == model.AgentClaudeCode {
-			return []string{claude.UserConfigPath(homeDir), adapter.MCPConfigPath(homeDir, "engram")}
+			return []string{claude.UserConfigPath(homeDir)}
 		}
-		targets = append(targets, adapter.MCPConfigPath(homeDir, "engram"))
+		targets = append(targets, adapter.MCPConfigPath(homeDir, "yiz-brain"))
 	case model.StrategyMergeIntoSettings:
 		targets = append(targets, settingsTargets(homeDir, adapter)...)
 	case model.StrategyTOMLFile:
 		targets = append(targets,
-			adapter.MCPConfigPath(homeDir, "engram"),
-			filepath.Join(system.CodexConfigDir(homeDir), "engram-instructions.md"),
-			filepath.Join(system.CodexConfigDir(homeDir), "engram-compact-prompt.md"),
+			adapter.MCPConfigPath(homeDir, "yiz-brain"),
+			filepath.Join(system.CodexConfigDir(homeDir), "yiz-brain-instructions.md"),
+			filepath.Join(system.CodexConfigDir(homeDir), "yiz-brain-compact-prompt.md"),
 		)
 	}
 	return targets
 }
 
-func engramOperations(adapter agents.Adapter, homeDir string) []operation {
+func brainOperations(adapter agents.Adapter, homeDir string) []operation {
 	switch adapter.MCPStrategy() {
 	case model.StrategySeparateMCPFiles:
-		path := adapter.MCPConfigPath(homeDir, "engram")
+		path := adapter.MCPConfigPath(homeDir, "yiz-brain")
 		if adapter.Agent() == model.AgentClaudeCode {
-			return []operation{rewriteClaudeUserConfig(homeDir, jsonPath{"mcpServers", "engram"}), removeManagedEngramFile(path)}
+			return []operation{rewriteClaudeUserConfig(homeDir, jsonPath{"mcpServers", "yiz-brain"})}
 		}
 		return []operation{removeFile(path), removeDirIfEmpty(filepath.Dir(path))}
 	case model.StrategyMergeIntoSettings:
 		if adapter.Agent() == model.AgentOpenCode {
 			ops := make([]operation, 0)
 			for _, path := range settingsTargets(homeDir, adapter) {
-				ops = append(ops, rewriteJSONFile(path, jsonPath{"mcp", "engram"}))
+				ops = append(ops, rewriteJSONFile(path, jsonPath{"mcp", "yiz-brain"}))
 			}
 			return ops
 		}
 		path := adapter.SettingsPath(homeDir)
-		return []operation{rewriteJSONFile(path, jsonPath{"mcpServers", "engram"})}
+		return []operation{rewriteJSONFile(path, jsonPath{"mcpServers", "yiz-brain"})}
 	case model.StrategyTOMLFile:
-		configPath := adapter.MCPConfigPath(homeDir, "engram")
-		instructionsPath := filepath.Join(system.CodexConfigDir(homeDir), "engram-instructions.md")
-		compactPath := filepath.Join(system.CodexConfigDir(homeDir), "engram-compact-prompt.md")
+		configPath := adapter.MCPConfigPath(homeDir, "yiz-brain")
+		instructionsPath := filepath.Join(system.CodexConfigDir(homeDir), "yiz-brain-instructions.md")
+		compactPath := filepath.Join(system.CodexConfigDir(homeDir), "yiz-brain-compact-prompt.md")
 		ops := []operation{
 			rewriteTOMLFile(configPath, cleanCodexTOML),
 			removeFile(instructionsPath),
@@ -1750,17 +1749,6 @@ func guardManagedContext7Entry(op operation) operation {
 		return apply(path)
 	}
 	return op
-}
-
-func removeManagedEngramFile(path string) operation {
-	return operation{
-		typeID: opRemoveFile,
-		path:   path,
-		apply: func(path string) (bool, bool, error) {
-			removed, err := engram.RemoveManagedLegacyClaudeConfig(path)
-			return removed, removed, err
-		},
-	}
 }
 
 func isManagedContext7ServerJSON(content []byte) bool {

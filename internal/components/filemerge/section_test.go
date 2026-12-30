@@ -207,10 +207,10 @@ func TestInjectMarkdownSection_CloseBeforeOpenTreatedAsNotFound(t *testing.T) {
 // TestInjectMarkdownSection_OrphanRepair covers the four scenarios from issue #301:
 // infinite block accumulation caused by orphan closing markers being mishandled.
 func TestInjectMarkdownSection_OrphanRepair(t *testing.T) {
-	const sid = "engram-protocol"
+	const sid = "brain-protocol"
 	open := "<!-- yiz-ai:" + sid + " -->"
 	close := "<!-- /yiz-ai:" + sid + " -->"
-	newContent := "Engram protocol content.\n"
+	newContent := "yiz-brain protocol content.\n"
 
 	oneBlock := open + "\n" + newContent + close + "\n"
 

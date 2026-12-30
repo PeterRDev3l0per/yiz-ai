@@ -15,7 +15,6 @@ type InstallFlags struct {
 	Preset     string
 	SDDMode    string
 	Scope      string
-	Channel    string
 	DryRun     bool
 
 	ForceCommunityTools bool
@@ -25,8 +24,6 @@ type InstallFlags struct {
 
 	ClaudeOrchestratorModules bool
 }
-
-const installChannelHelp = "yiz-ai channel: stable (default), beta, or nightly (alias for beta) — env: YIZ_AI_CHANNEL"
 
 func PrintInstallHelp(w io.Writer) {
 	fmt.Fprint(w, `USAGE
@@ -39,7 +36,6 @@ FLAGS
   --persona <name>                   Persona to apply (requires persona in the resolved plan, except custom)
   --preset <name>                    Preset to apply
   --scope global|workspace           Install scope (env: YIZ_AI_INSTALL_SCOPE)
-  --channel stable|beta|nightly      Release channel; nightly is an alias for beta (env: YIZ_AI_CHANNEL)
   --opencode-background-subagents=auto|on|off
                                      Resolve OpenCode capability and manage a launcher when eligible; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS
                                      auto inherits managed on/off, unsupported/unknown stays foreground, off removes only owned launchers
@@ -52,7 +48,7 @@ FLAGS
 
 ISOLATED INSTALLS (absolute paths; all unset by default)
   YIZ_AI_HOME=<dir>               yiz-ai state and backups instead of ~/.yiz-ai
-  YIZ_AI_ENGRAM_BIN=<file>        Use this Engram executable: no brew, download, go install or PATH change,
+  YIZ_AI_BRAIN_BIN=<file>        Use this yiz-brain executable instead of the one on PATH or next to yiz-ai,
                                      and dependency detection runs no git, curl, node, npm, brew or go command
 
 ORPHAN MODIFIERS
@@ -75,7 +71,6 @@ func ParseInstallFlags(args []string) (InstallFlags, error) {
 	fs.StringVar(&opts.Persona, "persona", "", "persona to apply")
 	fs.StringVar(&opts.Preset, "preset", "", "preset to apply")
 	fs.StringVar(&opts.Scope, "scope", "", "install scope: global (default) or workspace — env: YIZ_AI_INSTALL_SCOPE")
-	fs.StringVar(&opts.Channel, "channel", "", installChannelHelp)
 	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
 	fs.BoolVar(&opts.ClaudeOrchestratorModules, "claude-orchestrator-modules", false, "no effect, kept for existing scripts: global Claude already loads the review lifecycle on demand by default")
 	fs.BoolVar(&opts.ForceCommunityTools, "force-community-tools", false, "reinstall the selected community tools at @latest and re-run their reconcile even when the installed CLI is current")

@@ -13,14 +13,14 @@ func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 	var components []ComponentID
 	switch preset {
 	case PresetMinimal:
-		components = []ComponentID{ComponentEngram}
+		components = []ComponentID{ComponentBrain}
 	case PresetEcosystemOnly:
-		components = []ComponentID{ComponentEngram, ComponentSkills, ComponentContext7, ComponentGGA, ComponentStatusLine, ComponentClaudeTheme}
+		components = []ComponentID{ComponentBrain, ComponentSkills, ComponentContext7, ComponentGGA, ComponentStatusLine, ComponentClaudeTheme}
 	case PresetCustom:
 		return nil
 	default: // full-gentleman
 		components = []ComponentID{
-			ComponentEngram,
+			ComponentBrain,
 			ComponentSkills,
 			ComponentContext7,
 			ComponentPermission,

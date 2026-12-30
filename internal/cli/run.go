@@ -26,8 +26,8 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
@@ -72,7 +72,6 @@ var (
 	runCommand                   = executeCommand
 	cmdLookPath                  = exec.LookPath
 	streamCommandOutput          = true
-	goEnv                        = defaultGoEnv
 	installCommunityTool         = communitytool.Install
 	installCommunityToolWithHome = communitytool.InstallWithHome
 	// installCommunityToolWithOptions carries the --force-community-tools
@@ -81,40 +80,17 @@ var (
 	installCommunityToolWithOptions = communitytool.InstallWithOptions
 	injectInstallPersona            = defaultInjectInstallPersona
 	injectSyncPersona               = defaultInjectSyncPersona
-	pathEnvEntries                  = func(profile system.PlatformProfile) []string {
-		return splitPathForOS(os.Getenv("PATH"), profile.OS)
-	}
-	addUserPath          = system.AddToUserPath
-	ensureUserPathFirst  = system.PrioritizeUserPath
-	userPathEntries      = system.UserPathEntries
-	cleanupGGAInstallDir = gga.CleanupInstallDir
+	addUserPath                     = system.AddToUserPath
+	cleanupGGAInstallDir            = gga.CleanupInstallDir
 
 	// ggaAvailableCheck is an optional override for ggaAvailable behavior.
 	// When set, it is called instead of the default filesystem check.
 	ggaAvailableCheck func(system.PlatformProfile) bool
 
-	// engramDownloadFn is the function used to download the engram binary on non-brew platforms.
-	// Package-level var for testability — tests can replace this to avoid real HTTP calls.
-	// Always uses the stable (release) path; beta channel at install time is handled
-	// separately via installBetaEngramFromMain.
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return engram.DownloadLatestBinary(profile, false)
-	}
-
-	// verifyEngramVersion resolves the installed engram binary version, threaded
-	// into InjectOptions.Version (Decision 1 gate) and used to compute the
-	// per-slug --protocol forwarding verdict. Package-level var for
-	// testability — tests replace this to avoid depending on a real
-	// installed engram binary. Overridden to a safe fake for the whole
-	// package's test run (see TestMain in protocol_probe_test.go).
-	verifyEngramVersion        = engram.VerifyVersion
-	verifyEngramVersionCommand = engram.VerifyVersionCommand
-
-	// probeEngramProtocolFlag detects whether the installed engram binary
-	// supports the --protocol verbosity flag (design.md Decision 4).
-	// Package-level var for testability — same rationale as verifyEngramVersion.
-	probeEngramProtocolFlag        = engram.ProbeProtocolFlag
-	probeEngramProtocolFlagCommand = engram.ProbeProtocolFlagCommand
+	// verifyBrainVersion feeds the post-apply health check. Tests replace it.
+	verifyBrainVersion = brain.VerifyVersion
+	// requireBrain proves yiz-brain is usable before anything is written.
+	requireBrain = brain.Require
 
 	// AppVersion is the yiz-ai version that will be written into backup manifests.
 	// It is set by app.go before any CLI operation so that every backup created during
@@ -233,7 +209,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	if input.DryRun {
 		return result, nil
 	}
-	if err := validateCallerEngramRuns(resolved.OrderedComponents); err != nil {
+	if err := requireBrainForPlan(resolved.OrderedComponents); err != nil {
 		return result, err
 	}
 
@@ -243,7 +219,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 				"will be written to each selected agent's global config directory and will affect ALL workspaces for those agents on this machine.\n"+
 				"To install only into the current workspace, rerun with --scope=workspace.\n\n")
 	}
-	runtime, err := newInstallRuntime(homeDir, input.Scope, input.Channel, input.Selection, resolved, profile)
+	runtime, err := newInstallRuntime(homeDir, input.Scope, input.Selection, resolved, profile)
 	if err != nil {
 		return result, err
 	}
@@ -481,7 +457,6 @@ func withPostInstallNotes(report verify.Report, resolved planner.ResolvedPlan, g
 	if hasComponent(resolved.OrderedComponents, model.ComponentGGA) && report.Ready && !ggaInstallDeferred {
 		report.FinalNote = report.FinalNote + "\n\nGGA is now installed globally. To enable project hooks, run in each repo:\n- gga init\n- gga install"
 	}
-	report = withGoInstallPathNote(report, resolved)
 	return report
 }
 
@@ -552,145 +527,13 @@ func runnableAgentCommands(agentIDs []model.AgentID) []string {
 	return commands
 }
 
-// withGoInstallPathNote appends a PATH guidance note when engram was installed
-// on a non-brew platform (Linux/Windows). Since engram is now installed via
-// direct binary download to /usr/local/bin or ~/.local/bin, this note helps
-// users who may need to add the install directory to their PATH.
-func withGoInstallPathNote(report verify.Report, resolved planner.ResolvedPlan) verify.Report {
-	if !hasComponent(resolved.OrderedComponents, model.ComponentEngram) {
-		return report
-	}
-	if resolved.PlatformDecision.PackageManager == "brew" {
-		return report
-	}
-	binDir := goInstallBinDir()
-	if isInPATH(binDir) {
-		return report
-	}
-	report.FinalNote = report.FinalNote + fmt.Sprintf(
-		"\n\nThe engram binary was installed to %s via `go install`.\nAdd it to your PATH: %s",
-		binDir,
-		engramPathGuidance(os.Getenv("SHELL")),
-	)
-	return report
-}
-
-// goInstallBinDir returns the directory where `go install` places binaries.
-// Resolution order: $GOBIN > $GOPATH/bin > $HOME/go/bin.
-func goInstallBinDir() string {
-	if gobin := os.Getenv("GOBIN"); gobin != "" {
-		return gobin
-	}
-	if gopath := os.Getenv("GOPATH"); gopath != "" {
-		return filepath.Join(gopath, "bin")
-	}
-	if home, err := osUserHomeDir(); err == nil {
-		return filepath.Join(home, "go", "bin")
-	}
-	return filepath.Join("~", "go", "bin")
-}
-
-func defaultGoEnv(keys ...string) (map[string]string, error) {
-	args := append([]string{"env"}, keys...)
-	cmd := exec.Command("go", args...)
-	system.EnsureCommandDir(cmd)
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, err
-	}
-
-	lines := strings.Split(strings.TrimRight(string(out), "\r\n"), "\n")
-	values := make(map[string]string, len(keys))
-	for i, key := range keys {
-		if i < len(lines) {
-			values[key] = strings.TrimSpace(lines[i])
-		}
-	}
-	return values, nil
-}
-
-func goInstallBinDirFromGoEnv() (string, error) {
-	values, err := goEnv("GOBIN", "GOPATH")
-	if err != nil {
-		return "", err
-	}
-	if gobin := strings.TrimSpace(values["GOBIN"]); gobin != "" {
-		return gobin, nil
-	}
-	if gopath := strings.TrimSpace(values["GOPATH"]); gopath != "" {
-		return filepath.Join(gopath, "bin"), nil
-	}
-	return "", fmt.Errorf("go env returned empty GOBIN and GOPATH")
-}
-
-const engramBetaGoInstallPackage = "github.com/Gentleman-Programming/engram/cmd/engram@main"
-
-// validateCallerEngramRuns proves a caller-supplied Engram binary runs before
-// anything is installed, when the plan applies Engram.
-func validateCallerEngramRuns(components []model.ComponentID) error {
-	bin, ok := engram.CallerBinary()
-	if !ok || !slices.Contains(components, model.ComponentEngram) {
+// requireBrainForPlan stops a run that applies the memory component when
+// yiz-brain is missing, before anything is written.
+func requireBrainForPlan(components []model.ComponentID) error {
+	if !slices.Contains(components, model.ComponentBrain) {
 		return nil
 	}
-	if err := engram.ValidateCallerBinary(); err != nil {
-		return err
-	}
-	if _, err := verifyEngramVersionCommand(bin); err != nil {
-		return fmt.Errorf("%s=%s does not run: %w", system.EngramBinEnv, bin, err)
-	}
-	return nil
-}
-
-func betaEngramRequiresGo(channel InstallChannel, component model.ComponentID) bool {
-	if _, ok := engram.CallerBinary(); ok {
-		return false
-	}
-	return channel.IsBeta() && component == model.ComponentEngram
-}
-
-func installBetaEngramFromMain() (string, error) {
-	if err := runCommand("go", "install", engramBetaGoInstallPackage); err != nil {
-		return "", err
-	}
-
-	binDir, err := goInstallBinDirFromGoEnv()
-	if err != nil {
-		return "", fmt.Errorf("resolve go install bin dir: %w", err)
-	}
-
-	binaryName := "engram"
-	if runtime.GOOS == "windows" {
-		binaryName += ".exe"
-	}
-	binaryPath := filepath.Join(binDir, binaryName)
-	if err := prependToPath(binDir); err != nil {
-		return "", err
-	}
-	return binaryPath, nil
-}
-
-func prependToPath(dir string) error {
-	if dir == "" {
-		return nil
-	}
-	if isInPATH(dir) {
-		return nil
-	}
-	path := os.Getenv("PATH")
-	if path == "" {
-		return osSetenv("PATH", dir)
-	}
-	return osSetenv("PATH", dir+string(os.PathListSeparator)+path)
-}
-
-// isInPATH reports whether dir is present in the current PATH.
-func isInPATH(dir string) bool {
-	for _, entry := range filepath.SplitList(os.Getenv("PATH")) {
-		if entry == dir {
-			return true
-		}
-	}
-	return false
+	return requireBrain()
 }
 
 func buildStagePlan(selection model.Selection, resolved planner.ResolvedPlan) pipeline.StagePlan {
@@ -721,7 +564,6 @@ type installRuntime struct {
 	selection    model.Selection
 	resolved     planner.ResolvedPlan
 	profile      system.PlatformProfile
-	channel      InstallChannel
 	backupRoot   string
 	state        *runtimeState
 	sdkConsent   *OpenCodeSDKConsent
@@ -752,16 +594,7 @@ type runtimeState struct {
 	ggaNotices               []string
 	ggaInstallDeferred       bool
 
-	// engramVersionResolved, engramVersion, and engramVersionErr cache the
-	// single `engram version` invocation performed by componentApplyStep.Run
-	// for ComponentEngram (Decision 1 gate), so the post-apply health check
-	// (engramHealthChecks) can reuse the result instead of shelling out to
-	// `engram version` a second time (JD-016).
-	engramVersionResolved bool
-	engramVersion         string
-	engramVersionErr      error
-
-	// codexServiceTier is the tier the global engram injection left in Codex's
+	// codexServiceTier is the tier the global yiz-brain injection left in Codex's
 	// config.toml (nil = not written); state records it as the managed tier.
 	codexServiceTier *string
 }
@@ -834,7 +667,7 @@ func (s *runtimeState) compatibilityChangedFiles() []string {
 	return s.compatibilityTransaction.ChangedFiles()
 }
 
-func newInstallRuntime(homeDir string, scope InstallScope, channel InstallChannel, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile) (*installRuntime, error) {
+func newInstallRuntime(homeDir string, scope InstallScope, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile) (*installRuntime, error) {
 	backupRoot := state.BackupsDir(homeDir)
 	compatibilityTransaction, err := newCompatibilityRefreshTransaction(homeDir, resolved.OrderedComponents, selection)
 	if err != nil {
@@ -855,7 +688,6 @@ func newInstallRuntime(homeDir string, scope InstallScope, channel InstallChanne
 		selection:    selection,
 		resolved:     resolved,
 		profile:      profile,
-		channel:      channel,
 		backupRoot:   backupRoot,
 		state:        state,
 	}, nil
@@ -883,11 +715,11 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 		prepare = append([]pipeline.Step{openCodePluginDependencyPreflightStep{id: "prepare:opencode-plugin-dependency", homeDir: r.homeDir, consent: r.sdkConsent}}, prepare...)
 	}
 	// Check prerequisites before any SDK package-manager operation.
-	prepare = append([]pipeline.Step{checkDependenciesStep{id: "prepare:check-dependencies", profile: r.profile, homeDir: r.homeDir, selection: r.selection, resolved: r.resolved, channel: r.channel}}, prepare...)
+	prepare = append([]pipeline.Step{checkDependenciesStep{id: "prepare:check-dependencies", profile: r.profile, homeDir: r.homeDir, selection: r.selection, resolved: r.resolved}}, prepare...)
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
 	// fail before the SDK dependency install, plugin, Persona,
-	// Engram, or guidance steps can mutate any managed file.
+	// yiz-brain, or guidance steps can mutate any managed file.
 	if containsAgent(r.resolved.Agents, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodeSettingsValidationStep{
 			id:           "prepare:opencode-settings-validation",
@@ -925,7 +757,6 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 			agents:       r.resolved.Agents,
 			selection:    r.selection,
 			profile:      r.profile,
-			channel:      r.channel,
 			state:        r.state,
 		}
 		step.backgroundPolicy = r.backgroundActivation != nil && r.backgroundActivation.Capability().Ready() && r.background.Effective == model.OpenCodeBackgroundOn
@@ -2189,7 +2020,7 @@ func (s openCodeSettingsValidationStep) Run() error {
 
 // openCodeSettingsWriterKeys lists the top-level OpenCode settings keys the
 // planned JSONC-preserving writers touch: the routing step writes agent and
-// default_agent, Persona and persisted model assignments write agent, Engram
+// default_agent, Persona and persisted model assignments write agent, yiz-brain
 // and Context7 write mcp, and the Permission and Theme components write
 // permission and theme. The routing step writes share only while it is absent,
 // so it never refuses. The preflight refuses unsafe JSONC only inside those
@@ -2202,7 +2033,7 @@ func openCodeSettingsWriterKeys(components []model.ComponentID, routing, modelAs
 	if routing {
 		keys = append(keys, "default_agent")
 	}
-	if slices.Contains(components, model.ComponentEngram) || slices.Contains(components, model.ComponentContext7) {
+	if slices.Contains(components, model.ComponentBrain) || slices.Contains(components, model.ComponentContext7) {
 		keys = append(keys, "mcp")
 	}
 	if slices.Contains(components, model.ComponentPermission) {
@@ -2233,7 +2064,6 @@ type componentApplyStep struct {
 	agents       []model.AgentID
 	selection    model.Selection
 	profile      system.PlatformProfile
-	channel      InstallChannel
 	state        *runtimeState
 
 	backgroundPolicy bool
@@ -2274,31 +2104,6 @@ func (s componentApplyStep) ID() string {
 	return s.id
 }
 
-// computeSlugSlimVerdicts implements the Per-slug forwarding semantics
-// (design.md Decision 4): a slug only forwards --protocol=slim when every
-// adapter sharing it independently verifies slim (safest-wins AND
-// semantics). isSlim is injected so tests can pin the AND logic with a
-// synthetic slim+full pair sharing a slug (JD-017), independent of the real
-// IsVerifiedSlimAdapter matrix (which today only ever verifies Claude Code).
-func computeSlugSlimVerdicts(agentIDs []model.AgentID, isSlim func(model.AgentID) bool) map[string]bool {
-	verdicts := make(map[string]bool, len(agentIDs))
-	seen := make(map[string]bool, len(agentIDs))
-	for _, agent := range agentIDs {
-		slug, ok := engram.SetupAgentSlug(agent)
-		if !ok {
-			continue
-		}
-		verdict := isSlim(agent)
-		if !seen[slug] {
-			verdicts[slug] = verdict
-			seen[slug] = true
-		} else {
-			verdicts[slug] = verdicts[slug] && verdict
-		}
-	}
-	return verdicts
-}
-
 // resolveAdapters creates adapters for each agent ID, skipping unsupported ones.
 func resolveAdapters(agentIDs []model.AgentID) []agents.Adapter {
 	adapters := make([]agents.Adapter, 0, len(agentIDs))
@@ -2312,270 +2117,31 @@ func resolveAdapters(agentIDs []model.AgentID) []agents.Adapter {
 	return adapters
 }
 
-func shouldRefreshWindowsEngram(profile system.PlatformProfile, resolvedPath string, pathEntries []string) bool {
-	if profile.OS != "windows" || profile.PackageManager == "brew" || strings.TrimSpace(resolvedPath) == "" {
-		return false
-	}
-	return len(engramBinaryDirsOnPath(pathEntries, profile.OS)) > 1
-}
-
-func ensureRepairableWindowsEngramShadowing(profile system.PlatformProfile, installedPath, managedDir string) error {
-	userEntries, err := userPathEntries(profile.OS)
-	if err != nil {
-		return fmt.Errorf("read user PATH: %w", err)
-	}
-
-	staleDir := filepath.Dir(installedPath)
-	if !pathEntriesContainDir(userEntries, staleDir) {
-		return fmt.Errorf("%s is not in the user PATH, so user-scoped PATH repair cannot guarantee future shells will resolve %s before %s", staleDir, managedDir, staleDir)
-	}
-
-	return nil
-}
-
-func pathEntriesContainDir(entries []string, dir string) bool {
-	dir = strings.Trim(strings.TrimSpace(dir), `"`)
-	if dir == "" {
-		return false
-	}
-	for _, entry := range entries {
-		entry = strings.Trim(strings.TrimSpace(entry), `"`)
-		if entry == "" {
-			continue
-		}
-		if strings.EqualFold(filepath.Clean(entry), filepath.Clean(dir)) {
-			return true
-		}
-	}
-	return false
-}
-
-func engramBinaryDirsOnPath(pathEntries []string, goos string) []string {
-	var dirs []string
-	for _, entry := range pathEntries {
-		entry = strings.Trim(strings.TrimSpace(entry), `"`)
-		if entry == "" {
-			continue
-		}
-		binaryName := "engram"
-		if goos == "windows" {
-			binaryName = "engram.exe"
-		}
-		candidate := filepath.Join(entry, binaryName)
-		if _, err := os.Stat(candidate); err == nil {
-			dirs = append(dirs, entry)
-		}
-	}
-	return dirs
-}
-
-func resolveEngramVersion(command string) (string, error) {
-	if strings.TrimSpace(command) == "" || command == "engram" {
-		return verifyEngramVersion()
-	}
-	return verifyEngramVersionCommand(command)
-}
-
-func resolveEngramProtocolFlag(ctx context.Context, command string) (string, error) {
-	if strings.TrimSpace(command) == "" || command == "engram" {
-		return probeEngramProtocolFlag(ctx)
-	}
-	return probeEngramProtocolFlagCommand(ctx, command)
-}
-
-func splitPathForOS(value, goos string) []string {
-	separator := string(os.PathListSeparator)
-	if goos == "windows" {
-		separator = ";"
-	}
-	if value == "" {
-		return nil
-	}
-	return strings.Split(value, separator)
-}
-
 func (s componentApplyStep) Run() error {
 	adapters := resolveAdapters(s.agents)
 
 	switch s.component {
-	case model.ComponentEngram:
-		engramCommand := "engram"
-		var installErr error
-		if callerBinary, ok := engram.CallerBinary(); ok {
-			// A caller-supplied Engram is used as is: no brew, download, go
-			// install or PATH change. RunPreparedInstall already checked it runs.
-			engramCommand = callerBinary
-		} else if betaEngramRequiresGo(s.channel, s.component) {
-			binaryPath, err := installBetaEngramFromMain()
-			if err != nil {
-				return fmt.Errorf("install beta engram from main: %w", err)
-			}
-			engramCommand = binaryPath
-		} else if installedPath, found := resolveEngramInstalledPath(s.profile); !found {
-			// Engram not on PATH — install it.
-			if s.profile.PackageManager == "brew" {
-				// macOS (or Linux with Homebrew): use brew tap + brew install.
-				commands, err := engram.InstallCommand(s.profile)
-				if err != nil {
-					return fmt.Errorf("resolve install command for component %q: %w", s.component, err)
-				}
-				commands = withResolvedBrewCommand(commands)
-				installErr = runCommandSequence(commands)
-				if installErr == nil {
-					if installedPath, found := resolveEngramInstalledPath(s.profile); found {
-						engramCommand = installedPath
-					}
-				}
-			} else if binaryPath, err := engramDownloadFn(s.profile); err != nil {
-				// Linux / Windows: download the pre-built binary from GitHub Releases.
-				// No Go required — engram ships pre-built binaries.
-				installErr = fmt.Errorf("download engram binary: %w", err)
-			} else {
-				// Add the install directory to PATH so subsequent commands
-				// (engram setup, engram.Inject → resolveEngramCommand) can find it.
-				// On Windows this also persists the change to the user registry via PowerShell.
-				binDir := filepath.Dir(binaryPath)
-				if err := addUserPath(binDir); err != nil {
-					// Non-fatal: warn but continue — the binary was downloaded successfully.
-					fmt.Fprintf(os.Stderr, "WARNING: could not add %s to PATH: %v\n", binDir, err)
-				}
-				engramCommand = binaryPath
-			}
-			if installErr != nil {
-				if s.selection.HasComponent(model.ComponentEngram) {
-					return installErr
-				}
-				// engram was auto-added as an sdd dependency, not requested. Its
-				// failure must not abort the components the user asked for, and
-				// no configuration may point at a binary that does not exist:
-				// report the missing binary as a warning with its own install
-				// command and leave the engram step entirely (#3725).
-				fmt.Fprintf(os.Stderr, "WARNING: engram could not be installed: %v\nInstall it with `%s`.\n", installErr, engramInstallCommand(s.agents))
-				if s.state != nil {
-					s.state.engramVersionResolved = true
-					s.state.engramVersionErr = installErr
-				}
-				return nil
-			}
-		} else if shouldRefreshWindowsEngram(s.profile, installedPath, pathEnvEntries(s.profile)) {
-			binaryPath, err := engramDownloadFn(s.profile)
-			if err != nil {
-				return fmt.Errorf("refresh shadowed engram binary: %w", err)
-			}
-			engramCommand = binaryPath
-			binDir := filepath.Dir(binaryPath)
-			if err := ensureRepairableWindowsEngramShadowing(s.profile, installedPath, binDir); err != nil {
-				return fmt.Errorf("repair Windows Engram PATH shadowing: refreshed managed Engram at %s, but cannot safely repair PATH order: %w. Move %s before %s in your user PATH or remove the stale Machine/System PATH entry, then rerun install", binaryPath, err, binDir, filepath.Dir(installedPath))
-			}
-			if err := ensureUserPathFirst(binDir); err != nil {
-				return fmt.Errorf("repair Windows Engram PATH shadowing: refreshed managed Engram at %s, but could not move %s ahead of stale PATH entry %s: %w. Move %s before %s in your user PATH, then rerun install", binaryPath, binDir, installedPath, err, binDir, filepath.Dir(installedPath))
-			}
-			fmt.Fprintf(os.Stderr, "WARNING: multiple engram.exe entries were found on PATH and %s resolved first. Refreshed managed Engram at %s and moved %s ahead of the stale entry in the user PATH.\n", installedPath, binaryPath, binDir)
-		} else {
-			engramCommand = installedPath
-		}
-		// Refuse unsafe selected OpenCode settings before `engram setup`, whose
-		// external writes the later merge refusal could not undo.
+	case model.ComponentBrain:
 		for _, adapter := range adapters {
-			if adapter.Agent() != model.AgentOpenCode {
-				continue
-			}
-			if err := engram.ValidateOpenCodeSettings(openCodeLoadedSettingsPath(s.homeDir, s.workspaceDir, adapter)); err != nil {
-				return fmt.Errorf("inject engram for %q: %w", adapter.Agent(), err)
-			}
-		}
-		setupMode := engram.ParseSetupMode(os.Getenv(engram.SetupModeEnvVar))
-		setupStrict := engram.ParseSetupStrict(os.Getenv(engram.SetupStrictEnvVar))
-
-		// Resolve the installed engram version once (Decision 1 gate). Errors are
-		// intentionally ignored for gating purposes: an empty version string
-		// safely falls back to the full protocol section and the full setup
-		// verdict for every adapter. The result (including the error) is cached
-		// on s.state so the post-apply health check reuses it instead of
-		// shelling out to `engram version` a second time (JD-016).
-		engramVersion, versionErr := resolveEngramVersion(engramCommand)
-		if s.state != nil {
-			s.state.engramVersionResolved = true
-			s.state.engramVersion = engramVersion
-			s.state.engramVersionErr = versionErr
-		}
-
-		// Probe --protocol support once before the adapter loop (Decision 4),
-		// but only when at least one selected adapter will actually attempt
-		// `engram setup` under setupMode (JD-013): under
-		// YIZ_AI_ENGRAM_SETUP_MODE=off, ShouldAttemptSetup is false for
-		// every adapter, no setup invocation ever happens, and the probe's
-		// result would never be used — so skip the (up to 5s) probe
-		// entirely rather than run it unconditionally.
-		willAttemptSetup := false
-		for _, adapter := range adapters {
-			if installErr == nil && engram.ShouldAttemptSetup(setupMode, adapter.Agent()) {
-				willAttemptSetup = true
-				break
-			}
-		}
-		protocolFlagSupported := false
-		if willAttemptSetup {
-			if stdout, err := resolveEngramProtocolFlag(context.Background(), engramCommand); err == nil {
-				protocolFlagSupported = strings.Contains(stdout, "--protocol")
-			}
-		}
-
-		// Compute the safest-wins verdict per setup slug (Per-slug
-		// forwarding semantics, design.md): a slug only forwards
-		// --protocol=slim when every adapter sharing it independently
-		// verifies slim. Extracted into computeSlugSlimVerdicts (JD-017) so
-		// the AND semantics can be pinned with a synthetic divergent-slug
-		// case independent of the RunInstall integration path.
-		agentIDs := make([]model.AgentID, 0, len(adapters))
-		for _, adapter := range adapters {
-			agentIDs = append(agentIDs, adapter.Agent())
-		}
-		slugSlimVerdict := computeSlugSlimVerdicts(agentIDs, func(agent model.AgentID) bool {
-			return engram.IsVerifiedSlimAdapter(agent, engramVersion)
-		})
-
-		attemptedSlugs := make(map[string]struct{}, len(adapters))
-		for _, adapter := range adapters {
-			if willAttemptSetup && engram.ShouldAttemptSetup(setupMode, adapter.Agent()) {
-				slug, _ := engram.SetupAgentSlug(adapter.Agent())
-				if _, seen := attemptedSlugs[slug]; !seen {
-					setupArgs := []string{"setup", slug}
-					if protocolFlagSupported {
-						mode := "full"
-						if slugSlimVerdict[slug] {
-							mode = "slim"
-						}
-						setupArgs = append(setupArgs, "--protocol="+mode)
-					}
-					if err := runCommand(engramCommand, setupArgs...); err != nil {
-						if setupStrict {
-							return fmt.Errorf("engram setup for %q: %w", adapter.Agent(), err)
-						}
-					}
-					attemptedSlugs[slug] = struct{}{}
-				}
-			}
-			engramOpts := engram.InjectOptions{
+			brainOpts := brain.InjectOptions{
 				OpenCodeSettingsPath:        openCodeLoadedSettingsPath(s.homeDir, s.workspaceDir, adapter),
 				CodexOrchestratorAssignment: s.selection.CodexOrchestratorAssignment,
 				CodexServiceTier:            s.selection.CodexServiceTier,
 				CodexManagedServiceTier:     s.selection.CodexManagedServiceTier,
 				CodexCarrilModelAssignments: s.selection.CodexCarrilModelAssignments,
 				CodexModelAssignments:       s.selection.CodexModelAssignments,
-				Version:                     engramVersion,
 			}
 			var err error
 			targetDir := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
 			if s.scope == ScopeWorkspace {
-				_, err = engram.InjectWorkspaceWithOptions(targetDir, adapter, engramOpts)
+				_, err = brain.InjectWorkspaceWithOptions(targetDir, adapter, brainOpts)
 			} else {
-				var injected engram.InjectionResult
-				injected, err = engram.InjectWithOptions(targetDir, adapter, engramOpts)
+				var injected brain.InjectionResult
+				injected, err = brain.InjectWithOptions(targetDir, adapter, brainOpts)
 				s.state.noteCodexServiceTier(injected)
 			}
 			if err != nil {
-				return fmt.Errorf("inject engram for %q: %w", adapter.Agent(), err)
+				return fmt.Errorf("inject brain for %q: %w", adapter.Agent(), err)
 			}
 		}
 		return nil
@@ -2785,14 +2351,14 @@ var tuiInstallStagePlan = func(runtime *installRuntime) pipeline.StagePlan {
 }
 
 // ExecuteTUIInstallRecordingCodexServiceTier runs a TUI install and returns
-// its orchestrator plus the service tier engram left in Codex's config.toml
+// its orchestrator plus the service tier yiz-brain left in Codex's config.toml
 // (nil = not written), for state to record.
 func ExecuteTUIInstallRecordingCodexServiceTier(homeDir string, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile, background model.OpenCodeBackgroundIntent, onProgress pipeline.ProgressFunc, consent ...*OpenCodeSDKConsent) (pipeline.ExecutionResult, *pipeline.Orchestrator, *string) {
 	return executeTUIInstall(homeDir, selection, resolved, profile, background, onProgress, consent...)
 }
 
 func executeTUIInstall(homeDir string, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile, background model.OpenCodeBackgroundIntent, onProgress pipeline.ProgressFunc, consent ...*OpenCodeSDKConsent) (pipeline.ExecutionResult, *pipeline.Orchestrator, *string) {
-	runtime, err := newInstallRuntime(homeDir, ScopeGlobal, ChannelStable, selection, resolved, profile)
+	runtime, err := newInstallRuntime(homeDir, ScopeGlobal, selection, resolved, profile)
 	if err != nil {
 		return pipeline.ExecutionResult{Err: err}, nil, nil
 	}
@@ -2913,18 +2479,6 @@ func standardHomebrewExecutable(name string) (string, bool) {
 		if isExecutableFile(path) {
 			return path, true
 		}
-	}
-	return "", false
-}
-
-// resolveEngramInstalledPath finds an existing Engram even when the installer's
-// inherited PATH omits a standard Homebrew prefix (#4020).
-func resolveEngramInstalledPath(profile system.PlatformProfile) (string, bool) {
-	if path, err := cmdLookPath("engram"); err == nil {
-		return path, true
-	}
-	if profile.OS == "darwin" || profile.PackageManager == "brew" {
-		return standardHomebrewExecutable("engram")
 	}
 	return "", false
 }
@@ -3111,10 +2665,10 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 				paths[path] = struct{}{}
 			}
 		}
-		if component == model.ComponentEngram && scope == ScopeGlobal {
+		if component == model.ComponentBrain && scope == ScopeGlobal {
 			for _, adapter := range adapters {
 				if adapter.Agent() == model.AgentClaudeCode {
-					paths[adapter.MCPConfigPath(homeDir, "engram")] = struct{}{}
+					paths[adapter.MCPConfigPath(homeDir, "yiz-brain")] = struct{}{}
 				}
 			}
 		}
@@ -3325,13 +2879,13 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 	for _, adapter := range adapters {
 		targetDir := componentPathDirScoped(homeDir, workspaceDir, scope, adapter, component)
 		switch component {
-		case model.ComponentEngram:
+		case model.ComponentBrain:
 			switch adapter.MCPStrategy() {
 			case model.StrategySeparateMCPFiles:
 				if adapter.Agent() == model.AgentClaudeCode && scope == ScopeGlobal {
 					paths = append(paths, claude.UserConfigPath(homeDir))
 				} else {
-					paths = append(paths, adapter.MCPConfigPath(targetDir, "engram"))
+					paths = append(paths, adapter.MCPConfigPath(targetDir, "yiz-brain"))
 				}
 			case model.StrategyMergeIntoSettings:
 				if adapter.Agent() == model.AgentOpenCode {
@@ -3345,14 +2899,14 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 					paths = append(paths, p)
 				}
 			case model.StrategyTOMLFile:
-				if p := adapter.MCPConfigPath(targetDir, "engram"); p != "" {
+				if p := adapter.MCPConfigPath(targetDir, "yiz-brain"); p != "" {
 					paths = append(paths, p)
 					// Track the yiz-ai files written alongside the Codex config.toml
 					// so they are restored on rollback and removed on uninstall.
 					codexHomeDir := filepath.Dir(p)
 					paths = append(paths,
-						filepath.Join(codexHomeDir, "engram-instructions.md"),
-						filepath.Join(codexHomeDir, "engram-compact-prompt.md"),
+						filepath.Join(codexHomeDir, "yiz-brain-instructions.md"),
+						filepath.Join(codexHomeDir, "yiz-brain-compact-prompt.md"),
 					)
 					paths = append(paths, codexagent.SddProfilePaths(codexHomeDir)...)
 				}
@@ -3502,7 +3056,7 @@ func effectiveOpenCodeSettingsPath(homeDir, workspaceDir string, scope InstallSc
 // actually loads: the effective project-over-global authority, regardless of
 // install scope. OpenCode never reads <workspace>/.config/opencode/opencode.json,
 // so a workspace-scoped install must not write settings there (issue #1825).
-// Settings writers (Persona, Permission, Context7, Theme, Engram), their backup
+// Settings writers (Persona, Permission, Context7, Theme, yiz-brain), their backup
 // targets, and their declared paths all resolve through here.
 func openCodeLoadedSettingsPath(homeDir, workspaceDir string, adapter agents.Adapter) string {
 	return effectiveOpenCodeSettingsPath(homeDir, workspaceDir, ScopeGlobal, adapter)
@@ -3606,7 +3160,7 @@ func componentPathDir(homeDir, workspaceDir string, adapter agents.Adapter, comp
 
 func componentPathDirScoped(homeDir, workspaceDir string, scope InstallScope, adapter agents.Adapter, component model.ComponentID) string {
 	switch component {
-	case model.ComponentEngram, model.ComponentSDD, model.ComponentPersona, model.ComponentSkills, model.ComponentContext7:
+	case model.ComponentBrain, model.ComponentSDD, model.ComponentPersona, model.ComponentSkills, model.ComponentContext7:
 		return componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter)
 	default:
 		return homeDir
@@ -3650,7 +3204,7 @@ func openCodeSDDPluginPaths(adapter agents.Adapter, targetDir string) []string {
 // and rollback of user-owned files.
 func verificationComponentPaths(homeDir, workspaceDir string, scope InstallScope, selection model.Selection, adapters []agents.Adapter, component model.ComponentID) []string {
 	paths := componentPathsWithWorkspaceScoped(homeDir, workspaceDir, scope, selection, adapters, component)
-	if component != model.ComponentEngram {
+	if component != model.ComponentBrain {
 		return paths
 	}
 	excluded := make(map[string]bool)
@@ -3658,7 +3212,7 @@ func verificationComponentPaths(homeDir, workspaceDir string, scope InstallScope
 		targetDir := componentPathDirScoped(homeDir, workspaceDir, scope, adapter, component)
 		switch adapter.Agent() {
 		case model.AgentCodex:
-			if config := adapter.MCPConfigPath(targetDir, "engram"); config != "" {
+			if config := adapter.MCPConfigPath(targetDir, "yiz-brain"); config != "" {
 				for _, profile := range codexagent.SddProfilePaths(filepath.Dir(config)) {
 					excluded[profile] = true
 				}
@@ -3690,13 +3244,6 @@ func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
 	seenPath := make(map[string]struct{})
 	var uniqueFilePaths []string
 	for _, component := range input.Resolved.OrderedComponents {
-		if component == model.ComponentEngram && !input.Selection.HasComponent(model.ComponentEngram) &&
-			input.State != nil && input.State.engramVersionErr != nil {
-			// An auto-added engram that could not be installed wrote nothing
-			// (#3725); its health check below carries the warning and the
-			// install command, so its files are not required here.
-			continue
-		}
 		for _, path := range verificationComponentPaths(input.HomeDir, input.WorkspaceDir, input.Scope, input.Selection, adapters, component) {
 			if path == "" || input.State.skipsGGAConfigVerification(input.HomeDir, component, path) {
 				continue
@@ -3723,8 +3270,8 @@ func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
 		})
 	}
 
-	if hasComponent(input.Resolved.OrderedComponents, model.ComponentEngram) {
-		checks = append(checks, engramHealthChecks(input.State, input.Resolved.Agents)...)
+	if hasComponent(input.Resolved.OrderedComponents, model.ComponentBrain) {
+		checks = append(checks, brainHealthChecks()...)
 	}
 	checks = append(checks, openCodeConfigChecks(input.HomeDir, input.WorkspaceDir, input.Resolved.Agents)...)
 
@@ -3769,64 +3316,31 @@ func containsAgent(agents []model.AgentID, target model.AgentID) bool {
 	return false
 }
 
-// engramHealthChecks builds the post-apply engram soft checks. When state
-// already carries a resolved `engram version` result (componentApplyStep.Run
-// resolves it once for the Decision 1 gate whenever ComponentEngram is
-// applied), the version check reuses that result instead of shelling out to
-// `engram version` a second time (JD-016). The fallback path (state nil or
-// not yet resolved) still routes through the verifyEngramVersion seam var
-// rather than calling engram.VerifyVersion() directly, so it stays fakeable
-// in tests.
-func engramHealthChecks(state *runtimeState, agentIDs []model.AgentID) []verify.Check {
+// brainHealthChecks builds the post-apply yiz-brain soft checks.
+func brainHealthChecks() []verify.Check {
 	return []verify.Check{
 		{
-			ID:          "verify:engram:binary",
-			Description: "engram binary on PATH (restart shell if missing)",
+			ID:          "verify:brain:binary",
+			Description: "yiz-brain can be found",
 			Soft:        true,
 			Run: func(context.Context) error {
-				if err := engram.VerifyInstalled(); err != nil {
-					return fmt.Errorf("%w\nInstall it with `%s`.\nIf engram was installed via `go install`, add it to PATH:\n  %s", err, engramInstallCommand(agentIDs), engramPathGuidance(os.Getenv("SHELL")))
-				}
-				return nil
+				return brain.VerifyInstalled()
 			},
 		},
 		{
-			ID:          "verify:engram:version",
-			Description: "engram version returns valid output",
+			ID:          "verify:brain:version",
+			Description: "yiz-brain version returns valid output",
 			Soft:        true,
 			Run: func(context.Context) error {
-				if err := engram.VerifyInstalled(); err != nil {
-					// Binary not on PATH — skip version check gracefully.
+				if err := brain.VerifyInstalled(); err != nil {
+					// The binary check already reports it.
 					return nil
 				}
-				if state != nil && state.engramVersionResolved {
-					return state.engramVersionErr
-				}
-				_, err := verifyEngramVersion()
+				_, err := verifyBrainVersion()
 				return err
 			},
 		},
 	}
-}
-
-// engramInstallCommand names the install continuation for a missing engram
-// binary so the warning that reports it is actionable on its own.
-func engramInstallCommand(agentIDs []model.AgentID) string {
-	return fmt.Sprintf("yiz-ai install --agent %s --components engram", joinAgentIDs(agentIDs))
-}
-
-func engramPathGuidance(shellPath string) string {
-	binDir := goInstallBinDir()
-	if strings.Contains(shellPath, "fish") {
-		return fmt.Sprintf("set -Ux fish_user_paths %s $fish_user_paths", binDir)
-	}
-	if strings.Contains(shellPath, "zsh") {
-		return fmt.Sprintf("echo 'export PATH=\"%s:$PATH\"' >> ~/.zshrc && source ~/.zshrc", binDir)
-	}
-	if strings.Contains(shellPath, "bash") {
-		return fmt.Sprintf("echo 'export PATH=\"%s:$PATH\"' >> ~/.bashrc && source ~/.bashrc", binDir)
-	}
-	return fmt.Sprintf("Add %s to your shell PATH and restart the terminal.", binDir)
 }
 
 // checkDependenciesStep verifies that required system dependencies are present.
@@ -3837,7 +3351,6 @@ type checkDependenciesStep struct {
 	homeDir   string
 	selection model.Selection
 	resolved  planner.ResolvedPlan
-	channel   InstallChannel
 }
 
 func (s checkDependenciesStep) ID() string {
@@ -3845,15 +3358,6 @@ func (s checkDependenciesStep) ID() string {
 }
 
 func (s checkDependenciesStep) Run() error {
-	for _, component := range s.resolved.OrderedComponents {
-		if betaEngramRequiresGo(s.channel, component) {
-			if _, err := cmdLookPath("go"); err != nil {
-				return fmt.Errorf("beta Engram requires Go; stopped before backup or component apply. Run `%s`, restart the terminal, then rerun your original `yiz-ai install` command", system.InstallHintForDep("go", s.profile))
-			}
-			break
-		}
-	}
-
 	// This step never prints (it runs inside the Bubble Tea alternate screen;
 	// see issue #2). Missing deps are surfaced on the TUI complete screen and
 	// by the install steps failing with real error messages.

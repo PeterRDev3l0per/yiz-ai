@@ -302,10 +302,10 @@ func TestRenderRoutingOrganicTaskContinuity(t *testing.T) {
 			// gentle-ai#6067 (GS-03): the file is the source; never replay.
 			"After a partial or failed sync, check which writes already applied and continue from that state; never replay an applied write",
 			"The file is the source: a mirror that differs from the file just written is refreshed from the file, never a blocker",
-			// gentle-ai#6067 (GS-10): Engram mirror cadence.
+			// gentle-ai#6067 (GS-10): yiz-brain mirror cadence.
 			"Refresh the mirror once per task transition (a task starts, finishes, is blocked, reopened, or dropped) or material plan change, and at close; `## Log` entries and evidence added between those points go to the file only and reach the mirror at the next one",
 			// Sentences the port did not replace stay.
-			"Engram is unavailable, preserve local progress and explicitly mark the mirror pending",
+			"yiz-brain is unavailable, preserve local progress and explicitly mark the mirror pending",
 			"Resynchronize when available",
 			"If a file write is unsafe or unavailable, preserve existing state and report the limitation",
 			"do not claim success or block unrelated safe work",

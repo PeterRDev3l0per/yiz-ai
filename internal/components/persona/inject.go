@@ -152,7 +152,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 		}
 
 		// Codex shares ~/.codex/AGENTS.md with user-authored content and with
-		// other managed sections (engram, SDD) that are appended after persona.
+		// other managed sections (yiz-brain, SDD) that are appended after persona.
 		// The persona must therefore live inside a <!-- yiz-ai:persona -->
 		// marker section instead of owning the whole file, so install, sync and
 		// uninstall can replace or remove exactly the managed persona content
@@ -175,13 +175,13 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 		}
 
 		// For non-Gentleman personas (e.g. neutral), the content is just a short
-		// one-liner. Writing ONLY that content would destroy any SDD/engram
+		// one-liner. Writing ONLY that content would destroy any SDD/yiz-brain
 		// sections that are injected later in the pipeline. Instead, we write the
-		// persona content as the base and let subsequent inject steps (SDD, engram)
+		// persona content as the base and let subsequent inject steps (SDD, yiz-brain)
 		// append their sections. For Gentleman, the content is the full persona
 		// asset which is safe to write as-is.
 		//
-		// If the file already exists and has managed sections (SDD, engram), we
+		// If the file already exists and has managed sections (SDD, yiz-brain), we
 		// must preserve them — replace only the persona portion at the top.
 		existing, readErr := readFileOrEmpty(promptPath)
 		if readErr != nil {
@@ -544,7 +544,7 @@ var osReadFile = func(path string) ([]byte, error) {
 }
 
 // preserveManagedSections checks whether the existing file content has
-// yiz-ai managed sections (SDD orchestrator, engram protocol, etc.) and
+// yiz-ai managed sections (SDD orchestrator, yiz-brain protocol, etc.) and
 // returns new content that preserves those sections while replacing only the
 // persona text before them. Returns ("", false) when no preservation is needed
 // (empty file, Gentleman persona, or no managed markers found).

@@ -56,7 +56,7 @@ func makeResult(name string, status update.UpdateStatus, oldVer, newVer string, 
 func TestExecute_NoopWhenNothingIsExecutable(t *testing.T) {
 	results := []update.UpdateResult{
 		makeResult("yiz-ai", update.UpToDate, "1.0.0", "1.0.0", update.InstallBinary),
-		makeResult("engram", update.NotInstalled, "", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.NotInstalled, "", "0.4.0", update.InstallBrew),
 		// gga: CheckFailed — should also be omitted from results.
 		makeResult("gga", update.CheckFailed, "", "", update.InstallScript),
 	}
@@ -117,9 +117,9 @@ func TestExecute_DevBuildOnlyNoBackupCreated(t *testing.T) {
 
 func TestExecute_VersionUnknownIsSurfacedAsSkipped(t *testing.T) {
 	results := []update.UpdateResult{
-		makeResult("engram", update.VersionUnknown, "", "1.2.0", update.InstallBinary),
+		makeResult("yiz-brain", update.VersionUnknown, "", "1.2.0", update.InstallBinary),
 	}
-	results[0].Tool.DetectCmd = []string{"engram", "version"}
+	results[0].Tool.DetectCmd = []string{"yiz-brain", "version"}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
 
@@ -129,7 +129,7 @@ func TestExecute_VersionUnknownIsSurfacedAsSkipped(t *testing.T) {
 	if report.Results[0].Status != UpgradeSkipped {
 		t.Fatalf("status = %q, want %q", report.Results[0].Status, UpgradeSkipped)
 	}
-	want := "installed binary was found but its version could not be determined — check `engram version` and reinstall if it is a stale source/dev build"
+	want := "installed binary was found but its version could not be determined — check `yiz-brain version` and reinstall if it is a stale source/dev build"
 	if report.Results[0].ManualHint != want {
 		t.Fatalf("ManualHint = %q, want %q", report.Results[0].ManualHint, want)
 	}
@@ -144,7 +144,7 @@ func TestRenderUpgradeReport_DryRunManualHintNotCountedAsPending(t *testing.T) {
 	report := UpgradeReport{
 		DryRun: true,
 		Results: []ToolUpgradeResult{
-			{ToolName: "engram", Status: UpgradeSkipped, ManualHint: "source build — upgrade manually"},
+			{ToolName: "yiz-brain", Status: UpgradeSkipped, ManualHint: "source build — upgrade manually"},
 		},
 	}
 
@@ -176,7 +176,7 @@ func TestExecute_BackupBeforeExecution(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
@@ -212,7 +212,7 @@ func TestExecuteProgressDoesNotIncludeBackupExclusionDiagnostics(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	var progress bytes.Buffer
@@ -245,7 +245,7 @@ func TestExecute_DryRunNeverExecs(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), true)
@@ -269,39 +269,12 @@ func TestExecute_DryRunNeverExecs(t *testing.T) {
 
 // --- TestExecute_PerToolSuccessFailureSkip ---
 
-// TestExecute_PerToolSuccessAndFailure verifies that Execute reports success for one
-// tool and failure for another in a mixed scenario.
-func TestExecute_PerToolSuccessAndFailure(t *testing.T) {
-	origExecCommand := execCommand
-	t.Cleanup(func() { execCommand = origExecCommand })
-
-	origDownloadFn := engramDownloadFn
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
-	engramDownloadFn = func(system.PlatformProfile) (string, error) { return "/tmp/engram", nil }
-	execCommand = func(string, ...string) *exec.Cmd { return mockCmd("false") }
-
-	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBinary),
-	}
-
-	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
-
-	if len(report.Results) != 1 {
-		t.Fatalf("len(Results) = %d, want 1", len(report.Results))
-	}
-
-	// engram should succeed (the download is stubbed)
-	if report.Results[0].Status != UpgradeSucceeded {
-		t.Errorf("engram status = %q, want UpgradeSucceeded", report.Results[0].Status)
-	}
-}
-
 // --- TestExecute_DevBuildIsSkipped ---
 
 // TestExecute_DevBuildIsSkipped verifies the spec requirement:
 // yiz-ai with DevBuild status must appear in Results as UpgradeSkipped
 // with a non-empty ManualHint explaining it is a source/dev build.
-// DevBuild tools must NOT be auto-executed, and engram/gga remain eligible.
+// DevBuild tools must NOT be auto-executed, and yiz-brain/gga remain eligible.
 func TestExecute_DevBuildIsSkipped(t *testing.T) {
 	origExecCommand := execCommand
 	t.Cleanup(func() { execCommand = origExecCommand })
@@ -311,7 +284,7 @@ func TestExecute_DevBuildIsSkipped(t *testing.T) {
 
 	results := []update.UpdateResult{
 		makeResult("yiz-ai", update.DevBuild, "dev", "1.0.0", update.InstallBinary),
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
@@ -334,18 +307,18 @@ func TestExecute_DevBuildIsSkipped(t *testing.T) {
 		t.Errorf("yiz-ai DevBuild ManualHint must be non-empty")
 	}
 
-	// engram should still be processed as succeeded.
+	// yiz-brain should still be processed as succeeded.
 	found := false
 	for _, r := range report.Results {
-		if r.ToolName == "engram" {
+		if r.ToolName == "yiz-brain" {
 			found = true
 			if r.Status != UpgradeSucceeded {
-				t.Errorf("engram status = %q, want UpgradeSucceeded", r.Status)
+				t.Errorf("yiz-brain status = %q, want UpgradeSucceeded", r.Status)
 			}
 		}
 	}
 	if !found {
-		t.Errorf("engram not found in Results")
+		t.Errorf("yiz-brain not found in Results")
 	}
 }
 
@@ -363,7 +336,7 @@ func TestExecute_FailureDoesNotImplyConfigLoss(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
@@ -405,7 +378,7 @@ func TestExecute_DevBuildSurfacedAsSkipped(t *testing.T) {
 
 	results := []update.UpdateResult{
 		makeResult("yiz-ai", update.DevBuild, "dev", "1.0.0", update.InstallBinary),
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
@@ -431,18 +404,18 @@ func TestExecute_DevBuildSurfacedAsSkipped(t *testing.T) {
 		t.Errorf("yiz-ai DevBuild ManualHint must be non-empty — should explain dev/source build")
 	}
 
-	// engram (UpdateAvailable) must still be processed normally.
+	// yiz-brain (UpdateAvailable) must still be processed normally.
 	found := false
 	for _, r := range report.Results {
-		if r.ToolName == "engram" {
+		if r.ToolName == "yiz-brain" {
 			found = true
 			if r.Status != UpgradeSucceeded {
-				t.Errorf("engram status = %q, want UpgradeSucceeded", r.Status)
+				t.Errorf("yiz-brain status = %q, want UpgradeSucceeded", r.Status)
 			}
 		}
 	}
 	if !found {
-		t.Errorf("engram not found in Results")
+		t.Errorf("yiz-brain not found in Results")
 	}
 }
 
@@ -480,7 +453,7 @@ func TestExecute_ConfigNotMutatedDuringUpgrade(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	profile := linuxProfile()
@@ -493,7 +466,7 @@ func TestExecute_ConfigNotMutatedDuringUpgrade(t *testing.T) {
 		t.Fatalf("len(Results) = %d, want 1", len(report.Results))
 	}
 	if report.Results[0].Status != UpgradeSucceeded {
-		t.Errorf("engram status = %q, want UpgradeSucceeded: %v", report.Results[0].Status, report.Results[0].Err)
+		t.Errorf("yiz-brain status = %q, want UpgradeSucceeded: %v", report.Results[0].Status, report.Results[0].Err)
 	}
 
 	// Verify config files are byte-identical after upgrade.
@@ -513,7 +486,7 @@ func TestExecute_ConfigNotMutatedDuringUpgrade(t *testing.T) {
 func TestToolUpgradeResult_ErrorWrapping(t *testing.T) {
 	sentinel := errors.New("sentinel error")
 	r := ToolUpgradeResult{
-		ToolName: "engram",
+		ToolName: "yiz-brain",
 		Status:   UpgradeFailed,
 		Err:      sentinel,
 	}
@@ -532,7 +505,7 @@ func TestConfigPathsForBackup_CoversManagedAgentPaths(t *testing.T) {
 	homeDir := t.TempDir()
 
 	managedFiles := map[string]string{
-		".claude.json":                                `{"oauthAccount":{"emailAddress":"user@example.com"},"mcpServers":{"engram":{"command":"engram"}}}`,
+		".claude.json":                                `{"oauthAccount":{"emailAddress":"user@example.com"},"mcpServers":{"yiz-brain":{"command":"yiz-brain"}}}`,
 		".claude/CLAUDE.md":                           "# Claude",
 		".claude/themes/yiz-acero.json":               `{"name":"gentleman"}`,
 		".claude/themes/yiz-cromo.json":               `{"name":"Gentleman Cute"}`,
@@ -616,7 +589,7 @@ func TestExecute_ForcedSnapshotFailureSurfacesWarningEndToEnd(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)
@@ -684,7 +657,7 @@ func TestExecute_UpgradeBackupManifestHasUpgradeMetadata(t *testing.T) {
 	}
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), homeDir, false)
@@ -732,7 +705,7 @@ func TestExecute_SuccessfulSnapshotHasNoWarning(t *testing.T) {
 	// snapshotCreator is intentionally left at its real default.
 
 	results := []update.UpdateResult{
-		makeResult("engram", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
+		makeResult("yiz-brain", update.UpdateAvailable, "0.3.0", "0.4.0", update.InstallBrew),
 	}
 
 	report := Execute(context.Background(), results, linuxProfile(), t.TempDir(), false)

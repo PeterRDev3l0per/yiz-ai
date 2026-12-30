@@ -30,7 +30,7 @@ const catalogDescendantPIDEnv = "YIZ_AI_CATALOG_DESCENDANT_PID_FILE"
 // fails until the process is gone. Cleanups run LIFO and t.TempDir registers
 // its removal first, so a cleanup registered after it runs before the removal.
 // The pattern mirrors the descendant-pid reaping in
-// internal/components/engram/healthprobe_test.go.
+// internal/components/brain/healthprobe_test.go.
 func reapDescendantProcess(t *testing.T, pidPath string) {
 	t.Helper()
 	t.Cleanup(func() {

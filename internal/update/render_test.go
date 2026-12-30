@@ -9,7 +9,7 @@ import (
 func TestRenderCLI_IncompleteCheckDoesNotClaimUpToDate(t *testing.T) {
 	results := []UpdateResult{
 		{Tool: ToolInfo{Name: "codegraph"}, InstalledVersion: "1.0.0", LatestVersion: "1.0.0", Status: UpToDate},
-		{Tool: ToolInfo{Name: "engram"}, Status: CheckFailed, Err: fmt.Errorf("timeout")},
+		{Tool: ToolInfo{Name: "yiz-brain"}, Status: CheckFailed, Err: fmt.Errorf("timeout")},
 	}
 
 	out := RenderCLI(results)
@@ -27,7 +27,7 @@ func TestRenderCLI_IncompleteCheckDoesNotClaimUpToDate(t *testing.T) {
 
 func TestRenderCLI_UnknownStateIsReported(t *testing.T) {
 	unknown := UpdateResult{Tool: ToolInfo{Name: "codegraph"}, InstalledVersion: "4.6.0", Status: VersionUnknown}
-	available := UpdateResult{Tool: ToolInfo{Name: "engram"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: UpdateAvailable}
+	available := UpdateResult{Tool: ToolInfo{Name: "yiz-brain"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: UpdateAvailable}
 	failed := UpdateResult{Tool: ToolInfo{Name: "gga"}, Status: CheckFailed, Err: fmt.Errorf("timeout")}
 	for _, tc := range []struct {
 		name    string
@@ -43,7 +43,7 @@ func TestRenderCLI_UnknownStateIsReported(t *testing.T) {
 			name:    "unknown with other results",
 			results: []UpdateResult{unknown, available, failed},
 			want: "  [??] codegraph     installed: 4.6.0       latest: -         \n" +
-				"  [UP] engram        installed: 1.0.0       latest: 1.1.0     \n" +
+				"  [UP] yiz-brain     installed: 1.0.0       latest: 1.1.0     \n" +
 				"  [!!] gga           installed: -           latest: -           check failed: timeout\n\n" +
 				"1 update(s) available. 1 check(s) failed.\nUpdate state could not be determined for 1 tool(s).\n",
 		},
@@ -67,7 +67,7 @@ func TestRenderCLI_AllUpToDateSummaryIsPreserved(t *testing.T) {
 func TestCheckFailures(t *testing.T) {
 	results := []UpdateResult{
 		{Tool: ToolInfo{Name: "codegraph"}, Status: UpToDate},
-		{Tool: ToolInfo{Name: "engram"}, Status: CheckFailed},
+		{Tool: ToolInfo{Name: "yiz-brain"}, Status: CheckFailed},
 		{Tool: ToolInfo{Name: "gga"}, Status: CheckFailed},
 	}
 
@@ -75,8 +75,8 @@ func TestCheckFailures(t *testing.T) {
 	if len(failed) != 2 {
 		t.Fatalf("len(CheckFailures) = %d, want 2", len(failed))
 	}
-	if failed[0] != "engram" || failed[1] != "gga" {
-		t.Fatalf("CheckFailures() = %v, want [engram gga]", failed)
+	if failed[0] != "yiz-brain" || failed[1] != "gga" {
+		t.Fatalf("CheckFailures() = %v, want [yiz-brain gga]", failed)
 	}
 	if !HasCheckFailures(results) {
 		t.Fatalf("HasCheckFailures() = false, want true")

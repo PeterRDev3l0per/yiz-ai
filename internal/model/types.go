@@ -48,7 +48,7 @@ const (
 type ComponentID string
 
 const (
-	ComponentEngram             ComponentID = "engram"
+	ComponentBrain              ComponentID = "brain"
 	ComponentSDD                ComponentID = "sdd"
 	ComponentSkills             ComponentID = "skills"
 	ComponentContext7           ComponentID = "context7"
@@ -70,11 +70,11 @@ const (
 	UninstallModeCleanInstall UninstallMode = "clean-install"
 )
 
-type EngramUninstallScope string
+type BrainUninstallScope string
 
 const (
-	EngramUninstallScopeGlobal  EngramUninstallScope = "global"
-	EngramUninstallScopeProject EngramUninstallScope = "project"
+	BrainUninstallScopeGlobal  BrainUninstallScope = "global"
+	BrainUninstallScopeProject BrainUninstallScope = "project"
 )
 
 type SkillID string

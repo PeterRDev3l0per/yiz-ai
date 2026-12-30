@@ -17,7 +17,7 @@ Use this skill after installing, removing, creating, moving, or renaming skills,
 - Do not generate or inject compact rules by default; preserve author intent by passing exact skill paths to subagents.
 - Refresh the shared disk index with `yiz-ai skill-registry refresh --cwd <project>`; it owns discovery, ordering, deduplication, and publication. Scan by hand only when that command is unavailable; use results for inspection, never publish a hand-rendered index.
 - The shared file excludes Pi session-only runtime skills. Pi delegators select from their current effective session view; other delegators read the current disk index.
-- Never substitute a stored Engram or session copy for the current disk index, or persist Pi's session-local effective view.
+- Never substitute a stored yiz-brain or session copy for the current disk index, or persist Pi's session-local effective view.
 - Add `.atl/` to `.gitignore` when possible unless explicitly disabled.
 
 ## Decision Gates

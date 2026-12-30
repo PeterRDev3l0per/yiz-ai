@@ -25,9 +25,6 @@ func TestUpdateCatalogOmitsExternalOpenCodePlugins(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	if err := os.Unsetenv("YIZ_AI_CHANNEL"); err != nil {
-		panic(err)
-	}
 	// Every HTTP call in this package is local to a test transport. Never
 	// inspect an ambient gh login or forward ambient credentials to fixtures.
 	ghLookPath = func(string) (string, error) { return "", exec.ErrNotFound }
@@ -51,24 +48,24 @@ func TestDetectInstalledVersion(t *testing.T) {
 		wantVersion   string
 	}{
 		{
-			name: "engram version parsed from output",
-			tool: ToolInfo{Name: "engram", DetectCmd: []string{"engram", "version"}},
+			name: "yiz-brain version parsed from output",
+			tool: ToolInfo{Name: "yiz-brain", DetectCmd: []string{"yiz-brain", "version"}},
 			lookPathFn: func(string) (string, error) {
-				return "/usr/local/bin/engram", nil
+				return "/usr/local/bin/yiz-brain", nil
 			},
 			execCommandFn: func(name string, args ...string) *exec.Cmd {
-				return mockCmd("echo", "engram v0.3.2")
+				return mockCmd("echo", "yiz-brain v0.3.2")
 			},
 			wantVersion: "0.3.2",
 		},
 		{
-			name: "engram dev output is preserved as dev sentinel",
-			tool: ToolInfo{Name: "engram", DetectCmd: []string{"engram", "version"}},
+			name: "yiz-brain dev output is preserved as dev sentinel",
+			tool: ToolInfo{Name: "yiz-brain", DetectCmd: []string{"yiz-brain", "version"}},
 			lookPathFn: func(string) (string, error) {
-				return "/usr/local/bin/engram", nil
+				return "/usr/local/bin/yiz-brain", nil
 			},
 			execCommandFn: func(name string, args ...string) *exec.Cmd {
-				return mockCmd("echo", "engram dev")
+				return mockCmd("echo", "yiz-brain dev")
 			},
 			wantVersion: "dev",
 		},
@@ -82,9 +79,9 @@ func TestDetectInstalledVersion(t *testing.T) {
 		},
 		{
 			name: "binary exists but version command fails",
-			tool: ToolInfo{Name: "engram", DetectCmd: []string{"engram", "version"}},
+			tool: ToolInfo{Name: "yiz-brain", DetectCmd: []string{"yiz-brain", "version"}},
 			lookPathFn: func(string) (string, error) {
-				return "/usr/local/bin/engram", nil
+				return "/usr/local/bin/yiz-brain", nil
 			},
 			execCommandFn: func(name string, args ...string) *exec.Cmd {
 				return mockCmd("false") // exits with error
@@ -238,8 +235,8 @@ func TestDetectInstalledVersionFallbackPathsNoFallbackDefined(t *testing.T) {
 }
 
 func TestParseVersionFromOutput_DevSentinel(t *testing.T) {
-	if got := parseVersionFromOutput("engram dev"); got != "dev" {
-		t.Fatalf("parseVersionFromOutput(engram dev) = %q, want %q", got, "dev")
+	if got := parseVersionFromOutput("yiz-brain dev"); got != "dev" {
+		t.Fatalf("parseVersionFromOutput(yiz-brain dev) = %q, want %q", got, "dev")
 	}
 }
 
@@ -331,7 +328,7 @@ func TestFetchLatestRelease(t *testing.T) {
 func TestFetchLatestReleaseMatchingPatternSkipsPiChannel(t *testing.T) {
 	var serverURL string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/repos/Gentleman-Programming/engram/releases" || r.URL.Query().Get("per_page") != "100" {
+		if r.URL.Path != "/repos/Gentleman-Programming/bintool/releases" || r.URL.Query().Get("per_page") != "100" {
 			// Stray or misdirected request: reply 404 and let the test's
 			// main-goroutine assertions decide (see simulateStrayForeignRequest).
 			http.NotFound(w, r)
@@ -340,13 +337,13 @@ func TestFetchLatestReleaseMatchingPatternSkipsPiChannel(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Query().Get("page") {
 		case "":
-			w.Header().Set("Link", fmt.Sprintf(`<%s/repos/Gentleman-Programming/engram/releases?per_page=100&page=2>; rel="next"`, serverURL))
+			w.Header().Set("Link", fmt.Sprintf(`<%s/repos/Gentleman-Programming/bintool/releases?per_page=100&page=2>; rel="next"`, serverURL))
 			json.NewEncoder(w).Encode([]githubRelease{
-				{TagName: "pi-v0.1.7", HTMLURL: "https://github.com/Gentleman-Programming/engram/releases/tag/pi-v0.1.7"},
+				{TagName: "pi-v0.1.7", HTMLURL: "https://github.com/Gentleman-Programming/bintool/releases/tag/pi-v0.1.7"},
 			})
 		case "2":
 			json.NewEncoder(w).Encode([]githubRelease{
-				{TagName: "v1.15.13", HTMLURL: "https://github.com/Gentleman-Programming/engram/releases/tag/v1.15.13"},
+				{TagName: "v1.15.13", HTMLURL: "https://github.com/Gentleman-Programming/bintool/releases/tag/v1.15.13"},
 			})
 		default:
 			http.NotFound(w, r)
@@ -362,7 +359,7 @@ func TestFetchLatestReleaseMatchingPatternSkipsPiChannel(t *testing.T) {
 
 	simulateStrayForeignRequest(t, server)
 
-	release, err := fetchLatestReleaseMatchingPattern(context.Background(), "Gentleman-Programming", "engram", `^v[0-9]+\.[0-9]+\.[0-9]+$`)
+	release, err := fetchLatestReleaseMatchingPattern(context.Background(), "Gentleman-Programming", "bintool", `^v[0-9]+\.[0-9]+\.[0-9]+$`)
 	if err != nil {
 		t.Fatalf("fetchLatestReleaseMatchingPattern() error = %v", err)
 	}
@@ -386,7 +383,7 @@ func TestFetchLatestReleaseMatchingPatternRejectsPaginationLoop(t *testing.T) {
 	httpClient = server.Client()
 	httpClient.Transport = &testTransport{server: server}
 
-	_, err := fetchLatestReleaseMatchingPattern(context.Background(), "Gentleman-Programming", "engram", `^v[0-9]+\.[0-9]+\.[0-9]+$`)
+	_, err := fetchLatestReleaseMatchingPattern(context.Background(), "Gentleman-Programming", "yiz-brain", `^v[0-9]+\.[0-9]+\.[0-9]+$`)
 	if err == nil || !strings.Contains(err.Error(), "pagination loop detected") {
 		t.Fatalf("expected pagination loop error, got %v", err)
 	}
@@ -494,6 +491,7 @@ func TestResolveGitHubToken_EmptyWhenNoEnvAndNoGh(t *testing.T) {
 // --- TestCheckAll ---
 
 func TestCheckAll(t *testing.T) {
+	useBinaryToolFixture(t)
 	mockNoHomebrew(t)
 	// Set up fake GitHub API that returns different versions per repo.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -509,8 +507,8 @@ func TestCheckAll(t *testing.T) {
 			release = githubRelease{TagName: "v0.4.0", HTMLURL: "https://github.com/Joaquinvesapa/sub-agent-statusline/releases/tag/v0.4.0"}
 		case contains(path, "sdd-engram-plugin"):
 			release = githubRelease{TagName: "v1.1.7", HTMLURL: "https://github.com/j0k3r-dev-rgl/sdd-engram-plugin/releases/tag/v1.1.7"}
-		case contains(path, "engram"):
-			release = githubRelease{TagName: "v0.4.0", HTMLURL: "https://github.com/Gentleman-Programming/engram/releases/tag/v0.4.0"}
+		case contains(path, "bintool"):
+			release = githubRelease{TagName: "v0.4.0", HTMLURL: "https://github.com/Gentleman-Programming/bintool/releases/tag/v0.4.0"}
 		}
 		json.NewEncoder(w).Encode(release)
 	}))
@@ -530,11 +528,11 @@ func TestCheckAll(t *testing.T) {
 	httpClient = server.Client()
 	httpClient.Transport = &testTransport{server: server}
 
-	// Mock: engram is installed at v0.3.2, gga is not installed.
+	// Mock: bintool is installed at v0.3.2, gga is not installed.
 	lookPath = func(name string) (string, error) {
 		switch name {
-		case "engram":
-			return "/usr/local/bin/engram", nil
+		case "bintool":
+			return "/usr/local/bin/bintool", nil
 		case "gga":
 			return "", fmt.Errorf("not found")
 		default:
@@ -542,8 +540,8 @@ func TestCheckAll(t *testing.T) {
 		}
 	}
 	execCommand = func(name string, args ...string) *exec.Cmd {
-		if name == "engram" {
-			return mockCmd("echo", "engram v0.3.2")
+		if name == "bintool" {
+			return mockCmd("echo", "bintool v0.3.2")
 		}
 		return mockCmd("false")
 	}
@@ -557,22 +555,23 @@ func TestCheckAll(t *testing.T) {
 		t.Fatalf("len(results) = %d, want 2", len(results))
 	}
 
-	// engram: 0.3.2 local < 0.4.0 remote → UpdateAvailable
-	assertResult(t, results[0], "engram", UpdateAvailable, "0.3.2", "0.4.0")
+	// bintool: 0.3.2 local < 0.4.0 remote → UpdateAvailable
+	assertResult(t, results[0], "bintool", UpdateAvailable, "0.3.2", "0.4.0")
 
 	// gga: not installed
 	assertResult(t, results[1], "gga", NotInstalled, "", "2.0.0")
 }
 
-func TestCheckSingleTool_EngramUsesBinaryReleaseChannel(t *testing.T) {
+func TestCheckSingleTool_UsesBinaryReleaseChannel(t *testing.T) {
+	useBinaryToolFixture(t)
 	mockNoHomebrew(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/repos/Gentleman-Programming/engram/releases":
+		case "/repos/Gentleman-Programming/bintool/releases":
 			json.NewEncoder(w).Encode([]githubRelease{
-				{TagName: "pi-v0.1.7", HTMLURL: "https://github.com/Gentleman-Programming/engram/releases/tag/pi-v0.1.7"},
-				{TagName: "v1.15.13", HTMLURL: "https://github.com/Gentleman-Programming/engram/releases/tag/v1.15.13"},
+				{TagName: "pi-v0.1.7", HTMLURL: "https://github.com/Gentleman-Programming/bintool/releases/tag/pi-v0.1.7"},
+				{TagName: "v1.15.13", HTMLURL: "https://github.com/Gentleman-Programming/bintool/releases/tag/v1.15.13"},
 			})
 		default:
 			// Stray or misdirected request: reply 404 and let the test's
@@ -594,21 +593,21 @@ func TestCheckSingleTool_EngramUsesBinaryReleaseChannel(t *testing.T) {
 	httpClient = server.Client()
 	httpClient.Transport = &testTransport{server: server}
 	lookPath = func(name string) (string, error) {
-		if name == "engram" {
-			return "/usr/local/bin/engram", nil
+		if name == "bintool" {
+			return "/usr/local/bin/bintool", nil
 		}
 		return "", fmt.Errorf("not found")
 	}
 	execCommand = func(name string, args ...string) *exec.Cmd {
-		if name == "engram" {
-			return exec.Command("echo", "engram 1.15.13")
+		if name == "bintool" {
+			return exec.Command("echo", "bintool 1.15.13")
 		}
 		return exec.Command("false")
 	}
 
 	result := checkSingleTool(context.Background(), Tools[0], system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true})
-	assertResult(t, result, "engram", UpToDate, "1.15.13", "1.15.13")
-	if result.ReleaseURL != "https://github.com/Gentleman-Programming/engram/releases/tag/v1.15.13" {
+	assertResult(t, result, "bintool", UpToDate, "1.15.13", "1.15.13")
+	if result.ReleaseURL != "https://github.com/Gentleman-Programming/bintool/releases/tag/v1.15.13" {
 		t.Fatalf("ReleaseURL = %q, want binary channel release", result.ReleaseURL)
 	}
 }
@@ -656,6 +655,7 @@ func TestCheckAll_NetworkError(t *testing.T) {
 }
 
 func TestCheckFiltered_FetchErrorPreservesCheckFailedForMissingTool(t *testing.T) {
+	useBinaryToolFixture(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hj, ok := w.(http.Hijacker)
 		if ok {
@@ -682,13 +682,13 @@ func TestCheckFiltered_FetchErrorPreservesCheckFailedForMissingTool(t *testing.T
 	execCommand = func(name string, args ...string) *exec.Cmd { return mockCmd("false") }
 
 	profile := system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true}
-	results := CheckFiltered(context.Background(), profile, []string{"engram"})
+	results := CheckFiltered(context.Background(), profile, []string{"bintool"})
 
 	if len(results) != 1 {
 		t.Fatalf("len(results) = %d, want 1", len(results))
 	}
 	if results[0].Status != CheckFailed {
-		t.Fatalf("engram status = %q, want %q", results[0].Status, CheckFailed)
+		t.Fatalf("bintool status = %q, want %q", results[0].Status, CheckFailed)
 	}
 }
 
@@ -705,31 +705,6 @@ func TestUpdateHint(t *testing.T) {
 		brewInstalled bool
 		want          string
 	}{
-		{
-			name:          "engram macOS brew-owned",
-			tool:          ToolInfo{Name: "engram"},
-			profile:       system.PlatformProfile{OS: "darwin", PackageManager: "brew"},
-			brewInstalled: true,
-			want:          "brew upgrade engram",
-		},
-		{
-			name:    "engram macOS non-brew",
-			tool:    ToolInfo{Name: "engram"},
-			profile: system.PlatformProfile{OS: "darwin", PackageManager: "brew"},
-			want:    "yiz-ai upgrade (downloads pre-built binary)",
-		},
-		{
-			name:    "engram linux",
-			tool:    ToolInfo{Name: "engram"},
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			want:    "yiz-ai upgrade (downloads pre-built binary)",
-		},
-		{
-			name:    "engram windows",
-			tool:    ToolInfo{Name: "engram"},
-			profile: system.PlatformProfile{OS: "windows", PackageManager: "winget"},
-			want:    "yiz-ai upgrade (downloads pre-built binary)",
-		},
 		{
 			name:          "gga macOS brew-owned",
 			tool:          ToolInfo{Name: "gga"},
@@ -913,7 +888,7 @@ func TestParseVersionFromOutput(t *testing.T) {
 		output string
 		want   string
 	}{
-		{name: "engram v0.3.2", output: "engram v0.3.2", want: "0.3.2"},
+		{name: "yiz-brain v0.3.2", output: "yiz-brain v0.3.2", want: "0.3.2"},
 		{name: "gga 1.0.0", output: "gga version 1.0.0", want: "1.0.0"},
 		{name: "bare version", output: "2.1.0", want: "2.1.0"},
 		{name: "no version", output: "no version info here", want: ""},
@@ -932,16 +907,15 @@ func TestParseVersionFromOutput(t *testing.T) {
 
 // TestRegistryContents verifies the registry has all expected tools.
 func TestRegistryContents(t *testing.T) {
-	if len(Tools) != 2 {
-		t.Fatalf("len(Tools) = %d, want 2", len(Tools))
+	if len(Tools) != 1 {
+		t.Fatalf("len(Tools) = %d, want 1", len(Tools))
 	}
 
 	expected := map[string]struct {
 		owner string
 		repo  string
 	}{
-		"engram": {owner: "Gentleman-Programming", repo: "engram"},
-		"gga":    {owner: "Gentleman-Programming", repo: "gentleman-guardian-angel"},
+		"gga": {owner: "Gentleman-Programming", repo: "gentleman-guardian-angel"},
 	}
 
 	for _, tool := range Tools {
@@ -958,10 +932,6 @@ func TestRegistryContents(t *testing.T) {
 		if len(tool.DetectCmd) == 0 {
 			t.Fatalf("%s DetectCmd should not be empty", tool.Name)
 		}
-	}
-
-	if Tools[0].ReleaseTagPattern != `^v[0-9]+\.[0-9]+\.[0-9]+$` {
-		t.Fatalf("engram ReleaseTagPattern = %q, want binary v* channel pattern", Tools[0].ReleaseTagPattern)
 	}
 }
 
@@ -982,6 +952,7 @@ func TestRegistryNeverNamesThisProgramOrItsUpstream(t *testing.T) {
 }
 
 func TestCheckFiltered_SubsetOfTools(t *testing.T) {
+	useBinaryToolFixture(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
@@ -1001,27 +972,27 @@ func TestCheckFiltered_SubsetOfTools(t *testing.T) {
 	httpClient = server.Client()
 	httpClient.Transport = &testTransport{server: server}
 	lookPath = func(name string) (string, error) {
-		if name == "engram" {
-			return "/usr/local/bin/engram", nil
+		if name == "bintool" {
+			return "/usr/local/bin/bintool", nil
 		}
 		return "", fmt.Errorf("not found")
 	}
 	execCommand = func(name string, args ...string) *exec.Cmd {
-		if name == "engram" {
-			return mockCmd("echo", "engram v0.9.9")
+		if name == "bintool" {
+			return mockCmd("echo", "bintool v0.9.9")
 		}
 		return mockCmd("false")
 	}
 
 	profile := system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true}
 
-	// Request only "engram" — should return exactly 1 result.
-	results := CheckFiltered(context.Background(), profile, []string{"engram"})
+	// Request only "bintool" — should return exactly 1 result.
+	results := CheckFiltered(context.Background(), profile, []string{"bintool"})
 	if len(results) != 1 {
-		t.Fatalf("CheckFiltered(engram) len = %d, want 1", len(results))
+		t.Fatalf("CheckFiltered(bintool) len = %d, want 1", len(results))
 	}
-	if results[0].Tool.Name != "engram" {
-		t.Fatalf("CheckFiltered(engram) tool = %q, want %q", results[0].Tool.Name, "engram")
+	if results[0].Tool.Name != "bintool" {
+		t.Fatalf("CheckFiltered(bintool) tool = %q, want %q", results[0].Tool.Name, "bintool")
 	}
 }
 
@@ -1090,8 +1061,9 @@ func TestCheckFiltered_UnknownToolIgnored(t *testing.T) {
 }
 
 // TestCheckFiltered_DevBuildSkipNotEligible verifies that in a mixed run,
-// yiz-ai with "dev" version gets DevBuild while engram with a real version stays eligible.
+// yiz-ai with "dev" version gets DevBuild while yiz-brain with a real version stays eligible.
 func TestCheckFiltered_DevBuildSkipNotEligible(t *testing.T) {
+	useBinaryToolFixture(t)
 	mockNoHomebrew(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -1102,7 +1074,7 @@ func TestCheckFiltered_DevBuildSkipNotEligible(t *testing.T) {
 		switch {
 		case contains(path, "gentleman-guardian-angel"):
 			release = githubRelease{TagName: "v9.9.9"}
-		case contains(path, "engram"):
+		case contains(path, "bintool"):
 			release = githubRelease{TagName: "v2.0.0"}
 		default:
 			release = githubRelease{TagName: "v1.0.0"}
@@ -1125,11 +1097,11 @@ func TestCheckFiltered_DevBuildSkipNotEligible(t *testing.T) {
 	httpClient = server.Client()
 	httpClient.Transport = &testTransport{server: server}
 
-	// engram is installed at v1.0.0, gga reports a source build.
+	// bintool is installed at v1.0.0, gga reports a source build.
 	lookPath = func(name string) (string, error) { return "/usr/local/bin/" + name, nil }
 	execCommand = func(name string, args ...string) *exec.Cmd {
-		if name == "engram" {
-			return mockCmd("echo", "engram v1.0.0")
+		if name == "bintool" {
+			return mockCmd("echo", "bintool v1.0.0")
 		}
 		return mockCmd("echo", "gga dev")
 	}
@@ -1146,14 +1118,15 @@ func TestCheckFiltered_DevBuildSkipNotEligible(t *testing.T) {
 		t.Fatalf("gga status = %q, want DevBuild", results[1].Status)
 	}
 
-	// engram should be UpdateAvailable (1.0.0 < 2.0.0)
+	// bintool should be UpdateAvailable (1.0.0 < 2.0.0)
 	if results[0].Status != UpdateAvailable {
-		t.Fatalf("engram status = %q, want UpdateAvailable", results[0].Status)
+		t.Fatalf("bintool status = %q, want UpdateAvailable", results[0].Status)
 	}
 }
 
 // TestNoUpdatesPath verifies CheckFiltered returns correct statuses when nothing needs updating.
 func TestNoUpdatesPath(t *testing.T) {
+	useBinaryToolFixture(t)
 	mockNoHomebrew(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -1171,7 +1144,7 @@ func TestNoUpdatesPath(t *testing.T) {
 		path := r.URL.Path
 		var release githubRelease
 		switch {
-		case contains(path, "engram"):
+		case contains(path, "bintool"):
 			release = githubRelease{TagName: "v0.3.2"}
 		case contains(path, "gentleman-guardian-angel"):
 			release = githubRelease{TagName: "v1.0.0"}
@@ -1208,16 +1181,16 @@ func TestNoUpdatesPath(t *testing.T) {
 		return nil, fmt.Errorf("unexpected PowerShell execution")
 	}
 
-	// engram is at v0.3.2 (same as remote), gga is not installed
+	// bintool is at v0.3.2 (same as remote), gga is not installed
 	lookPath = func(name string) (string, error) {
-		if name == "engram" {
-			return "/usr/local/bin/engram", nil
+		if name == "bintool" {
+			return "/usr/local/bin/bintool", nil
 		}
 		return "", fmt.Errorf("not found")
 	}
 	execCommand = func(name string, args ...string) *exec.Cmd {
-		if name == "engram" {
-			return mockCmd("echo", "engram v0.3.2")
+		if name == "bintool" {
+			return mockCmd("echo", "bintool v0.3.2")
 		}
 		return mockCmd("false")
 	}
@@ -1228,9 +1201,9 @@ func TestNoUpdatesPath(t *testing.T) {
 		t.Fatalf("len = %d, want 2", len(results))
 	}
 
-	// engram: up to date
+	// bintool: up to date
 	if results[0].Status != UpToDate {
-		t.Fatalf("engram status = %q, want UpToDate", results[0].Status)
+		t.Fatalf("bintool status = %q, want UpToDate", results[0].Status)
 	}
 
 	// gga: not installed
@@ -1239,43 +1212,7 @@ func TestNoUpdatesPath(t *testing.T) {
 	}
 }
 
-// --- TestEngramHintNoBrew ---
-
-// TestEngramHintNoBrew verifies that on non-brew platforms, engramHint
-// no longer returns "go install..." — it should reflect binary download.
-// This is the regression test for issue #160.
-func TestEngramHintNoBrew(t *testing.T) {
-	tests := []struct {
-		name    string
-		profile system.PlatformProfile
-	}{
-		{
-			name:    "linux apt",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-		},
-		{
-			name:    "windows winget",
-			profile: system.PlatformProfile{OS: "windows", PackageManager: "winget"},
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			tool := ToolInfo{Name: "engram"}
-			got := updateHint(tool, tc.profile)
-
-			// Must NOT contain "go install".
-			if contains(got, "go install") {
-				t.Errorf("engramHint for non-brew should NOT contain 'go install', got %q", got)
-			}
-
-			// Must NOT be empty (should have some actionable hint).
-			if got == "" {
-				t.Errorf("engramHint for non-brew should not be empty")
-			}
-		})
-	}
-}
+// --- TestBrainHintNoBrew ---
 
 // TestInstallMethodFieldsOnRegistry verifies that InstallMethod is set on all tools.
 func TestInstallMethodFieldsOnRegistry(t *testing.T) {
@@ -1286,8 +1223,8 @@ func TestInstallMethodFieldsOnRegistry(t *testing.T) {
 	}
 
 	for _, tool := range Tools {
-		if tool.Name == "engram" && tool.InstallMethod != InstallBinary {
-			t.Errorf("engram InstallMethod = %q, want %q", tool.InstallMethod, InstallBinary)
+		if tool.Name == "yiz-brain" && tool.InstallMethod != InstallBinary {
+			t.Errorf("yiz-brain InstallMethod = %q, want %q", tool.InstallMethod, InstallBinary)
 		}
 	}
 }
@@ -1319,8 +1256,8 @@ func TestBuildExecCmd_NonPs1Passthrough(t *testing.T) {
 		binary string
 		args   []string
 	}{
-		{"/usr/local/bin/engram", []string{"version"}},
-		{`C:\Users\user\AppData\Local\engram\bin\engram.exe`, []string{"version"}},
+		{"/usr/local/bin/yiz-brain", []string{"version"}},
+		{`C:\Users\user\AppData\Local\yiz-brain\bin\yiz-brain.exe`, []string{"version"}},
 		{"/home/user/.local/bin/gga", []string{"--version"}},
 	}
 
@@ -1484,4 +1421,21 @@ func mockCmd(name string, args ...string) *exec.Cmd {
 		}
 	}
 	return exec.Command(name, args...)
+}
+
+// useBinaryToolFixture registers a binary-release tool ahead of the real
+// registry, so the checks that need two tools keep covering both channels.
+func useBinaryToolFixture(t *testing.T) {
+	t.Helper()
+	original := Tools
+	t.Cleanup(func() { Tools = original })
+	Tools = append([]ToolInfo{{
+		Name:              "bintool",
+		Owner:             "Gentleman-Programming",
+		Repo:              "bintool",
+		DetectCmd:         []string{"bintool", "version"},
+		VersionPrefix:     "v",
+		ReleaseTagPattern: `^v[0-9]+\.[0-9]+\.[0-9]+$`,
+		InstallMethod:     InstallBinary,
+	}}, original...)
 }

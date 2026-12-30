@@ -20,7 +20,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
@@ -220,7 +220,7 @@ func TestRetiredSDDExplicitUninstallFailsWithoutWrites(t *testing.T) {
 			if kind == "partial" {
 				_, err = svc.PartialUninstall([]model.AgentID{model.AgentClaudeCode}, []model.ComponentID{model.ComponentSDD})
 			} else {
-				_, err = svc.PartialUninstallWithEngramScope([]model.AgentID{model.AgentClaudeCode}, []model.ComponentID{model.ComponentSDD}, model.EngramUninstallScopeGlobal)
+				_, err = svc.PartialUninstallWithBrainScope([]model.AgentID{model.AgentClaudeCode}, []model.ComponentID{model.ComponentSDD}, model.BrainUninstallScopeGlobal)
 			}
 			if err == nil || !strings.Contains(err.Error(), "retired") {
 				t.Fatalf("expected retired component rejection, got %v", err)
@@ -1215,7 +1215,7 @@ func TestComponentOperationsContext7ClaudeRemovesSettings(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
 		t.Fatalf("MkdirAll(settings dir) error = %v", err)
 	}
-	if err := os.WriteFile(settingsPath, []byte(`{"mcpServers":{"context7":{"command":"npx"},"engram":{"command":"engram"}},"theme":"dark"}`), 0o644); err != nil {
+	if err := os.WriteFile(settingsPath, []byte(`{"mcpServers":{"context7":{"command":"npx"},"yiz-brain":{"command":"yiz-brain"}},"theme":"dark"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(settings) error = %v", err)
 	}
 	ops, targets, err := svc.componentOperations(adapter, model.ComponentContext7)
@@ -1236,8 +1236,8 @@ func TestComponentOperationsContext7ClaudeRemovesSettings(t *testing.T) {
 	if _, ok := mcpServers["context7"]; ok {
 		t.Fatalf("settings still contains mcpServers.context7: %#v", settings)
 	}
-	if _, ok := mcpServers["engram"]; !ok {
-		t.Fatalf("settings lost unrelated mcpServers.engram: %#v", settings)
+	if _, ok := mcpServers["yiz-brain"]; !ok {
+		t.Fatalf("settings lost unrelated mcpServers.yiz-brain: %#v", settings)
 	}
 }
 
@@ -1287,7 +1287,7 @@ func TestComponentOperationsClaudeNeverDeleteUserRegistry(t *testing.T) {
 	}
 }
 
-func TestComponentOperationsEngramClaudePreservesRegistryAndRemovesManagedLegacy(t *testing.T) {
+func TestComponentOperationsBrainClaudeRemovesOnlyOurRegistryEntry(t *testing.T) {
 	homeDir := t.TempDir()
 	svc, err := NewService(homeDir, t.TempDir(), "dev")
 	if err != nil {
@@ -1299,26 +1299,25 @@ func TestComponentOperationsEngramClaudePreservesRegistryAndRemovesManagedLegacy
 	}
 
 	registryPath := claude.UserConfigPath(homeDir)
-	registry := []byte(`{"oauthAccount":{"emailAddress":"user@example.com"},"mcpServers":{"codegraph":{"command":"codegraph"},"engram":{"command":"/usr/local/bin/engram","args":["mcp","--tools=agent"]}}}`)
+	registry := []byte(`{"oauthAccount":{"emailAddress":"user@example.com"},"mcpServers":{"codegraph":{"command":"codegraph"},"yiz-brain":{"command":"/usr/local/bin/yiz-brain","args":["mcp","--tools=agent"]}}}`)
 	if err := os.WriteFile(registryPath, registry, 0o600); err != nil {
 		t.Fatalf("WriteFile(user registry) error = %v", err)
 	}
-	legacyPath := adapter.MCPConfigPath(homeDir, "engram")
-	if err := os.MkdirAll(filepath.Dir(legacyPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(legacy dir) error = %v", err)
+	// yiz-ai never wrote this file for yiz-brain, so it is not its to remove.
+	foreignPath := adapter.MCPConfigPath(homeDir, "yiz-brain")
+	if err := os.MkdirAll(filepath.Dir(foreignPath), 0o755); err != nil {
+		t.Fatalf("MkdirAll(foreign dir) error = %v", err)
 	}
-	if err := os.WriteFile(legacyPath, []byte(`{"command":"/usr/local/bin/engram","args":["mcp","--tools=agent"]}`), 0o644); err != nil {
-		t.Fatalf("WriteFile(legacy config) error = %v", err)
+	if err := os.WriteFile(foreignPath, []byte(`{"command":"/usr/local/bin/yiz-brain","args":["mcp","--tools=agent"]}`), 0o644); err != nil {
+		t.Fatalf("WriteFile(foreign config) error = %v", err)
 	}
 
-	ops, targets, err := svc.componentOperations(adapter, model.ComponentEngram)
+	ops, targets, err := svc.componentOperations(adapter, model.ComponentBrain)
 	if err != nil {
-		t.Fatalf("componentOperations(engram) error = %v", err)
+		t.Fatalf("componentOperations(yiz-brain) error = %v", err)
 	}
-	for _, want := range []string{registryPath, legacyPath} {
-		if !slices.Contains(targets, want) {
-			t.Fatalf("uninstall targets missing %q: %v", want, targets)
-		}
+	if !slices.Contains(targets, registryPath) || slices.Contains(targets, foreignPath) {
+		t.Fatalf("uninstall targets = %v, want %q and not %q", targets, registryPath, foreignPath)
 	}
 	for _, op := range ops {
 		if _, _, err := op.apply(op.path); err != nil {
@@ -1328,14 +1327,14 @@ func TestComponentOperationsEngramClaudePreservesRegistryAndRemovesManagedLegacy
 
 	remaining := readJSONFileForTest(t, registryPath)
 	servers, _ := remaining["mcpServers"].(map[string]any)
-	if _, exists := servers["engram"]; exists {
-		t.Fatalf("user registry still contains mcpServers.engram: %#v", remaining)
+	if _, exists := servers["yiz-brain"]; exists {
+		t.Fatalf("user registry still contains mcpServers.yiz-brain: %#v", remaining)
 	}
 	if got := remaining["oauthAccount"].(map[string]any)["emailAddress"]; got != "user@example.com" {
 		t.Fatalf("OAuth data changed during uninstall: %#v", remaining)
 	}
-	if _, statErr := os.Stat(legacyPath); !os.IsNotExist(statErr) {
-		t.Fatalf("managed legacy config must be removed; stat error = %v", statErr)
+	if _, statErr := os.Stat(foreignPath); statErr != nil {
+		t.Fatalf("separate MCP file must stay; stat error = %v", statErr)
 	}
 	if info, statErr := os.Stat(registryPath); statErr != nil {
 		t.Fatalf("Stat(user registry) error = %v", statErr)
@@ -1519,7 +1518,7 @@ func TestOpenCodePluginPreservationOutsideFullAgentRemoval(t *testing.T) {
 	}
 }
 
-func TestComponentOperationsEngram_ProjectScopeRemovesWorkspaceDataOnly(t *testing.T) {
+func TestComponentOperationsBrain_ProjectScopeRemovesWorkspaceDataOnly(t *testing.T) {
 	homeDir := t.TempDir()
 	workspaceDir := t.TempDir()
 
@@ -1537,11 +1536,11 @@ func TestComponentOperationsEngram_ProjectScopeRemovesWorkspaceDataOnly(t *testi
 	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
 		t.Fatalf("MkdirAll(settings dir) error = %v", err)
 	}
-	if err := os.WriteFile(settingsPath, []byte(`{"mcp":{"engram":{"command":["engram"]}}}`), 0o644); err != nil {
+	if err := os.WriteFile(settingsPath, []byte(`{"mcp":{"yiz-brain":{"command":["yiz-brain"]}}}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(settings) error = %v", err)
 	}
 
-	projectDataDir := filepath.Join(workspaceDir, ".engram")
+	projectDataDir := filepath.Join(workspaceDir, ".yiz-brain")
 	if err := os.MkdirAll(projectDataDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(projectDataDir) error = %v", err)
 	}
@@ -1549,9 +1548,9 @@ func TestComponentOperationsEngram_ProjectScopeRemovesWorkspaceDataOnly(t *testi
 		t.Fatalf("WriteFile(memory.db) error = %v", err)
 	}
 
-	svc.SetEngramUninstallScope(model.EngramUninstallScopeProject)
+	svc.SetBrainUninstallScope(model.BrainUninstallScopeProject)
 
-	ops, _, err := svc.componentOperations(adapter, model.ComponentEngram)
+	ops, _, err := svc.componentOperations(adapter, model.ComponentBrain)
 	if err != nil {
 		t.Fatalf("componentOperations() error = %v", err)
 	}
@@ -1563,19 +1562,19 @@ func TestComponentOperationsEngram_ProjectScopeRemovesWorkspaceDataOnly(t *testi
 	}
 
 	if _, err := os.Stat(projectDataDir); !os.IsNotExist(err) {
-		t.Fatalf("project .engram dir should be removed; err = %v", err)
+		t.Fatalf("project .yiz-brain dir should be removed; err = %v", err)
 	}
 
 	raw, err := os.ReadFile(settingsPath)
 	if err != nil {
 		t.Fatalf("ReadFile(settings) error = %v", err)
 	}
-	if !strings.Contains(string(raw), `"engram"`) {
-		t.Fatalf("global engram config should be preserved in project scope, got: %s", string(raw))
+	if !strings.Contains(string(raw), `"yiz-brain"`) {
+		t.Fatalf("global yiz-brain config should be preserved in project scope, got: %s", string(raw))
 	}
 }
 
-func TestComponentOperationsEngram_GlobalScopeKeepsWorkspaceProjectData(t *testing.T) {
+func TestComponentOperationsBrain_GlobalScopeKeepsWorkspaceProjectData(t *testing.T) {
 	homeDir := t.TempDir()
 	workspaceDir := t.TempDir()
 
@@ -1593,11 +1592,11 @@ func TestComponentOperationsEngram_GlobalScopeKeepsWorkspaceProjectData(t *testi
 	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
 		t.Fatalf("MkdirAll(settings dir) error = %v", err)
 	}
-	if err := os.WriteFile(settingsPath, []byte(`{"mcp":{"engram":{"command":["engram"]}}}`), 0o644); err != nil {
+	if err := os.WriteFile(settingsPath, []byte(`{"mcp":{"yiz-brain":{"command":["yiz-brain"]}}}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(settings) error = %v", err)
 	}
 
-	projectDataDir := filepath.Join(workspaceDir, ".engram")
+	projectDataDir := filepath.Join(workspaceDir, ".yiz-brain")
 	if err := os.MkdirAll(projectDataDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(projectDataDir) error = %v", err)
 	}
@@ -1605,9 +1604,9 @@ func TestComponentOperationsEngram_GlobalScopeKeepsWorkspaceProjectData(t *testi
 		t.Fatalf("WriteFile(memory.db) error = %v", err)
 	}
 
-	svc.SetEngramUninstallScope(model.EngramUninstallScopeGlobal)
+	svc.SetBrainUninstallScope(model.BrainUninstallScopeGlobal)
 
-	ops, _, err := svc.componentOperations(adapter, model.ComponentEngram)
+	ops, _, err := svc.componentOperations(adapter, model.ComponentBrain)
 	if err != nil {
 		t.Fatalf("componentOperations() error = %v", err)
 	}
@@ -1619,7 +1618,7 @@ func TestComponentOperationsEngram_GlobalScopeKeepsWorkspaceProjectData(t *testi
 	}
 
 	if _, err := os.Stat(projectDataDir); err != nil {
-		t.Fatalf("project .engram dir should be preserved in global scope, err = %v", err)
+		t.Fatalf("project .yiz-brain dir should be preserved in global scope, err = %v", err)
 	}
 
 	raw, err := os.ReadFile(settingsPath)
@@ -1629,20 +1628,20 @@ func TestComponentOperationsEngram_GlobalScopeKeepsWorkspaceProjectData(t *testi
 		}
 		return
 	}
-	if strings.Contains(string(raw), `"engram"`) {
-		t.Fatalf("global engram config should be removed in global scope, got: %s", string(raw))
+	if strings.Contains(string(raw), `"yiz-brain"`) {
+		t.Fatalf("global yiz-brain config should be removed in global scope, got: %s", string(raw))
 	}
 }
 
-// TestComponentOperationsEngram_CodexRemovesConsolidatedProtocolAssetsWithNoOrphans
+// TestComponentOperationsBrain_CodexRemovesConsolidatedProtocolAssetsWithNoOrphans
 // is the task 2.9 regression assertion: the canonical-asset consolidation
 // (design.md Decision 3) renamed/removed the SOURCE assets
-// (internal/assets/claude/engram-protocol.md, codex/engram-instructions.md,
-// codex/engram-compact-prompt.md -> internal/assets/engram/protocol.md), but
-// the WRITTEN on-disk paths for Codex (~/.codex/engram-instructions.md,
-// ~/.codex/engram-compact-prompt.md) MUST stay byte-identical so the
+// (internal/assets/claude/brain-protocol.md, codex/yiz-brain-instructions.md,
+// codex/yiz-brain-compact-prompt.md -> internal/assets/brain/protocol.md), but
+// the WRITTEN on-disk paths for Codex (~/.codex/yiz-brain-instructions.md,
+// ~/.codex/yiz-brain-compact-prompt.md) MUST stay byte-identical so the
 // uninstaller keeps covering them with no orphaned files left behind.
-func TestComponentOperationsEngram_CodexRemovesConsolidatedProtocolAssetsWithNoOrphans(t *testing.T) {
+func TestComponentOperationsBrain_CodexRemovesConsolidatedProtocolAssetsWithNoOrphans(t *testing.T) {
 	restore := codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil)
 	t.Cleanup(restore)
 	homeDir := t.TempDir()
@@ -1657,24 +1656,24 @@ func TestComponentOperationsEngram_CodexRemovesConsolidatedProtocolAssetsWithNoO
 		t.Fatal("codex adapter not found in registry")
 	}
 
-	// Actually write the files via the real (post-consolidation) engram
+	// Actually write the files via the real (post-consolidation) yiz-brain
 	// injector, instead of hand-crafting fixtures, so this test fails if the
 	// renderer ever drifts from the on-disk paths the uninstaller expects.
-	if _, err := engram.InjectWithOptions(homeDir, adapter, engram.InjectOptions{}); err != nil {
-		t.Fatalf("engram.InjectWithOptions(codex) error = %v", err)
+	if _, err := brain.InjectWithOptions(homeDir, adapter, brain.InjectOptions{}); err != nil {
+		t.Fatalf("brain.InjectWithOptions(codex) error = %v", err)
 	}
 
-	instructionsPath := filepath.Join(homeDir, ".codex", "engram-instructions.md")
-	compactPath := filepath.Join(homeDir, ".codex", "engram-compact-prompt.md")
+	instructionsPath := filepath.Join(homeDir, ".codex", "yiz-brain-instructions.md")
+	compactPath := filepath.Join(homeDir, ".codex", "yiz-brain-compact-prompt.md")
 	for _, path := range []string{instructionsPath, compactPath} {
 		if _, err := os.Stat(path); err != nil {
-			t.Fatalf("expected engram injection to create %q: %v", path, err)
+			t.Fatalf("expected yiz-brain injection to create %q: %v", path, err)
 		}
 	}
 
-	svc.SetEngramUninstallScope(model.EngramUninstallScopeGlobal)
+	svc.SetBrainUninstallScope(model.BrainUninstallScopeGlobal)
 
-	ops, targets, err := svc.componentOperations(adapter, model.ComponentEngram)
+	ops, targets, err := svc.componentOperations(adapter, model.ComponentBrain)
 	if err != nil {
 		t.Fatalf("componentOperations() error = %v", err)
 	}
@@ -1700,8 +1699,8 @@ func TestComponentOperationsEngram_CodexRemovesConsolidatedProtocolAssetsWithNoO
 	// No orphaned directory left behind either.
 	if entries, err := os.ReadDir(filepath.Join(homeDir, ".codex")); err == nil {
 		for _, entry := range entries {
-			if strings.HasPrefix(entry.Name(), "engram-") {
-				t.Fatalf("orphaned engram asset left behind after uninstall: %s", entry.Name())
+			if strings.HasPrefix(entry.Name(), "yiz-brain-") {
+				t.Fatalf("orphaned yiz-brain asset left behind after uninstall: %s", entry.Name())
 			}
 		}
 	}
@@ -2109,11 +2108,11 @@ func TestUpdateStateAfterUninstallReReadsLatestStateAfterLockContention(t *testi
 	}
 }
 
-func applyEngramUninstallForTest(t *testing.T, svc *Service, adapter agents.Adapter) []string {
+func applyBrainUninstallForTest(t *testing.T, svc *Service, adapter agents.Adapter) []string {
 	t.Helper()
-	ops, targets, err := svc.componentOperations(adapter, model.ComponentEngram)
+	ops, targets, err := svc.componentOperations(adapter, model.ComponentBrain)
 	if err != nil {
-		t.Fatalf("componentOperations(engram) error = %v", err)
+		t.Fatalf("componentOperations(yiz-brain) error = %v", err)
 	}
 	for _, op := range ops {
 		if _, _, err := op.apply(op.path); err != nil {

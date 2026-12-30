@@ -20,7 +20,7 @@ internal/
     agentguidance/
     agenthooks/
     communitytool/
-    engram/
+    brain/
     filemerge/
     geminimodules/
     gga/
@@ -66,5 +66,7 @@ El instalador se revisa además con capturas de la terminal.
 - El código y lo que lee Claude van en inglés. El instalador y la documentación, en español.
 
 ## Relación con Gentle AI
+
+La memoria, yiz-brain, vive en `brain/` como módulo aparte; está basada en Engram de Alan Buscaglia (MIT), y Engram es su marca.
 
 yiz-ai partió de Gentle AI 5.4.0 y conserva su historial. No se actualiza desde ese proyecto: las mejoras que valgan la pena se traen a mano. Se quitaron la telemetría, el desarrollo guiado por recibos (RDD), gentle-shell, Pi, otros 13 agentes, el actualizador y la publicación de versiones.

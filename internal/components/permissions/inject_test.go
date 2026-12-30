@@ -599,8 +599,8 @@ glob_scan_max_depth = 6
 [permissions.gentle-dev.workspace_roots]
 "~" = true
 
-[mcp_servers.engram]
-command = "engram"
+[mcp_servers.yiz-brain]
+command = "yiz-brain"
 args = ["mcp", "--tools=agent"]
 `
 

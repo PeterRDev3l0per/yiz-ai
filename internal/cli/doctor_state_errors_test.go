@@ -61,7 +61,7 @@ func TestRunDoctor_StateErrorsPreserveState(t *testing.T) {
 			lookPathFn = func(string) (string, error) { return "", os.ErrNotExist }
 			pathDirsFn = func() []string { return nil }
 			availableBytesFn = func(string) (int64, error) { return 1024 * 1024 * 1024, nil }
-			t.Setenv(engramHealthEnvVar, "")
+			t.Setenv(brainHealthEnvVar, "")
 
 			result := checkStateJSON(home)
 			if result.Status != tt.status || !strings.Contains(result.Detail, tt.detail) {

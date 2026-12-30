@@ -15,11 +15,11 @@ var codexBlockUpserters = []struct {
 	fn    func(string) string
 }{
 	{
-		name:  "UpsertCodexEngramBlock",
-		id:    "engram",
-		block: "[mcp_servers.engram]\ncommand = \"engram\"\nargs = [\"mcp\", \"--tools=agent\"]",
+		name:  "UpsertCodexBrainBlock",
+		id:    "yiz-brain",
+		block: "[mcp_servers.yiz-brain]\ncommand = \"yiz-brain\"\nargs = [\"mcp\", \"--tools=agent\"]",
 		fn: func(content string) string {
-			return UpsertCodexEngramBlock(content, "")
+			return UpsertCodexBrainBlock(content, "")
 		},
 	},
 	{

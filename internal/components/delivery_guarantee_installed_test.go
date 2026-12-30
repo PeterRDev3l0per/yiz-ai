@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	codexagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 )
 
 type installedDeliveryGuaranteeInvariant struct {
@@ -31,15 +31,8 @@ var installedFullFailureContract = []installedDeliveryGuaranteeInvariant{
 	{"failure-never-blocks-truncates-or-replaces", "failed or slow memory operation never blocks, truncates, or replaces the reply"},
 }
 
-var installedSlimFailureContract = []installedDeliveryGuaranteeInvariant{
-	{"failure-delivers-answer", "fails or times out, deliver the answer anyway"},
-	{"failure-never-blocks-or-replaces", "memory failures never block or replace the reply"},
-}
-
 const fullPositiveFailureContract = "If a memory call (`mem_save`, `mem_judge`, `mem_session_summary`) fails or times out, deliver the complete answer anyway and note the failure briefly — a failed or slow memory operation never blocks, truncates, or replaces the reply."
 const fullOppositeFailureContract = "If a memory call (`mem_save`, `mem_judge`, `mem_session_summary`) fails or times out, do not deliver the complete answer anyway; a failed or slow memory operation may block, truncate, or replace the reply."
-const slimPositiveFailureContract = "If a memory call fails or times out, deliver the answer anyway — memory failures never block or replace the reply."
-const slimOppositeFailureContract = "If a memory call fails or times out, do not deliver the answer anyway — memory failures may block or replace the reply."
 
 func normalizeInstalledDeliveryGuarantee(content string) string {
 	return strings.ToLower(strings.Join(strings.Fields(content), " "))
@@ -84,43 +77,42 @@ func assertRejectsOppositeFailureContract(t *testing.T, surface string, content 
 // TestDeliveryGuarantee_InstalledOutputs runs the real injection into a temp
 // home and asserts the delivery-guarantee semantics on representative
 // installed outputs, one per protocol variant:
-//   - Claude Code CLAUDE.md — slim section (engram version above the
-//     Decision 1 floor, the surface where the bug was reproduced)
+//   - Claude Code CLAUDE.md — full section
 //   - Antigravity staged prompt — full section
-//   - Codex engram-instructions.md — full + passive-capture concatenation
+//   - Codex yiz-brain-instructions.md — full + passive-capture concatenation
 func TestDeliveryGuarantee_InstalledOutputs(t *testing.T) {
-	t.Run("claude-slim", func(t *testing.T) {
+	t.Run("claude", func(t *testing.T) {
 		home := t.TempDir()
-		engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
+		brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 
-		result, err := engram.InjectWithOptions(home, claudeAdapter(), engram.InjectOptions{Version: "1.18.0"})
+		result, err := brain.InjectWithOptions(home, claudeAdapter(), brain.InjectOptions{})
 		if err != nil {
-			t.Fatalf("engram.InjectWithOptions(claude) error = %v", err)
+			t.Fatalf("brain.InjectWithOptions(claude) error = %v", err)
 		}
 		if !result.Changed {
-			t.Fatal("engram.InjectWithOptions(claude) changed = false")
+			t.Fatal("brain.InjectWithOptions(claude) changed = false")
 		}
 
 		claudeMD := readTestFile(t, filepath.Join(home, ".claude", "CLAUDE.md"))
-		assertDeliveryGuarantee(t, "claude CLAUDE.md (slim)", claudeMD, installedSlimFailureContract)
-		assertRejectsOppositeFailureContract(t, "claude CLAUDE.md (slim)", claudeMD, installedSlimFailureContract, slimPositiveFailureContract, slimOppositeFailureContract)
+		assertDeliveryGuarantee(t, "claude CLAUDE.md", claudeMD, installedFullFailureContract)
+		assertRejectsOppositeFailureContract(t, "claude CLAUDE.md", claudeMD, installedFullFailureContract, fullPositiveFailureContract, fullOppositeFailureContract)
 	})
 
 	t.Run("codex-instructions", func(t *testing.T) {
 		home := t.TempDir()
-		engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
+		brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 		t.Cleanup(codexagent.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 
-		result, err := engram.Inject(home, codexAdapter())
+		result, err := brain.Inject(home, codexAdapter())
 		if err != nil {
-			t.Fatalf("engram.Inject(codex) error = %v", err)
+			t.Fatalf("brain.Inject(codex) error = %v", err)
 		}
 		if !result.Changed {
-			t.Fatal("engram.Inject(codex) changed = false")
+			t.Fatal("brain.Inject(codex) changed = false")
 		}
 
-		instructions := readTestFile(t, filepath.Join(home, ".codex", "engram-instructions.md"))
-		assertDeliveryGuarantee(t, "codex engram-instructions.md (full+passive-capture)", instructions, installedFullFailureContract)
-		assertRejectsOppositeFailureContract(t, "codex engram-instructions.md (full+passive-capture)", instructions, installedFullFailureContract, fullPositiveFailureContract, fullOppositeFailureContract)
+		instructions := readTestFile(t, filepath.Join(home, ".codex", "yiz-brain-instructions.md"))
+		assertDeliveryGuarantee(t, "codex yiz-brain-instructions.md (full+passive-capture)", instructions, installedFullFailureContract)
+		assertRejectsOppositeFailureContract(t, "codex yiz-brain-instructions.md (full+passive-capture)", instructions, installedFullFailureContract, fullPositiveFailureContract, fullOppositeFailureContract)
 	})
 }

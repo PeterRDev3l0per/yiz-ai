@@ -292,9 +292,9 @@ func TestInjectOpenCodeAndKilocodePreserveContext7Headers(t *testing.T) {
 	      },
 	      "enabled": false
 	    },
-	    "engram": {
+	    "yiz-brain": {
 	      "type": "local",
-	      "command": ["engram-server"]
+	      "command": ["yiz-brain-server"]
 	    }
 	  }
 	}`
@@ -325,8 +325,8 @@ func TestInjectOpenCodeAndKilocodePreserveContext7Headers(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ReadFile(opencode.json) error = %v", err)
 			}
-			if !strings.Contains(string(content), `"engram"`) {
-				t.Fatal("opencode.json missing existing mcp.engram entry")
+			if !strings.Contains(string(content), `"yiz-brain"`) {
+				t.Fatal("opencode.json missing existing mcp.yiz-brain entry")
 			}
 
 			second, err := Inject(home, home, tt.adapter)
@@ -445,9 +445,9 @@ func TestInjectOpenCodePreservesOtherMCPEntriesAlongsideContext7(t *testing.T) {
 	      "env": {"TOKEN": "x"},
 	      "enabled": false
 	    },
-	    "engram": {
+	    "yiz-brain": {
 	      "type": "local",
-	      "command": ["engram-server"],
+	      "command": ["yiz-brain-server"],
 	      "args": ["--port", "9000"]
 	    }
 	  }
@@ -478,16 +478,16 @@ func TestInjectOpenCodePreservesOtherMCPEntriesAlongsideContext7(t *testing.T) {
 		t.Fatalf("opencode.json missing object key mcp; got %#v", parsed["mcp"])
 	}
 
-	engram, ok := mcp["engram"].(map[string]any)
+	brain, ok := mcp["yiz-brain"].(map[string]any)
 	if !ok {
-		t.Fatalf("opencode.json mcp.engram missing after inject; got %#v", mcp["engram"])
+		t.Fatalf("opencode.json mcp.yiz-brain missing after inject; got %#v", mcp["yiz-brain"])
 	}
-	if engram["type"] != "local" {
-		t.Fatalf("mcp.engram.type = %#v; want %q", engram["type"], "local")
+	if brain["type"] != "local" {
+		t.Fatalf("mcp.yiz-brain.type = %#v; want %q", brain["type"], "local")
 	}
-	cmd, _ := engram["command"].([]any)
-	if len(cmd) == 0 || cmd[0] != "engram-server" {
-		t.Fatalf("mcp.engram.command = %#v; want [engram-server ...]", engram["command"])
+	cmd, _ := brain["command"].([]any)
+	if len(cmd) == 0 || cmd[0] != "yiz-brain-server" {
+		t.Fatalf("mcp.yiz-brain.command = %#v; want [yiz-brain-server ...]", brain["command"])
 	}
 }
 
@@ -986,19 +986,19 @@ func TestInjectCodexContext7Idempotent(t *testing.T) {
 	}
 }
 
-// TestInjectCodexContext7CoexistsWithEngram verifies that injecting context7
-// into a config.toml that already has [mcp_servers.engram] preserves both
+// TestInjectCodexContext7CoexistsWithBrain verifies that injecting context7
+// into a config.toml that already has [mcp_servers.yiz-brain] preserves both
 // blocks and does not duplicate either.
-func TestInjectCodexContext7CoexistsWithEngram(t *testing.T) {
+func TestInjectCodexContext7CoexistsWithBrain(t *testing.T) {
 	home := t.TempDir()
 
-	// Pre-seed config.toml with an engram block.
+	// Pre-seed config.toml with a yiz-brain block.
 	configTOML := filepath.Join(home, ".codex", "config.toml")
 	if err := os.MkdirAll(filepath.Dir(configTOML), 0o755); err != nil {
 		t.Fatalf("MkdirAll error = %v", err)
 	}
-	existing := `[mcp_servers.engram]
-command = "engram"
+	existing := `[mcp_servers.yiz-brain]
+command = "yiz-brain"
 args = ["mcp", "--tools=agent"]
 `
 	if err := os.WriteFile(configTOML, []byte(existing), 0o644); err != nil {
@@ -1016,9 +1016,9 @@ args = ["mcp", "--tools=agent"]
 	}
 	text := string(content)
 
-	engramCount := strings.Count(text, "[mcp_servers.engram]")
-	if engramCount != 1 {
-		t.Fatalf("expected 1 [mcp_servers.engram], got %d; result:\n%s", engramCount, text)
+	brainCount := strings.Count(text, "[mcp_servers.yiz-brain]")
+	if brainCount != 1 {
+		t.Fatalf("expected 1 [mcp_servers.yiz-brain], got %d; result:\n%s", brainCount, text)
 	}
 
 	context7Count := strings.Count(text, "[mcp_servers.context7]")
@@ -1037,8 +1037,8 @@ func TestInjectCodexContext7ReplacesLegacyLocalBlock(t *testing.T) {
 command = "npx"
 args = ["-y", "--package=@upstash/context7-mcp@2.2.5", "--", "context7-mcp"]
 
-[mcp_servers.engram]
-command = "engram"
+[mcp_servers.yiz-brain]
+command = "yiz-brain"
 args = ["mcp", "--tools=agent"]
 `
 	if err := os.WriteFile(configTOML, []byte(existing), 0o644); err != nil {
@@ -1068,8 +1068,8 @@ args = ["mcp", "--tools=agent"]
 	if strings.Contains(text, `command = "npx"`) || strings.Contains(text, "context7-mcp") {
 		t.Fatalf("legacy local Context7 config survived migration; got:\n%s", text)
 	}
-	if !strings.Contains(text, "[mcp_servers.engram]") {
-		t.Fatalf("engram block was not preserved; got:\n%s", text)
+	if !strings.Contains(text, "[mcp_servers.yiz-brain]") {
+		t.Fatalf("yiz-brain block was not preserved; got:\n%s", text)
 	}
 }
 

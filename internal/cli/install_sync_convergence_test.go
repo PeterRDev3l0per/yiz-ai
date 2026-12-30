@@ -77,7 +77,7 @@ func assertSameManagedTree(t *testing.T, step string, before, after map[string]s
 
 // TestInstallThenSyncConverges pins that the first sync after a full install
 // is a no-op: sync must apply components in install order, so persona does not
-// replace a prompt after Engram wrote its protocol and MCP blocks keep their
+// replace a prompt after yiz-brain wrote its protocol and MCP blocks keep their
 // install layout.
 func TestInstallThenSyncConverges(t *testing.T) {
 	for _, agent := range []string{

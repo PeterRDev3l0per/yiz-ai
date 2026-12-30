@@ -310,7 +310,7 @@ func TestRunSyncWorkspaceScopeUpdatesWorkspaceWithoutGlobalMutation(t *testing.T
 
 // TestRunSyncWorkspaceScopeUpdatesOpenCodeManagedComponentsWithoutGlobalMutation
 // is the bounded component-matrix regression for issue #1074: an OpenCode
-// workspace sync selecting Engram, Context7, Skills, and Permission (the
+// workspace sync selecting yiz-brain, Context7, Skills, and Permission (the
 // components that resolve a workspace-managed OpenCode settings authority)
 // must write and verify their workspace targets while the global tree — files
 // and directories — stays byte-identical. GGA, ClaudeTheme, and the OpenCode
@@ -355,7 +355,7 @@ func TestRunSyncWorkspaceScopeUpdatesOpenCodeManagedComponentsWithoutGlobalMutat
 	// Phase 2: workspace sync of the OpenCode-supported component matrix.
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentSkills, model.ComponentPermission},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentSkills, model.ComponentPermission},
 		Skills:     []model.SkillID{model.SkillGoTesting},
 		Persona:    model.PersonaNeutral,
 	}
@@ -412,16 +412,16 @@ func TestRunSyncWorkspaceScopeUpdatesOpenCodeManagedComponentsWithoutGlobalMutat
 	}
 }
 
-// TestRunSyncWorkspaceScopeUpdatesClaudeEngramWithoutGlobalMutation closes the
-// Claude Code half of the #1074 ownership contract. Install's scoped engram
+// TestRunSyncWorkspaceScopeUpdatesClaudeBrainWithoutGlobalMutation closes the
+// Claude Code half of the #1074 ownership contract. Install's scoped yiz-brain
 // delivery is InjectWorkspaceWithOptions (userScope=false): it writes the
 // adapter's workspace MCP config — Claude Code: <workspace>/.claude/mcp/
-// engram.json — while the user-scope API would write <workspace>/.claude.json.
+// yiz-brain.json — while the user-scope API would write <workspace>/.claude.json.
 // The workspace sync must dispatch to the scoped API, declare the workspace
 // file in the backup/rollback contract, verify it post-sync, and leave the
 // global tree byte-identical. Context7 is included to pin the already-correct
 // workspace .mcp.json target alongside it.
-func TestRunSyncWorkspaceScopeUpdatesClaudeEngramWithoutGlobalMutation(t *testing.T) {
+func TestRunSyncWorkspaceScopeUpdatesClaudeBrainWithoutGlobalMutation(t *testing.T) {
 	// The global baseline must stay global even if the environment selects a
 	// different install scope.
 	t.Setenv(scopeEnvVar, "")
@@ -452,71 +452,71 @@ func TestRunSyncWorkspaceScopeUpdatesClaudeEngramWithoutGlobalMutation(t *testin
 	}
 	before := snapshotTree(t, home)
 
-	// Phase 2: workspace sync of Engram + Context7 for Claude Code.
+	// Phase 2: workspace sync of yiz-brain + Context7 for Claude Code.
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentClaudeCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7},
 		Persona:    model.PersonaNeutral,
 	}
 	t.Chdir(workspace)
 	result, err := RunSyncWithSelectionScope(home, selection, ScopeWorkspace)
 	if err != nil {
-		t.Fatalf("workspace Claude engram sync error = %v", err)
+		t.Fatalf("workspace Claude yiz-brain sync error = %v", err)
 	}
 	if result.FilesChanged == 0 {
-		t.Fatalf("workspace Claude engram sync changed nothing: changedFiles = %v", result.ChangedFiles)
+		t.Fatalf("workspace Claude yiz-brain sync changed nothing: changedFiles = %v", result.ChangedFiles)
 	}
 	for _, path := range result.ChangedFiles {
 		if !pathUnder(path, workspace) {
-			t.Errorf("workspace Claude engram sync reported a change outside the workspace: %q", path)
+			t.Errorf("workspace Claude yiz-brain sync reported a change outside the workspace: %q", path)
 		}
 	}
 
-	workspaceEngram := filepath.Join(workspace, ".claude", "mcp", "engram.json")
+	workspaceBrain := filepath.Join(workspace, ".claude", "mcp", "yiz-brain.json")
 	workspaceContext7 := filepath.Join(workspace, ".mcp.json")
-	for _, target := range []string{workspaceEngram, workspaceContext7} {
+	for _, target := range []string{workspaceBrain, workspaceContext7} {
 		if _, err := os.Stat(target); err != nil {
 			t.Errorf("workspace Claude sync did not materialize %q: %v", target, err)
 		}
 	}
 
-	// Rollback contract: the workspace engram MCP file is snapshotted; the
+	// Rollback contract: the workspace yiz-brain MCP file is snapshotted; the
 	// global one is not part of a workspace sync's transaction.
 	declared, err := syncBackupTargetsScoped(home, workspace, ScopeWorkspace, selection, resolveAdapters(selection.Agents))
 	if err != nil {
 		t.Fatalf("syncBackupTargetsScoped() error = %v", err)
 	}
-	if !slices.Contains(declared, workspaceEngram) {
-		t.Errorf("workspace engram MCP file %q missing from rollback contract; declared = %v", workspaceEngram, declared)
+	if !slices.Contains(declared, workspaceBrain) {
+		t.Errorf("workspace yiz-brain MCP file %q missing from rollback contract; declared = %v", workspaceBrain, declared)
 	}
-	if slices.Contains(declared, filepath.Join(home, ".claude", "mcp", "engram.json")) {
-		t.Errorf("global engram MCP file declared under workspace scope")
+	if slices.Contains(declared, filepath.Join(home, ".claude", "mcp", "yiz-brain.json")) {
+		t.Errorf("global yiz-brain MCP file declared under workspace scope")
 	}
 
 	// Verification: both workspace MCP targets are verified and the report is ready.
-	engramVerified := false
+	brainVerified := false
 	for _, check := range result.Verify.Checks {
-		if check.ID == "verify:sync:file:"+workspaceEngram {
-			engramVerified = true
+		if check.ID == "verify:sync:file:"+workspaceBrain {
+			brainVerified = true
 		}
 	}
-	if !engramVerified {
-		t.Errorf("workspace engram MCP file %q missing from verification targets; checks = %v", workspaceEngram, result.Verify.Checks)
+	if !brainVerified {
+		t.Errorf("workspace yiz-brain MCP file %q missing from verification targets; checks = %v", workspaceBrain, result.Verify.Checks)
 	}
 	if !result.Verify.Ready {
-		t.Errorf("workspace Claude engram sync verification not ready: %s", verify.RenderReport(result.Verify))
+		t.Errorf("workspace Claude yiz-brain sync verification not ready: %s", verify.RenderReport(result.Verify))
 	}
 
 	// The global tree — files and directories — must stay byte-identical.
 	after := snapshotTree(t, home)
 	for rel, beforeHash := range before {
 		if after[rel] != beforeHash {
-			t.Errorf("global tree entry mutated by workspace Claude engram sync: %q", rel)
+			t.Errorf("global tree entry mutated by workspace Claude yiz-brain sync: %q", rel)
 		}
 	}
 	for rel := range after {
 		if _, ok := before[rel]; !ok {
-			t.Errorf("global tree gained an entry during workspace Claude engram sync: %q", rel)
+			t.Errorf("global tree gained an entry during workspace Claude yiz-brain sync: %q", rel)
 		}
 	}
 }
@@ -548,7 +548,7 @@ func TestSyncWorkspaceBackupTargetsExcludeHomeOnlyPaths(t *testing.T) {
 
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode, model.AgentClaudeCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentPermission, model.ComponentPersona},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentPermission, model.ComponentPersona},
 		Persona:    model.PersonaNeutral,
 	}
 	declared, err := syncBackupTargetsScoped(home, workspace, ScopeWorkspace, selection, resolveAdapters(selection.Agents))
@@ -612,7 +612,7 @@ func TestRunSyncWorkspaceScopeWritesProjectOpenCodeSettings(t *testing.T) {
 
 			selection := model.Selection{
 				Agents:     []model.AgentID{model.AgentOpenCode},
-				Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentPermission},
+				Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentPermission},
 				Persona:    model.PersonaNeutral,
 			}
 			t.Chdir(workspace)
@@ -621,7 +621,7 @@ func TestRunSyncWorkspaceScopeWritesProjectOpenCodeSettings(t *testing.T) {
 				t.Fatalf("workspace project-settings sync error = %v", err)
 			}
 
-			// The project file gained the managed overlays (engram/context7).
+			// The project file gained the managed overlays (yiz-brain/context7).
 			data, err := os.ReadFile(projectSettings)
 			if err != nil {
 				t.Fatalf("ReadFile(%q) error = %v", projectSettings, err)

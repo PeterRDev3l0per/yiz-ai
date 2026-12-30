@@ -36,13 +36,13 @@ func geminiUninstallService(t *testing.T, files map[string]string) (*Service, st
 }
 
 func TestPartialUninstallGeminiRemovesModulesAndImportBlock(t *testing.T) {
-	staging := filemerge.InjectMarkdownSection(assets.MustRead("generic/persona-gentleman.md"), "engram-protocol", "engram\n")
+	staging := filemerge.InjectMarkdownSection(assets.MustRead("generic/persona-gentleman.md"), "brain-protocol", "yiz-brain\n")
 	svc, home := geminiUninstallService(t, map[string]string{".gemini/yiz-ai/guidance.md": staging, ".gemini/GEMINI.md": geminiUserContent})
 	if _, err := geminimodules.Publish(home); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := svc.PartialUninstall([]model.AgentID{model.AgentGeminiCLI}, []model.ComponentID{model.ComponentPersona, model.ComponentEngram}); err != nil {
+	if _, err := svc.PartialUninstall([]model.AgentID{model.AgentGeminiCLI}, []model.ComponentID{model.ComponentPersona, model.ComponentBrain}); err != nil {
 		t.Fatalf("PartialUninstall() error = %v", err)
 	}
 

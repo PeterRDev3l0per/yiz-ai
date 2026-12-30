@@ -34,12 +34,11 @@ func TestParseInstallFlagsSupportsCSVAndRepeated(t *testing.T) {
 	flags, err := ParseInstallFlags([]string{
 		"--agent", "claude-code,opencode",
 		"--agent", "cursor",
-		"--component", "engram,sdd",
+		"--component", "brain,sdd",
 		"--component", "skills",
 		"--skill", "sdd-apply",
 		"--persona", "neutral",
 		"--preset", "minimal",
-		"--channel", "beta",
 		"--dry-run",
 	})
 	if err != nil {
@@ -50,21 +49,12 @@ func TestParseInstallFlagsSupportsCSVAndRepeated(t *testing.T) {
 		t.Fatalf("agents = %v", flags.Agents)
 	}
 
-	if !reflect.DeepEqual(flags.Components, []string{"engram", "sdd", "skills"}) {
+	if !reflect.DeepEqual(flags.Components, []string{"brain", "sdd", "skills"}) {
 		t.Fatalf("components = %v", flags.Components)
 	}
 
 	if !flags.DryRun {
 		t.Fatalf("DryRun = false, want true")
-	}
-	if flags.Channel != "beta" {
-		t.Fatalf("Channel = %q, want beta", flags.Channel)
-	}
-}
-
-func TestInstallChannelHelpMentionsNightly(t *testing.T) {
-	if !strings.Contains(installChannelHelp, "nightly") {
-		t.Fatalf("installChannelHelp = %q, want nightly mentioned", installChannelHelp)
 	}
 }
 
@@ -94,7 +84,7 @@ func TestNormalizeInstallFlagsDefaults(t *testing.T) {
 		Persona: model.PersonaGentleman,
 		Preset:  model.PresetFullGentleman,
 		Components: []model.ComponentID{
-			model.ComponentEngram,
+			model.ComponentBrain,
 			model.ComponentSkills,
 			model.ComponentContext7,
 			model.ComponentPermission,
@@ -107,9 +97,6 @@ func TestNormalizeInstallFlagsDefaults(t *testing.T) {
 
 	if !reflect.DeepEqual(input.Selection, want) {
 		t.Fatalf("selection = %#v, want %#v", input.Selection, want)
-	}
-	if input.Channel != ChannelStable {
-		t.Fatalf("Channel = %q, want %q", input.Channel, ChannelStable)
 	}
 }
 
@@ -142,16 +129,6 @@ func TestNormalizeInstallFlagsAcceptsBundledSkills(t *testing.T) {
 	}
 }
 
-func TestNormalizeInstallFlagsChannelBeta(t *testing.T) {
-	input, err := NormalizeInstallFlags(InstallFlags{Channel: "beta"}, system.DetectionResult{})
-	if err != nil {
-		t.Fatalf("NormalizeInstallFlags() error = %v", err)
-	}
-	if input.Channel != ChannelBeta {
-		t.Fatalf("Channel = %q, want %q", input.Channel, ChannelBeta)
-	}
-}
-
 func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsTheRest(t *testing.T) {
 	input, err := NormalizeInstallFlags(InstallFlags{
 		Preset:  string(model.PresetFullGentleman),
@@ -170,7 +147,7 @@ func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsTheRest(t *testing.T) 
 		}
 	}
 
-	for _, want := range []model.ComponentID{model.ComponentEngram, model.ComponentPermission} {
+	for _, want := range []model.ComponentID{model.ComponentBrain, model.ComponentPermission} {
 		found := false
 		for _, got := range input.Selection.Components {
 			if got == want {

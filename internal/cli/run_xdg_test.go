@@ -20,19 +20,14 @@ func TestRunInstallOpenCodeReviewVerifiesUnderXDGConfigHome(t *testing.T) {
 	restoreHome := osUserHomeDir
 	restoreCommand := runCommand
 	restoreLookPath := cmdLookPath
-	restoreDownload := engramDownloadFn
 	t.Cleanup(func() {
 		osUserHomeDir = restoreHome
 		runCommand = restoreCommand
 		cmdLookPath = restoreLookPath
-		engramDownloadFn = restoreDownload
 	})
 	osUserHomeDir = func() (string, error) { return home, nil }
 	runCommand = func(string, ...string) error { return nil }
 	cmdLookPath = missingBinaryLookPath
-	engramDownloadFn = func(system.PlatformProfile) (string, error) {
-		return filepath.Join(t.TempDir(), "engram"), nil
-	}
 
 	result, err := RunInstall([]string{"--agent", "opencode", "--component", "persona"}, linuxDetectionResult(system.LinuxDistroUbuntu, "apt"))
 	if err != nil {

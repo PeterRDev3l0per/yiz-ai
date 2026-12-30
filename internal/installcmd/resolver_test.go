@@ -15,136 +15,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/versions"
 )
 
-func TestValidateGoForModuleInstall(t *testing.T) {
-	tests := []struct {
-		name        string
-		profile     system.PlatformProfile
-		lookPath    func(string) (string, error)
-		goVersion   func() ([]byte, error)
-		env         map[string]string
-		wantErr     bool
-		errContains string
-	}{
-		{
-			name:    "go not in PATH returns error mentioning Go 1.24+",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			lookPath: func(file string) (string, error) {
-				return "", fmt.Errorf("not found")
-			},
-			goVersion:   func() ([]byte, error) { return nil, nil },
-			env:         map[string]string{},
-			wantErr:     true,
-			errContains: "Go 1.24+",
-		},
-		{
-			name:    "go version below 1.24 returns error",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			lookPath: func(file string) (string, error) {
-				return "/usr/bin/go", nil
-			},
-			goVersion:   func() ([]byte, error) { return []byte("go version go1.21.0 linux/amd64"), nil },
-			env:         map[string]string{},
-			wantErr:     true,
-			errContains: "Go 1.24+",
-		},
-		{
-			name:    "go version 1.23 returns error",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			lookPath: func(file string) (string, error) {
-				return "/usr/bin/go", nil
-			},
-			goVersion:   func() ([]byte, error) { return []byte("go version go1.23.5 linux/amd64"), nil },
-			env:         map[string]string{},
-			wantErr:     true,
-			errContains: "Go 1.24+",
-		},
-		{
-			name:    "GO111MODULE=off on linux returns error with export fix",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			lookPath: func(file string) (string, error) {
-				return "/usr/bin/go", nil
-			},
-			goVersion:   func() ([]byte, error) { return []byte("go version go1.24.0 linux/amd64"), nil },
-			env:         map[string]string{"GO111MODULE": "off"},
-			wantErr:     true,
-			errContains: "export GO111MODULE=on",
-		},
-		{
-			name:    "GO111MODULE=off on windows returns error with powershell fix",
-			profile: system.PlatformProfile{OS: "windows", PackageManager: "winget"},
-			lookPath: func(file string) (string, error) {
-				return `C:\Go\bin\go.exe`, nil
-			},
-			goVersion:   func() ([]byte, error) { return []byte("go version go1.24.0 windows/amd64"), nil },
-			env:         map[string]string{"GO111MODULE": "off"},
-			wantErr:     true,
-			errContains: "$env:GO111MODULE",
-		},
-		{
-			name:    "go 1.24 without GO111MODULE=off succeeds",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			lookPath: func(file string) (string, error) {
-				return "/usr/bin/go", nil
-			},
-			goVersion: func() ([]byte, error) { return []byte("go version go1.24.0 linux/amd64"), nil },
-			env:       map[string]string{},
-			wantErr:   false,
-		},
-		{
-			name:    "go 1.25 succeeds",
-			profile: system.PlatformProfile{OS: "linux", PackageManager: "apt"},
-			lookPath: func(file string) (string, error) {
-				return "/usr/bin/go", nil
-			},
-			goVersion: func() ([]byte, error) { return []byte("go version go1.25.0 linux/amd64"), nil },
-			env:       map[string]string{},
-			wantErr:   false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			origLookPath := cmdLookPath
-			origGoVersion := cmdGoVersion
-			origGetenv := osGetenv
-			cmdLookPath = tt.lookPath
-			cmdGoVersion = tt.goVersion
-			osGetenv = func(key string) string { return tt.env[key] }
-			t.Cleanup(func() {
-				cmdLookPath = origLookPath
-				cmdGoVersion = origGoVersion
-				osGetenv = origGetenv
-			})
-
-			err := validateGoForModuleInstall(tt.profile)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("validateGoForModuleInstall() error = %v, wantErr %v", err, tt.wantErr)
-			}
-			if tt.wantErr && !strings.Contains(err.Error(), tt.errContains) {
-				t.Errorf("error = %q, want it to contain %q", err.Error(), tt.errContains)
-			}
-		})
-	}
-}
-
-func TestResolveEngramBrewBypassesGoValidation(t *testing.T) {
-	// On macOS, brew manages Go — validation must be skipped entirely.
-	origLookPath := cmdLookPath
-	cmdLookPath = func(file string) (string, error) {
-		return "", fmt.Errorf("go not found")
-	}
-	t.Cleanup(func() { cmdLookPath = origLookPath })
-
-	profile := system.PlatformProfile{OS: "darwin", PackageManager: "brew"}
-	cmds, err := resolveEngramInstall(profile)
-	if err != nil {
-		t.Fatalf("resolveEngramInstall() unexpected error = %v", err)
-	}
-	if len(cmds) == 0 {
-		t.Fatal("resolveEngramInstall() returned empty CommandSequence")
-	}
-}
-
 func TestResolveDependencyInstall(t *testing.T) {
 	r := NewResolver()
 
@@ -441,32 +311,8 @@ func TestResolveComponentInstall(t *testing.T) {
 		want      CommandSequence
 		wantErr   bool
 	}{
-		{
-			name:      "engram on darwin uses brew tap and install",
-			profile:   system.PlatformProfile{OS: "darwin", PackageManager: "brew"},
-			component: model.ComponentEngram,
-			want:      CommandSequence{{"brew", "tap", "Gentleman-Programming/homebrew-tap"}, {"brew", "install", "engram"}},
-		},
-		// Linux and Windows engram now use DownloadLatestBinary() — resolver returns error.
+		// Linux and Windows yiz-brain now use DownloadLatestBinary() — resolver returns error.
 		// These cases are handled by run.go's componentApplyStep directly.
-		{
-			name:      "engram on ubuntu returns error (uses DownloadLatestBinary instead)",
-			profile:   system.PlatformProfile{OS: "linux", LinuxDistro: system.LinuxDistroUbuntu, PackageManager: "apt"},
-			component: model.ComponentEngram,
-			wantErr:   true,
-		},
-		{
-			name:      "engram on arch returns error (uses DownloadLatestBinary instead)",
-			profile:   system.PlatformProfile{OS: "linux", LinuxDistro: system.LinuxDistroArch, PackageManager: "pacman"},
-			component: model.ComponentEngram,
-			wantErr:   true,
-		},
-		{
-			name:      "engram on fedora returns error (uses DownloadLatestBinary instead)",
-			profile:   system.PlatformProfile{OS: "linux", LinuxDistro: system.LinuxDistroFedora, PackageManager: "dnf"},
-			component: model.ComponentEngram,
-			wantErr:   true,
-		},
 		{
 			name:      "gga on darwin uses brew tap and reinstall",
 			profile:   system.PlatformProfile{OS: "darwin", PackageManager: "brew"},
@@ -544,12 +390,6 @@ func TestResolveComponentInstall(t *testing.T) {
 			name:      "gga on linux without package manager returns error",
 			profile:   system.PlatformProfile{OS: "linux", LinuxDistro: "unknown", PackageManager: ""},
 			component: model.ComponentGGA,
-			wantErr:   true,
-		},
-		{
-			name:      "engram on windows returns error (uses DownloadLatestBinary instead)",
-			profile:   system.PlatformProfile{OS: "windows", PackageManager: "winget"},
-			component: model.ComponentEngram,
 			wantErr:   true,
 		},
 		{

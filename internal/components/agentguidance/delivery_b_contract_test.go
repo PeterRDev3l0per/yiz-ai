@@ -55,7 +55,7 @@ func TestRenderedVerificationGateEndsOpenBlockersAsPartial(t *testing.T) {
 
 // TestRenderedOrchestratorsCarryNoKeyLearningsRitual: S8 retires the generic
 // closing block every delegated prompt had to request; memory-owned learning
-// (a worker's own Engram save when the parent supplies a project) stays.
+// (a worker's own yiz-brain save when the parent supplies a project) stays.
 func TestRenderedOrchestratorsCarryNoKeyLearningsRitual(t *testing.T) {
 	t.Parallel()
 

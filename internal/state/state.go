@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -206,6 +207,7 @@ func Read(homeDir string) (InstallState, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return InstallState{}, err
 	}
+	renameFormerComponents(s.Components)
 	return s, nil
 }
 
@@ -225,11 +227,23 @@ func (s InstallState) RestoreSelection(selection *model.Selection) {
 	selection.Preset, selection.SDDMode, selection.StrictTDD = s.Preset, "", false
 }
 
+// formerBrainComponent is the ID the memory component had before yiz-brain.
+const formerBrainComponent model.ComponentID = "engram"
+
+func renameFormerComponents(components []model.ComponentID) []model.ComponentID {
+	for i, component := range components {
+		if component == formerBrainComponent {
+			components[i] = model.ComponentBrain
+		}
+	}
+	return components
+}
+
 // activeComponents preserves the persisted legacy value for decoding and
 // historical restore while keeping it out of current install/sync selections.
 func activeComponents(components []model.ComponentID) []model.ComponentID {
 	var active []model.ComponentID
-	for _, component := range components {
+	for _, component := range renameFormerComponents(slices.Clone(components)) {
 		if component != model.ComponentSDD {
 			active = append(active, component)
 		}

@@ -392,7 +392,7 @@ func TestRestoreScope_WorkspaceRootRestoresAndRemovesWithoutError(t *testing.T) 
 	}
 
 	// entry B: did not exist at snapshot time, under the workspace root —
-	// restore must remove it (mirrors the engram MCP config scenario from #2451).
+	// restore must remove it (mirrors the yiz-brain MCP config scenario from #2451).
 	// Kind=regular opts into the deletion semantics; Kind="" (legacy unknown)
 	// is preserved by default under the #2021 path-kind classification.
 	createdPath := filepath.Join(workspace, ".config", "opencode", "opencode.json")

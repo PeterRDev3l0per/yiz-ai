@@ -12,7 +12,7 @@ import (
 	codexagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
@@ -174,83 +174,83 @@ func TestGoldenPersona_OpenCode_Custom(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Engram Injector golden tests
+// yiz-brain Injector golden tests
 // ---------------------------------------------------------------------------
 
-func TestGoldenEngram_Claude(t *testing.T) {
+func TestGoldenBrain_Claude(t *testing.T) {
 	home := t.TempDir()
 
-	engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
+	brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 
-	// Pin the engram binary version above the Decision 1 floor (v1.4.0) so
+	// Pin the yiz-brain binary version above the Decision 1 floor (v1.4.0) so
 	// this golden reflects the SLIM CLAUDE.md section — the MCP `instructions`
 	// channel + SessionStart hook are the verified redundant channels for
 	// Claude Code (design.md Decision 1). "1.18.0" matches the live evidence
 	// cited in design.md.
-	result, err := engram.InjectWithOptions(home, claudeAdapter(), engram.InjectOptions{Version: "1.18.0"})
+	result, err := brain.InjectWithOptions(home, claudeAdapter(), brain.InjectOptions{})
 	if err != nil {
-		t.Fatalf("engram.InjectWithOptions(claude) error = %v", err)
+		t.Fatalf("brain.InjectWithOptions(claude) error = %v", err)
 	}
 	if !result.Changed {
-		t.Fatalf("engram.InjectWithOptions(claude) changed = false")
+		t.Fatalf("brain.InjectWithOptions(claude) changed = false")
 	}
 
 	// Claude user MCP registry, the supported user-scope location.
 	mcpJSON := readTestFile(t, claude.UserConfigPath(home))
-	assertGolden(t, "engram-claude-mcp.golden", mcpJSON)
+	assertGolden(t, "brain-claude-mcp.golden", mcpJSON)
 
-	// CLAUDE.md with engram-protocol section (slim, per Decision 1).
+	// CLAUDE.md with brain-protocol section (slim, per Decision 1).
 	claudeMD := readTestFile(t, filepath.Join(home, ".claude", "CLAUDE.md"))
-	assertGolden(t, "engram-claude-claudemd.golden", claudeMD)
+	assertGolden(t, "brain-claude-claudemd.golden", claudeMD)
 }
 
-func TestGoldenEngram_OpenCode(t *testing.T) {
+func TestGoldenBrain_OpenCode(t *testing.T) {
 	home := t.TempDir()
 
-	// Mock engramLookPath so the resolved command matches the golden file regardless
-	// of whether engram is installed at /opt/homebrew/bin/engram on the current machine.
-	engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
+	// Mock brainLookPath so the resolved command matches the golden file regardless
+	// of whether yiz-brain is installed at /opt/homebrew/bin/yiz-brain on the current machine.
+	brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 
-	result, err := engram.Inject(home, opencodeAdapter())
+	result, err := brain.Inject(home, opencodeAdapter())
 	if err != nil {
-		t.Fatalf("engram.Inject(opencode) error = %v", err)
+		t.Fatalf("brain.Inject(opencode) error = %v", err)
 	}
 	if !result.Changed {
-		t.Fatalf("engram.Inject(opencode) changed = false")
+		t.Fatalf("brain.Inject(opencode) changed = false")
 	}
 
 	configJSON := readTestFile(t, filepath.Join(home, ".config", "opencode", "opencode.json"))
-	assertGolden(t, "engram-opencode-settings.golden", configJSON)
+	assertGolden(t, "brain-opencode-settings.golden", configJSON)
 }
 
-// TestGoldenEngram_Codex captures the rendered Codex model_instructions_file
+// TestGoldenBrain_Codex captures the rendered Codex model_instructions_file
 // and experimental_compact_prompt_file output after the canonical-asset
 // consolidation (design.md Decision 3). These goldens catch the content
 // growth from consolidating onto the canonical `full` text: the old
-// codex/engram-instructions.md (6 "WHEN TO SAVE" bullets, no self-check line)
+// codex/yiz-brain-instructions.md (6 "WHEN TO SAVE" bullets, no self-check line)
 // is replaced by the fuller canonical text (12 "PROACTIVE SAVE TRIGGERS"
 // bullets + a self-check line) concatenated with the unchanged PASSIVE
 // CAPTURE section.
-func TestGoldenEngram_Codex(t *testing.T) {
+func TestGoldenBrain_Codex(t *testing.T) {
 	home := t.TempDir()
 	restore := codexagent.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil)
 	t.Cleanup(restore)
 
-	engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
+	brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 
-	result, err := engram.Inject(home, codexAdapter())
+	result, err := brain.Inject(home, codexAdapter())
 	if err != nil {
-		t.Fatalf("engram.Inject(codex) error = %v", err)
+		t.Fatalf("brain.Inject(codex) error = %v", err)
 	}
 	if !result.Changed {
-		t.Fatalf("engram.Inject(codex) changed = false")
+		t.Fatalf("brain.Inject(codex) changed = false")
 	}
 
-	instructions := readTestFile(t, filepath.Join(home, ".codex", "engram-instructions.md"))
-	assertGolden(t, "engram-codex-instructions.golden", instructions)
+	instructions := readTestFile(t, filepath.Join(home, ".codex", "yiz-brain-instructions.md"))
+	assertGolden(t, "brain-codex-instructions.golden", instructions)
 
-	compactPrompt := readTestFile(t, filepath.Join(home, ".codex", "engram-compact-prompt.md"))
-	assertGolden(t, "engram-codex-compact-prompt.golden", compactPrompt)
+	compactPrompt := readTestFile(t, filepath.Join(home, ".codex", "yiz-brain-compact-prompt.md"))
+	assertGolden(t, "brain-codex-compact-prompt.golden", compactPrompt)
 }
 
 // ---------------------------------------------------------------------------
@@ -302,17 +302,17 @@ func TestGoldenSkills_OpenCode(t *testing.T) {
 func TestGoldenCombined_Claude(t *testing.T) {
 	home := t.TempDir()
 
-	engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
+	brain.SetLookPathForTest(t, "/opt/homebrew/bin/yiz-brain", "")
 
-	// Combine retained persona and Engram sections in CLAUDE.md.
+	// Combine retained persona and yiz-brain sections in CLAUDE.md.
 	if _, err := persona.Inject(home, claudeAdapter(), model.PersonaGentleman); err != nil {
 		t.Fatalf("persona.Inject error = %v", err)
 	}
-	// Pin the engram version above the Decision 1 floor so the combined
-	// CLAUDE.md reflects the slim engram-protocol section, matching
-	// TestGoldenEngram_Claude above.
-	if _, err := engram.InjectWithOptions(home, claudeAdapter(), engram.InjectOptions{Version: "1.18.0"}); err != nil {
-		t.Fatalf("engram.InjectWithOptions error = %v", err)
+	// Pin the yiz-brain version above the Decision 1 floor so the combined
+	// CLAUDE.md reflects the slim brain-protocol section, matching
+	// TestGoldenBrain_Claude above.
+	if _, err := brain.InjectWithOptions(home, claudeAdapter(), brain.InjectOptions{}); err != nil {
+		t.Fatalf("brain.InjectWithOptions error = %v", err)
 	}
 
 	claudeMD := readTestFile(t, filepath.Join(home, ".claude", "CLAUDE.md"))

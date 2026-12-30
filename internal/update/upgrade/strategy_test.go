@@ -29,9 +29,6 @@ func TestMain(m *testing.M) {
 	opencode.VersionRunnerOverride = func(context.Context, opencode.Command) (opencode.CommandOutput, error) {
 		return opencode.CommandOutput{Stdout: []byte("1.18.30")}, nil
 	}
-	if err := os.Unsetenv("YIZ_AI_CHANNEL"); err != nil {
-		panic(err)
-	}
 
 	os.Exit(m.Run())
 }
@@ -48,12 +45,12 @@ func TestRunStrategy_BrewUpgrade(t *testing.T) {
 	execCommand = func(name string, args ...string) *exec.Cmd {
 		gotName = name
 		gotArgs = args
-		return mockCmd("echo", "Upgraded engram")
+		return mockCmd("echo", "Upgraded yiz-brain")
 	}
 
 	r := update.UpdateResult{
 		Tool: update.ToolInfo{
-			Name:          "engram",
+			Name:          "yiz-brain",
 			InstallMethod: update.InstallBrew,
 		},
 		LatestVersion: "0.4.0",
@@ -68,8 +65,8 @@ func TestRunStrategy_BrewUpgrade(t *testing.T) {
 	if gotName != "brew" {
 		t.Errorf("exec name = %q, want %q", gotName, "brew")
 	}
-	if len(gotArgs) < 3 || gotArgs[0] != "upgrade" || gotArgs[1] != "--formula" || gotArgs[2] != "engram" {
-		t.Errorf("exec args = %v, want [upgrade --formula engram]", gotArgs)
+	if len(gotArgs) < 3 || gotArgs[0] != "upgrade" || gotArgs[1] != "--formula" || gotArgs[2] != "yiz-brain" {
+		t.Errorf("exec args = %v, want [upgrade --formula yiz-brain]", gotArgs)
 	}
 }
 
@@ -108,7 +105,7 @@ func TestRunStrategy_BrewUpgradeFailure(t *testing.T) {
 
 	r := update.UpdateResult{
 		Tool: update.ToolInfo{
-			Name:          "engram",
+			Name:          "yiz-brain",
 			InstallMethod: update.InstallBrew,
 		},
 		LatestVersion: "0.4.0",
@@ -135,8 +132,8 @@ func TestEffectiveMethod_NonYizAIToolsOnWindowsUseBinary(t *testing.T) {
 		want update.InstallMethod
 	}{
 		{
-			name: "engram uses binary",
-			tool: update.ToolInfo{Name: "engram", InstallMethod: update.InstallBinary},
+			name: "yiz-brain uses binary",
+			tool: update.ToolInfo{Name: "yiz-brain", InstallMethod: update.InstallBinary},
 			want: update.InstallBinary,
 		},
 		{
@@ -177,7 +174,7 @@ func TestEffectiveMethod(t *testing.T) {
 	}{
 		{
 			name:          "brew-owned package overrides the declared method",
-			tool:          update.ToolInfo{Name: "engram", InstallMethod: update.InstallBinary},
+			tool:          update.ToolInfo{Name: "yiz-brain", InstallMethod: update.InstallBinary},
 			profile:       system.PlatformProfile{PackageManager: "brew"},
 			brewInstalled: true,
 			want:          update.InstallBrew,
@@ -373,13 +370,13 @@ func TestBrewUpgrade_TapsAndTrustsBeforeUpdateAndUpgrade(t *testing.T) {
 			c := call{subcommand: args[0], args: append([]string(nil), args[1:]...)}
 			calls = append(calls, c)
 		}
-		if name == "engram" {
-			return mockCmd("echo", "engram 1.2.3")
+		if name == "yiz-brain" {
+			return mockCmd("echo", "yiz-brain 1.2.3")
 		}
 		return mockCmd("echo", "ok")
 	}
 
-	if err := brewUpgrade(context.Background(), update.UpdateResult{Tool: update.ToolInfo{Name: "engram", DetectCmd: []string{"engram", "version"}}, LatestVersion: "1.2.3"}, update.HomebrewCask); err != nil {
+	if err := brewUpgrade(context.Background(), update.UpdateResult{Tool: update.ToolInfo{Name: "yiz-brain", DetectCmd: []string{"yiz-brain", "version"}}, LatestVersion: "1.2.3"}, update.HomebrewCask); err != nil {
 		t.Fatalf("brewUpgrade: unexpected error: %v", err)
 	}
 
@@ -395,8 +392,8 @@ func TestBrewUpgrade_TapsAndTrustsBeforeUpdateAndUpgrade(t *testing.T) {
 	if calls[1].subcommand != "trust" {
 		t.Errorf("second brew call = %q, want %q", calls[1].subcommand, "trust")
 	}
-	if len(calls[1].args) != 2 || calls[1].args[0] != "--cask" || calls[1].args[1] != "gentleman-programming/tap/engram" {
-		t.Errorf("second brew call args = %v, want [--cask gentleman-programming/tap/engram]", calls[1].args)
+	if len(calls[1].args) != 2 || calls[1].args[0] != "--cask" || calls[1].args[1] != "gentleman-programming/tap/yiz-brain" {
+		t.Errorf("second brew call args = %v, want [--cask gentleman-programming/tap/yiz-brain]", calls[1].args)
 	}
 	if calls[2].subcommand != "update" {
 		t.Errorf("third brew call = %q, want %q", calls[2].subcommand, "update")
@@ -442,12 +439,12 @@ Run brew trust --formula gentleman-programming/tap/yiz-ai to trust it.`
 }
 
 func TestHomebrewFailureAdviceCaskTapTrust(t *testing.T) {
-	output := `Error: Refusing to load cask gentleman-programming/tap/engram from untrusted tap.
-Run brew trust --cask gentleman-programming/tap/engram to trust it.`
-	advice := homebrewFailureAdvice("engram", output)
+	output := `Error: Refusing to load cask gentleman-programming/tap/yiz-brain from untrusted tap.
+Run brew trust --cask gentleman-programming/tap/yiz-brain to trust it.`
+	advice := homebrewFailureAdvice("yiz-brain", output)
 	for _, want := range []string{
-		"brew trust --cask gentleman-programming/tap/engram",
-		"brew upgrade --cask engram",
+		"brew trust --cask gentleman-programming/tap/yiz-brain",
+		"brew upgrade --cask yiz-brain",
 	} {
 		if !strings.Contains(advice, want) {
 			t.Fatalf("cask tap trust advice missing %q:\n%s", want, advice)
@@ -489,7 +486,7 @@ func TestRunStrategy_ExecErrorWrapped(t *testing.T) {
 
 	r := update.UpdateResult{
 		Tool: update.ToolInfo{
-			Name:          "engram",
+			Name:          "yiz-brain",
 			InstallMethod: update.InstallBrew,
 		},
 		LatestVersion: "0.4.0",
@@ -895,103 +892,9 @@ func TestInstallScriptURL(t *testing.T) {
 	}
 }
 
-// --- TestEngramUpgradeUsesDownloadNotGoInstall ---
+// --- TestBrainUpgradeUsesDownloadNotGoInstall ---
 
-// TestEngramUpgradeUsesDownloadNotGoInstall verifies that on Windows (non-brew),
-// engram upgrade calls the binary download function, NOT go install.
-// This is the regression test for issue #160.
-func TestEngramUpgradeUsesDownloadNotGoInstall(t *testing.T) {
-	origExecCommand := execCommand
-	origEngramDownloadFn := engramDownloadFn
-	t.Cleanup(func() {
-		execCommand = origExecCommand
-		engramDownloadFn = origEngramDownloadFn
-	})
-
-	execCalled := false
-	execCommand = func(name string, args ...string) *exec.Cmd {
-		execCalled = true
-		return mockCmd("echo", "should not be called")
-	}
-
-	downloadCalled := false
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		downloadCalled = true
-		return "/fake/path/engram.exe", nil
-	}
-
-	r := update.UpdateResult{
-		Tool: update.ToolInfo{
-			Name:          "engram",
-			Owner:         "Gentleman-Programming",
-			Repo:          "engram",
-			InstallMethod: update.InstallBinary, // should be InstallBinary after fix
-		},
-		LatestVersion: "0.5.0",
-	}
-	profile := system.PlatformProfile{OS: "windows", PackageManager: "winget"}
-
-	_, err := runStrategy(context.Background(), r, profile)
-	if err != nil {
-		t.Fatalf("runStrategy engram windows: unexpected error: %v", err)
-	}
-
-	// Must call binary download, NOT go install.
-	if !downloadCalled {
-		t.Errorf("expected engramDownloadFn to be called, but it was not")
-	}
-	if execCalled {
-		t.Errorf("exec (go install) should NOT be called for engram on Windows — use binary download")
-	}
-}
-
-// --- TestEngramUpgradeLinuxUsesDownload ---
-
-// TestEngramUpgradeLinuxUsesDownload verifies that on Linux (non-brew),
-// engram upgrade uses the binary download function, not go install.
-func TestEngramUpgradeLinuxUsesDownload(t *testing.T) {
-	origExecCommand := execCommand
-	origEngramDownloadFn := engramDownloadFn
-	t.Cleanup(func() {
-		execCommand = origExecCommand
-		engramDownloadFn = origEngramDownloadFn
-	})
-
-	execCalled := false
-	execCommand = func(name string, args ...string) *exec.Cmd {
-		execCalled = true
-		return mockCmd("echo", "should not be called")
-	}
-
-	downloadCalled := false
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		downloadCalled = true
-		return "/home/user/.local/bin/engram", nil
-	}
-
-	r := update.UpdateResult{
-		Tool: update.ToolInfo{
-			Name:          "engram",
-			Owner:         "Gentleman-Programming",
-			Repo:          "engram",
-			InstallMethod: update.InstallBinary, // should be InstallBinary after fix
-		},
-		LatestVersion: "0.5.0",
-	}
-	profile := system.PlatformProfile{OS: "linux", PackageManager: "apt"}
-
-	_, err := runStrategy(context.Background(), r, profile)
-	if err != nil {
-		t.Fatalf("runStrategy engram linux: unexpected error: %v", err)
-	}
-
-	if !downloadCalled {
-		t.Errorf("expected engramDownloadFn to be called for engram on Linux, but it was not")
-	}
-	if execCalled {
-		t.Errorf("exec (go install) should NOT be called for engram on Linux — use binary download")
-	}
-}
+// --- TestBrainUpgradeLinuxUsesDownload ---
 
 // --- TestRunStrategy_ScriptUpgradeExecFailure ---
 
@@ -1036,87 +939,4 @@ func TestRunStrategy_ScriptUpgradeExecFailure(t *testing.T) {
 	}
 }
 
-// --- TestEngramBinaryUpgrade_ChannelRouting (Slice 3) ---
-
-// TestEngramBinaryUpgrade_StableChannelCallsDownloadFn verifies that when
-// YIZ_AI_CHANNEL is unset or "stable", engramBinaryUpgrade delegates to
-// engramDownloadFn (the release-download path) and NOT go install @main.
-func TestEngramBinaryUpgrade_StableChannelCallsDownloadFn(t *testing.T) {
-	tests := []struct {
-		name   string
-		envVal string
-	}{
-		{name: "channel unset", envVal: ""},
-		{name: "channel explicit stable", envVal: "stable"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("YIZ_AI_CHANNEL", tt.envVal)
-
-			origDownloadFn := engramDownloadFn
-			origExecCommand := execCommand
-			t.Cleanup(func() {
-				engramDownloadFn = origDownloadFn
-				execCommand = origExecCommand
-			})
-
-			downloadCalled := false
-			engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-				downloadCalled = true
-				return "/tmp/engram", nil
-			}
-
-			// go install must NOT be called for stable channel.
-			execCommand = func(name string, args ...string) *exec.Cmd {
-				t.Errorf("execCommand called unexpectedly for stable channel: %s %v", name, args)
-				return mockCmd("echo", "unexpected")
-			}
-
-			profile := system.PlatformProfile{OS: "linux", PackageManager: "apt"}
-			err := engramBinaryUpgrade(profile)
-			if err != nil {
-				t.Fatalf("engramBinaryUpgrade stable: unexpected error: %v", err)
-			}
-			if !downloadCalled {
-				t.Error("expected engramDownloadFn to be called for stable channel, but it was not")
-			}
-		})
-	}
-}
-
-// TestEngramBinaryUpgrade_BetaChannelUsesGoInstallMain verifies that when
-// YIZ_AI_CHANNEL=beta, engramBinaryUpgrade delegates to
-// engramBetaInstallFn (the consolidated beta path, backed by
-// engram.DownloadLatestBinary(profile, true) in production). The stable
-// engramDownloadFn must NOT be called.
-func TestEngramBinaryUpgrade_BetaChannelUsesGoInstallMain(t *testing.T) {
-	t.Setenv("YIZ_AI_CHANNEL", "beta")
-
-	origDownloadFn := engramDownloadFn
-	origBetaFn := engramBetaInstallFn
-	t.Cleanup(func() {
-		engramDownloadFn = origDownloadFn
-		engramBetaInstallFn = origBetaFn
-	})
-
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		t.Error("engramDownloadFn (stable path) must NOT be called for beta channel")
-		return "", nil
-	}
-
-	var betaCalled bool
-	engramBetaInstallFn = func(profile system.PlatformProfile) (string, error) {
-		betaCalled = true
-		return "/tmp/engram-beta", nil
-	}
-
-	profile := system.PlatformProfile{OS: "linux", PackageManager: "apt"}
-	err := engramBinaryUpgrade(profile)
-	if err != nil {
-		t.Fatalf("engramBinaryUpgrade beta: unexpected error: %v", err)
-	}
-	if !betaCalled {
-		t.Fatal("expected engramBetaInstallFn (beta path) to be called, but it was not")
-	}
-}
+// --- TestBrainBinaryUpgrade_ChannelRouting (Slice 3) ---
