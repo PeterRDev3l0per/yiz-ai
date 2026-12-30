@@ -85,7 +85,7 @@ func detect(root string, files []string) []Check {
 		case "pyproject.toml", "pytest.ini":
 			raw, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
 			if name := "Pruebas de Python"; strings.Contains(string(raw), "pytest") && !slices.ContainsFunc(checks, func(c Check) bool { return c.Dir == dir && strings.HasPrefix(c.Name, name) }) {
-				add(name, "python3 -m pytest -q", dir)
+				add(name, python+" -m pytest -q", dir)
 			}
 		}
 	}

@@ -47,6 +47,8 @@ const updateFromCloneText = `yiz-ai se actualiza desde su clon. En esa carpeta, 
 
   git pull
   ./scripts/install.sh
+
+En Windows, hazlo en Git Bash.
 `
 
 func RunArgs(args []string, stdout io.Writer) error {

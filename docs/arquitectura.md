@@ -46,6 +46,7 @@ internal/
     statusline/
     theme/
     uninstall/
+  dirlink/         Enlaces a tus carpetas, también en Windows
   skillregistry/   Índice de skills por proyecto
   verify/          Revisión después de instalar
   doctor/          Diagnóstico y sus remedios

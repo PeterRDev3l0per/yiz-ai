@@ -19,6 +19,8 @@ fi
 version="$(cat "$root/VERSION")"
 commit="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
 version="$version${commit:++$commit}"
+exe=""
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) exe=".exe" ;; esac
 mkdir -p "$bin_dir"
 tmp=""
 trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
@@ -29,9 +31,14 @@ build_program() {
   tmp="$(mktemp "$bin_dir/.$3.XXXXXX")"
   (cd "$1" && go build -trimpath -ldflags "-s -w -X main.version=$version" -o "$tmp" "$2")
   chmod 755 "$tmp"
-  mv -f "$tmp" "$bin_dir/$3"
+  if [ -n "$exe" ]; then
+    # Windows does not replace a program in use, but lets it change its name.
+    rm -f "$bin_dir/$3".*.old 2>/dev/null || true
+    [ ! -f "$bin_dir/$3$exe" ] || mv -f "$bin_dir/$3$exe" "$bin_dir/$3.$$.old"
+  fi
+  mv -f "$tmp" "$bin_dir/$3$exe"
   tmp=""
-  echo "Listo: $bin_dir/$3 ($version)"
+  echo "Listo: $bin_dir/$3$exe ($version)"
 }
 
 build_program "$root" ./cmd/yiz-ai yiz-ai
@@ -46,5 +53,12 @@ fi
 
 case ":$PATH:" in
   *":$bin_dir:"*) ;;
-  *) echo "Agrega $bin_dir a tu PATH para usar los comandos yiz-ai y yiz-brain." ;;
+  *)
+    if [ -n "$exe" ]; then
+      echo "Falta un paso. En Inicio busca «variables de entorno», elige Path en las variables de tu usuario y agrega: $(cygpath -w "$bin_dir")"
+      echo "Después abre otra terminal para usar los comandos yiz-ai y yiz-brain."
+    else
+      echo "Agrega $bin_dir a tu PATH para usar los comandos yiz-ai y yiz-brain."
+    fi
+    ;;
 esac

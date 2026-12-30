@@ -348,7 +348,7 @@ func TestDetectFindsTheCommandOfEachModule(t *testing.T) {
 	for _, check := range detect(root, tracked) {
 		got = append(got, check.Dir+": "+check.Run)
 	}
-	want := "brain: go test ./...|: go test ./...|py: python3 -m pytest -q|web: pnpm test"
+	want := "brain: go test ./...|: go test ./...|py: " + python + " -m pytest -q|web: pnpm test"
 	if strings.Join(got, "|") != want {
 		t.Fatalf("detect = %q, want %q", strings.Join(got, "|"), want)
 	}

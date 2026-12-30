@@ -21,6 +21,7 @@ func preferencesHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
 	oldHome, oldRun, oldLook := osUserHomeDir, runCommand, cmdLookPath
 	t.Cleanup(func() { osUserHomeDir, runCommand, cmdLookPath = oldHome, oldRun, oldLook })
 	osUserHomeDir = func() (string, error) { return home, nil }

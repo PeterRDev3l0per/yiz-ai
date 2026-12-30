@@ -15,9 +15,9 @@ func statGenerationFile(path string) (os.FileInfo, error) {
 	if err != nil {
 		return os.Stat(path)
 	}
-	// Metadata-only access and exclusive sharing match os.SameFile's identity
-	// lookup. Follow symlink targets, as os.Stat does, without reading content.
-	handle, err := windows.CreateFile(name, 0, 0, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
+	// Metadata-only access, shared because SQLite keeps the -shm file mapped.
+	// Follow symlink targets, as os.Stat does, without reading content.
+	handle, err := windows.CreateFile(name, 0, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
 	if err != nil {
 		// Preserve Go's path handling and the existing classification of errors,
 		// including sharing failures and long paths unsupported by this fast path.

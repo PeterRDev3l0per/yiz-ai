@@ -341,7 +341,7 @@ func (r *repo) runChecks(result *Result, config Config, staged []string, notes i
 func (r *repo) run(check Check, env []string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), checkLimit)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "sh", "-c", check.Run)
+	cmd := exec.CommandContext(ctx, shell(), "-c", check.Run)
 	cmd.Dir, cmd.Env, cmd.WaitDelay = filepath.Join(r.root, filepath.FromSlash(check.Dir)), env, 5*time.Second
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {

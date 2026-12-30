@@ -62,7 +62,7 @@ func TestReviewAnswersInAFewLines(t *testing.T) {
 	if !strings.Contains(out, "1. [grave] Borra tu carpeta personal o el disco: a.sh:1") {
 		t.Fatalf("the worst reason is not the first one:\n%s", out)
 	}
-	report := regexp.MustCompile(`Informe completo: ~/(\S+)`).FindStringSubmatch(out)
+	report := regexp.MustCompile(`Informe completo: ~[/\\](\S+)`).FindStringSubmatch(out)
 	if report == nil {
 		t.Fatal(out)
 	}

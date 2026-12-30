@@ -273,6 +273,21 @@ Si ese programa falla, Antigravity te pregunta en lugar de dejar pasar. Hay un l
 
 La barra de estado, los temas y las sesiones del panel son solo de Claude Code.
 
+## Windows
+
+El soporte de Windows está en prueba: en una simulación funcionan la instalación, la memoria, la revisión de comandos y la desinstalación. Falta probarlo en una computadora real.
+
+1. Instala [Git para Windows](https://git-scm.com/download/win), [Go](https://go.dev/dl/) y tu asistente.
+2. Abre **Git Bash**, la terminal que viene con Git, y sigue ahí la [instalación](../README.md#instalación). Actualizar y desinstalar también se hacen en Git Bash.
+3. Si el script avisa que falta un paso, agrega a tu `Path` la carpeta que te muestra y abre otra terminal.
+
+Después puedes usar `yiz-ai` desde cualquier terminal. Lo que cambia respecto a Linux:
+
+- **Comandos.** La revisión también entiende PowerShell y `cmd`: `Get-Content .env` se bloquea igual que `cat .env`.
+- **Enlaces.** Tus skills de `~/yiz` se conectan sin permisos de administrador. Los archivos de `_shared/` sí necesitan el modo de desarrollador, en Configuración, Sistema, Para desarrolladores. Si hace falta, `yiz-ai sync` te lo dice.
+- **Guardia.** Usa el `sh` que viene con Git y, para las pruebas de Python, `python`.
+- **Panel.** Lo enciende la primera sesión de Claude Code, no el inicio de Windows.
+
 ## La barra de Claude Code
 
 yiz-ai agrega una línea bajo la caja de texto:

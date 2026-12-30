@@ -48,7 +48,7 @@ La memoria también se consulta desde la terminal, con `yiz-brain tui`:
 
 ## Instalación
 
-Necesitas Go 1.25 o posterior, Git y tu asistente: Claude Code, [Antigravity](docs/uso.md#antigravity) o los dos. Los diagramas usan además Node 18 o posterior.
+Necesitas Go 1.25 o posterior, Git y tu asistente: Claude Code, [Antigravity](docs/uso.md#antigravity) o los dos. Los diagramas usan además Node 18 o posterior. Funciona en Linux; [en Windows](docs/uso.md#windows) está en prueba y se instala desde Git Bash.
 
 ```bash
 git clone https://github.com/PeterRDev3l0per/yiz-ai.git

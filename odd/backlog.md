@@ -13,4 +13,5 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [ ] Mapa del código y vista 3D: ver cómo se conectan los archivos y las funciones de un proyecto. Falta elegir de dónde salen los datos.
 - [x] Antigravity: ofrecerlo en el instalador, con las mismas reglas, memoria y revisiones que Claude Code.
 - [ ] Skills con el mismo nombre: al instalar, no reemplazar una skill tuya en la carpeta del asistente que se llame igual que una de yiz-ai. Hoy se guarda un respaldo.
+- [ ] Windows: probar la instalación, la memoria y las revisiones en una computadora real. Hasta ahora solo se probó en una simulación.
 - [ ] OpenCode y Codex: ofrecerlos en el instalador.
