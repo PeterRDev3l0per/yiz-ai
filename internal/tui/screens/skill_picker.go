@@ -23,6 +23,7 @@ var additionalSkillLabels = map[model.SkillID]string{
 	model.SkillSkillRegistry:       "Índice de skills",
 	model.SkillChainedPR:           "PR encadenados",
 	model.SkillArtifactCatchup:     "Documentos al día",
+	model.SkillDiagrams:            "Diagramas del proyecto",
 	model.SkillCognitiveDoc:        "Documentación clara",
 	model.SkillCommentWriter:       "Redactar comentarios",
 	model.SkillWorkUnitCommits:     "Commits por unidad de trabajo",

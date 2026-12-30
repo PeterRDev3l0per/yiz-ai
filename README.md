@@ -21,13 +21,19 @@ La barra de Claude Code te da lo esencial sin salir de la conversación:
 
 ![Barra con el modelo, el contexto y el uso de la suscripción](docs/img/barra.png)
 
+## Explica tu producto con diagramas
+
+Pide «explícame la arquitectura» o «dibuja el flujo de una compra» y tu asistente lo dibuja: arquitectura, procesos de negocio, secuencias, tablas y seis tipos más. Se hacen en tu equipo, sin internet, y se exportan a PNG o SVG. [Cómo se usan](docs/uso.md#diagramas).
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/diagramas/yiz-ai-light.svg"><img src="docs/diagramas/yiz-ai-dark.svg" alt="yiz-ai por dentro, dibujado con yiz-ai" width="100%"></picture>
+
 ## Qué instala
 
 | Pieza | Para qué sirve |
 | --- | --- |
 | Orquestador ODD | Claude explora antes de escribir, divide el trabajo grande en tareas, prueba cada cambio y lleva bitácora. |
 | Agentes de apoyo | Exploración, escritura y verificación por separado, solo cuando hacen falta. |
-| Skills | Documentos siempre al día, commits por unidad de trabajo, revisión adversarial (Judgment Day), documentación clara, triage de issues y creación de skills. |
+| Skills | Documentos siempre al día, diagramas del proyecto, commits por unidad de trabajo, revisión adversarial (Judgment Day), documentación clara, triage de issues y creación de skills. |
 | Memoria local | Decisiones y hallazgos guardados con yiz-brain en tu máquina. Nada se sube a la nube. |
 | Herramientas | Documentación al día con Context7 y mapa del código con CodeGraph, si las eliges. |
 | Barra y temas | Modelo, contexto y uso de tu suscripción a la vista, con dos temas propios: Acero y Cromo. |
@@ -42,7 +48,7 @@ La memoria también se consulta desde la terminal, con `yiz-brain tui`:
 
 ## Instalación
 
-Necesitas Go 1.25 o posterior, Git y Claude Code.
+Necesitas Go 1.25 o posterior, Git y Claude Code. Los diagramas usan además Node 18 o posterior.
 
 ```bash
 git clone https://github.com/PeterRDev3l0per/yiz-ai.git
@@ -74,6 +80,7 @@ Con `--dry-run` ves el plan completo y no se escribe nada.
 | `yiz-ai` | Abre el instalador con menús. |
 | `yiz-ai panel` | Abre tu panel en vivo. |
 | `yiz-ai revisar <origen>` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. Sin IA. En Claude Code se usa solo. |
+| `yiz-ai diagrama <archivo>` | Dibuja un diagrama del proyecto, sin internet. |
 | `yiz-ai guardia on` | Revisa cada commit y cada push de ese proyecto: contraseñas y pruebas. Sin IA. |
 | `yiz-ai sync` | Vuelve a aplicar tu configuración. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
@@ -98,4 +105,4 @@ Esta versión trabaja solo con Claude Code. El código de OpenCode, Gemini CLI y
 
 yiz-ai está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 5.4.0, de Gentleman Programming. No es un producto oficial de ese proyecto ni tiene su respaldo.
 
-Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). La memoria, `yiz-brain`, está basada en Engram de Alan Buscaglia (MIT). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).
+Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). La memoria, `yiz-brain`, está basada en Engram de Alan Buscaglia (MIT). Los diagramas usan una copia modificada de [Archify](https://github.com/tt-a1i/archify), de tt-a1i y Cocoon AI ([Apache-2.0](internal/diagrams/engine/LICENSE)). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).

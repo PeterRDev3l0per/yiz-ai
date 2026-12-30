@@ -46,3 +46,6 @@ dist/
 # Python
 __pycache__/
 *.pyc
+
+# Pages of the diagrams: the JSON file is the source and the SVG goes in the documents
+docs/diagramas/*.html

@@ -1,0 +1,30 @@
+{
+  "diagram_type": "workflow",
+  "meta": { "title": "De tu petición a main" },
+  "lanes": [
+    { "id": "tu", "label": "Tú" },
+    { "id": "asistente", "label": "Asistente con ODD" },
+    { "id": "programas", "label": "Programas, sin IA" }
+  ],
+  "nodes": [
+    { "id": "pide", "lane": "tu", "type": "frontend", "label": "Pides un cambio", "icon": "person" },
+    { "id": "explora", "lane": "asistente", "type": "backend", "label": "Explora", "sublabel": "Código y memoria", "icon": "search" },
+    { "id": "decide", "lane": "tu", "type": "security", "label": "Apruebas el alcance", "icon": "decision" },
+    { "id": "construye", "lane": "asistente", "type": "backend", "label": "Construye", "sublabel": "Prueba primero", "icon": "edit" },
+    { "id": "guardia", "lane": "programas", "type": "security", "label": "Guardia", "sublabel": "Secretos y pruebas", "icon": "lock" },
+    { "id": "documentos", "lane": "asistente", "type": "backend", "label": "Pone al día", "sublabel": "Documentos", "icon": "doc" },
+    { "id": "ok", "lane": "tu", "type": "security", "label": "Das el OK final", "icon": "decision" },
+    { "id": "main", "lane": "programas", "type": "external", "label": "main", "sublabel": "Solo avanza", "icon": "success" }
+  ],
+  "edges": [
+    { "from": "pide", "to": "explora", "label": "Petición", "role": "main" },
+    { "from": "explora", "to": "decide", "label": "Propuesta", "role": "main" },
+    { "from": "decide", "to": "construye", "label": "Sí", "role": "main" },
+    { "from": "construye", "to": "guardia", "label": "Commit", "role": "main" },
+    { "from": "guardia", "to": "construye", "label": "No pasa", "role": "error" },
+    { "from": "guardia", "to": "documentos", "label": "Pasa", "role": "main" },
+    { "from": "documentos", "to": "ok", "label": "Resultado", "role": "main" },
+    { "from": "ok", "to": "main", "label": "Sí", "role": "main" }
+  ],
+  "mainPath": ["pide", "explora", "decide", "construye", "guardia", "documentos", "ok", "main"]
+}

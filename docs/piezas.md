@@ -31,6 +31,7 @@ También viene el [revisor de extensiones](uso.md#revisar-antes-de-instalar), `y
 | --- | --- |
 | `judgment-day` | Dos jueces revisan el mismo cambio sin ver la opinión del otro. |
 | `artifact-catchup` | Pone al día todos los documentos del proyecto antes de entregar. |
+| `diagrams` | Dibuja la arquitectura, los flujos y los datos del proyecto con [`yiz-ai diagrama`](uso.md#diagramas). |
 | `work-unit-commits` | Divide el trabajo en commits que se entienden solos. |
 | `branch-pr` | Prepara ramas y pull requests. |
 | `chained-pr` | Parte un cambio grande en varios pull requests. |
@@ -66,4 +67,4 @@ Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo
 | `~/.claude/themes/` | Temas Acero y Cromo |
 | `~/.claude/output-styles/` | Estilo de la persona |
 | `~/.claude/settings.json` | Hooks, permisos y estilo activo |
-| `~/.yiz-ai/` | Lo que elegiste al instalar, los respaldos y las extensiones que aprobaste |
+| `~/.yiz-ai/` | Lo que elegiste al instalar, los respaldos, las extensiones que aprobaste y el motor de los diagramas |

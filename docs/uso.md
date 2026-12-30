@@ -25,6 +25,7 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai preferencias` | Muestra tus reglas y skills de `~/yiz` y lo que falte corregir. |
 | `yiz-ai guardia` | Revisa los cambios antes de cada commit y cada push, en los proyectos donde lo enciendas. |
 | `yiz-ai revisar` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. |
+| `yiz-ai diagrama` | Dibuja un diagrama del proyecto, sin internet. |
 | `yiz-ai compact` | Muestra o cambia cuándo se compacta la conversación. |
 | `yiz-ai restore` | Regresa a un respaldo. |
 | `yiz-ai uninstall` | Quita lo que instaló yiz-ai. |
@@ -176,6 +177,34 @@ Todo proyecto en el que trabaje un asistente termina con sus documentos diciendo
 No crea documentos que nadie pidió. Si dos fuentes se contradicen, te pregunta. Si tienes tu propia `artifact-catchup` en `~/yiz`, se usa la tuya.
 
 Es una instrucción para el asistente: yiz-ai todavía no comprueba por su cuenta que la cumpla.
+
+## Diagramas
+
+Pídeselo a tu asistente con tus palabras: «explícame la arquitectura», «dibuja el flujo de una compra», «haz el diagrama de las tablas». La skill `diagrams` elige el tipo, lee los datos en el código y escribe un archivo pequeño; `yiz-ai diagrama` lo dibuja sin IA y sin internet.
+
+| Tipo | Qué responde |
+| --- | --- |
+| `architecture` | Qué partes tiene el sistema y cómo se hablan, en general o a detalle. |
+| `workflow` | Quién hace qué, paso a paso: negocio, entre empresas (B2B), de punta a punta. |
+| `sequence` | Quién llama a quién, en orden. |
+| `dataflow` | De dónde sale un dato, cómo cambia y dónde termina. |
+| `erd` | Tablas, campos y relaciones. |
+| `lifecycle` | Por qué estados pasa una cosa. |
+| `class` | Tipos del código y sus contratos. |
+| `tree` | Qué está dentro de qué. |
+| `timeline` | Qué pasó o pasará, y cuándo. |
+| `waterfall` | Cuánto tarda cada paso. |
+
+```bash
+yiz-ai diagrama guia                    # los tipos
+yiz-ai diagrama guia flujo              # un ejemplo y sus reglas
+yiz-ai diagrama docs/diagramas/x.json   # dibuja docs/diagramas/x.html
+yiz-ai diagrama docs/diagramas/x.json --svg   # también la imagen, en claro y en oscuro
+```
+
+La página es un solo archivo que abre en cualquier navegador. Desde ella puedes buscar una parte, seguir sus conexiones, corregir un texto, mover una tarjeta y exportar en PNG, JPEG, WebP, SVG o Excalidraw. Lo que corrijas en la página no cambia el archivo `.json`, que es el que se guarda con el código y se vuelve a dibujar cuando el sistema cambia.
+
+Necesita [Node](https://nodejs.org) 18 o posterior. El motor se copia a `~/.yiz-ai/diagramas` la primera vez. Comprueba que el diagrama esté bien formado y sea legible, no que diga la verdad: la skill le pide a tu asistente dibujar solo lo que vio, y a ti te toca darle una mirada.
 
 ## Instalar sin menús
 

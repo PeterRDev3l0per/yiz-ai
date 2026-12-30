@@ -41,6 +41,7 @@ func TestMVPSkillsIncludeRequestedBundledSkillsWithCanonicalNames(t *testing.T) 
 		model.SkillCreator:             "skill-creator",
 		model.SkillSkillRegistry:       "skill-registry",
 		model.SkillArtifactCatchup:     "artifact-catchup",
+		model.SkillDiagrams:            "diagrams",
 		model.SkillCognitiveDoc:        "cognitive-doc-design",
 		model.SkillCommentWriter:       "comment-writer",
 		model.SkillJudgmentDay:         "judgment-day",

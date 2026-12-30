@@ -15,11 +15,11 @@ Panel: Diagramas propios
 
 ## Tasks
 
-- [ ] T1 (S2, S3) Trimmed engine in `internal/diagrams/engine`, with its licences and the list of changes. Inline.
-- [ ] T2 (S3, S4) Page with the brand, the colors and the texts of yiz-ai. Inline.
-- [ ] T3 (S5, S6) `yiz-ai diagrama`, with tests. Inline.
-- [ ] T4 (S5, S6) Core skill `diagramas`. Inline.
-- [ ] T5 (S1) Guide, list of pieces, real diagrams of yiz-ai and screenshots. Inline.
+- [x] T1 (S2, S3) Trimmed engine in `internal/diagrams/engine`, with its licences and the list of changes. Inline. Commit `4c070bfb8`.
+- [x] T2 (S3, S4) Page with the brand, the colors and the texts of yiz-ai. Inline. Commit `4c070bfb8`.
+- [x] T3 (S5, S6) `yiz-ai diagrama`, with tests. Inline. Commit `4c070bfb8`.
+- [x] T4 (S5, S6) Core skill `diagrams`. Inline. Same commit as this line.
+- [x] T5 (S1) Guide, list of pieces and real diagrams of yiz-ai. Inline. Same commit as this line.
 - [ ] T6 (S7) Code map and 3D view, after the owner's decision.
 
 ## Log
@@ -27,3 +27,7 @@ Panel: Diagramas propios
 - **L1 Requests (2026-12-30, owner, verbatim)**: "para hacer diagramas esta archify, pero podemos hacerle un fork y solo tomar lo mas esencial y adaptarlo al brand de yiz-ai y revisar que no tenga cosas como telemetria u otras cosas inecesarias, y hacerlo parte del ecosistema de yiz-ai para que pueda usarlo en cualquier proyecto al momento de que el usuario quiera diagramar lo que sea respecto los proyectos." / "toma la verison mas actual y revisa que de ahi podemos tomar y nos da aporta valor a usarla" / "si la idea es hacer que yiz-ai pueda ser mas autonomo y pueda facilitar el uso y creacion de diagramaas que expliquen coomo se ha diseñado un producto de software, como funciona, su e2e, arquitectura a high o detailed level, diagramas b2b, etc. USar modelado 3d, graficacion de grafos de lal conexion del codigo y demas cosas que archify hace hoy en día, claro quitando toda la capa de personalizacion que trae, telemetria y demas herramientas que no usaremos posiblemente, ademas de hacer nuestra version mas optimizada para el ahorro de tokens sin perder el objetivo ni calidad el resultoad." Approval of the proposal: "sí, apruebo [...] construye los diagramas en una rama aparte."
 - **L2 Measured**: the ten types need 173 files (6.7 MB) of the 29 MB of its skill. They draw without network in under 0.5 s each. An architecture of 7 parts takes 1.5 KB of input. No telemetry was found, only an update check.
 - **L3 Code map**: its reader brings 12 MB more, 9.5 MB of them for TypeScript alone. CodeGraph, which the owner already has, gives the same facts for this repository: 12,417 functions and methods and 46,140 calls. Using it changes the source of the approved proposal, so he decides.
+- **L4 Decisions in scope**: the page opens in dark, like the rest of yiz-ai. The engine fills in version, language, output and the height of each message, so a file holds only facts. Saving into the preview server of Archify was removed, because it does not exist here.
+- **L5 Defects found by the checks**: a page error left by the removal of the styles; the image of a flow refused by a check of Archify that read only its first 4,000 letters. Both corrected.
+- **L6 Verification**: the ten pages were used in a headless browser (shortcuts, search, edit, PNG, SVG, Excalidraw): 0 errors, 0 requests to the network, 0 texts with the old name. Full suite, `go vet` and the Windows build pass. In an isolated home, `sync` over an older installation adds the skill. Diagrams at the limits of the guides (14 parts, 14 messages, 8 tables) are legible; a flow of 12 steps gets tangled, so its guide asks for 10.
+- **L7 Risk**: item 5 (delivery): the program needs Node only for `yiz-ai diagrama`; without it, the command says so and nothing else changes.

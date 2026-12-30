@@ -31,3 +31,4 @@
 - One lane per person, area, company or system. Leave out `col`: the place is computed.
 - `role`: main, branch, async, return, error. Every decision shows all its exits, with the condition in `label`.
 - `type`: frontend, backend, database, cloud, security, messagebus, external.
+- Up to 10 steps. A longer process reads better as two diagrams.

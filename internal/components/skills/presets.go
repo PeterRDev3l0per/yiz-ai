@@ -19,6 +19,7 @@ var contributorSkills = []model.SkillID{
 // selectableFoundationSkills is the canonical display order of the retained
 // general skills. Contributor skills keep their historical positions.
 var selectableFoundationSkills = []model.SkillID{
+	model.SkillDiagrams,
 	model.SkillGoTesting,
 	model.SkillCreator,
 	model.SkillImprover,

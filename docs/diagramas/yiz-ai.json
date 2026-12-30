@@ -1,0 +1,27 @@
+{
+  "diagram_type": "architecture",
+  "meta": { "title": "yiz-ai por dentro" },
+  "components": [
+    { "id": "persona", "type": "external", "label": "Tú", "sublabel": "Terminal", "icon": "person" },
+    { "id": "claude", "type": "frontend", "label": "Claude Code", "sublabel": "Reglas y skills", "icon": "bot" },
+    { "id": "yizai", "type": "backend", "label": "yiz-ai", "sublabel": "Instala y sincroniza", "icon": "terminal" },
+    { "id": "yiz", "type": "database", "label": "~/yiz", "sublabel": "Tus preferencias", "icon": "bookmark" },
+    { "id": "guardia", "type": "security", "label": "Guardia", "sublabel": "Commit y push", "icon": "lock" },
+    { "id": "revisar", "type": "security", "label": "Revisar", "sublabel": "Extensiones", "icon": "search" },
+    { "id": "brain", "type": "database", "label": "yiz-brain", "sublabel": "Memoria en ~/.yiz-brain", "icon": "brain" },
+    { "id": "panel", "type": "frontend", "label": "Panel en vivo", "sublabel": "Solo consulta", "icon": "chart" },
+    { "id": "publicos", "type": "external", "label": "Fuentes públicas", "sublabel": "npm, PyPI, GitHub, OSV", "icon": "globe" }
+  ],
+  "connections": [
+    { "from": "persona", "to": "claude", "label": "Pide", "variant": "emphasis" },
+    { "from": "persona", "to": "yizai", "label": "Instala" },
+    { "from": "yizai", "to": "claude", "label": "Configura", "variant": "emphasis" },
+    { "from": "yizai", "to": "yiz", "label": "Lee" },
+    { "from": "claude", "to": "brain", "label": "Recuerda" },
+    { "from": "claude", "to": "guardia", "label": "Commit", "variant": "security" },
+    { "from": "claude", "to": "revisar", "label": "Antes de instalar", "variant": "security" },
+    { "from": "revisar", "to": "publicos", "label": "Consulta", "variant": "dashed" },
+    { "from": "panel", "to": "brain", "label": "Lee" },
+    { "from": "panel", "to": "claude", "label": "Lee sesiones" }
+  ]
+}

@@ -220,6 +220,7 @@ De revisión
   [x] Documentos al día
 
 De trabajo diario
+  [x] Diagramas del proyecto
   [x] Pruebas en Go
   [x] Crear skills
   [x] Mejorar skills

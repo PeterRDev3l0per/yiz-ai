@@ -9,6 +9,7 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [ ] Mensajes que siguen en inglés: pasar a español lo que falta en yiz-ai y yiz-brain.
 - [ ] Hojas heredadas de gentle-ai: decidir si se quitan del repositorio las tareas viejas que no son tuyas.
 - [x] Documentos al día en el núcleo: la regla y la skill que revisa todos los documentos llegan a cualquier proyecto trabajado con yiz-ai.
-- [ ] Diagramas propios: que yiz-ai explique un producto con diagramas de arquitectura, flujos, datos, negocio y el mapa del código, con su marca, sin telemetría y con pocos tokens. Parte de Archify 3.5.0; falta aprobar la propuesta.
+- [x] Diagramas propios: que yiz-ai explique un producto con diagramas de arquitectura, flujos, datos y negocio, con su marca, sin telemetría y con pocos tokens. Parte de Archify 3.5.0.
+- [ ] Mapa del código y vista 3D: ver cómo se conectan los archivos y las funciones de un proyecto. Falta elegir de dónde salen los datos.
 - [ ] Antigravity: ofrecerlo en el instalador en cuanto termine lo de seguridad. Google ya no atiende Gemini CLI para cuentas personales ni de suscripción.
 - [ ] OpenCode y Codex: ofrecerlos en el instalador, después de Antigravity.

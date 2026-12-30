@@ -2,6 +2,14 @@
 
 yiz-ai es un programa en Go. Lee lo que elegiste, arma un plan, guarda un respaldo y escribe la configuración de Claude Code. Si un paso falla, deshace los anteriores.
 
+<picture><source media="(prefers-color-scheme: light)" srcset="diagramas/yiz-ai-light.svg"><img src="diagramas/yiz-ai-dark.svg" alt="yiz-ai configura Claude Code, que recuerda en yiz-brain y pasa por el guardia y el revisor" width="100%"></picture>
+
+El camino de un cambio, desde que lo pides hasta que llega a `main`:
+
+<picture><source media="(prefers-color-scheme: light)" srcset="diagramas/de-la-peticion-a-main-light.svg"><img src="diagramas/de-la-peticion-a-main-dark.svg" alt="La petición pasa por la exploración, tu aprobación, la construcción, el guardia, los documentos y tu OK final" width="100%"></picture>
+
+Se dibujan con `yiz-ai diagrama docs/diagramas/<nombre>.json --svg`.
+
 ```
 cmd/yiz-ai/        Entrada del programa
 internal/
@@ -42,6 +50,7 @@ internal/
   doctor/          Diagnóstico y sus remedios
   guard/           Guardia de commits y push
   intake/          Revisor de extensiones
+  diagrams/        Diagramas: guías y motor de dibujo (Node)
   panel/           Panel en vivo
 scripts/           Compilar e instalar
 odd/tasks/         Bitácora de cada trabajo grande
@@ -68,6 +77,10 @@ El instalador se revisa además con capturas de la terminal.
 - El trabajo va en una rama. `main` avanza solo con pruebas en verde y el visto bueno de quien mantiene el proyecto.
 - Los commits siguen Conventional Commits.
 - El código y lo que lee Claude van en inglés. El instalador y la documentación, en español.
+
+## Motor de los diagramas
+
+`internal/diagrams/engine` es una copia recortada de [Archify](https://github.com/tt-a1i/archify) 3.5.0 (Apache-2.0). [CHANGES.md](../internal/diagrams/engine/CHANGES.md) dice qué se quitó, qué cambió y cómo traer una versión nueva. Una prueba dibuja el ejemplo de cada guía y otra confirma que el motor no abra conexiones. Sin Node, las pruebas que dibujan se saltan.
 
 ## Relación con Gentle AI
 
