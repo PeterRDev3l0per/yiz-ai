@@ -28,9 +28,7 @@ var linearRoutes = map[Screen]Route{
 	ScreenDeleteConfirm:           {Backward: ScreenBackups},
 	ScreenDeleteResult:            {Backward: ScreenBackups},
 	ScreenRenameBackup:            {Backward: ScreenBackups},
-	ScreenUpgrade:                 {Backward: ScreenWelcome},
 	ScreenSync:                    {Backward: ScreenWelcome},
-	ScreenUpgradeSync:             {Backward: ScreenWelcome},
 	ScreenModelConfig:             {Backward: ScreenWelcome},
 	ScreenCustomAgents:            {Backward: ScreenWelcome},
 	ScreenCustomAgentDelete:       {Backward: ScreenCustomAgents},
@@ -46,8 +44,6 @@ var linearRoutes = map[Screen]Route{
 	ScreenUninstallComponents:     {Backward: ScreenUninstall},
 	ScreenUninstallBrainScope:     {Backward: ScreenUninstallComponents},
 	ScreenUninstallResult:         {Backward: ScreenWelcome},
-	// ScreenUpdatePrompt appears before Welcome; Esc/back goes to Welcome.
-	ScreenUpdatePrompt: {Backward: ScreenWelcome},
 }
 
 func NextScreen(screen Screen) (Screen, bool) {

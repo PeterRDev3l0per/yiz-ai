@@ -188,19 +188,19 @@ func TestCheckOneTool_WindowsPowerShellShimFallback(t *testing.T) {
 	executableExtsFn = func() []string { return []string{".exe", ".cmd"} }
 
 	dir := t.TempDir()
-	ps1Path := filepath.Join(dir, "gga.ps1")
+	ps1Path := filepath.Join(dir, "claude.ps1")
 	if err := os.WriteFile(ps1Path, []byte("fake"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	lookPathFn = func(file string) (string, error) {
-		if file == "gga.ps1" {
+		if file == "claude.ps1" {
 			return ps1Path, nil
 		}
 		return "", errors.New("not found")
 	}
 
-	got := checkOneTool("gga", []string{dir})
+	got := checkOneTool("claude", []string{dir})
 
 	if got.Status != CheckStatusPass {
 		t.Fatalf("expected pass, got %s: %s", got.Status, got.Detail)
@@ -224,21 +224,21 @@ func TestCheckOneTool_WindowsShimVariantsInSameDirAreNotDuplicates(t *testing.T)
 	executableExtsFn = func() []string { return []string{".cmd"} }
 
 	dir := t.TempDir()
-	cmdPath := filepath.Join(dir, "gga.cmd")
-	for _, path := range []string{cmdPath, filepath.Join(dir, "gga.ps1")} {
+	cmdPath := filepath.Join(dir, "claude.cmd")
+	for _, path := range []string{cmdPath, filepath.Join(dir, "claude.ps1")} {
 		if err := os.WriteFile(path, []byte("fake"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	lookPathFn = func(file string) (string, error) {
-		if file == "gga" {
+		if file == "claude" {
 			return cmdPath, nil
 		}
 		return "", errors.New("not found")
 	}
 
-	got := checkOneTool("gga", []string{dir})
+	got := checkOneTool("claude", []string{dir})
 
 	if got.Status != CheckStatusPass {
 		t.Fatalf("expected pass for same-directory shim variants, got %s: %s", got.Status, got.Detail)
@@ -1013,7 +1013,6 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 =======================================
 
   [ok]  tool:yiz-ai                    yiz-ai encontrado en /usr/local/bin/yiz-ai; ejecutable invocado: /usr/local/bin/yiz-ai (versión dev)
-  [ok]  tool:gga                       gga encontrado en /usr/local/bin/gga
   [ok]  tool:yiz-brain                 yiz-brain encontrado en /usr/local/bin/yiz-brain
   [ok]  tool:claude                    claude encontrado en /usr/local/bin/claude
   [ok]  state:json                     archivo de estado correcto — 1 agente(s) instalados: claude-code
@@ -1022,7 +1021,7 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
   [ok]  disk:space                     1024 MB libres en el disco de %s
   [ok]  panel                          El panel está apagado. Para encenderlo: yiz-ai panel on
 
-Resumen: 9 correctas, 0 fallidas, 0 avisos
+Resumen: 8 correctas, 0 fallidas, 0 avisos
 Estado:  correcto
 `, configPath, filepath.Join(homeDir, ".yiz-ai"))
 	if got := buf.String(); got != want {
@@ -1579,7 +1578,7 @@ func TestCheckToolBinaries_StateMissing_ChecksCoreOnly(t *testing.T) {
 	for _, r := range results {
 		required[string(r.Name)] = struct{}{}
 	}
-	for _, core := range []string{"tool:yiz-ai", "tool:gga", "tool:yiz-brain"} {
+	for _, core := range []string{"tool:yiz-ai", "tool:yiz-brain"} {
 		if _, ok := required[core]; !ok {
 			t.Errorf("expected %s in core-only output, got %+v", core, required)
 		}

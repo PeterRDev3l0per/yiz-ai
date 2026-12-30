@@ -17,9 +17,7 @@ func TestWelcomeMenu_EveryOptionOpensItsOwnScreen(t *testing.T) {
 		screen Screen
 	}{
 		{"Instalar", ScreenDetection},
-		{"Actualizar herramientas", ScreenUpgrade},
 		{"Sincronizar", ScreenSync},
-		{"Actualizar y sincronizar", ScreenUpgradeSync},
 		{"Modelos", ScreenModelConfig},
 		{"Agentes propios", ScreenCustomAgents},
 		{"Respaldos", ScreenBackups},
@@ -30,7 +28,7 @@ func TestWelcomeMenu_EveryOptionOpensItsOwnScreen(t *testing.T) {
 	}
 
 	m := NewModel(system.DetectionResult{}, "dev")
-	options := screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, m.hasAgentBuilderEngines())
+	options := screens.WelcomeOptions(m.hasAgentBuilderEngines())
 	if len(options) != len(want) {
 		t.Fatalf("welcome options = %v, want %d entries", options, len(want))
 	}

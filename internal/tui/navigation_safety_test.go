@@ -15,7 +15,7 @@ import (
 func screenName(s Screen) string { return fmt.Sprintf("Screen#%d", int(s)) }
 
 func TestRunningScreensRejectInputAndExposeNoOptions(t *testing.T) {
-	for _, screen := range []Screen{ScreenRestoreConfirm, ScreenSync, ScreenUpgradeSync, ScreenUninstallConfirm} {
+	for _, screen := range []Screen{ScreenRestoreConfirm, ScreenSync, ScreenUninstallConfirm} {
 		t.Run(screenName(screen), func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
 			m.Screen = screen
@@ -96,12 +96,6 @@ func TestBackAndEscShareCleanupContracts(t *testing.T) {
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	if got := updated.(Model).Screen; got != ScreenUninstallMode {
 		t.Fatalf("uninstall Back screen = %v, want %v", got, ScreenUninstallMode)
-	}
-
-	m.Screen = ScreenUpdatePrompt
-	updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	if got := updated.(Model).Screen; got != ScreenWelcome {
-		t.Fatalf("update prompt Esc screen = %v, want %v", got, ScreenWelcome)
 	}
 }
 

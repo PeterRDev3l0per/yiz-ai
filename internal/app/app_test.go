@@ -3,9 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -29,8 +27,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -2032,76 +2028,6 @@ func TestTUIInstallRecordsOnlyTheCodexServiceTierBrainWrote(t *testing.T) {
 }
 
 // ─── Issue #535: upgrade argument validation pre-effect gate ───────────────
-
-// installUpgradeSentinels replaces every effect that the upgrade preflight
-// MUST NOT reach, with stubs that fail the test if invoked. It restores the
-// originals on cleanup. HOME is isolated to a temp dir so the parser cannot
-// accidentally trigger real home-directory effects.
-func installUpgradeSentinels(t *testing.T, home string) {
-	t.Helper()
-	setupMockHome(t, home)
-
-	origEnsure := ensureCurrentOSSupported
-	origDetect := detectSystem
-	origCheckFiltered := updateCheckFiltered
-	origCheckAll := updateCheckAll
-	origUpgradeExecute := upgradeExecute
-	origUpgradeExecuteWithOptions := upgradeExecuteWithOptions
-	t.Cleanup(func() {
-		ensureCurrentOSSupported = origEnsure
-		detectSystem = origDetect
-		updateCheckFiltered = origCheckFiltered
-		updateCheckAll = origCheckAll
-		upgradeExecute = origUpgradeExecute
-		upgradeExecuteWithOptions = origUpgradeExecuteWithOptions
-	})
-
-	ensureCurrentOSSupported = func() error {
-		return fmt.Errorf("ensureCurrentOSSupported must not run for this upgrade invocation")
-	}
-	detectSystem = func(context.Context) (system.DetectionResult, error) {
-		return system.DetectionResult{}, fmt.Errorf("detectSystem must not run for this upgrade invocation")
-	}
-	updateCheckFiltered = func(context.Context, system.PlatformProfile, []string) []update.UpdateResult {
-		t.Fatalf("updateCheckFiltered must not run for this upgrade invocation")
-		return nil
-	}
-	updateCheckAll = func(context.Context, system.PlatformProfile) []update.UpdateResult {
-		t.Fatalf("updateCheckAll must not run for this upgrade invocation")
-		return nil
-	}
-	upgradeExecute = func(context.Context, []update.UpdateResult, system.PlatformProfile, string, bool, ...io.Writer) upgrade.UpgradeReport {
-		t.Fatalf("upgradeExecute must not run for this upgrade invocation")
-		return upgrade.UpgradeReport{}
-	}
-	upgradeExecuteWithOptions = func(context.Context, []update.UpdateResult, system.PlatformProfile, string, bool, upgrade.ExecuteOptions) upgrade.UpgradeReport {
-		t.Fatalf("upgradeExecuteWithOptions must not run for this upgrade invocation")
-		return upgrade.UpgradeReport{}
-	}
-}
-
-// TestRunArgs_UpgradeUnsupportedOptionStopsBeforeAnyEffect proves unsupported
-// dash args (--verbose) and the #535 remediation (--help, -h) are rejected
-// before every effect: identifiable token, errors.Is, zero effects.
-func TestRunArgs_UpgradeUnsupportedOptionStopsBeforeAnyEffect(t *testing.T) {
-	for _, token := range []string{"--verbose", "--help", "-h"} {
-		t.Run(token, func(t *testing.T) {
-			installUpgradeSentinels(t, t.TempDir())
-			var buf bytes.Buffer
-			err := RunArgs([]string{"upgrade", token}, &buf)
-			if err == nil {
-				t.Fatalf("RunArgs(upgrade %s) error = nil, want error", token)
-			}
-			want := fmt.Sprintf(`argumento de upgrade no soportado: %q`, token)
-			if !strings.Contains(err.Error(), want) {
-				t.Fatalf("RunArgs(upgrade %s) error = %v, want %q", token, err, want)
-			}
-			if !errors.Is(err, errUnsupportedUpgradeArgument) {
-				t.Fatalf("RunArgs(upgrade %s) error not identifiable: %v", token, err)
-			}
-		})
-	}
-}
 
 // writeFakeOpenCodeRuntime places a fake opencode executable for the host OS
 // on a fresh dir and returns that dir. Windows needs a PATHEXT-visible .cmd

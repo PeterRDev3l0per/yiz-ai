@@ -44,90 +44,6 @@ func readRestoreRootsFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-// TestRestoreRootsForPlanRestoresRedirectedAppData: the gga targets live under
-// a redirected %APPDATA%, and the uninstall's own roots restore them instead of
-// refusing the whole manifest.
-func TestRestoreRootsForPlanRestoresRedirectedAppData(t *testing.T) {
-	homeDir, appData := redirectedAppDataFixture(t, "windows")
-	homeFile := filepath.Join(homeDir, ".claude", "CLAUDE.md")
-	ggaAgents := filepath.Join(appData, "gga", "AGENTS.md")
-	// Recorded even when absent, like globalBackupTargets does.
-	ggaConfig := filepath.Join(appData, "gga", "config")
-	writeRestoreRootsFile(t, homeFile, "home original")
-	writeRestoreRootsFile(t, ggaAgents, "gga original")
-	targets := []string{homeFile, ggaAgents, ggaConfig}
-
-	manifest, err := backup.NewSnapshotter().Create(filepath.Join(t.TempDir(), "snapshot"), targets)
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-	writeRestoreRootsFile(t, homeFile, "home uninstalled")
-	writeRestoreRootsFile(t, ggaAgents, "gga uninstalled")
-	writeRestoreRootsFile(t, ggaConfig, "created after the snapshot")
-
-	roots := restoreRootsForPlan(homeDir, "", targets)
-	if err := (backup.RestoreService{Roots: roots}).Restore(manifest); err != nil {
-		t.Fatalf("Restore() error = %v", err)
-	}
-	if want := []string{homeDir, filepath.Join(appData, "gga")}; !slices.Equal(roots, want) {
-		t.Fatalf("restoreRootsForPlan() = %v, want %v", roots, want)
-	}
-	if got := readRestoreRootsFile(t, homeFile); got != "home original" {
-		t.Fatalf("home file = %q, want %q", got, "home original")
-	}
-	if got := readRestoreRootsFile(t, ggaAgents); got != "gga original" {
-		t.Fatalf("gga AGENTS.md = %q, want %q", got, "gga original")
-	}
-	if _, err := os.Stat(ggaConfig); !os.IsNotExist(err) {
-		t.Fatalf("gga config created after the snapshot still exists: %v", err)
-	}
-}
-
-// TestRestoreRootsForPlanRefusesEntryOutsideEveryRoot: admitting %APPDATA%\gga
-// does not widen the guard to the rest of %APPDATA%, its parent, or the temp
-// directory under %LOCALAPPDATA%, the real-Windows runner layout where HOME is
-// a temp directory and both variables sit outside it.
-func TestRestoreRootsForPlanRefusesEntryOutsideEveryRoot(t *testing.T) {
-	for name, refused := range map[string]func(appData, localAppData string) string{
-		"sibling of APPDATA":   func(appData, _ string) string { return filepath.Join(filepath.Dir(appData), "Other", "file.txt") },
-		"elsewhere in APPDATA": func(appData, _ string) string { return filepath.Join(appData, "Other", "file.txt") },
-		"temp dir under LOCALAPPDATA": func(_, localAppData string) string {
-			return filepath.Join(localAppData, "Temp", "Other", "outside.json")
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			homeDir, appData := redirectedAppDataFixture(t, "windows")
-			ggaAgents := filepath.Join(appData, "gga", "AGENTS.md")
-			outside := refused(appData, os.Getenv("LOCALAPPDATA"))
-			writeRestoreRootsFile(t, ggaAgents, "gga original")
-			writeRestoreRootsFile(t, outside, "outside original")
-			targets := []string{outside, ggaAgents}
-
-			manifest, err := backup.NewSnapshotter().Create(filepath.Join(t.TempDir(), "snapshot"), targets)
-			if err != nil {
-				t.Fatalf("Create() error = %v", err)
-			}
-			writeRestoreRootsFile(t, ggaAgents, "gga uninstalled")
-			writeRestoreRootsFile(t, outside, "outside changed")
-
-			roots := restoreRootsForPlan(homeDir, "", targets)
-			err = (backup.RestoreService{Roots: roots}).Restore(manifest)
-			if err == nil || !strings.Contains(err.Error(), "invalid OriginalPath") || !strings.Contains(err.Error(), "Other") {
-				t.Fatalf("Restore() error = %v, want an invalid OriginalPath refusal for %q", err, outside)
-			}
-			if want := []string{homeDir, filepath.Join(appData, "gga")}; !slices.Equal(roots, want) {
-				t.Fatalf("restoreRootsForPlan() = %v, want %v", roots, want)
-			}
-			if got := readRestoreRootsFile(t, outside); got != "outside changed" {
-				t.Fatalf("refused entry = %q, want it untouched", got)
-			}
-			if got := readRestoreRootsFile(t, ggaAgents); got != "gga uninstalled" {
-				t.Fatalf("gga AGENTS.md = %q, want it untouched by the refused restore", got)
-			}
-		})
-	}
-}
-
 // TestRestoreRootsForPlanTempUnderLocalAppDataKeepsHomeRoot reproduces the
 // real-Windows runner: the temp directory lives under %LOCALAPPDATA%, outside
 // a temp HOME, and an entry there neither adds a root nor restores.
@@ -161,8 +77,8 @@ func TestRestoreRootsForPlanNonWindowsMatchesBase(t *testing.T) {
 	homeDir, appData := redirectedAppDataFixture(t, "linux")
 	workspaceDir := t.TempDir()
 	targets := []string{
-		filepath.Join(homeDir, ".config", "gga", "AGENTS.md"),
-		filepath.Join(appData, "gga", "AGENTS.md"),
+		filepath.Join(homeDir, ".config", "app", "AGENTS.md"),
+		filepath.Join(appData, "app", "AGENTS.md"),
 		filepath.Join(workspaceDir, ".mcp.json"),
 	}
 	if got, want := restoreRootsForPlan(homeDir, "", targets), []string{homeDir}; !slices.Equal(got, want) {
@@ -210,14 +126,14 @@ func TestRestoreRootsForPlanRefusesAppDataSymlinkedOutsideHome(t *testing.T) {
 		t.Skipf("directory symlinks unavailable: %v", err)
 	}
 	t.Setenv("APPDATA", appData)
-	ggaAgents := filepath.Join(appData, "gga", "AGENTS.md")
-	writeRestoreRootsFile(t, ggaAgents, "gga original")
-	targets := []string{ggaAgents}
+	appFile := filepath.Join(appData, "app", "AGENTS.md")
+	writeRestoreRootsFile(t, appFile, "original")
+	targets := []string{appFile}
 	manifest, err := backup.NewSnapshotter().Create(filepath.Join(t.TempDir(), "snapshot"), targets)
 	if err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
-	writeRestoreRootsFile(t, ggaAgents, "gga uninstalled")
+	writeRestoreRootsFile(t, appFile, "uninstalled")
 
 	roots := restoreRootsForPlan(homeDir, "", targets)
 	if want := []string{homeDir}; !slices.Equal(roots, want) {
@@ -227,7 +143,7 @@ func TestRestoreRootsForPlanRefusesAppDataSymlinkedOutsideHome(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "invalid OriginalPath") {
 		t.Fatalf("Restore() error = %v, want an invalid OriginalPath refusal", err)
 	}
-	if got := readRestoreRootsFile(t, filepath.Join(outside, "gga", "AGENTS.md")); got != "gga uninstalled" {
+	if got := readRestoreRootsFile(t, filepath.Join(outside, "app", "AGENTS.md")); got != "uninstalled" {
 		t.Fatalf("file behind the link = %q, want it untouched", got)
 	}
 }

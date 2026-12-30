@@ -15,7 +15,7 @@ func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 	case PresetMinimal:
 		components = []ComponentID{ComponentBrain}
 	case PresetEcosystemOnly:
-		components = []ComponentID{ComponentBrain, ComponentSkills, ComponentContext7, ComponentGGA, ComponentStatusLine, ComponentClaudeTheme}
+		components = []ComponentID{ComponentBrain, ComponentSkills, ComponentContext7, ComponentStatusLine, ComponentClaudeTheme}
 	case PresetCustom:
 		return nil
 	default: // full-yiz
@@ -24,7 +24,6 @@ func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 			ComponentSkills,
 			ComponentContext7,
 			ComponentPermission,
-			ComponentGGA,
 			ComponentStatusLine,
 			ComponentClaudeTheme,
 		}

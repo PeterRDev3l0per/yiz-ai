@@ -178,7 +178,7 @@ func backupRoot() (string, error) {
 
 // BackupRootFn is the function used to resolve the backup root directory.
 // Package-level var for testability — swapped in tests to use a temp directory.
-// Exported so tests in other packages (e.g. internal/update/upgrade) can override it.
+// Exported so tests in other packages can override it.
 var BackupRootFn = backupRoot
 
 // isRootDirUnderBackupRoot validates that dir is a direct or indirect subdirectory

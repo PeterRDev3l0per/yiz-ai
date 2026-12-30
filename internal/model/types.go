@@ -54,12 +54,16 @@ const (
 	ComponentContext7           ComponentID = "context7"
 	ComponentPersona            ComponentID = "persona"
 	ComponentPermission         ComponentID = "permissions"
-	ComponentGGA                ComponentID = "gga"
 	ComponentStatusLine         ComponentID = "statusline"
 	ComponentTheme              ComponentID = "theme"
 	ComponentClaudeTheme        ComponentID = "claude-theme"
 	ComponentOpenCodeGentleLogo ComponentID = "opencode-gentle-logo"
 )
+
+// ComponentRetiredReview is no longer a component. The ID stays so an older
+// state can drop it and a backup holding its config directory, which had the
+// same name, can still be restored.
+const ComponentRetiredReview ComponentID = "gga"
 
 type UninstallMode string
 

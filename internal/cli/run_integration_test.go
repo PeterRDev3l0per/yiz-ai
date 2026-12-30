@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,7 +19,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
-// missingBinaryLookPath simulates all installable binaries (yiz-brain, gga) as
+// missingBinaryLookPath simulates all installable binaries (yiz-brain) as
 // missing. Go availability is no longer required for yiz-brain installation
 // (pre-built binaries are downloaded directly from GitHub Releases).
 func missingBinaryLookPath(name string) (string, error) {
@@ -226,11 +225,7 @@ func TestRunInstallCodexKeepsOldRuntimeFailure(t *testing.T) {
 // TestExecuteCommandInheritsPiCodingAgentDirForChildProcesses proves that Pi
 // package-install child processes (spawned through executeCommand, the
 // runCommand default) still inherit PI_CODING_AGENT_DIR from the parent
-// process's environment for a non-brew command: commandEnv returns its base
-// (os.Environ()) unchanged whenever the command name is not "brew", so this
-// passthrough is unaffected by executeCommand explicitly building cmd.Env to
-// inject HOMEBREW_NO_AUTO_UPDATE/HOMEBREW_NO_INSTALL_CLEANUP for brew calls
-// (see TestExecuteCommandSetsHomebrewNoAutoUpdateEnvForBrewCommands).
+// process's environment.
 func TestExecuteCommandInheritsPiCodingAgentDirForChildProcesses(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the child-process probe below runs a POSIX sh one-liner")
@@ -255,38 +250,6 @@ func TestExecuteCommandInheritsPiCodingAgentDirForChildProcesses(t *testing.T) {
 	}
 }
 
-func TestRunCommandSequenceWithProgressStopsAfterFailedCommand(t *testing.T) {
-	restoreCommand := runCommand
-	t.Cleanup(func() { runCommand = restoreCommand })
-	var commands []string
-	runCommand = func(name string, args ...string) error {
-		commands = append(commands, strings.Join(append([]string{name}, args...), " "))
-		return errors.New("package install failed")
-	}
-
-	var events []pipeline.ProgressEvent
-	err := runCommandSequenceWithProgress(
-		[][]string{{"pi", "install", "npm:first"}, {"pi", "install", "npm:second"}},
-		func(event pipeline.ProgressEvent) { events = append(events, event) },
-		"agent:pi",
-	)
-	if err == nil || !strings.Contains(err.Error(), "package install failed") {
-		t.Fatalf("runCommandSequenceWithProgress() error = %v, want package failure", err)
-	}
-	if len(commands) != 1 || commands[0] != "pi install npm:first" {
-		t.Fatalf("commands = %v, want only the failed command", commands)
-	}
-	if len(events) != 2 {
-		t.Fatalf("progress events = %v, want running and failed", events)
-	}
-	if events[0].StepID != "agent:pi:pi install npm:first" || events[0].Status != pipeline.StepStatusRunning {
-		t.Fatalf("running event = %+v", events[0])
-	}
-	if events[1].StepID != events[0].StepID || events[1].Status != pipeline.StepStatusFailed || events[1].Err == nil {
-		t.Fatalf("failed event = %+v", events[1])
-	}
-}
-
 func TestRunInstallRollsBackOnComponentFailure(t *testing.T) {
 	home := t.TempDir()
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
@@ -307,27 +270,18 @@ func TestRunInstallRollsBackOnComponentFailure(t *testing.T) {
 		runCommand = restoreCommand
 		cmdLookPath = restoreLookPath
 	})
-	// Homebrew is present, so a failing GGA install fails the pipeline.
-	cmdLookPath = func(name string) (string, error) {
-		if name == "brew" {
-			return "/opt/homebrew/bin/brew", nil
-		}
-		return missingBinaryLookPath(name)
-	}
-	useMissingStandardExecutablePaths(t)
+	cmdLookPath = missingBinaryLookPath
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	runCommand = func(name string, args ...string) error {
-		// GGA installs after yiz-brain wrote its files.
-		return os.ErrPermission
-	}
+	runCommand = func(string, ...string) error { return nil }
+	failAfterInstallComponents(t)
 
 	// Use only yiz-brain (not context7) — context7 injects MCP config into
 	// the settings file and does not have a rollback step, so including it
 	// makes the before/after comparison fail even when the pipeline rollback
 	// works correctly. Context7 rollback is tracked separately.
 	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "brain,gga"},
+		[]string{"--agent", "opencode", "--component", "brain"},
 		system.DetectionResult{},
 	)
 	if err == nil {
@@ -348,11 +302,24 @@ func TestRunInstallRollsBackOnComponentFailure(t *testing.T) {
 	}
 }
 
-type failingPersonaInstallStep struct{}
+type failingInstallStep struct{}
 
-func (failingPersonaInstallStep) ID() string { return "test:fail-after-persona" }
-func (failingPersonaInstallStep) Run() error {
-	return errors.New("forced failure after persona cleanup")
+func (failingInstallStep) ID() string { return "test:fail-after-components" }
+func (failingInstallStep) Run() error {
+	return fmt.Errorf("forced failure: %w", os.ErrPermission)
+}
+
+// failAfterInstallComponents makes RunInstall fail once every component wrote
+// its files, so the pipeline has to roll them back.
+func failAfterInstallComponents(t *testing.T) {
+	t.Helper()
+	previous := installStagePlan
+	t.Cleanup(func() { installStagePlan = previous })
+	installStagePlan = func(rt *installRuntime) pipeline.StagePlan {
+		plan := previous(rt)
+		plan.Apply = append(plan.Apply, failingInstallStep{})
+		return plan
+	}
 }
 
 func TestInstallPersonaOnlyRollbackRestoresOpenCodeSettingsAfterCleanup(t *testing.T) {
@@ -381,7 +348,7 @@ func TestInstallPersonaOnlyRollbackRestoresOpenCodeSettingsAfterCleanup(t *testi
 	t.Cleanup(func() { runCommand = restoreCommand })
 	plan := runtime.stagePlan()
 	plan.Prepare = plan.Prepare[1:]
-	plan.Apply = append(plan.Apply, failingPersonaInstallStep{})
+	plan.Apply = append(plan.Apply, failingInstallStep{})
 	result := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy()).Execute(plan)
 	if result.Err == nil || !result.Rollback.Success {
 		t.Fatalf("persona-only install rollback = %#v", result)
@@ -531,13 +498,13 @@ func TestRunInstallLinuxRollsBackOnComponentFailure(t *testing.T) {
 	cmdLookPath = missingBinaryLookPath
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	// GGA installs after yiz-brain wrote its files, so its failure rolls them back.
-	runCommand = func(name string, args ...string) error { return os.ErrPermission }
+	runCommand = func(string, ...string) error { return nil }
+	failAfterInstallComponents(t)
 
 	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
 	// Exclude context7 — it has no rollback and taints the settings file.
 	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "brain,gga"},
+		[]string{"--agent", "opencode", "--component", "brain"},
 		detection,
 	)
 	if err == nil {
@@ -588,8 +555,8 @@ func TestRunInstallWorkspaceScopeRollback_SurfacesRealError(t *testing.T) {
 	cmdLookPath = missingBinaryLookPath
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	// GGA installs after yiz-brain wrote its files, so its failure rolls them back.
-	runCommand = func(name string, args ...string) error { return os.ErrPermission }
+	runCommand = func(string, ...string) error { return nil }
+	failAfterInstallComponents(t)
 
 	if err := os.Chdir(workspace); err != nil {
 		t.Fatalf("failed to change working directory to temp workspace: %v", err)
@@ -597,7 +564,7 @@ func TestRunInstallWorkspaceScopeRollback_SurfacesRealError(t *testing.T) {
 
 	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
 	_, err = RunInstall(
-		[]string{"--scope", "workspace", "--agent", "opencode", "--component", "brain,gga"},
+		[]string{"--scope", "workspace", "--agent", "opencode", "--component", "brain"},
 		detection,
 	)
 	if err == nil {
@@ -793,25 +760,16 @@ func TestRunInstallMacOSRollbackStillWorks(t *testing.T) {
 		runCommand = restoreCommand
 		cmdLookPath = restoreLookPath
 	})
-	// Homebrew is present, so a failing GGA install fails the pipeline.
-	cmdLookPath = func(name string) (string, error) {
-		if name == "brew" {
-			return "/opt/homebrew/bin/brew", nil
-		}
-		return missingBinaryLookPath(name)
-	}
-	useMissingStandardExecutablePaths(t)
+	cmdLookPath = missingBinaryLookPath
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	runCommand = func(name string, args ...string) error {
-		// GGA installs after yiz-brain wrote its files.
-		return os.ErrPermission
-	}
+	runCommand = func(string, ...string) error { return nil }
+	failAfterInstallComponents(t)
 
 	detection := macOSDetectionResult()
 	// Exclude context7 — it has no rollback and taints the settings file.
 	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "brain,gga"},
+		[]string{"--agent", "opencode", "--component", "brain"},
 		detection,
 	)
 	if err == nil {
@@ -871,117 +829,6 @@ func TestRunInstallBrainSkipsInstallWhenAlreadyOnPath(t *testing.T) {
 		if strings.Contains(cmd, "brew install yiz-brain") || (strings.Contains(cmd, "go install") && strings.Contains(cmd, "yiz-brain")) {
 			t.Fatalf("expected yiz-brain install to be skipped, but got command: %s", cmd)
 		}
-	}
-}
-
-func TestRunInstallGGASkipsInstallWhenAlreadyOnPath(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = func(name string) (string, error) {
-		return "/usr/local/bin/" + name, nil
-	}
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	detection := macOSDetectionResult()
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "gga"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	// No brew/git clone commands for GGA should have been recorded.
-	for _, cmd := range recorder.get() {
-		if strings.Contains(cmd, "gga") || strings.Contains(cmd, "gentleman-guardian-angel") {
-			t.Fatalf("expected gga install to be skipped, but got command: %s", cmd)
-		}
-	}
-
-	prModePath := filepath.Join(home, ".local", "share", "gga", "lib", "pr_mode.sh")
-	content, err := os.ReadFile(prModePath)
-	if err != nil {
-		t.Fatalf("expected gga runtime asset at %q: %v", prModePath, err)
-	}
-	if !strings.Contains(string(content), "detect_base_branch") {
-		t.Fatalf("expected pr_mode.sh to contain detect_base_branch")
-	}
-}
-
-func TestRunInstallGGALinuxIncludesTempCleanupBeforeClone(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = func(name string) (string, error) {
-		if name == "gga" {
-			return "", exec.ErrNotFound
-		}
-		return "/usr/local/bin/" + name, nil
-	}
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "gga"},
-		linuxDetectionResult(system.LinuxDistroUbuntu, "apt"),
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	commands := recorder.get()
-	cleanupIdx := -1
-	cloneIdx := -1
-	for i, cmd := range commands {
-		if strings.Contains(cmd, "rm -rf /tmp/gentleman-guardian-angel") {
-			cleanupIdx = i
-		}
-		// Match the clone intent (URL + dest) instead of the full literal command,
-		// so the test stays valid when extra flags like --depth/--branch are added.
-		if strings.Contains(cmd, "git") && strings.Contains(cmd, "https://github.com/Gentleman-Programming/gentleman-guardian-angel.git") && strings.Contains(cmd, "/tmp/gentleman-guardian-angel") {
-			cloneIdx = i
-		}
-	}
-
-	for _, cmd := range commands {
-		if strings.Contains(cmd, "gga install") || strings.Contains(cmd, "gga init") {
-			t.Fatalf("expected global gga provisioning only, got repo-level command: %s", cmd)
-		}
-	}
-
-	if cleanupIdx == -1 {
-		t.Fatalf("expected cleanup command before clone, got commands: %v", commands)
-	}
-	if cloneIdx == -1 {
-		t.Fatalf("expected clone command, got commands: %v", commands)
-	}
-	if cleanupIdx >= cloneIdx {
-		t.Fatalf("cleanup should run before clone (cleanup=%d clone=%d)", cleanupIdx, cloneIdx)
 	}
 }
 
@@ -1523,10 +1370,10 @@ func TestRunInstallCustomPresetExplicitComponentsResolveCorrectly(t *testing.T) 
 			len(result.Resolved.OrderedComponents), result.Resolved.OrderedComponents)
 	}
 
-	// Verify persona, skills, context7, gga are NOT in the plan.
+	// Verify persona, skills, context7 are NOT in the plan.
 	for _, c := range result.Resolved.OrderedComponents {
 		switch c {
-		case model.ComponentPersona, model.ComponentContext7, model.ComponentGGA:
+		case model.ComponentPersona, model.ComponentContext7:
 			t.Fatalf("unexpected component %q in custom preset plan", c)
 		}
 	}

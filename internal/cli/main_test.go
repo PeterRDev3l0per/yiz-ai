@@ -39,9 +39,6 @@ import (
 // TestRunInstallRefusesMissingKimiRegardlessOfUVPresence for that opposite,
 // deliberately-kept case.
 func TestMain(m *testing.M) {
-	if os.Getenv("YIZ_AI_TEST_BREW_FIXTURE") == "1" {
-		os.Exit(runPortableBrewFixture())
-	}
 	// Neutralize ambient agent runtime-dir overrides (PI_CODING_AGENT_DIR,
 	// OPENCODE_CONFIG_DIR) before anything else, including before the
 	// stand-in re-exec branch below: this package's catalog.AllAgents() loops
@@ -140,10 +137,3 @@ func pinGoCachesBeforeHomeIsolation() {
 }
 
 func brainPresent(name string) (string, error) { return "/usr/local/bin/" + name, nil }
-
-func useMissingStandardExecutablePaths(t *testing.T) {
-	t.Helper()
-	restoreStat := osStat
-	osStat = func(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
-	t.Cleanup(func() { osStat = restoreStat })
-}

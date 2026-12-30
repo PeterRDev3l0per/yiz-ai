@@ -19,23 +19,13 @@ type MissingDep struct {
 	InstallHint string
 }
 
-// UpdateInfo holds version update information for a single tool.
-type UpdateInfo struct {
-	Name             string
-	InstalledVersion string
-	LatestVersion    string
-	UpdateHint       string
-}
-
 type CompletePayload struct {
 	ConfiguredAgents    int
 	InstalledComponents int
-	GGAInstalled        bool
 	FailedSteps         []FailedStep
 	RollbackPerformed   bool
 	RollbackComplete    bool
 	MissingDeps         []MissingDep
-	AvailableUpdates    []UpdateInfo
 	ManualActions       []string
 }
 
@@ -59,7 +49,6 @@ func renderCompleteSuccess(data CompletePayload) string {
 	b.WriteString("\n")
 
 	renderMissingDeps(&b, data.MissingDeps)
-	renderAvailableUpdates(&b, data.AvailableUpdates)
 	renderManualActions(&b, data.ManualActions)
 
 	b.WriteString(styles.HeadingStyle.Render("Qué sigue"))
@@ -72,17 +61,6 @@ func renderCompleteSuccess(data CompletePayload) string {
 	b.WriteString("\n")
 	b.WriteString(styles.UnselectedStyle.Render("  4. Míralo en vivo en tu panel: yiz-ai panel"))
 	b.WriteString("\n\n")
-
-	if data.GGAInstalled {
-		b.WriteString(styles.HeadingStyle.Render("GGA, por proyecto"))
-		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render("  GGA quedó instalado en tu equipo."))
-		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render("  En cada repositorio corre: gga init"))
-		b.WriteString("\n")
-		b.WriteString(styles.UnselectedStyle.Render("  Después: gga install"))
-		b.WriteString("\n\n")
-	}
 
 	b.WriteString(styles.HelpStyle.Render("Presiona enter para salir."))
 
@@ -110,24 +88,6 @@ func renderMissingDeps(b *strings.Builder, deps []MissingDep) {
 	b.WriteString("\n")
 	for _, dep := range deps {
 		b.WriteString("  " + styles.WarningStyle.Render(dep.Name) + "  " + styles.SubtextStyle.Render(dep.InstallHint))
-		b.WriteString("\n")
-	}
-	b.WriteString("\n")
-}
-
-func renderAvailableUpdates(b *strings.Builder, updates []UpdateInfo) {
-	if len(updates) == 0 {
-		return
-	}
-
-	b.WriteString(styles.HeadingStyle.Render("Actualizaciones disponibles"))
-	b.WriteString("\n")
-	for _, u := range updates {
-		line := fmt.Sprintf("  %s %s -> %s", u.Name, u.InstalledVersion, u.LatestVersion)
-		b.WriteString(styles.WarningStyle.Render(line))
-		if u.UpdateHint != "" {
-			b.WriteString("  " + styles.SubtextStyle.Render(u.UpdateHint))
-		}
 		b.WriteString("\n")
 	}
 	b.WriteString("\n")
@@ -167,7 +127,6 @@ func renderCompleteFailed(data CompletePayload) string {
 
 	renderManualActions(&b, data.ManualActions)
 	renderMissingDeps(&b, data.MissingDeps)
-	renderAvailableUpdates(&b, data.AvailableUpdates)
 
 	b.WriteString(styles.HeadingStyle.Render("Qué hacer"))
 	b.WriteString("\n")

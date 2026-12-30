@@ -184,8 +184,6 @@ Marca o desmarca con espacio o enter.
     Claude trabaja solo y te pregunta en lo delicado; bloquea llaves y contraseñas
   [ ] Barra de estado
     Modelo, contexto y uso de tu suscripción, bajo la caja de texto
-  [ ] Revisión con GGA
-    Revisa tus cambios antes de cada commit
   [ ] Tema de OpenCode
     Colores para OpenCode
   [ ] Temas yiz-ai

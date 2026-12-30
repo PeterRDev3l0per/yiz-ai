@@ -1312,3 +1312,21 @@ func TestReadResolvesFormerPersonaAndPresetNames(t *testing.T) {
 		t.Fatalf("Read() = persona %q (present %t), preset %q; want mexicana, full-yiz", s.Persona, s.PersonaPresent, s.Preset)
 	}
 }
+
+func TestReadDropsTheRetiredReviewComponent(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(Dir(home), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(Path(home), []byte(`{"selection_configured":true,"components":["engram","gga","persona"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Read(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []model.ComponentID{model.ComponentBrain, model.ComponentPersona}
+	if !slices.Equal(got.Components, want) {
+		t.Fatalf("components = %v, want %v", got.Components, want)
+	}
+}

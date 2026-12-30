@@ -3,7 +3,6 @@ package cli
 import (
 	"testing"
 
-	"github.com/PeterRDev3l0per/yiz-ai/internal/installcmd"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
@@ -24,14 +23,6 @@ func TestCheckDependenciesStepDoesNotRequireUVForOtherAgents(t *testing.T) {
 	// Claude Code requires npm (not uv), and Claude Code is not Pi, so this
 	// step never even reaches a preflight check for it — proving uv is not
 	// required for npm agents this step no longer preflights at all.
-	restore := installcmd.OverrideLookPath(func(file string) (string, error) {
-		if file == "npm" {
-			return "/usr/local/bin/npm", nil
-		}
-		return "", errNotFound{}
-	})
-	t.Cleanup(restore)
-
 	step := checkDependenciesStep{
 		id:      "prepare:check-dependencies",
 		profile: system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true},
@@ -61,14 +52,6 @@ func (errNotFound) Error() string { return "not found" }
 // anymore, for a stronger reason than a nicer error message.
 
 func TestCheckDependenciesStepDoesNotBlockClaudeCodeOnMissingNpm(t *testing.T) {
-	restore := installcmd.OverrideLookPath(func(file string) (string, error) {
-		if file == "npm" {
-			return "", errNotFound{}
-		}
-		return "/usr/bin/" + file, nil
-	})
-	t.Cleanup(restore)
-
 	step := checkDependenciesStep{
 		id:      "prepare:check-dependencies",
 		profile: windowsProfile,
@@ -83,14 +66,6 @@ func TestCheckDependenciesStepDoesNotBlockClaudeCodeOnMissingNpm(t *testing.T) {
 }
 
 func TestCheckDependenciesStepDoesNotBlockOpenCodeOnMissingNpm(t *testing.T) {
-	restore := installcmd.OverrideLookPath(func(file string) (string, error) {
-		if file == "npm" {
-			return "", errNotFound{}
-		}
-		return "/usr/bin/" + file, nil
-	})
-	t.Cleanup(restore)
-
 	step := checkDependenciesStep{
 		id:      "prepare:check-dependencies",
 		profile: windowsProfile,
@@ -105,12 +80,6 @@ func TestCheckDependenciesStepDoesNotBlockOpenCodeOnMissingNpm(t *testing.T) {
 }
 
 func TestCheckDependenciesStepPassesWhenNpmPresent(t *testing.T) {
-	restore := installcmd.OverrideLookPath(func(file string) (string, error) {
-		// npm is present, everything else is too
-		return "/usr/bin/" + file, nil
-	})
-	t.Cleanup(restore)
-
 	for _, agent := range []model.AgentID{
 		model.AgentClaudeCode,
 		model.AgentOpenCode,

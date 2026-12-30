@@ -101,14 +101,14 @@ func TestNativeReviewPostApplyErrorsRestoreDeduplicatedSnapshot(t *testing.T) {
 			if branch == "install digest" {
 				installStagePlan = func(rt *installRuntime) pipeline.StagePlan {
 					plan := planFor(rt.backupRoot, rt.workspaceDir, rt.state, selection, nil)
-					// Keep the real GGA component outcome for verification.
+					// Keep the real context7 component outcome for verification.
 					for _, step := range originalInstall(rt).Apply {
-						if component, ok := step.(componentApplyStep); ok && component.component == model.ComponentGGA {
+						if component, ok := step.(componentApplyStep); ok && component.component == model.ComponentContext7 {
 							plan.Apply = append(plan.Apply, step)
 							return plan
 						}
 					}
-					t.Fatal("normal install plan has no GGA apply step")
+					t.Fatal("normal install plan has no context7 apply step")
 					return plan
 				}
 				_, runErr = RunInstall([]string{"--agent", "claude-code"}, system.DetectionResult{})

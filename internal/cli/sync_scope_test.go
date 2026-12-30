@@ -156,7 +156,7 @@ func TestSyncWorkspaceScopeDeclaresAndVerifiesPersonaWorkspaceTarget(t *testing.
 
 	// Verification contract: the workspace persona prompt is a post-sync
 	// verification target; the global one never is.
-	verification := runPostSyncVerificationWithState(home, workspace, ScopeWorkspace, selection, nil)
+	verification := runPostSyncVerification(home, workspace, ScopeWorkspace, selection)
 	verifiedDeclaration := false
 	for _, check := range verification.Checks {
 		if check.ID == "verify:sync:file:"+workspacePrompt {
@@ -285,12 +285,12 @@ func TestRunSyncWorkspaceScopeUpdatesWorkspaceWithoutGlobalMutation(t *testing.T
 	}
 	foundSkip := false
 	for _, action := range result.ManualActions {
-		if strings.Contains(action, "gga") {
+		if strings.Contains(action, string(model.ComponentStatusLine)) {
 			foundSkip = true
 		}
 	}
 	if !foundSkip {
-		t.Errorf("workspace sync did not report skipping the global-only gga component; manual actions = %v", result.ManualActions)
+		t.Errorf("workspace sync did not report skipping the global-only status line; manual actions = %v", result.ManualActions)
 	}
 
 	// The global tree — state, telemetry, backups, plugins, prompts — must be
@@ -313,7 +313,7 @@ func TestRunSyncWorkspaceScopeUpdatesWorkspaceWithoutGlobalMutation(t *testing.T
 // workspace sync selecting yiz-brain, Context7, Skills, and Permission (the
 // components that resolve a workspace-managed OpenCode settings authority)
 // must write and verify their workspace targets while the global tree — files
-// and directories — stays byte-identical. GGA, ClaudeTheme, and the OpenCode
+// and directories — stays byte-identical. ClaudeTheme and the OpenCode
 // Gentle Logo are deliberately absent: they are global-only and skipped by
 // design, not silently expected to work.
 func TestRunSyncWorkspaceScopeUpdatesOpenCodeManagedComponentsWithoutGlobalMutation(t *testing.T) {

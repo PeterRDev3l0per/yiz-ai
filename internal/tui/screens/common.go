@@ -4,6 +4,15 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 )
 
+// spinnerFrames are the unicode spinner animation frames used across screens.
+var spinnerFrames = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+
+// SpinnerChar returns the spinner animation character for the given frame index.
+// Exported so model.go can use it without duplicating spinnerFrames.
+func SpinnerChar(frame int) string {
+	return spinnerFrames[frame%len(spinnerFrames)]
+}
+
 func renderOptions(options []string, cursor int) string {
 	output := ""
 	for idx, option := range options {

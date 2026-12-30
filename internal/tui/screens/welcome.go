@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/rivo/uniseg"
 )
@@ -12,21 +11,12 @@ import (
 const welcomeHelpText = "↑↓ mover   enter elegir   q salir"
 
 // WelcomeOptions returns the welcome menu options.
-func WelcomeOptions(updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool) []string {
-	upgradeLabel := "Actualizar herramientas"
-	if updateCheckDone && update.HasUpdates(updateResults) {
-		upgradeLabel = "Actualizar herramientas ★"
-	} else if updateCheckDone && !update.HasUpdates(updateResults) {
-		upgradeLabel = "Actualizar herramientas (al día)"
-	}
-
+func WelcomeOptions(hasEngines bool) []string {
 	_ = hasEngines
 
 	opts := []string{
 		"Instalar",
-		upgradeLabel,
 		"Sincronizar",
-		"Actualizar y sincronizar",
 		"Modelos",
 		"Agentes propios",
 	}
@@ -39,19 +29,19 @@ func WelcomeOptions(updateResults []update.UpdateResult, updateCheckDone bool, h
 	return opts
 }
 
-func RenderWelcome(cursor int, version string, updateBanner string, updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool) string {
-	return RenderWelcomeWithWidth(cursor, version, updateBanner, updateResults, updateCheckDone, hasEngines, 0)
+func RenderWelcome(cursor int, version string, hasEngines bool) string {
+	return RenderWelcomeWithWidth(cursor, version, hasEngines, 0)
 }
 
-func RenderWelcomeWithWidth(cursor int, version string, updateBanner string, updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool, width int) string {
-	return RenderWelcomeWithSize(cursor, version, updateBanner, updateResults, updateCheckDone, hasEngines, width, 0)
+func RenderWelcomeWithWidth(cursor int, version string, hasEngines bool, width int) string {
+	return RenderWelcomeWithSize(cursor, version, hasEngines, width, 0)
 }
 
 // RenderWelcomeWithSize renders the welcome screen to fit the terminal. A zero
 // width or height means that dimension is unknown.
-func RenderWelcomeWithSize(cursor int, version string, updateBanner string, updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool, width int, height int) string {
-	options := WelcomeOptions(updateResults, updateCheckDone, hasEngines)
-	render := func(includeLogo, includeOptional, compact bool) string {
+func RenderWelcomeWithSize(cursor int, version string, hasEngines bool, width int, height int) string {
+	options := WelcomeOptions(hasEngines)
+	render := func(includeLogo, compact bool) string {
 		var b strings.Builder
 
 		if includeLogo {
@@ -61,13 +51,6 @@ func RenderWelcomeWithSize(cursor int, version string, updateBanner string, upda
 		if !compact {
 			b.WriteString(styles.SubtextStyle.Render(styles.Tagline(version)))
 			b.WriteString("\n")
-
-			if includeOptional {
-				if updateBanner != "" {
-					b.WriteString(styles.WarningStyle.Render(wrapWelcomeBanner(updateBanner, welcomeContentWidth(width))))
-					b.WriteString("\n")
-				}
-			}
 		}
 
 		if !compact && includeLogo {
@@ -110,16 +93,16 @@ func RenderWelcomeWithSize(cursor int, version string, updateBanner string, upda
 			(height <= 0 || lipgloss.Height(view) <= height)
 	}
 
-	view := render(true, true, false)
+	view := render(true, false)
 	if !fitsViewport(view) {
 		// The logo is optional chrome; keep the menu and controls visible when
 		// the measured terminal viewport cannot hold the full welcome screen.
-		view = render(false, true, false)
+		view = render(false, false)
 	}
 	if !fitsViewport(view) {
-		// Drop optional chrome and the frame only after measuring the logo-free view.
+		// Drop the frame only after measuring the logo-free view.
 		// The complete menu, primary action, and help line remain visible.
-		view = render(false, false, true)
+		view = render(false, true)
 	}
 	if !fitsViewport(view) {
 		// A viewport shorter than the compact menu still needs a safe, actionable
@@ -230,18 +213,6 @@ func welcomeFrameStyle(width int) lipgloss.Style {
 		return styles.FrameStyle.MaxWidth(width)
 	}
 	return styles.FrameStyle.Width(width - borderWidth)
-}
-
-func wrapWelcomeBanner(text string, width int) string {
-	if width <= 0 {
-		return text
-	}
-	lines := strings.Split(text, "\n")
-	wrapped := make([]string, 0, len(lines))
-	for _, line := range lines {
-		wrapped = append(wrapped, wrapPlainLine(line, width)...)
-	}
-	return strings.Join(wrapped, "\n")
 }
 
 func wrapPlainLine(line string, width int) []string {

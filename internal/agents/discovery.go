@@ -81,7 +81,7 @@ type SelectionScopeMode uint8
 
 const (
 	// SelectionScopeFilesystemFallback preserves behavior for missing state and
-	// incidental state written before installation, such as the update cooldown.
+	// incidental state written before installation, such as an old update date.
 	SelectionScopeFilesystemFallback SelectionScopeMode = iota
 	// SelectionScopeConfigured means AgentIDs is authoritative, including when it
 	// is empty because the user deliberately saved an empty selection.
@@ -102,7 +102,7 @@ type SelectionScope struct {
 // non-empty installed_agents list is always authoritative for backward
 // compatibility. An empty list becomes authoritative only after installation
 // recorded SelectionConfigured; otherwise it may be incidental state created by
-// non-install flows such as the update cooldown.
+// non-install flows such as an old update date.
 func SelectionScopeFromInstallState(s state.InstallState) SelectionScope {
 	// A saved state may name an agent this release no longer supports. It is
 	// skipped, and the selection stays configured so the rest still syncs.

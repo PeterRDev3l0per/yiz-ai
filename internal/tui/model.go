@@ -31,36 +31,10 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
-
-// tuiNowFn returns the current time for the update-check cooldown gate.
-// Package-level var so tests can inject a deterministic clock.
-var tuiNowFn = time.Now
-
-// updateCheckFn is the remote-check boundary, replaceable by deterministic tests.
-var updateCheckFn = update.CheckAll
-
-// tuiOpenBrowserFn opens a URL in the default system browser.
-// Package-level var so tests can inject a stub without spawning a process.
-// Returns a non-nil error when the browser cannot be opened; callers fall back
-// to printing the URL to stdout.
-var tuiOpenBrowserFn = func(url string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = execCommandFn("open", url)
-	case "windows":
-		cmd = execCommandFn("rundll32", "url.dll,FileProtocolHandler", url)
-	default:
-		cmd = execCommandFn("xdg-open", url)
-	}
-	return cmd.Start()
-}
 
 var modelPickerSettingsPath = opencode.DefaultSettingsPath
 var modelPickerWorkingDir = os.Getwd
@@ -364,20 +338,6 @@ type BackupRestoreMsg struct {
 	Err error
 }
 
-// UpdateCheckResultMsg is sent when the background update check completes.
-type UpdateCheckResultMsg struct {
-	Results []update.UpdateResult
-	State   update.CheckState
-	// Forced marks a zero-TTL refresh result so its failure cannot auto-retry.
-	Forced bool
-}
-
-// UpgradeDoneMsg is sent when the upgrade operation completes.
-type UpgradeDoneMsg struct {
-	Report upgrade.UpgradeReport
-	Err    error
-}
-
 // SyncDoneMsg is sent when the sync operation completes.
 type SyncDoneMsg struct {
 	Files         []string
@@ -393,14 +353,6 @@ type UninstallDoneMsg struct {
 	Err       error
 	SyncFiles []string // only set for CleanInstall mode
 	SyncErr   error    // only set for CleanInstall mode
-}
-
-// UpgradePhaseCompletedMsg is sent by startUpgradeSync when the upgrade phase
-// finishes (before the sync phase begins). This enables the intermediate "sync
-// running" state to be displayed.
-type UpgradePhaseCompletedMsg struct {
-	Report upgrade.UpgradeReport
-	Err    error
 }
 
 // AgentBuilderGeneratedMsg is sent when the AI generation goroutine completes.
@@ -440,9 +392,6 @@ type AgentBuilderState struct {
 	InstallErr       error
 	PreviewScroll    int
 }
-
-// UpgradeFunc is the signature of the function injected to perform tool upgrades.
-type UpgradeFunc func(ctx context.Context, results []update.UpdateResult) upgrade.UpgradeReport
 
 // SyncFunc is the signature of the function injected to perform config sync.
 // When overrides is non-nil, the sync merges those model assignments into the
@@ -515,9 +464,7 @@ const (
 	ScreenDeleteConfirm
 	ScreenDeleteResult
 	ScreenRenameBackup
-	ScreenUpgrade
 	ScreenSync
-	ScreenUpgradeSync
 	ScreenModelConfig
 	ScreenUninstallMode
 	ScreenUninstall
@@ -533,10 +480,6 @@ const (
 	ScreenAgentBuilderPreview
 	ScreenAgentBuilderInstalling
 	ScreenAgentBuilderComplete
-	// ScreenUpdatePrompt is shown BEFORE ScreenWelcome when an update is available
-	// at launch. No snooze or skip state is persisted — shown on every launch with
-	// a pending update. Keys: u=update+quit, c/Enter=keep→Welcome, v=view changes.
-	ScreenUpdatePrompt
 	// ScreenCompact chooses when Claude Code compacts a conversation.
 	ScreenCompact
 )
@@ -624,13 +567,6 @@ type Model struct {
 	// When nil, the backup list is not refreshed automatically.
 	ListBackupsFn ListBackupsFn
 
-	// UpdateResults holds the results of the background update check.
-	UpdateResults []update.UpdateResult
-
-	// UpdateCheckDone is true once the background update check has completed.
-	UpdateCheckDone  bool
-	UpdateCheckState update.CheckState
-
 	// pipelineRunning tracks whether the pipeline goroutine is active.
 	pipelineRunning bool
 
@@ -641,11 +577,7 @@ type Model struct {
 	// is allowed to update the current picker state.
 	codexModelDiscoveryRequest uint64
 
-	// TUI operations — set by startUpgrade / startSync / startUpgradeSync goroutines.
-
-	// UpgradeReport holds the result of the last upgrade run.
-	// nil means the upgrade has not been run yet or is currently running.
-	UpgradeReport *upgrade.UpgradeReport
+	// TUI operations — set by the startSync goroutine.
 
 	// SyncFiles holds the list of files changed during the last sync run.
 	SyncFiles         []string
@@ -653,9 +585,6 @@ type Model struct {
 
 	// SyncErr holds the error from the last sync run (nil on success).
 	SyncErr error
-
-	// UpgradeFn is injected at construction time and called to perform upgrades.
-	UpgradeFn UpgradeFunc
 
 	compactPercent int
 	compactSaved   bool
@@ -676,20 +605,17 @@ type Model struct {
 	// Cleared after the sync completes (SyncDoneMsg handler).
 	PendingSyncOverrides *model.SyncOverrides
 
-	// OperationRunning is true while an upgrade/sync/upgrade-sync goroutine is
+	// OperationRunning is true while a sync or uninstall goroutine is
 	// executing. Prevents concurrent operation launches.
 	OperationRunning bool
 
 	// OperationMode records which operation is running or was last run.
-	// Values: "upgrade", "sync", "upgrade-sync", "uninstall".
+	// Values: "sync", "uninstall".
 	OperationMode string
 
-	// HasSyncRun is true once a sync or upgrade-sync operation has completed.
+	// HasSyncRun is true once a sync operation has completed.
 	// It distinguishes "sync hasn't run yet" (false) from "sync ran with 0 changes" (true, filesChanged=0).
 	HasSyncRun bool
-
-	// UpgradeErr holds the error from the last upgrade run (nil on success).
-	UpgradeErr error
 
 	// UninstallMode holds the selected uninstall mode (partial, full, full-remove).
 	UninstallMode model.UninstallMode
@@ -913,25 +839,8 @@ func installStateModelAssignments(assignments map[string]state.ModelAssignmentSt
 	return out
 }
 
-func (m Model) updateCheckCommand(ttl time.Duration) tea.Cmd {
-	profile := m.Detection.System.Profile
-	home := homeDir()
-
-	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		report := update.CheckAllWithCooldownReport(ctx, profile, home, ttl,
-			tuiNowFn,
-			updateCheckFn,
-		)
-		return UpdateCheckResultMsg{Results: report.Results, State: report.State, Forced: ttl == 0}
-	}
-}
-
 func (m Model) Init() tea.Cmd {
-	updateCmd := m.updateCheckCommand(update.UpdateCheckTTL)
-
-	return tea.Batch(updateCmd, openCodePresentationCommand())
+	return openCodePresentationCommand()
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -952,15 +861,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tickCmd()
 		}
 		// Keep spinner running for operation screens.
-		if m.OperationRunning || (m.Screen == ScreenUpgrade && !m.UpdateCheckDone) ||
-			(m.Screen == ScreenUpgradeSync && !m.UpdateCheckDone) {
-			m.SpinnerFrame = (m.SpinnerFrame + 1) % 10
-			return m, tickCmd()
-		}
-		// Keep spinner running on ScreenUpdatePrompt while the update check is
-		// still in-flight. Once UpdateCheckDone is true, the ticker is no longer
-		// needed for this screen and is intentionally not re-scheduled.
-		if m.Screen == ScreenUpdatePrompt && !m.UpdateCheckDone {
+		if m.OperationRunning {
 			m.SpinnerFrame = (m.SpinnerFrame + 1) % 10
 			return m, tickCmd()
 		}
@@ -1029,29 +930,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		return m.handleBackupRestore(msg)
-	case UpdateCheckResultMsg:
-		m.UpdateResults = msg.Results
-		m.UpdateCheckDone = true
-		m.UpdateCheckState = msg.State
-		for _, result := range msg.Results {
-			if result.Status == update.CheckFailed {
-				m.UpdateCheckState = update.CheckUnsuccessful
-			}
-		}
-		// An upgrade screen opened during startup gets one fresh check after
-		// omission or failure. Never automatically retry that forced check.
-		if !msg.Forced && (m.UpdateCheckState == update.CheckSkipped || m.UpdateCheckState == update.CheckUnsuccessful) &&
-			(m.Screen == ScreenUpgrade || m.Screen == ScreenUpgradeSync) {
-			m.UpdateCheckDone = false
-			return m, tea.Batch(tickCmd(), m.updateCheckCommand(0))
-		}
-		// Show the pre-Welcome update prompt only when the user is still on the
-		// initial Welcome screen. The update check is async (~10 s) so if the user
-		// has already navigated into a flow we must not interrupt them mid-action.
-		if update.HasUpdates(m.UpdateResults) && m.Screen == ScreenWelcome {
-			m.setScreen(ScreenUpdatePrompt)
-		}
-		return m, nil
 	case screens.RuntimeCatalogDiscoveryMsg:
 		if !m.activePicker() || msg.RequestID != m.runtimeCatalogDiscoveryRequest || msg.ProjectDir != m.ModelPicker.CatalogProjectDir {
 			return m, nil
@@ -1066,24 +944,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.CodexModelPicker.ModelCapabilities = msg.Capabilities
 		screens.ClampCodexEffortCursor(&m.CodexModelPicker)
 		return m, nil
-	case UpgradeDoneMsg:
-		if m.Screen != ScreenUpgrade && m.Screen != ScreenUpdatePrompt {
-			return m, nil
-		}
-		m.OperationRunning = false
-		m.UpgradeErr = msg.Err
-		if msg.Err == nil {
-			report := msg.Report
-			m.UpgradeReport = &report
-			if report.ExitRequested {
-				return m, tea.Quit
-			}
-		}
-		m.UpdateResults = nil
-		m.UpdateCheckDone = false
-		return m, m.Init()
 	case SyncDoneMsg:
-		if m.Screen != ScreenSync && m.Screen != ScreenUpgradeSync {
+		if m.Screen != ScreenSync {
 			return m, nil
 		}
 		m.OperationRunning = false
@@ -1105,22 +967,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.SyncCleanInstallErr = msg.SyncErr
 		m.setScreen(ScreenUninstallResult)
 		return m, nil
-	case UpgradePhaseCompletedMsg:
-		if m.Screen != ScreenUpgradeSync {
-			return m, nil
-		}
-		// Upgrade phase done; sync phase is about to start (OperationRunning stays true).
-		m.UpgradeErr = msg.Err
-		if msg.Err == nil {
-			report := msg.Report
-			m.UpgradeReport = &report
-			if report.ExitRequested {
-				return m, tea.Quit
-			}
-		}
-		m.UpdateResults = nil
-		m.UpdateCheckDone = false
-		return m, m.Init()
 	case tea.KeyMsg:
 		if m.Screen == ScreenRenameBackup {
 			return m.handleRenameInput(msg)
@@ -1276,7 +1122,7 @@ func (m Model) findProgressItem(stepID string) int {
 
 func (m Model) View() string {
 	view := m.screenView()
-	if m.Screen == ScreenWelcome || m.Screen == ScreenUpdatePrompt || m.Width < minFramedWidth {
+	if m.Screen == ScreenWelcome || m.Width < minFramedWidth {
 		return view
 	}
 	framed := styles.FrameStyle.Width(m.Width - styles.FrameStyle.GetHorizontalBorderSize()).Render(strings.TrimRight(view, "\n"))
@@ -1293,26 +1139,11 @@ const minFramedWidth = 60
 func (m Model) screenView() string {
 	switch m.Screen {
 	case ScreenWelcome:
-		var banner string
-		if m.UpdateCheckDone && update.HasUpdates(m.UpdateResults) {
-			banner = "Hay actualizaciones: " + update.UpdateSummaryLine(m.UpdateResults)
-		}
-		return screens.RenderWelcomeWithSize(
-			m.Cursor, m.Version, banner, m.UpdateResults, m.UpdateCheckDone && m.UpdateCheckState == update.CheckCompleted, m.hasAgentBuilderEngines(),
-			m.Width, m.Height,
-		)
-	case ScreenUpgrade:
-		return screens.RenderUpgradeWithWidth(m.UpdateResults, m.UpgradeReport, m.UpgradeErr, m.OperationRunning, m.UpdateCheckDone, m.Cursor, m.SpinnerFrame, m.Width)
+		return screens.RenderWelcomeWithSize(m.Cursor, m.Version, m.hasAgentBuilderEngines(), m.Width, m.Height)
 	case ScreenSync:
 		return screens.RenderSync(m.SyncFiles, m.SyncErr, m.OperationRunning, m.HasSyncRun, m.SpinnerFrame, m.SyncManualActions)
 	case ScreenModelConfig:
 		return screens.RenderModelConfig(m.Cursor)
-	case ScreenUpgradeSync:
-		out := screens.RenderUpgradeSyncWithWidth(m.UpdateResults, m.UpgradeReport, m.SyncFiles, m.UpgradeErr, m.SyncErr, m.OperationRunning, m.UpdateCheckDone, m.Cursor, m.SpinnerFrame, m.Width)
-		if !m.OperationRunning && m.SyncErr == nil && len(m.SyncManualActions) > 0 {
-			out += "\n\nManual actions required:\n- " + strings.Join(m.SyncManualActions, "\n- ")
-		}
-		return out
 	case ScreenUninstallMode:
 		return screens.RenderUninstallMode(m.Cursor)
 	case ScreenUninstall:
@@ -1372,13 +1203,11 @@ func (m Model) screenView() string {
 	case ScreenComplete:
 		return screens.RenderComplete(screens.CompletePayload{
 			ConfiguredAgents:    len(m.Selection.Agents),
-			InstalledComponents: installedComponentCount(m.Selection.Components, m.Execution.DeferredComponents),
-			GGAInstalled:        hasSelectedComponent(m.Selection.Components, model.ComponentGGA) && !slices.Contains(m.Execution.DeferredComponents, model.ComponentGGA),
+			InstalledComponents: len(m.Selection.Components),
 			FailedSteps:         extractFailedSteps(m.Execution),
 			RollbackPerformed:   len(m.Execution.Rollback.Steps) > 0,
 			RollbackComplete:    m.Execution.Rollback.Success,
 			MissingDeps:         extractMissingDeps(m.Detection),
-			AvailableUpdates:    extractAvailableUpdates(m.UpdateResults),
 			ManualActions:       m.Execution.ManualActions,
 		})
 	case ScreenBackups:
@@ -1417,8 +1246,6 @@ func (m Model) screenView() string {
 		return screens.RenderABInstalling(engineName, m.SpinnerFrame, m.AgentBuilder.InstallErr)
 	case ScreenAgentBuilderComplete:
 		return screens.RenderABComplete(m.AgentBuilder.Generated, m.AgentBuilder.InstallResults)
-	case ScreenUpdatePrompt:
-		return screens.RenderUpdatePrompt(m.UpdateResults, m.Cursor, m.SpinnerFrame, m.UpdateCheckDone)
 	default:
 		return ""
 	}
@@ -1563,12 +1390,6 @@ func (m Model) handleKeyPress(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	// ScreenUpdatePrompt has its own dedicated key handlers that take priority
-	// over the generic navigation below. All three actions (u/v/c) are handled
-	// here so the generic enter/esc/up/down logic is bypassed for this screen.
-	if m.Screen == ScreenUpdatePrompt {
-		return m.handleUpdatePromptKey(keyStr)
-	}
 	if m.OperationRunning && keyStr != "q" && keyStr != "ctrl+c" {
 		return m, nil
 	}
@@ -1782,7 +1603,7 @@ func (m Model) isModelPickerSeparatorCursor() bool {
 func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 	switch m.Screen {
 	case ScreenWelcome:
-		options := screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, m.hasAgentBuilderEngines())
+		options := screens.WelcomeOptions(m.hasAgentBuilderEngines())
 		if m.Cursor >= 0 && m.Cursor < len(options) {
 			switch options[m.Cursor] {
 			case "Salir":
@@ -1795,41 +1616,19 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.setScreen(ScreenDetection)
 		case 1:
 			m = m.withResetOperationState()
-			m.setScreen(ScreenUpgrade)
-			if m.UpdateCheckDone && m.UpdateCheckState != update.CheckCompleted {
-				m.UpdateCheckDone = false
-				return m, tea.Batch(tickCmd(), m.updateCheckCommand(0))
-			}
-			// Start spinner for update check waiting state.
-			if !m.UpdateCheckDone {
-				return m, tickCmd()
-			}
-		case 2:
-			m = m.withResetOperationState()
 			m.setScreen(ScreenSync)
-		case 3:
-			m = m.withResetOperationState()
-			m.setScreen(ScreenUpgradeSync)
-			if m.UpdateCheckDone && m.UpdateCheckState != update.CheckCompleted {
-				m.UpdateCheckDone = false
-				return m, tea.Batch(tickCmd(), m.updateCheckCommand(0))
-			}
-			// Start spinner for update check waiting state.
-			if !m.UpdateCheckDone {
-				return m, tickCmd()
-			}
-		case 4:
+		case 2:
 			if singleAgentOffered() {
 				m.enterClaudeModelConfig()
 				return m, nil
 			}
 			m.setScreen(ScreenModelConfig)
-		case 5:
+		case 3:
 			m.CustomAgentsErr = nil
 			m.setScreen(ScreenCustomAgents)
 			return m, nil
 		default:
-			next := 6
+			next := 4
 
 			if m.Cursor == next {
 				m.setScreen(ScreenBackups)
@@ -1979,30 +1778,6 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		m = m.withResetUninstallState()
 		m.setScreen(ScreenWelcome)
 		return m, nil
-	case ScreenUpgrade:
-		// Guard: don't re-launch while running.
-		if m.OperationRunning {
-			return m, nil
-		}
-		// If showing results (UpgradeReport != nil or UpgradeErr != nil), return to welcome.
-		if m.UpgradeReport != nil || m.UpgradeErr != nil {
-			m = m.withResetOperationState()
-			m.setScreen(ScreenWelcome)
-			return m, nil
-		}
-		// If update check is not done yet, no-op.
-		if !m.UpdateCheckDone {
-			return m, nil
-		}
-		// If no updates available, just return to welcome.
-		if !update.HasUpdates(m.UpdateResults) {
-			m.setScreen(ScreenWelcome)
-			return m, nil
-		}
-		// Start upgrade.
-		m.OperationRunning = true
-		m.OperationMode = "upgrade"
-		return m, tea.Batch(tickCmd(), m.startUpgrade())
 	case ScreenSync:
 		// Guard: don't re-launch while running.
 		if m.OperationRunning {
@@ -2018,24 +1793,6 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		m.OperationRunning = true
 		m.OperationMode = "sync"
 		return m, tea.Batch(tickCmd(), m.startSync(m.PendingSyncOverrides))
-	case ScreenUpgradeSync:
-		// Guard: don't re-launch while running.
-		if m.OperationRunning {
-			return m, nil
-		}
-		// If operations are done, return to welcome.
-		if m.HasSyncRun || m.UpgradeReport != nil || m.UpgradeErr != nil {
-			m = m.withResetOperationState()
-			m.setScreen(ScreenWelcome)
-			return m, nil
-		}
-		if !m.UpdateCheckDone {
-			return m, nil
-		}
-		// Start upgrade+sync.
-		m.OperationRunning = true
-		m.OperationMode = "upgrade-sync"
-		return m, tea.Batch(tickCmd(), m.startUpgradeSync())
 	case ScreenModelConfig:
 		switch m.Cursor {
 		case 0: // Configure Claude models
@@ -2495,24 +2252,6 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		}
 	case ScreenAgentBuilderComplete:
 		m.setScreen(ScreenCustomAgents)
-	case ScreenUpdatePrompt:
-		// Cursor maps to: 0=Update now, 1=View changes, 2=Keep current version.
-		// Enter always confirms the currently highlighted option.
-		// Direct key presses (u/v/c) are handled separately in handleUpdatePromptKey.
-		switch m.Cursor {
-		case 0: // Update now — guard against duplicate/concurrent upgrades.
-			if m.OperationRunning {
-				return m, nil
-			}
-			m.OperationRunning = true
-			m.OperationMode = "upgrade"
-			m.setScreen(ScreenUpgrade)
-			return m, tea.Batch(tickCmd(), m.startUpgrade())
-		case 1: // View changes
-			return m.openUpdateReleaseURL()
-		default: // Keep current version (cursor=2) or any other position
-			m.setScreen(ScreenWelcome)
-		}
 	}
 
 	return m, nil
@@ -2625,8 +2364,6 @@ func (m Model) withResetSyncState() Model {
 // returning a new Model with these fields cleared (value-receiver pattern for MVU).
 // This includes clearing PendingSyncOverrides, unlike withResetSyncState.
 func (m Model) withResetOperationState() Model {
-	m.UpgradeReport = nil
-	m.UpgradeErr = nil
 	m.SyncFiles = nil
 	m.SyncManualActions = nil
 	m.SyncErr = nil
@@ -2653,95 +2390,6 @@ func (m Model) withResetUninstallState() Model {
 	m.OperationMode = ""
 	m.Cursor = 0
 	return m
-}
-
-// handleUpdatePromptKey processes key events on ScreenUpdatePrompt.
-//
-// Key bindings:
-//
-//	up / down → move cursor through the three options (wraps around)
-//	enter     → confirm the currently highlighted option (cursor-driven)
-//	u         → shortcut: run upgrade regardless of cursor position
-//	v         → shortcut: open release notes URL in browser; fallback: print URL; stay on screen
-//	c         → shortcut: keep current version (go to Welcome) regardless of cursor
-//	q, ctrl+c → quit
-func (m Model) handleUpdatePromptKey(keyStr string) (tea.Model, tea.Cmd) {
-	const optCount = 3
-	switch keyStr {
-	case "ctrl+c", "q":
-		return m, tea.Quit
-	case "esc":
-		m.setScreen(ScreenWelcome)
-		return m, nil
-	case "up":
-		if m.Cursor > 0 {
-			m.Cursor--
-		} else {
-			m.Cursor = optCount - 1
-		}
-		return m, nil
-	case "down":
-		if m.Cursor+1 < optCount {
-			m.Cursor++
-		} else {
-			m.Cursor = 0
-		}
-		return m, nil
-	case "enter":
-		// Confirm the highlighted option — same as confirmSelection() for this screen.
-		return m.confirmSelection()
-	case "u":
-		// Guard against duplicate/concurrent upgrades — mirrors ScreenUpgrade behavior.
-		if m.OperationRunning {
-			return m, nil
-		}
-		m.OperationRunning = true
-		m.OperationMode = "upgrade"
-		m.setScreen(ScreenUpgrade)
-		return m, tea.Batch(tickCmd(), m.startUpgrade())
-	case "v":
-		return m.openUpdateReleaseURL()
-	case "c":
-		m.setScreen(ScreenWelcome)
-		return m, nil
-	}
-	return m, nil
-}
-
-// openUpdateReleaseURL attempts to open the release notes URL for the first
-// available update result in the default system browser. When the browser cannot
-// be opened the URL is printed to stdout as a fallback. The screen stays on
-// ScreenUpdatePrompt in both cases (the user may still choose to update or keep).
-func (m Model) openUpdateReleaseURL() (tea.Model, tea.Cmd) {
-	var releaseURL string
-	for _, r := range m.UpdateResults {
-		if r.Status == update.UpdateAvailable && r.ReleaseURL != "" {
-			releaseURL = r.ReleaseURL
-			break
-		}
-	}
-	if releaseURL != "" {
-		if err := tuiOpenBrowserFn(releaseURL); err != nil {
-			// Fallback: print the URL so the user can open it manually.
-			fmt.Println("Release notes:", releaseURL)
-		}
-	}
-	// Stay on ScreenUpdatePrompt so the user can still choose to update or keep.
-	return m, nil
-}
-
-// startUpgrade launches the upgrade goroutine and returns a tea.Cmd.
-func (m Model) startUpgrade() tea.Cmd {
-	upgradeFn := m.UpgradeFn
-	updateResults := m.UpdateResults
-	return func() tea.Msg {
-		if upgradeFn == nil {
-			return UpgradeDoneMsg{Err: fmt.Errorf("upgrade function not configured")}
-		}
-		ctx := context.Background()
-		report := upgradeFn(ctx, updateResults)
-		return UpgradeDoneMsg{Report: report}
-	}
 }
 
 // startSync launches the sync goroutine and returns a tea.Cmd.
@@ -2952,45 +2600,6 @@ func (m Model) detectProjectBrainData() bool {
 	return info.IsDir()
 }
 
-// startUpgradeSync runs upgrade then sync sequentially via tea.Sequence.
-// Design decision: sync runs regardless of tool-level upgrade outcome.
-// Tool-level upgrade failures are per-tool (in UpgradeReport.Results), not fatal.
-//
-// The first command runs the upgrade and sends UpgradePhaseCompletedMsg
-// (so the UI can show State 2: sync running). The second command runs sync
-// and sends SyncDoneMsg.
-func (m Model) startUpgradeSync() tea.Cmd {
-	upgradeFn := m.UpgradeFn
-	syncFn := m.SyncFn
-	detailed := m.SyncDetailedFn
-	updateResults := m.UpdateResults
-	upgradeCmd := func() tea.Msg {
-		if upgradeFn == nil {
-			return UpgradePhaseCompletedMsg{Err: fmt.Errorf("upgrade function not configured")}
-		}
-		ctx := context.Background()
-		report := upgradeFn(ctx, updateResults)
-		return UpgradePhaseCompletedMsg{Report: report}
-	}
-
-	syncCmd := func() tea.Msg {
-		if detailed != nil {
-			files, actions, err := detailed(nil)
-			return SyncDoneMsg{Files: files, ManualActions: actions, Err: err}
-		}
-		if syncFn == nil {
-			return SyncDoneMsg{Err: fmt.Errorf("sync function not configured")}
-		}
-		// Overrides are intentionally nil: upgrade-sync is triggered from
-		// Welcome menu, not ModelConfig. PendingSyncOverrides is cleared
-		// by withResetOperationState before entering this flow.
-		files, err := syncFn(nil)
-		return SyncDoneMsg{Files: files, Err: err}
-	}
-
-	return tea.Sequence(upgradeCmd, syncCmd)
-}
-
 // restoreBackup triggers a backup restore in a goroutine.
 func (m Model) restoreBackup(manifest backup.Manifest) (tea.Model, tea.Cmd) {
 	if m.RestoreFn == nil {
@@ -3042,7 +2651,7 @@ func buildProgressLabels(resolved planner.ResolvedPlan, communityTools []model.C
 }
 
 func (m Model) goBack(cmd *tea.Cmd) Model {
-	// Block navigation while an operation (upgrade/sync/uninstall) is running.
+	// Block navigation while an operation (sync/uninstall) is running.
 	if m.OperationRunning {
 		return m
 	}
@@ -3052,12 +2661,6 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 		return m
 	}
 
-	// Esc on the update prompt dismisses it and proceeds to Welcome
-	// (equivalent to "Keep current version").
-	if m.Screen == ScreenUpdatePrompt {
-		m.setScreen(ScreenWelcome)
-		return m
-	}
 	if m.Screen == ScreenOpenCodeBackground {
 		m.BackgroundIntent = m.backgroundPromptOriginal
 		m.BackgroundPersist = ""
@@ -3312,11 +2915,6 @@ func (m *Model) setScreen(next Screen) {
 	m.PreviousScreen = m.Screen
 	m.Screen = next
 	m.Cursor = 0
-	// Safe default: start on "Keep current version" (index 2) so an accidental
-	// Enter press does not trigger an upgrade.
-	if next == ScreenUpdatePrompt {
-		m.Cursor = 2
-	}
 	if next == ScreenPersona {
 		m.Cursor = max(0, slices.Index(screens.PersonaOptions(), m.Selection.Persona))
 	}
@@ -3387,22 +2985,9 @@ func (m Model) optionCount() int {
 	case ScreenCompact:
 		return len(screens.CompactPercents) + 1
 	case ScreenWelcome:
-		return len(screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, m.hasAgentBuilderEngines()))
-	case ScreenUpgrade:
-		if m.UpgradeReport != nil || m.UpgradeErr != nil {
-			return 0
-		}
-		if !m.UpdateCheckDone {
-			return 0 // no options while checking
-		}
-		return 1 // "upgrade all" or "return" when up to date
+		return len(screens.WelcomeOptions(m.hasAgentBuilderEngines()))
 	case ScreenSync:
 		if m.HasSyncRun {
-			return 0
-		}
-		return 1
-	case ScreenUpgradeSync:
-		if m.HasSyncRun || m.UpgradeReport != nil || m.UpgradeErr != nil {
 			return 0
 		}
 		return 1
@@ -3495,8 +3080,6 @@ func (m Model) optionCount() int {
 		return 0 // no cursor navigation while installing
 	case ScreenAgentBuilderComplete:
 		return 0
-	case ScreenUpdatePrompt:
-		return len(screens.UpdatePromptOptions()) // Update now / View changes / Keep current
 	default:
 		return 0
 	}
@@ -3875,21 +3458,6 @@ func extractFailedSteps(result pipeline.ExecutionResult) []screens.FailedStep {
 	return failed
 }
 
-func extractAvailableUpdates(results []update.UpdateResult) []screens.UpdateInfo {
-	var updates []screens.UpdateInfo
-	for _, r := range results {
-		if r.Status == update.UpdateAvailable {
-			updates = append(updates, screens.UpdateInfo{
-				Name:             r.Tool.Name,
-				InstalledVersion: r.InstalledVersion,
-				LatestVersion:    r.LatestVersion,
-				UpdateHint:       r.UpdateHint,
-			})
-		}
-	}
-	return updates
-}
-
 func (m Model) shouldShowOpenCodeBackgroundScreen() bool {
 	return m.Selection.HasAgent(model.AgentOpenCode)
 }
@@ -4031,18 +3599,6 @@ func hasSelectedComponent(components []model.ComponentID, target model.Component
 	return false
 }
 
-// installedComponentCount counts the selected components whose install was not
-// deferred for a missing prerequisite.
-func installedComponentCount(selected, deferred []model.ComponentID) int {
-	count := 0
-	for _, c := range selected {
-		if !slices.Contains(deferred, c) {
-			count++
-		}
-	}
-	return count
-}
-
 func (m Model) shouldShowUninstallBrainScopeSelection() bool {
 	if !hasSelectedComponent(m.UninstallComponents, model.ComponentBrain) {
 		return false
@@ -4127,9 +3683,7 @@ func (m Model) buildAgentBuilderAdapters() []agentbuilder.AdapterInfo {
 }
 
 // homeDir returns the current user's home directory path, or "" if it cannot
-// be resolved. Callers that use the result for cooldown state must treat "" as
-// "no persistence" (always-check, never write) to avoid routing state under
-// /tmp or any other fallback path that could pollute unrelated sessions.
+// be resolved.
 func homeDir() string {
 	if h, err := os.UserHomeDir(); err == nil && h != "" {
 		return h

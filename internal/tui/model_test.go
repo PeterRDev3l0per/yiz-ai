@@ -24,8 +24,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
@@ -1420,33 +1418,12 @@ func screensAgentOptions() []model.AgentID {
 
 // ─── OperationRunning guard: Enter blocked ──────────────────────────────────
 
-// TestOperationRunningGuardBlocksEnterOnUpgrade verifies that pressing Enter on
-// ScreenUpgrade while OperationRunning is true does nothing (no screen change,
-// no command returned).
-func TestOperationRunningGuardBlocksEnterOnUpgrade(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgrade
-	m.OperationRunning = true
-	m.UpdateCheckDone = true
-
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	state := updated.(Model)
-
-	if state.Screen != ScreenUpgrade {
-		t.Fatalf("screen changed while OperationRunning=true: got %v, want ScreenUpgrade", state.Screen)
-	}
-	if cmd != nil {
-		t.Fatalf("expected nil cmd while OperationRunning=true on ScreenUpgrade")
-	}
-}
-
 // TestOperationRunningGuardBlocksEnterOnSync verifies that pressing Enter on
 // ScreenSync while OperationRunning is true does nothing.
 func TestOperationRunningGuardBlocksEnterOnSync(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenSync
 	m.OperationRunning = true
-	m.UpdateCheckDone = true
 
 	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
@@ -1459,41 +1436,7 @@ func TestOperationRunningGuardBlocksEnterOnSync(t *testing.T) {
 	}
 }
 
-// TestOperationRunningGuardBlocksEnterOnUpgradeSync verifies that pressing Enter
-// on ScreenUpgradeSync while OperationRunning is true does nothing.
-func TestOperationRunningGuardBlocksEnterOnUpgradeSync(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgradeSync
-	m.OperationRunning = true
-	m.UpdateCheckDone = true
-
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	state := updated.(Model)
-
-	if state.Screen != ScreenUpgradeSync {
-		t.Fatalf("screen changed while OperationRunning=true: got %v, want ScreenUpgradeSync", state.Screen)
-	}
-	if cmd != nil {
-		t.Fatalf("expected nil cmd while OperationRunning=true on ScreenUpgradeSync")
-	}
-}
-
 // ─── OperationRunning guard: Esc blocked ────────────────────────────────────
-
-// TestEscBlockedDuringUpgrade verifies that Esc is blocked when OperationRunning
-// is true on ScreenUpgrade.
-func TestEscBlockedDuringUpgrade(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgrade
-	m.OperationRunning = true
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	state := updated.(Model)
-
-	if state.Screen != ScreenUpgrade {
-		t.Fatalf("screen changed on Esc while OperationRunning=true: got %v, want ScreenUpgrade", state.Screen)
-	}
-}
 
 // TestEscBlockedDuringSync verifies that Esc is blocked when OperationRunning
 // is true on ScreenSync.
@@ -1510,151 +1453,11 @@ func TestEscBlockedDuringSync(t *testing.T) {
 	}
 }
 
-// TestEscBlockedDuringUpgradeSync verifies that Esc is blocked when OperationRunning
-// is true on ScreenUpgradeSync.
-func TestEscBlockedDuringUpgradeSync(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgradeSync
-	m.OperationRunning = true
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEsc})
-	state := updated.(Model)
-
-	if state.Screen != ScreenUpgradeSync {
-		t.Fatalf("screen changed on Esc while OperationRunning=true: got %v, want ScreenUpgradeSync", state.Screen)
-	}
-}
-
 // ─── UpgradeDoneMsg error model ─────────────────────────────────────────────
-
-// TestUpgradeDoneMsg_SetsUpgradeErr verifies that sending UpgradeDoneMsg with
-// a non-nil error sets UpgradeErr, clears OperationRunning, and leaves
-// UpgradeReport nil.
-func TestUpgradeDoneMsg_SetsUpgradeErr(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgrade
-	m.OperationRunning = true
-
-	updated, _ := m.Update(UpgradeDoneMsg{Err: fmt.Errorf("test error")})
-	state := updated.(Model)
-
-	if state.UpgradeErr == nil {
-		t.Fatalf("expected UpgradeErr to be set, got nil")
-	}
-	if state.OperationRunning {
-		t.Fatalf("expected OperationRunning=false after UpgradeDoneMsg with error")
-	}
-	if state.UpgradeReport != nil {
-		t.Fatalf("expected UpgradeReport=nil when upgrade fails, got %+v", state.UpgradeReport)
-	}
-}
 
 // ─── UpgradePhaseCompletedMsg (two-phase upgrade+sync) ─────────────────────
 
-// TestUpgradePhaseCompletedMsg_SetsReport verifies that a successful upgrade
-// phase sets UpgradeReport and keeps OperationRunning true (sync still pending).
-func TestUpgradePhaseCompletedMsg_SetsReport(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgradeSync
-	m.OperationRunning = true
-
-	report := upgrade.UpgradeReport{
-		Results: []upgrade.ToolUpgradeResult{
-			{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded},
-		},
-	}
-	updated, _ := m.Update(UpgradePhaseCompletedMsg{Report: report})
-	state := updated.(Model)
-
-	if state.UpgradeReport == nil {
-		t.Fatal("expected UpgradeReport to be set after successful UpgradePhaseCompletedMsg")
-	}
-	if !state.OperationRunning {
-		t.Fatal("expected OperationRunning to remain true (sync phase still pending)")
-	}
-	if state.UpgradeErr != nil {
-		t.Fatalf("expected UpgradeErr=nil on success, got %v", state.UpgradeErr)
-	}
-}
-
-// TestUpgradePhaseCompletedMsg_SetsErrAndKeepsRunning verifies that a failed
-// upgrade phase sets UpgradeErr, keeps OperationRunning true (sync still runs).
-func TestUpgradePhaseCompletedMsg_SetsErrAndKeepsRunning(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgradeSync
-	m.OperationRunning = true
-
-	updated, _ := m.Update(UpgradePhaseCompletedMsg{Err: fmt.Errorf("no se pudo actualizar")})
-	state := updated.(Model)
-
-	if state.UpgradeErr == nil {
-		t.Fatal("expected UpgradeErr to be set after failed UpgradePhaseCompletedMsg")
-	}
-	if !state.OperationRunning {
-		t.Fatal("expected OperationRunning to remain true (sync phase still pending)")
-	}
-	if state.UpgradeReport != nil {
-		t.Fatal("expected UpgradeReport=nil when upgrade phase fails")
-	}
-}
-
 // ─── UpgradeDoneMsg clears update state ─────────────────────────────────────
-
-// TestUpgradeDoneClearsUpdateResults verifies that after upgrade completes,
-// UpdateResults is cleared and UpdateCheckDone is reset so the welcome banner
-// no longer shows "Updates available".
-func TestUpgradeDoneClearsUpdateResults(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgrade
-	m.OperationRunning = true
-	m.UpdateResults = []update.UpdateResult{
-		{Tool: update.ToolInfo{Name: "yiz-brain"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: update.UpdateAvailable},
-	}
-	m.UpdateCheckDone = true
-
-	report := upgrade.UpgradeReport{
-		Results: []upgrade.ToolUpgradeResult{
-			{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded},
-		},
-	}
-	updated, _ := m.Update(UpgradeDoneMsg{Report: report})
-	state := updated.(Model)
-
-	if state.UpdateResults != nil {
-		t.Fatalf("expected UpdateResults=nil after UpgradeDoneMsg, got %v", state.UpdateResults)
-	}
-	if state.UpdateCheckDone {
-		t.Fatalf("expected UpdateCheckDone=false after UpgradeDoneMsg, got true")
-	}
-}
-
-// TestUpgradePhaseCompletedClearsUpdateResults verifies that after the upgrade
-// phase completes (in Upgrade+Sync flow), UpdateResults is cleared and
-// UpdateCheckDone is reset.
-func TestUpgradePhaseCompletedClearsUpdateResults(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgradeSync
-	m.OperationRunning = true
-	m.UpdateResults = []update.UpdateResult{
-		{Tool: update.ToolInfo{Name: "yiz-brain"}, InstalledVersion: "1.0.0", LatestVersion: "1.1.0", Status: update.UpdateAvailable},
-	}
-	m.UpdateCheckDone = true
-
-	report := upgrade.UpgradeReport{
-		Results: []upgrade.ToolUpgradeResult{
-			{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded},
-		},
-	}
-	updated, _ := m.Update(UpgradePhaseCompletedMsg{Report: report})
-	state := updated.(Model)
-
-	if state.UpdateResults != nil {
-		t.Fatalf("expected UpdateResults=nil after UpgradePhaseCompletedMsg, got %v", state.UpdateResults)
-	}
-	if state.UpdateCheckDone {
-		t.Fatalf("expected UpdateCheckDone=false after UpgradePhaseCompletedMsg, got true")
-	}
-}
 
 // ─── T16: Welcome screen 7-item menu navigation ────────────────────────────
 
@@ -1672,23 +1475,22 @@ func TestWelcomeMenu_InstallNavigation(t *testing.T) {
 	}
 }
 
-// TestWelcomeMenu_UpgradeNavigation verifies cursor 1 (Upgrade tools) goes to ScreenUpgrade.
-func TestWelcomeMenu_UpgradeNavigation(t *testing.T) {
+// TestWelcomeMenu_SyncNavigation verifies cursor 2 (Sync configs) goes to ScreenSync.
+func TestWelcomeMenu_SyncNavigation(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenWelcome
-	m.UpdateCheckDone = true // Skip update-check-pending spinner.
 	m.Cursor = 1
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
-	if state.Screen != ScreenUpgrade {
-		t.Fatalf("cursor=1 (Upgrade): screen = %v, want %v", state.Screen, ScreenUpgrade)
+	if state.Screen != ScreenSync {
+		t.Fatalf("cursor=1 (Sync): screen = %v, want %v", state.Screen, ScreenSync)
 	}
 }
 
-// TestWelcomeMenu_SyncNavigation verifies cursor 2 (Sync configs) goes to ScreenSync.
-func TestWelcomeMenu_SyncNavigation(t *testing.T) {
+// TestWelcomeMenu_ConfigureModelsNavigation verifies cursor 2 goes to ScreenModelConfig.
+func TestWelcomeMenu_ConfigureModelsNavigation(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenWelcome
 	m.Cursor = 2
@@ -1696,28 +1498,13 @@ func TestWelcomeMenu_SyncNavigation(t *testing.T) {
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
-	if state.Screen != ScreenSync {
-		t.Fatalf("cursor=2 (Sync): screen = %v, want %v", state.Screen, ScreenSync)
+	if state.Screen != ScreenModelConfig {
+		t.Fatalf("cursor=2 (Configure Models): screen = %v, want %v", state.Screen, ScreenModelConfig)
 	}
 }
 
-// TestWelcomeMenu_UpgradeSyncNavigation verifies cursor 3 (Upgrade+Sync) goes to ScreenUpgradeSync.
-func TestWelcomeMenu_UpgradeSyncNavigation(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenWelcome
-	m.UpdateCheckDone = true
-	m.Cursor = 3
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	state := updated.(Model)
-
-	if state.Screen != ScreenUpgradeSync {
-		t.Fatalf("cursor=3 (Upgrade+Sync): screen = %v, want %v", state.Screen, ScreenUpgradeSync)
-	}
-}
-
-// TestWelcomeMenu_ConfigureModelsNavigation verifies cursor 4 goes to ScreenModelConfig.
-func TestWelcomeMenu_ConfigureModelsNavigation(t *testing.T) {
+// TestWelcomeMenu_BackupsNavigation verifies cursor 4 goes to ScreenBackups.
+func TestWelcomeMenu_BackupsNavigation(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenWelcome
 	m.Cursor = 4
@@ -1725,35 +1512,21 @@ func TestWelcomeMenu_ConfigureModelsNavigation(t *testing.T) {
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
-	if state.Screen != ScreenModelConfig {
-		t.Fatalf("cursor=4 (Configure Models): screen = %v, want %v", state.Screen, ScreenModelConfig)
-	}
-}
-
-// TestWelcomeMenu_BackupsNavigation verifies cursor 6 goes to ScreenBackups.
-func TestWelcomeMenu_BackupsNavigation(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenWelcome
-	m.Cursor = 6
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	state := updated.(Model)
-
 	if state.Screen != ScreenBackups {
-		t.Fatalf("cursor=6 (Backups): screen = %v, want %v", state.Screen, ScreenBackups)
+		t.Fatalf("cursor=4 (Backups): screen = %v, want %v", state.Screen, ScreenBackups)
 	}
 }
 
 func TestWelcomeMenu_UninstallNavigation(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenWelcome
-	m.Cursor = 7
+	m.Cursor = 5
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
 	if state.Screen != ScreenUninstallMode {
-		t.Fatalf("cursor=7 (Managed uninstall): screen = %v, want %v", state.Screen, ScreenUninstallMode)
+		t.Fatalf("cursor=5 (Managed uninstall): screen = %v, want %v", state.Screen, ScreenUninstallMode)
 	}
 }
 
@@ -1762,22 +1535,21 @@ func TestWelcomeMenu_UninstallNavigation_WithOpenCodeDetected(t *testing.T) {
 		Configs: []system.ConfigState{{Agent: string(model.AgentOpenCode), Exists: true}},
 	}, "dev")
 	m.Screen = ScreenWelcome
-	m.Cursor = 7
+	m.Cursor = 5
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
 	if state.Screen != ScreenUninstallMode {
-		t.Fatalf("cursor=7 (Managed uninstall with OpenCode): screen = %v, want %v", state.Screen, ScreenUninstallMode)
+		t.Fatalf("cursor=5 (Managed uninstall with OpenCode): screen = %v, want %v", state.Screen, ScreenUninstallMode)
 	}
 }
 
-// TestWelcomeMenu_OptionCount verifies the 11 retained welcome options.
+// TestWelcomeMenu_OptionCount verifies the 9 welcome options.
 func TestWelcomeMenu_OptionCount(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	opts := screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, true)
-	if len(opts) != 11 {
-		t.Fatalf("WelcomeOptions() len = %d, want 11; got %v", len(opts), opts)
+	opts := screens.WelcomeOptions(true)
+	if len(opts) != 9 {
+		t.Fatalf("WelcomeOptions() len = %d, want 9; got %v", len(opts), opts)
 	}
 }
 
@@ -4168,13 +3940,12 @@ func TestPinErrClearedOnScreenReentry(t *testing.T) {
 		t.Fatalf("Esc from ScreenBackups: screen = %v, want ScreenWelcome", afterEsc.Screen)
 	}
 
-	// Navigate back to ScreenBackups (cursor 8 on Welcome → enter, since
-	// slice 3b inserts "Uninstall OpenCode Plugin" at index 7).
-	afterEsc.Cursor = 6
+	// Navigate back to ScreenBackups (cursor 4 on Welcome → enter).
+	afterEsc.Cursor = 4
 	updated2, _ := afterEsc.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	afterReturn := updated2.(Model)
 	if afterReturn.Screen != ScreenBackups {
-		t.Fatalf("Enter cursor=6 from ScreenWelcome: screen = %v, want ScreenBackups", afterReturn.Screen)
+		t.Fatalf("Enter cursor=4 from ScreenWelcome: screen = %v, want ScreenBackups", afterReturn.Screen)
 	}
 
 	// PinErr must be cleared on re-entry.
@@ -4699,108 +4470,16 @@ func TestCodexModelPickerCustomModeEscResetsCursor(t *testing.T) {
 
 // ─── TUI-path PendingSync (task 4.8) ────────────────────────────────────────
 
-// executeUpgradeSyncSequence runs the tea.Sequence returned by startUpgradeSync
-// and collects the messages produced by each command in order.
-// tea.Sequence returns a Cmd whose result is an internal sequenceMsg (type []Cmd).
-// Since sequenceMsg is unexported we iterate via reflect.
-func executeUpgradeSyncSequence(t *testing.T, m Model) []tea.Msg {
-	t.Helper()
-
-	seqCmd := m.startUpgradeSync()
-	if seqCmd == nil {
-		t.Fatal("startUpgradeSync() returned nil cmd")
-	}
-
-	// Calling the outer cmd returns either:
-	//   a) the only element directly (when compactCmds collapses a single-cmd slice), or
-	//   b) a sequenceMsg (type []tea.Cmd) when there are 2+ cmds.
-	outerMsg := seqCmd()
-
-	// Try direct cast to known concrete types first.
-	if _, ok := outerMsg.(UpgradePhaseCompletedMsg); ok {
-		// Only one cmd was returned; no sequence wrapper.
-		return []tea.Msg{outerMsg}
-	}
-	if _, ok := outerMsg.(SyncDoneMsg); ok {
-		return []tea.Msg{outerMsg}
-	}
-
-	// sequenceMsg is type []tea.Cmd — use reflect to iterate without importing
-	// the unexported type.
-	v := reflect.ValueOf(outerMsg)
-	if v.Kind() != reflect.Slice {
-		t.Fatalf("startUpgradeSync outer msg kind = %v, want slice (sequenceMsg)", v.Kind())
-	}
-
-	var msgs []tea.Msg
-	for i := range v.Len() {
-		elem := v.Index(i).Interface()
-		innerCmd, ok := elem.(tea.Cmd)
-		if !ok || innerCmd == nil {
-			continue
-		}
-		msgs = append(msgs, innerCmd())
-	}
-	return msgs
-}
-
-// TestStartUpgradeSync_RunsSyncAfterUpgrade verifies that sync always runs
-// once the upgrade phase completes.
-func TestStartUpgradeSync_RunsSyncAfterUpgrade(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
-
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpgradeSync
-	m.OperationRunning = true
-
-	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		return upgrade.UpgradeReport{
-			Results: []upgrade.ToolUpgradeResult{
-				{ToolName: "yiz-brain", Status: upgrade.UpgradeSucceeded, NewVersion: "1.16.4"},
-			},
-		}
-	}
-
-	var syncCalled bool
-	m.SyncFn = func(_ *model.SyncOverrides) ([]string, error) {
-		syncCalled = true
-		return []string{"file.json"}, nil
-	}
-
-	msgs := executeUpgradeSyncSequence(t, m)
-
-	if !syncCalled {
-		t.Errorf("SyncFn was not called after the upgrade")
-	}
-
-	// Verify SyncDoneMsg arrived.
-	var gotSyncDone bool
-	for _, msg := range msgs {
-		if sd, ok := msg.(SyncDoneMsg); ok {
-			gotSyncDone = true
-			if sd.Err != nil {
-				t.Errorf("SyncDoneMsg.Err = %v, want nil", sd.Err)
-			}
-		}
-	}
-	if !gotSyncDone {
-		t.Errorf("sequence did not produce SyncDoneMsg; msgs = %v", msgs)
-	}
-}
-
 // ─── AdvisoryMsg TUI layer tests ─────────────────────────────────────────────
 
 func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 	cases := []struct {
-		name         string
-		width        int
-		height       int
-		withOptional bool
-		minimum      bool
-		wantPrimary  string
-		wantControl  string
+		name        string
+		width       int
+		height      int
+		minimum     bool
+		wantPrimary string
+		wantControl string
 	}{
 		{name: "startup viewport", width: 120, height: 30},
 		{name: "narrow resize", width: 80, height: 24},
@@ -4810,22 +4489,13 @@ func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 		{name: "below frame border width", width: 2, height: 20, minimum: true, wantPrimary: "Ir"},
 		{name: "tiny viewport uses atomic labels", width: 2, height: 2, minimum: true, wantPrimary: "Ir", wantControl: "q"},
 		{name: "single column tiny viewport uses atomic labels", width: 1, height: 2, minimum: true, wantPrimary: ">", wantControl: "q"},
-		{name: "compact viewport with optional content", width: 120, height: 17, withOptional: true},
+		{name: "compact viewport", width: 120, height: 17},
 		{name: "wide resize", width: 160, height: 50},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
-			if tc.withOptional {
-				m.UpdateCheckDone = true
-				m.UpdateResults = []update.UpdateResult{{
-					Tool:             update.ToolInfo{Name: "yiz-brain"},
-					InstalledVersion: "1.0.0",
-					LatestVersion:    "1.1.0",
-					Status:           update.UpdateAvailable,
-				}}
-			}
 			updated, _ := m.Update(tea.WindowSizeMsg{Width: tc.width, Height: tc.height})
 			state := updated.(Model)
 			view := state.View()
@@ -4913,703 +4583,13 @@ func TestWelcomeView_MinimumResizePreservesNonzeroCursor(t *testing.T) {
 // Slice 6 — TUI Pre-Welcome Update Prompt Screen
 // ---------------------------------------------------------------------------
 
-// makeUpdateResult returns a minimal UpdateResult with the given status and release URL.
-func makeUpdateResult(status update.UpdateStatus, releaseURL string) update.UpdateResult {
-	return update.UpdateResult{
-		Tool:             update.ToolInfo{Name: "yiz-ai"},
-		Status:           status,
-		InstalledVersion: "1.0.0",
-		LatestVersion:    "2.0.0",
-		ReleaseURL:       releaseURL,
-	}
-}
-
-// TestUpdatePromptScreen_ShownWhenUpdateAvailable verifies that receiving
-// UpdateCheckResultMsg with HasUpdates=true transitions to ScreenUpdatePrompt.
-func TestUpdatePromptScreen_ShownWhenUpdateAvailable(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-
-	result := makeUpdateResult(update.UpdateAvailable, "https://github.com/releases/v2.0.0")
-	updated, _ := m.Update(UpdateCheckResultMsg{Results: []update.UpdateResult{result}})
-	got := updated.(Model)
-
-	if got.Screen != ScreenUpdatePrompt {
-		t.Fatalf("Screen = %v, want ScreenUpdatePrompt when update is available", got.Screen)
-	}
-	if !got.UpdateCheckDone {
-		t.Fatal("UpdateCheckDone should be true after UpdateCheckResultMsg")
-	}
-}
-
-// TestUpdatePromptScreen_SkippedWhenNoUpdate verifies that when no update is
-// available, UpdateCheckResultMsg does NOT transition to ScreenUpdatePrompt.
-func TestUpdatePromptScreen_SkippedWhenNoUpdate(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-
-	result := makeUpdateResult(update.UpToDate, "")
-	updated, _ := m.Update(UpdateCheckResultMsg{Results: []update.UpdateResult{result}})
-	got := updated.(Model)
-
-	if got.Screen == ScreenUpdatePrompt {
-		t.Fatal("Screen should NOT be ScreenUpdatePrompt when no update is available")
-	}
-	// Should stay on Welcome (the initial screen).
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome when no update", got.Screen)
-	}
-}
-
-// TestUpdatePromptScreen_SkippedWhenCheckFailed verifies that an empty results
-// slice (check failed / offline) does NOT trigger ScreenUpdatePrompt.
-func TestUpdatePromptScreen_SkippedWhenCheckFailed(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-
-	updated, _ := m.Update(UpdateCheckResultMsg{Results: nil})
-	got := updated.(Model)
-
-	if got.Screen == ScreenUpdatePrompt {
-		t.Fatal("Screen should NOT be ScreenUpdatePrompt when update check returned nil results")
-	}
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome when check failed", got.Screen)
-	}
-}
-
-// TestUpdatePromptScreen_KeyU_RunsUpgradeThenQuits verifies that pressing "u"
-// on ScreenUpdatePrompt invokes UpgradeFn and on success (ExitRequested=true)
-// eventually produces a tea.QuitMsg via the UpgradeDoneMsg two-step flow.
-func TestUpdatePromptScreen_KeyU_RunsUpgradeThenQuits(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")}
-	m.UpdateCheckDone = true
-
-	upgraded := false
-	m.UpgradeFn = func(_ context.Context, results []update.UpdateResult) upgrade.UpgradeReport {
-		upgraded = true
-		return upgrade.UpgradeReport{ExitRequested: true}
-	}
-
-	m2Raw, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	if cmd == nil {
-		t.Fatal("cmd should not be nil after pressing 'u' on ScreenUpdatePrompt")
-	}
-	m2 := m2Raw.(Model)
-
-	// Step 1: execute the goroutine cmd → should produce UpgradeDoneMsg.
-	// The cmd may be a BatchMsg (tickCmd + upgrade goroutine); search all items
-	// in the batch to find the UpgradeDoneMsg rather than stopping at the first
-	// non-nil result (which could be a TickMsg from the spinner).
-	var msg tea.Msg
-	raw := cmd()
-	if batch, ok := raw.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			if inner := fn(); inner != nil {
-				if _, isDone := inner.(UpgradeDoneMsg); isDone {
-					msg = inner
-					break
-				}
-			}
-		}
-		if msg == nil {
-			msg = raw // fallback: use the batch result itself
-		}
-	} else {
-		msg = raw
-	}
-
-	if !upgraded {
-		t.Error("UpgradeFn should have been called when pressing 'u'")
-	}
-
-	// Step 2: feed UpgradeDoneMsg into the model returned by the keypress
-	// Update (m2), not the pre-keypress model, to avoid masking false positives.
-	doneMsg, ok := msg.(UpgradeDoneMsg)
-	if !ok {
-		t.Fatalf("expected UpgradeDoneMsg from upgrade goroutine, got %T", msg)
-	}
-	_, quitCmd := m2.Update(doneMsg)
-	if quitCmd == nil {
-		t.Fatal("cmd must not be nil after UpgradeDoneMsg with ExitRequested=true")
-	}
-	gotQuit := false
-	if _, ok := quitCmd().(tea.QuitMsg); ok {
-		gotQuit = true
-	}
-	if !gotQuit {
-		t.Error("expected QuitMsg after UpgradeDoneMsg with ExitRequested=true")
-	}
-}
-
-// TestUpdatePromptScreen_KeyC_TransitionsToWelcome verifies that pressing "c"
-// on ScreenUpdatePrompt transitions to ScreenWelcome.
-func TestUpdatePromptScreen_KeyC_TransitionsToWelcome(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("c")})
-	got := updated.(Model)
-
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome after pressing 'c'", got.Screen)
-	}
-}
-
-// TestUpdatePromptScreen_KeyEnter_TransitionsToWelcome verifies that pressing
-// Enter on ScreenUpdatePrompt with cursor on "Keep current version" (cursor=2,
-// the default when entering via setScreen) transitions to ScreenWelcome.
-func TestUpdatePromptScreen_KeyEnter_TransitionsToWelcome(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.setScreen(ScreenUpdatePrompt) // cursor is set to 2 (Keep current) by setScreen
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	got := updated.(Model)
-
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome after Enter with default cursor (Keep current) on ScreenUpdatePrompt", got.Screen)
-	}
-}
-
-// TestUpdatePromptScreen_KeyV_CallsOpenBrowser verifies that pressing "v" on
-// ScreenUpdatePrompt calls the open-browser function with the release URL and
-// the screen remains on ScreenUpdatePrompt.
-func TestUpdatePromptScreen_KeyV_CallsOpenBrowser(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	releaseURL := "https://github.com/releases/v2.0.0"
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, releaseURL)}
-	m.UpdateCheckDone = true
-
-	var openedURL string
-	origFn := tuiOpenBrowserFn
-	tuiOpenBrowserFn = func(url string) error {
-		openedURL = url
-		return nil
-	}
-	defer func() { tuiOpenBrowserFn = origFn }()
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")})
-	got := updated.(Model)
-
-	if got.Screen != ScreenUpdatePrompt {
-		t.Fatalf("Screen = %v, want ScreenUpdatePrompt to remain after 'v'", got.Screen)
-	}
-	if openedURL != releaseURL {
-		t.Fatalf("openedURL = %q, want %q", openedURL, releaseURL)
-	}
-}
-
-// TestUpdatePromptScreen_KeyV_FallsBackWhenBrowserFails verifies that when the
-// open-browser function returns an error, the screen stays on ScreenUpdatePrompt
-// (the URL is printed as fallback — tested by ensuring no panic and correct screen).
-func TestUpdatePromptScreen_KeyV_FallsBackWhenBrowserFails(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com")}
-	m.UpdateCheckDone = true
-
-	origFn := tuiOpenBrowserFn
-	tuiOpenBrowserFn = func(_ string) error {
-		return fmt.Errorf("browser not found")
-	}
-	defer func() { tuiOpenBrowserFn = origFn }()
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("v")})
-	got := updated.(Model)
-
-	// Screen must remain on ScreenUpdatePrompt even when browser fails.
-	if got.Screen != ScreenUpdatePrompt {
-		t.Fatalf("Screen = %v, want ScreenUpdatePrompt after browser failure", got.Screen)
-	}
-}
-
-// TestUpdatePromptScreen_OptionCount verifies that optionCount() returns 3
-// for ScreenUpdatePrompt (Update / View changes / Keep current).
-func TestUpdatePromptScreen_OptionCount(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-
-	if got := m.optionCount(); got != 3 {
-		t.Fatalf("optionCount() = %d, want 3 for ScreenUpdatePrompt", got)
-	}
-}
-
-// TestUpdatePromptScreen_View_NonEmpty verifies that View() returns a non-empty
-// string when the screen is ScreenUpdatePrompt (smoke test for the render function).
-func TestUpdatePromptScreen_View_NonEmpty(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com")}
-	m.UpdateCheckDone = true
-
-	rendered := m.View()
-	if strings.TrimSpace(rendered) == "" {
-		t.Fatal("View() should return non-empty string for ScreenUpdatePrompt")
-	}
-}
-
-// TestUpdatePromptScreen_ConfirmSelection_EnterEquivalent verifies that
-// confirmSelection() on ScreenUpdatePrompt (cursor 2 = Keep current) navigates
-// to Welcome, mirroring the "Enter" behavior exercised via handleKeyPress.
-func TestUpdatePromptScreen_ConfirmSelection_EnterEquivalent(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-	m.Cursor = 2 // "Keep current version"
-
-	updated, _ := m.confirmSelection()
-	got := updated.(Model)
-
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome after confirmSelection cursor=2 on ScreenUpdatePrompt", got.Screen)
-	}
-}
-
 // ─── Enter confirms highlighted cursor option ─────────────────────────────────
-
-// TestUpdatePromptScreen_EnterWithCursorOnUpdate_RunsUpgrade verifies that when
-// the cursor is on "Update now" (0) and Enter is pressed, the upgrade is started
-// (not silently ignored or treated as keep-current).
-func TestUpdatePromptScreen_EnterWithCursorOnUpdate_RunsUpgrade(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")}
-	m.UpdateCheckDone = true
-	m.Cursor = 0 // Update now
-
-	upgraded := false
-	m.UpgradeFn = func(_ context.Context, results []update.UpdateResult) upgrade.UpgradeReport {
-		upgraded = true
-		return upgrade.UpgradeReport{ExitRequested: true}
-	}
-
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if cmd == nil {
-		t.Fatal("cmd should not be nil when Enter is pressed with cursor on Update now")
-	}
-
-	// Execute the command to trigger the upgrade goroutine.
-	msg := cmd()
-	// Accept BatchMsg: unwrap one level.
-	if batch, ok := msg.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			fn()
-		}
-	}
-
-	if !upgraded {
-		t.Error("UpgradeFn should have been called when Enter is pressed with cursor on Update now (cursor=0)")
-	}
-}
-
-func TestUpdatePromptScreen_UpdateNowTransitionsToVisibleUpgradeProgress(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")}
-	m.UpdateCheckDone = true
-	m.Cursor = 0
-	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		return upgrade.UpgradeReport{}
-	}
-
-	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	got := updated.(Model)
-
-	if cmd == nil {
-		t.Fatal("cmd should not be nil when Update now is confirmed")
-	}
-	if got.Screen != ScreenUpgrade {
-		t.Fatalf("Screen = %v, want ScreenUpgrade for visible upgrade progress", got.Screen)
-	}
-	if !got.OperationRunning {
-		t.Fatal("OperationRunning must be true after confirming Update now")
-	}
-	view := got.View()
-	if !strings.Contains(view, "Actualizando") && !strings.Contains(view, "Running") {
-		t.Fatalf("upgrade progress view should show an in-progress state\nview:\n%s", view)
-	}
-}
-
-// TestUpdatePromptScreen_EnterWithDefaultCursor_GoesToWelcome verifies that the
-// default cursor position on ScreenUpdatePrompt is "Keep current" (2), so an
-// accidental Enter press does NOT trigger an upgrade.
-func TestUpdatePromptScreen_EnterWithDefaultCursor_GoesToWelcome(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	// Simulate entering ScreenUpdatePrompt via setScreen (which sets cursor=2).
-	m.setScreen(ScreenUpdatePrompt)
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-
-	// Cursor should be at 2 (Keep current) after setScreen.
-	if m.Cursor != 2 {
-		t.Fatalf("Cursor = %d after setScreen(ScreenUpdatePrompt), want 2 (Keep current)", m.Cursor)
-	}
-
-	upgraded := false
-	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		upgraded = true
-		return upgrade.UpgradeReport{}
-	}
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	got := updated.(Model)
-
-	if upgraded {
-		t.Error("UpgradeFn must NOT be called when Enter is pressed on the default cursor (Keep current)")
-	}
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome after Enter with default cursor (Keep current)", got.Screen)
-	}
-}
-
-// TestUpdatePromptScreen_ShortcutU_WorksRegardlessOfCursor verifies that the
-// "u" shortcut triggers an upgrade even when the cursor is on a different option.
-func TestUpdatePromptScreen_ShortcutU_WorksRegardlessOfCursor(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")}
-	m.UpdateCheckDone = true
-	m.Cursor = 2 // Keep current
-
-	upgraded := false
-	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		upgraded = true
-		return upgrade.UpgradeReport{ExitRequested: true}
-	}
-
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	if cmd == nil {
-		t.Fatal("cmd should not be nil after pressing 'u'")
-	}
-	msg := cmd()
-	if batch, ok := msg.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			fn()
-		}
-	}
-
-	if !upgraded {
-		t.Error("UpgradeFn should have been called via 'u' shortcut regardless of cursor position")
-	}
-}
-
-// TestUpdatePromptScreen_ShortcutC_WorksRegardlessOfCursor verifies that the
-// "c" shortcut transitions to Welcome even when the cursor is on Update now.
-func TestUpdatePromptScreen_ShortcutC_WorksRegardlessOfCursor(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-	m.Cursor = 0 // Update now
-
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("c")})
-	got := updated.(Model)
-
-	if got.Screen != ScreenWelcome {
-		t.Fatalf("Screen = %v, want ScreenWelcome after pressing 'c' regardless of cursor", got.Screen)
-	}
-}
 
 // ─── Upgrade error surfacing ──────────────────────────────────────────────────
 
-// TestUpdatePromptScreen_UpgradeError_IsSurfaced verifies that when UpgradeFn
-// is nil (infrastructure failure), the "u" key produces UpgradeDoneMsg with a
-// non-nil Err rather than a silent QuitMsg — the error is routed through the
-// existing UpgradeDoneMsg handler so it can be surfaced to the user.
-func TestUpdatePromptScreen_UpgradeError_IsSurfaced(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")}
-	m.UpdateCheckDone = true
-	m.Cursor = 0
-	m.UpgradeFn = nil // nil fn → startUpgrade returns UpgradeDoneMsg{Err: ...}
-
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	if cmd == nil {
-		t.Fatal("cmd must not be nil after pressing 'u'")
-	}
-
-	// Execute the command: expect UpgradeDoneMsg (not a silent QuitMsg).
-	// The cmd may be a BatchMsg (tickCmd + upgrade goroutine); search all items
-	// to find the UpgradeDoneMsg rather than stopping at the first non-nil result.
-	var msg tea.Msg
-	raw := cmd()
-	if batch, ok := raw.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			if inner := fn(); inner != nil {
-				if _, isDone := inner.(UpgradeDoneMsg); isDone {
-					msg = inner
-					break
-				}
-			}
-		}
-		if msg == nil {
-			msg = raw
-		}
-	} else {
-		msg = raw
-	}
-
-	doneMsg, ok := msg.(UpgradeDoneMsg)
-	if !ok {
-		t.Fatalf("pressing 'u' must produce UpgradeDoneMsg (not %T) so errors are surfaced", msg)
-	}
-	if doneMsg.Err == nil {
-		t.Fatal("UpgradeDoneMsg.Err must be non-nil when UpgradeFn is nil")
-	}
-
-	// Feed the UpgradeDoneMsg into the model — the error must be stored.
-	updated, _ := m.Update(doneMsg)
-	got := updated.(Model)
-
-	if got.UpgradeErr == nil {
-		t.Fatal("UpgradeErr must be set after UpgradeDoneMsg with non-nil Err")
-	}
-}
-
-// TestUpdatePromptScreen_UpgradeSuccess_EmitsQuit verifies that when UpgradeFn
-// succeeds with ExitRequested=true, a QuitMsg is eventually produced.
-func TestUpdatePromptScreen_UpgradeSuccess_EmitsQuit(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")}
-	m.UpdateCheckDone = true
-	m.Cursor = 0
-
-	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		return upgrade.UpgradeReport{ExitRequested: true}
-	}
-
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	if cmd == nil {
-		t.Fatal("cmd must not be nil after pressing 'u'")
-	}
-
-	// Execute the command to get UpgradeDoneMsg.
-	// The cmd may be a BatchMsg (tickCmd + upgrade goroutine); search all items
-	// to find the UpgradeDoneMsg rather than stopping at the first non-nil result.
-	var msg tea.Msg
-	raw := cmd()
-	if batch, ok := raw.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			if inner := fn(); inner != nil {
-				if _, isDone := inner.(UpgradeDoneMsg); isDone {
-					msg = inner
-					break
-				}
-			}
-		}
-		if msg == nil {
-			msg = raw
-		}
-	} else {
-		msg = raw
-	}
-
-	doneMsg, ok := msg.(UpgradeDoneMsg)
-	if !ok {
-		t.Fatalf("expected UpgradeDoneMsg from upgrade goroutine, got %T", msg)
-	}
-
-	// Feed the UpgradeDoneMsg into the model — should trigger tea.Quit.
-	_, quitCmd := m.Update(doneMsg)
-	if quitCmd == nil {
-		t.Fatal("cmd must not be nil after UpgradeDoneMsg with ExitRequested=true")
-	}
-	gotQuit := false
-	quitMsg := quitCmd()
-	if _, ok := quitMsg.(tea.QuitMsg); ok {
-		gotQuit = true
-	}
-	if !gotQuit {
-		t.Error("expected QuitMsg after UpgradeDoneMsg with ExitRequested=true")
-	}
-}
-
 // ─── UpdateCheckResultMsg guard: only switch from Welcome ────────────────────
 
-// TestUpdateCheckResult_DoesNotInterruptNonWelcomeScreen verifies that when an
-// update result arrives while the user is already on a screen other than Welcome,
-// the TUI does NOT jump back to ScreenUpdatePrompt.
-func TestUpdateCheckResult_DoesNotInterruptNonWelcomeScreen(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	// User has already navigated away from Welcome.
-	m.Screen = ScreenDetection
-	m.UpdateCheckDone = false
-
-	result := makeUpdateResult(update.UpdateAvailable, "https://example.com/releases")
-	updated, _ := m.Update(UpdateCheckResultMsg{Results: []update.UpdateResult{result}})
-	got := updated.(Model)
-
-	if got.Screen == ScreenUpdatePrompt {
-		t.Fatal("Screen must NOT jump to ScreenUpdatePrompt when update arrives while user is not on ScreenWelcome")
-	}
-	if got.Screen != ScreenDetection {
-		t.Fatalf("Screen = %v, want ScreenDetection (should not change when not on Welcome)", got.Screen)
-	}
-	if !got.UpdateCheckDone {
-		t.Fatal("UpdateCheckDone should still be set to true")
-	}
-}
-
 // ─── UpgradeFn nil guard ─────────────────────────────────────────────────────
-
-// TestUpdatePromptScreen_KeyU_NilUpgradeFn_NoPanic verifies the contract when
-// UpgradeFn is nil: pressing "u" must NOT panic, must NOT silently quit, and
-// must produce an UpgradeDoneMsg carrying a non-nil error (so the error is
-// surfaced via the normal upgrade-done path rather than lost).
-func TestUpdatePromptScreen_KeyU_NilUpgradeFn_NoPanic(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-	m.UpgradeFn = nil
-
-	// Must not panic.
-	defer func() {
-		if r := recover(); r != nil {
-			t.Fatalf("panic when UpgradeFn is nil: %v", r)
-		}
-	}()
-
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	if cmd == nil {
-		t.Fatal("cmd must not be nil when UpgradeFn is nil: the contract requires an UpgradeDoneMsg to surface the error")
-	}
-
-	// The cmd may be a BatchMsg (tickCmd + upgrade goroutine); search all items
-	// in the batch to find the UpgradeDoneMsg rather than stopping at the first
-	// non-nil result (which could be a TickMsg from the spinner).
-	var msg tea.Msg
-	raw := cmd()
-	if batch, ok := raw.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			if inner := fn(); inner != nil {
-				if _, isDone := inner.(UpgradeDoneMsg); isDone {
-					msg = inner
-					break
-				}
-			}
-		}
-		if msg == nil {
-			msg = raw // fallback: use the batch result itself
-		}
-	} else {
-		msg = raw
-	}
-
-	// The ONLY acceptable outcome is UpgradeDoneMsg with a non-nil error.
-	// A silent quit or an untyped result means the error was swallowed.
-	doneMsgResult, ok := msg.(UpgradeDoneMsg)
-	if !ok {
-		t.Fatalf("expected UpgradeDoneMsg when UpgradeFn is nil, got %T — error must not be swallowed", msg)
-	}
-	if doneMsgResult.Err == nil {
-		t.Error("UpgradeDoneMsg.Err must be non-nil when UpgradeFn is nil")
-	}
-}
-
-// TestUpdatePromptScreen_UpdateNow_NoDuplicateUpgrade verifies that triggering
-// the "Update now" action twice (or while an upgrade is already in progress)
-// starts the upgrade only ONCE. The operation-in-progress guard on
-// ScreenUpdatePrompt must mirror the guard on ScreenUpgrade.
-func TestUpdatePromptScreen_UpdateNow_NoDuplicateUpgrade(t *testing.T) {
-	callCount := 0
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenUpdatePrompt
-	m.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m.UpdateCheckDone = true
-	m.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		callCount++
-		return upgrade.UpgradeReport{}
-	}
-
-	// First trigger via "u" key — should start the upgrade and set OperationRunning.
-	m1Raw, cmd1 := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	if cmd1 == nil {
-		t.Fatal("cmd should not be nil after first 'u' press")
-	}
-	m1 := m1Raw.(Model)
-
-	if !m1.OperationRunning {
-		t.Error("OperationRunning must be true after triggering update-now on ScreenUpdatePrompt")
-	}
-
-	// Second trigger while OperationRunning=true — must be a no-op (no new cmd, no second goroutine).
-	m2Raw, cmd2 := m1.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("u")})
-	m2 := m2Raw.(Model)
-
-	if cmd2 != nil {
-		// Execute to check whether it would invoke UpgradeFn a second time.
-		msg := cmd2()
-		if batch, ok := msg.(tea.BatchMsg); ok {
-			for _, fn := range batch {
-				fn()
-			}
-		}
-	}
-	_ = m2
-
-	// Execute the first cmd so UpgradeFn runs (exactly once across all batch items).
-	raw1 := cmd1()
-	if batch, ok := raw1.(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			fn()
-		}
-	}
-
-	if callCount != 1 {
-		t.Errorf("UpgradeFn call count = %d, want exactly 1 (duplicate upgrade guard failed)", callCount)
-	}
-
-	// Also verify via Enter key (cursor=0) on the original model — same guard must apply.
-	m3 := NewModel(system.DetectionResult{}, "dev")
-	m3.setScreen(ScreenUpdatePrompt)
-	m3.Cursor = 0 // "Update now"
-	m3.UpdateResults = []update.UpdateResult{makeUpdateResult(update.UpdateAvailable, "")}
-	m3.UpdateCheckDone = true
-	enterCallCount := 0
-	m3.UpgradeFn = func(_ context.Context, _ []update.UpdateResult) upgrade.UpgradeReport {
-		enterCallCount++
-		return upgrade.UpgradeReport{}
-	}
-
-	m3aRaw, cmd3a := m3.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	m3a := m3aRaw.(Model)
-	if !m3a.OperationRunning {
-		t.Error("OperationRunning must be true after Enter on cursor=0 (Update now) on ScreenUpdatePrompt")
-	}
-	if cmd3a == nil {
-		t.Fatal("first Enter on Update now should return a command")
-	}
-	if batch, ok := cmd3a().(tea.BatchMsg); ok {
-		for _, fn := range batch {
-			if fn != nil {
-				fn()
-			}
-		}
-	}
-
-	// Second Enter while in progress — must be no-op.
-	_, cmd3b := m3a.Update(tea.KeyMsg{Type: tea.KeyEnter})
-	if cmd3b != nil {
-		msg := cmd3b()
-		if batch, ok := msg.(tea.BatchMsg); ok {
-			for _, fn := range batch {
-				fn()
-			}
-		}
-	}
-
-	if enterCallCount != 1 {
-		t.Errorf("UpgradeFn call count via Enter = %d, want exactly 1 (Enter must start exactly one upgrade)", enterCallCount)
-	}
-}
 
 // ─── Unit 1+2: pickerFlowSlice, pickerNextScreen, pickerPreviousScreen ──────
 
@@ -6396,7 +5376,7 @@ func TestTickMsg_NoAnimationRequiresExactOne(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			setNoAnimationEnv(t, tt.value)
 			m := NewModel(system.DetectionResult{}, "dev")
-			m.Screen = ScreenUpgrade
+			m.Screen = ScreenSync
 			m.OperationRunning = true
 			m.SpinnerFrame = 3
 
@@ -6440,37 +5420,6 @@ func TestNoAnimationPreservesSyncOperationCommand(t *testing.T) {
 	}
 	if !called {
 		t.Fatal("sync operation command was not executed")
-	}
-}
-
-func TestCompletionViewOmitsGGAInstalledWhenInstallDeferred(t *testing.T) {
-	m := NewModel(system.DetectionResult{}, "dev")
-	m.Screen = ScreenComplete
-	m.Selection.Components = []model.ComponentID{model.ComponentGGA}
-
-	if view := m.View(); !strings.Contains(view, "GGA quedó instalado en tu equipo") {
-		t.Fatalf("view without a deferred install should report GGA as installed:\n%s", view)
-	}
-
-	m.Execution.DeferredComponents = []model.ComponentID{model.ComponentGGA}
-	m.Execution.ManualActions = []string{cli.GGAHomebrewDeferredAction}
-	view := m.View()
-	if strings.Contains(view, "GGA quedó instalado en tu equipo") {
-		t.Fatalf("view reports GGA as installed although its install was deferred:\n%s", view)
-	}
-	if !strings.Contains(view, "Instálalo") {
-		t.Fatalf("view is missing the Homebrew manual action:\n%s", view)
-	}
-}
-
-func TestInstalledComponentCountExcludesDeferredComponents(t *testing.T) {
-	selected := []model.ComponentID{model.ComponentPersona, model.ComponentGGA}
-
-	if got := installedComponentCount(selected, nil); got != 2 {
-		t.Fatalf("installedComponentCount() without deferrals = %d, want 2", got)
-	}
-	if got := installedComponentCount(selected, []model.ComponentID{model.ComponentGGA}); got != 1 {
-		t.Fatalf("installedComponentCount() with GGA deferred = %d, want 1", got)
 	}
 }
 

@@ -23,7 +23,6 @@ internal/
     brain/
     filemerge/
     geminimodules/
-    gga/
     mcp/
     mutationjournal/
     nativeagents/
@@ -38,7 +37,6 @@ internal/
     theme/
     uninstall/
   skillregistry/   Índice de skills por proyecto
-  update/          Versiones de las herramientas externas
   verify/          Revisión después de instalar
 scripts/           Compilar e instalar
 odd/tasks/         Bitácora de cada trabajo grande

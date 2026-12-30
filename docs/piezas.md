@@ -7,7 +7,6 @@
 | Documentación al día | `context7` | Consulta la documentación vigente de librerías y frameworks. |
 | Persona | `persona` | Define el tono de la conversación. `mexicana` te habla de tú, como un colega de aquí; `neutral` no tiene tono regional. Lo técnico queda en inglés. |
 | Permisos | `permissions` | Modo de trabajo y archivos bloqueados. |
-| Revisión con GGA | `gga` | Revisa los cambios antes de cada commit, en los proyectos donde la actives. |
 | Barra de estado | `statusline` | Modelo, contexto y uso de tu suscripción bajo la caja de texto. |
 | Temas yiz-ai | `claude-theme` | Acero y Cromo. Acero queda activo si no habías elegido un tema; cámbialo con `/theme`. |
 
@@ -51,15 +50,6 @@ Las reglas reconocen la forma común de cada comando, no todas las maneras de lo
 
 Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo agrega lo que falta.
 
-## GGA
-
-La instalación deja el programa en tu equipo, pero no lo activa en ningún proyecto. Para activarlo en uno:
-
-```bash
-gga init
-gga install
-```
-
 ## Dónde queda todo
 
 | Ruta | Contenido |
@@ -71,5 +61,3 @@ gga install
 | `~/.claude/output-styles/` | Estilo de la persona |
 | `~/.claude/settings.json` | Hooks, permisos y estilo activo |
 | `~/.yiz-ai/` | Lo que elegiste al instalar y los respaldos |
-
-GGA respeta el proveedor de IA que ya tengas configurado. Si tu archivo de GGA tiene algo que yiz-ai no reconoce, no lo modifica y te avisa.

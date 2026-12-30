@@ -1,10 +1,6 @@
 package pipeline
 
-import (
-	"time"
-
-	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
-)
+import "time"
 
 type StepStatus string
 
@@ -40,8 +36,4 @@ type ExecutionResult struct {
 	// ManualActions are non-fatal but actionable outcomes propagated by runtime
 	// steps to both CLI and TUI completion renderers.
 	ManualActions []string
-	// DeferredComponents lists selected components whose binary was not
-	// installed because an optional prerequisite is missing. Their
-	// configuration was still applied, so this is not a failure.
-	DeferredComponents []model.ComponentID
 }

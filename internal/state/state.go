@@ -110,11 +110,9 @@ type InstallState struct {
 	// empty persona, which must fail closed during sync validation.
 	PersonaPresent bool `json:"-"`
 
-	// LastUpdateCheck records the last time a successful remote update check was
-	// performed. Used by the cooldown gate (UpdateCheckTTL = 6h) to avoid
-	// hitting the GitHub API on every launch. Nil = never checked, so the
-	// check will always run on first launch (safe back-compat for existing
-	// state files that lack the field entirely).
+	// LastUpdateCheck was written by earlier versions that looked for tool
+	// updates. Nothing reads it; it is kept so rewriting a state file does not
+	// drop it.
 	LastUpdateCheck *time.Time `json:"last_update_check,omitempty"`
 
 	// RDDMode and RDDModeRecordedAt were written by earlier versions. Nothing
@@ -207,7 +205,7 @@ func Read(homeDir string) (InstallState, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return InstallState{}, err
 	}
-	renameFormerComponents(s.Components)
+	s.Components = migrateFormerComponents(s.Components)
 	s.Preset = s.Preset.Canonical()
 	// The neutral alias keeps its raw value: sync migrates it with a notice.
 	if s.Persona == string(model.PersonaGentleman) {
@@ -235,20 +233,24 @@ func (s InstallState) RestoreSelection(selection *model.Selection) {
 // formerBrainComponent is the ID the memory component had before yiz-brain.
 const formerBrainComponent model.ComponentID = "engram"
 
-func renameFormerComponents(components []model.ComponentID) []model.ComponentID {
+// migrateFormerComponents renames the former memory ID and drops the retired
+// review component, whose own files are left alone.
+func migrateFormerComponents(components []model.ComponentID) []model.ComponentID {
 	for i, component := range components {
 		if component == formerBrainComponent {
 			components[i] = model.ComponentBrain
 		}
 	}
-	return components
+	return slices.DeleteFunc(components, func(component model.ComponentID) bool {
+		return component == model.ComponentRetiredReview
+	})
 }
 
 // activeComponents preserves the persisted legacy value for decoding and
 // historical restore while keeping it out of current install/sync selections.
 func activeComponents(components []model.ComponentID) []model.ComponentID {
 	var active []model.ComponentID
-	for _, component := range renameFormerComponents(slices.Clone(components)) {
+	for _, component := range migrateFormerComponents(slices.Clone(components)) {
 		if component != model.ComponentSDD {
 			active = append(active, component)
 		}

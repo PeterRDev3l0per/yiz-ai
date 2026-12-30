@@ -46,7 +46,7 @@ func TestSingleOfferedAgentSkipsAgentChoices(t *testing.T) {
 		t.Errorf("back on persona: screen %v, want detection", got)
 	}
 
-	models := enterAt(t, start, 4)
+	models := enterAt(t, start, 2)
 	if models.Screen != ScreenClaudeModelPicker {
 		t.Fatalf("models: screen %v, want the Claude picker", models.Screen)
 	}

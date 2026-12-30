@@ -11,7 +11,7 @@ import (
 	"syscall"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // UserHomeDirFn is the function used to resolve the user's home directory.
@@ -88,9 +88,9 @@ var ConfigRootsGOOS = runtime.GOOS
 // a target lies strictly inside and that no admitted root already covers.
 //
 // Windows folder redirection can move %APPDATA% outside the user profile, so
-// targets such as the gga config (issue #6024) or an editor's User folder
-// (issue #6029) fall outside the home root and the restore refused the whole
-// manifest. Only the exact product directories
+// entries such as the retired review component's config (issue #6024) or an
+// editor's User folder (issue #6029) fall outside the home root and the restore
+// refused the whole manifest. Only the exact product directories
 // are candidates, never the whole %APPDATA% or %LOCALAPPDATA%: those also hold
 // the temp directory and other applications' data. Each directory comes from
 // the resolver that builds the targets, with this process's environment, never
@@ -101,8 +101,7 @@ var ConfigRootsGOOS = runtime.GOOS
 // (symlinks, 8.3 short names), is never added: a directory spelled inside the
 // home but linked elsewhere must stay refused by isPathUnderRoot's
 // ancestor-symlink check, as before. The appended root keeps the spelling the
-// targets were recorded with. Both uninstall and standalone restore derive
-// their roots through this helper.
+// targets were recorded with.
 func WithConfigRoots(roots []string, homeDir string, targets []string) []string {
 	for _, configRoot := range productConfigDirs(homeDir) {
 		if !filepath.IsAbs(configRoot) {
@@ -124,16 +123,20 @@ func WithConfigRoots(roots []string, homeDir string, targets []string) []string 
 	return roots
 }
 
-// productConfigDirs returns the product-owned directories Windows backup
-// targets resolve to outside the profile: %APPDATA%\gga (globalBackupTargets
-// records it in every uninstall manifest). Elsewhere every target lives under
-// the home root, so there are none and the restore roots stay exactly the
-// caller's.
+// productConfigDirs returns the directories a Windows backup may hold outside
+// the profile: the retired review component's folder in %APPDATA%, which every
+// uninstall recorded while it was a component. Elsewhere every target lives
+// under the home root, so there are none and the restore roots stay exactly
+// the caller's.
 func productConfigDirs(homeDir string) []string {
 	if ConfigRootsGOOS != "windows" {
 		return nil
 	}
-	return []string{filepath.Clean(gga.ConfigDir(homeDir, ConfigRootsGOOS))}
+	appData := os.Getenv("APPDATA")
+	if appData == "" {
+		appData = filepath.Join(homeDir, "AppData", "Roaming")
+	}
+	return []string{filepath.Join(appData, string(model.ComponentRetiredReview))}
 }
 
 // canonicalPath resolves symlinks and, on Windows, 8.3 short names in the

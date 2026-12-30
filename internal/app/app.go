@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
@@ -21,8 +20,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/statecoord"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/verify"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -31,13 +28,9 @@ import (
 var Version = "dev"
 
 var (
-	updateCheckAll            = update.CheckAll
-	updateCheckFiltered       = update.CheckFiltered
-	upgradeExecute            = upgrade.Execute
-	upgradeExecuteWithOptions = upgrade.ExecuteWithOptions
-	ensureCurrentOSSupported  = system.EnsureCurrentOSSupported
-	detectSystem              = system.Detect
-	runTUI                    = func(m tea.Model, opts ...tea.ProgramOption) (tea.Model, error) {
+	ensureCurrentOSSupported = system.EnsureCurrentOSSupported
+	detectSystem             = system.Detect
+	runTUI                   = func(m tea.Model, opts ...tea.ProgramOption) (tea.Model, error) {
 		p := tea.NewProgram(m, opts...)
 		return p.Run()
 	}
@@ -47,17 +40,23 @@ func Run() error {
 	return RunArgs(os.Args[1:], os.Stdout)
 }
 
-const nonInteractiveTUIError = "yiz-ai necesita que stdin y stdout sean terminales (TTY); para uso no interactivo usa --version, yiz-ai update o --help"
+const nonInteractiveTUIError = "yiz-ai necesita que stdin y stdout sean terminales (TTY); para uso no interactivo usa --version, yiz-ai install o --help"
+
+// updateFromCloneText answers the former update and upgrade commands.
+const updateFromCloneText = `yiz-ai se actualiza desde su clon. En esa carpeta, ejecuta:
+
+  git pull
+  ./scripts/install.sh
+`
 
 func RunArgs(args []string, stdout io.Writer) error {
 	if len(args) == 0 && (!isattyFn(os.Stdin.Fd()) || !isattyFn(os.Stdout.Fd())) {
 		return errors.New(nonInteractiveTUIError)
 	}
 
-	// Propagate the build-time version to the CLI and upgrade layers so backup
+	// Propagate the build-time version to the CLI layer so backup
 	// manifests record which version of yiz-ai created them.
 	cli.AppVersion = Version
-	upgrade.AppVersion = Version
 
 	// Platform-independent commands: no system detection or platform
 	// validation.
@@ -68,6 +67,9 @@ func RunArgs(args []string, stdout io.Writer) error {
 			return nil
 		case "help", "--help", "-h":
 			printHelp(stdout, Version)
+			return nil
+		case "update", "upgrade":
+			_, _ = fmt.Fprint(stdout, updateFromCloneText)
 			return nil
 		case "bench-model-picker":
 			if handled, err := runBenchModelPickerCommand(args[1:], stdout); handled {
@@ -110,21 +112,6 @@ func RunArgs(args []string, stdout io.Writer) error {
 		}
 	}
 
-	// Issue #535: parse the upgrade command's arguments exactly once, before
-	// any platform validation, system detection, update check,
-	// backup, or execution effect. Unsupported pre-delimiter dash arguments
-	// are rejected here with zero effects. The parsed value is forwarded to
-	// runUpgrade below so the executor never reparses raw CLI args. The
-	// help selection branch is added in the follow-up help-behavior change.
-	var parsedUpgrade *upgradeArgs
-	if len(args) > 0 && args[0] == "upgrade" {
-		parsed, err := parseUpgradeArgs(args[1:])
-		if err != nil {
-			return err
-		}
-		parsedUpgrade = &parsed
-	}
-
 	if err := validateIsolationEnv(); err != nil {
 		return err
 	}
@@ -150,18 +137,6 @@ func RunArgs(args []string, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
-	}
-
-	var (
-		profile         system.PlatformProfile
-		profileResolved bool
-	)
-	resolveProfile := func() system.PlatformProfile {
-		if !profileResolved {
-			profile = cli.ResolveInstallProfile(result)
-			profileResolved = true
-		}
-		return profile
 	}
 
 	if len(args) == 0 {
@@ -194,7 +169,6 @@ func RunArgs(args []string, stdout io.Writer) error {
 		}
 		m.ListBackupsFn = ListBackups
 		m.Backups = ListBackups()
-		m.UpgradeFn = tuiUpgrade(resolveProfile(), homeDir)
 		m.SyncFn = tuiSync(homeDir)
 		m.SyncDetailedFn = tuiSyncDetailed(homeDir)
 		m.UninstallFn = tuiUninstall(homeDir)
@@ -204,10 +178,6 @@ func RunArgs(args []string, stdout io.Writer) error {
 	}
 
 	switch args[0] {
-	case "update":
-		return runUpdate(context.Background(), resolveProfile(), stdout)
-	case "upgrade":
-		return runUpgrade(context.Background(), *parsedUpgrade, result, stdout)
 	case "install":
 		installResult, err := cli.RunPreparedInstall(preparedInstall, result)
 		if err != nil {
@@ -424,84 +394,6 @@ func runSkillRegistryList(args []string, stdout io.Writer) error {
 	return nil
 }
 
-func runUpdate(ctx context.Context, profile system.PlatformProfile, stdout io.Writer) error {
-	results := updateCheckAll(ctx, profile)
-	_, _ = fmt.Fprint(stdout, update.RenderCLI(results))
-	if err := updateCheckError(results); err != nil {
-		return err
-	}
-	return nil
-}
-
-// runUpgrade handles the `yiz-ai upgrade [--dry-run] [tool...]` command.
-//
-// This command:
-//   - Checks for available updates for managed tools (yiz-brain, gga)
-//   - Snapshots agent config paths before execution (config preservation by design)
-//   - Executes binary-only upgrades; does NOT invoke install or sync pipelines
-//
-// Issue #535: runUpgrade consumes a structured upgradeArgs value parsed once
-// in RunArgs. It forwards the parsed flags and tool filters to the update
-// check and executor exactly once and never reparses raw CLI arguments.
-func runUpgrade(ctx context.Context, args upgradeArgs, detection system.DetectionResult, stdout io.Writer) error {
-	dryRun := args.dryRun
-	noBackup := args.noBackup
-	toolFilter := args.toolFilter
-
-	homeDir, err := os.UserHomeDir()
-	if err != nil {
-		return fmt.Errorf("resolve home directory: %w", err)
-	}
-
-	profile := cli.ResolveInstallProfile(detection)
-
-	// Check for available updates (filtered to requested tools if specified).
-	sp := upgrade.NewSpinner(stdout, "Buscando actualizaciones")
-	checkResults := updateCheckFiltered(ctx, profile, toolFilter)
-	checkErr := updateCheckError(checkResults)
-	sp.Finish(!update.HasCheckFailures(checkResults))
-	if update.HasCheckFailures(checkResults) {
-		// Preserve partial-check diagnostics even when healthy tools can upgrade.
-		_, _ = fmt.Fprint(stdout, update.RenderCLI(checkResults))
-	}
-	if checkErr != nil {
-		return checkErr
-	}
-
-	// Execute upgrades (no-op if nothing is UpdateAvailable). Use the options
-	// seam so CLI-only flags (e.g. --no-backup) remain testable without invoking
-	// real package-manager strategies.
-	report := upgradeExecuteWithOptions(ctx, checkResults, profile, homeDir, dryRun, upgrade.ExecuteOptions{
-		Progress:          stdout,
-		BackupDiagnostics: stdout,
-		SkipBackup:        noBackup,
-	})
-
-	_, _ = fmt.Fprint(stdout, upgrade.RenderUpgradeReport(report))
-
-	// Return error only if any tool failed (not for skipped/manual).
-	var errs []error
-	for _, r := range report.Results {
-		if r.Status == upgrade.UpgradeFailed && r.Err != nil {
-			errs = append(errs, fmt.Errorf("falló la actualización de %q: %w", r.ToolName, r.Err))
-		}
-	}
-
-	return errors.Join(errs...)
-}
-
-func updateCheckError(results []update.UpdateResult) error {
-	failed := update.CheckFailures(results)
-	// A failed tool must not invalidate the usable results of other tools.
-	// Non-failed statuses retain their existing semantics, including unknown
-	// versions, absent tools, and development builds; none implies up-to-date.
-	if len(failed) == 0 || len(failed) < len(results) {
-		return nil
-	}
-
-	return fmt.Errorf("falló la búsqueda de actualizaciones de: %s", strings.Join(failed, ", "))
-}
-
 // tuiExecute creates a real install runtime and runs the pipeline with progress reporting.
 var appUserHomeDir = os.UserHomeDir
 var appStateWriteReconciled = state.WriteReconciled
@@ -621,15 +513,6 @@ func tuiRestore(manifest backup.Manifest) error {
 		return err
 	}
 	return backup.RestoreService{Roots: roots}.Restore(manifest)
-}
-
-// tuiUpgrade returns a tui.UpgradeFunc that wraps upgrade.Execute.
-// The profile and homeDir are captured from the call site so the closure
-// is self-contained and requires no extra parameters at call time.
-func tuiUpgrade(profile system.PlatformProfile, homeDir string) tui.UpgradeFunc {
-	return func(ctx context.Context, results []update.UpdateResult) upgrade.UpgradeReport {
-		return upgradeExecute(ctx, results, profile, homeDir, false)
-	}
 }
 
 // tuiSync returns a tui.SyncFunc that performs a full managed-asset sync.

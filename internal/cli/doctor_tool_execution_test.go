@@ -34,15 +34,15 @@ func TestRunDoctorToolExecution(t *testing.T) {
 		name, tool, arg                             string
 		broken, hangs, launcher, powershell, cancel bool
 	}{
-		{name: "missing launcher target", tool: "gga", arg: "--version", broken: true},
-		{name: "valid launcher", tool: "gga", arg: "--version"},
+		{name: "missing launcher target", tool: "claude", arg: "--version", broken: true},
+		{name: "valid launcher", tool: "claude", arg: "--version"},
 		{name: "valid yiz-brain version subcommand", tool: "yiz-brain", arg: "version"},
 		{name: "valid installed agent", tool: "claude", arg: "--version"},
-		{name: "hanging executable", tool: "gga", hangs: true},
-		{name: "hanging launcher child", tool: "gga", hangs: true, launcher: true},
-		{name: "canceled launcher child", tool: "gga", hangs: true, launcher: true, cancel: true},
-		{name: "valid PowerShell launcher", tool: "gga", arg: "--version", powershell: true},
-		{name: "hanging PowerShell child", tool: "gga", hangs: true, launcher: true, powershell: true},
+		{name: "hanging executable", tool: "claude", hangs: true},
+		{name: "hanging launcher child", tool: "claude", hangs: true, launcher: true},
+		{name: "canceled launcher child", tool: "claude", hangs: true, launcher: true, cancel: true},
+		{name: "valid PowerShell launcher", tool: "claude", arg: "--version", powershell: true},
+		{name: "hanging PowerShell child", tool: "claude", hangs: true, launcher: true, powershell: true},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {

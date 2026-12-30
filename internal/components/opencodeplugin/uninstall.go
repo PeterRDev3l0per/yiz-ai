@@ -158,8 +158,7 @@ func Uninstall(homeDir string, id model.OpenCodeCommunityPluginID) (UninstallRes
 // a no-op. Keeps dependencies/devDependencies keys present (as empty maps)
 // rather than deleting them, even when they end up empty.
 //
-// package.json is decoded with map[string]any (not the typed deps struct in
-// internal/update/upgrade/strategy.go) so that unrelated keys — packageManager,
+// package.json is decoded with map[string]any so that unrelated keys — packageManager,
 // scripts, workspaces, etc. — survive the rewrite verbatim.
 func uninstallPackageJSON(journal *mutationjournal.Journal, packagePath, pkg string) (bool, mutationjournal.OwnedFile, error) {
 	if err := journal.Capture(packagePath); err != nil {

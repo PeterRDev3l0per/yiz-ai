@@ -22,7 +22,7 @@ func TestCompactScreenSavesTheChoice(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m := enterAt(t, NewModel(system.DetectionResult{}, "dev"), 9)
+	m := enterAt(t, NewModel(system.DetectionResult{}, "dev"), 7)
 	if m.Screen != ScreenCompact || screens.CompactPercents[m.Cursor] != 70 {
 		t.Fatalf("screen %v, cursor %d; want the saved 70%% selected", m.Screen, m.Cursor)
 	}

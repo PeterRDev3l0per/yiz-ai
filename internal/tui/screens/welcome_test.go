@@ -9,7 +9,7 @@ import (
 
 func TestWelcomeOmitsExternalPluginActions(t *testing.T) {
 	for _, label := range []string{"OpenCode Community Plugins", "Uninstall OpenCode Plugin"} {
-		if containsOption(screens.WelcomeOptions(nil, true, true), label) {
+		if containsOption(screens.WelcomeOptions(true), label) {
 			t.Errorf("retired action %q remains", label)
 		}
 	}
@@ -18,7 +18,7 @@ func TestWelcomeOmitsExternalPluginActions(t *testing.T) {
 // ─── WelcomeOptions ──────────────────────────────────────────────────────────
 
 func TestWelcomeOptions_NoLegacyProfilesEntry(t *testing.T) {
-	opts := screens.WelcomeOptions(nil, true, true)
+	opts := screens.WelcomeOptions(true)
 	if !containsOption(opts, "Modelos") {
 		t.Fatalf("unexpected menu: %v", opts)
 	}
@@ -29,28 +29,28 @@ func TestWelcomeOptions_NoLegacyProfilesEntry(t *testing.T) {
 	}
 }
 
-// TestWelcomeOptions_OptionCount verifies 11 options when hasEngines=true.
+// TestWelcomeOptions_OptionCount verifies 9 options when hasEngines=true.
 func TestWelcomeOptions_OptionCount(t *testing.T) {
-	opts := screens.WelcomeOptions(nil, true, true)
-	want := 11
+	opts := screens.WelcomeOptions(true)
+	want := 9
 	if len(opts) != want {
 		t.Errorf("WelcomeOptions(hasEngines=true) = %d options, want %d; opts: %v", len(opts), want, opts)
 	}
 }
 
-// TestWelcomeOptions_ManageCustomAgents verifies the entry is present at index 5.
+// TestWelcomeOptions_ManageCustomAgents verifies the entry is present at index 3.
 func TestWelcomeOptions_ManageCustomAgents(t *testing.T) {
-	opts := screens.WelcomeOptions(nil, true, false)
-	if opts[5] != "Agentes propios" {
-		t.Errorf("opts[5] = %q, want 'Manage Custom Agents'", opts[5])
+	opts := screens.WelcomeOptions(false)
+	if opts[3] != "Agentes propios" {
+		t.Errorf("opts[3] = %q, want 'Manage Custom Agents'", opts[3])
 	}
 }
 
 // TestWelcomeOptions_AgentBuilderBeforeManageBackups verifies the retained shortcuts stay adjacent.
 func TestWelcomeOptions_AgentBuilderBeforeManageBackups(t *testing.T) {
-	opts := screens.WelcomeOptions(nil, true, true)
+	opts := screens.WelcomeOptions(true)
 
-	if opts[5] != "Agentes propios" || opts[6] != "Respaldos" {
+	if opts[3] != "Agentes propios" || opts[4] != "Respaldos" {
 		t.Fatalf("retained actions are not adjacent: %v", opts)
 	}
 }
@@ -65,7 +65,7 @@ func containsOption(opts []string, want string) bool {
 }
 
 func TestWelcomeOptions_IncludesManagedUninstall(t *testing.T) {
-	opts := screens.WelcomeOptions(nil, true, true)
+	opts := screens.WelcomeOptions(true)
 
 	found := false
 	for _, opt := range opts {
@@ -84,7 +84,7 @@ func TestWelcomeOptions_IncludesManagedUninstall(t *testing.T) {
 
 // TestRenderWelcome_NoLegacyProfilesEntry verifies no "OpenCode SDD Profiles" in output.
 func TestRenderWelcome_NoLegacyProfilesEntry(t *testing.T) {
-	output := screens.RenderWelcome(0, "1.0.0", "", nil, true, true)
+	output := screens.RenderWelcome(0, "1.0.0", true)
 	if strings.Contains(output, "OpenCode SDD Profiles") {
 		snippet := output
 		if len(snippet) > 200 {

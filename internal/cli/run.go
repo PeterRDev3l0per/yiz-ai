@@ -29,7 +29,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeagents"
@@ -81,11 +80,6 @@ var (
 	injectInstallPersona            = defaultInjectInstallPersona
 	injectSyncPersona               = defaultInjectSyncPersona
 	addUserPath                     = system.AddToUserPath
-	cleanupGGAInstallDir            = gga.CleanupInstallDir
-
-	// ggaAvailableCheck is an optional override for ggaAvailable behavior.
-	// When set, it is called instead of the default filesystem check.
-	ggaAvailableCheck func(system.PlatformProfile) bool
 
 	// verifyBrainVersion feeds the post-apply health check. Tests replace it.
 	verifyBrainVersion = brain.VerifyVersion
@@ -247,14 +241,8 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 
 	orchestrator := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy())
 	result.Execution = orchestrator.Execute(stagePlan)
-	// Keep notices visible even if a later pipeline step failed. The shared
-	// component records them without writing to TUI stderr.
-	writeGGAProviderNotices(os.Stderr, runtime.state.ggaNotices)
 	if result.Execution.Err != nil {
 		return result, fmt.Errorf("falló la instalación: %w", result.Execution.Err)
-	}
-	if runtime.state.ggaInstallDeferred {
-		result.ManualActions = append(result.ManualActions, GGAHomebrewDeferredAction)
 	}
 	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
 	result.Verify = runPostApplyVerification(postApplyVerificationInput{
@@ -263,9 +251,8 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 		Scope:        input.Scope,
 		Selection:    input.Selection,
 		Resolved:     resolved,
-		State:        runtime.state,
 	})
-	result.Verify = withPostInstallNotes(result.Verify, resolved, runtime.state.ggaInstallDeferred)
+	result.Verify = withPostInstallNotes(result.Verify, resolved)
 	if backgroundActivation != nil {
 		// Notes describe the applied outcome, not the prepared prediction.
 		background.Activation = backgroundActivation.Report()
@@ -451,13 +438,9 @@ func mergeExplicitAgentInstallState(homeDir string, newState state.InstallState,
 	return merged, nil
 }
 
-func withPostInstallNotes(report verify.Report, resolved planner.ResolvedPlan, ggaInstallDeferred bool) verify.Report {
+func withPostInstallNotes(report verify.Report, resolved planner.ResolvedPlan) verify.Report {
 	report = withReadyAgentRunNote(report, resolved)
-	report = withFailedVerificationNote(report, resolved)
-	if hasComponent(resolved.OrderedComponents, model.ComponentGGA) && report.Ready && !ggaInstallDeferred {
-		report.FinalNote = report.FinalNote + "\n\nGGA quedó instalado de forma global. Para activar sus hooks, ejecuta en cada repositorio:\n- gga init\n- gga install"
-	}
-	return report
+	return withFailedVerificationNote(report, resolved)
 }
 
 // readyAgentRunCommands is the fixed, ordered set of installable agents that
@@ -590,52 +573,10 @@ type runtimeState struct {
 	rollbackSnapshotDir      string
 	nativeAgentActions       []string
 	compatibilityTransaction compatibilityRefreshTransaction
-	ggaConfigCreationSkipped bool
-	ggaNotices               []string
-	ggaInstallDeferred       bool
 
 	// codexServiceTier is the tier the global yiz-brain injection left in Codex's
 	// config.toml (nil = not written); state records it as the managed tier.
 	codexServiceTier *string
-}
-
-// recordGGAInjection carries the actual write decision into verification. Agent
-// selection alone cannot excuse a missing config that should have been written.
-func (s *runtimeState) recordGGAInjection(result gga.InjectionResult) {
-	if s != nil {
-		s.ggaConfigCreationSkipped = result.ConfigCreationSkipped
-		s.ggaNotices = append([]string(nil), result.Notices...)
-	}
-}
-
-func (s *runtimeState) recordGGAInstallDeferred() {
-	if s != nil {
-		s.ggaInstallDeferred = true
-	}
-}
-
-// ggaManualActions returns the completion actions owed by the GGA steps.
-func (s *runtimeState) ggaManualActions() []string {
-	if s == nil {
-		return nil
-	}
-	actions := append([]string(nil), s.ggaNotices...)
-	if s.ggaInstallDeferred {
-		actions = append(actions, GGAHomebrewDeferredAction)
-	}
-	return actions
-}
-
-// deferredComponents returns the components whose install was deferred.
-func (s *runtimeState) deferredComponents() []model.ComponentID {
-	if s == nil || !s.ggaInstallDeferred {
-		return nil
-	}
-	return []model.ComponentID{model.ComponentGGA}
-}
-
-func (s *runtimeState) skipsGGAConfigVerification(homeDir string, component model.ComponentID, path string) bool {
-	return s != nil && s.ggaConfigCreationSkipped && component == model.ComponentGGA && path == gga.ConfigPath(homeDir)
 }
 
 func (s *runtimeState) cleanupRollbackSnapshot() {
@@ -1948,11 +1889,7 @@ func (s rollbackRestoreStep) Run() error {
 func (s rollbackRestoreStep) Rollback() error {
 	defer s.state.cleanupRollbackSnapshot()
 	manifest := s.state.manifest
-	targets := make([]string, 0, len(manifest.Entries))
-	for _, entry := range manifest.Entries {
-		targets = append(targets, entry.OriginalPath)
-	}
-	roots := rollbackRoots(s.homeDir, s.workspaceDir, targets)
+	roots := rollbackRoots(s.homeDir, s.workspaceDir)
 	// guard:population codex-home-rollback-root too-loose: Only the CODEX_HOME override of a selected Codex adapter extends restore roots; unselected agents, isolated homes, and the default root add nothing.
 	if s.codexHomeDir != "" {
 		roots = append(roots, s.codexHomeDir)
@@ -1985,17 +1922,12 @@ func codexRollbackRoot(homeDir string, agents []model.AgentID) string {
 // Both values are exactly what backupTargets/syncBackupTargets used to
 // compute what this run actually snapshotted, so allowing rollback to
 // write within them is not wider than what this run could already do.
-//
-// The product config directories this run's snapshot targets live under
-// (%APPDATA%\gga redirected outside the profile, issue #6030) come from
-// backup.WithConfigRoots, shared with the uninstall and standalone restores;
-// the targets only select which of those process-derived directories apply.
-func rollbackRoots(homeDir, workspaceDir string, targets []string) []string {
+func rollbackRoots(homeDir, workspaceDir string) []string {
 	roots := []string{homeDir}
 	if workspaceDir != "" && workspaceDir != homeDir {
 		roots = append(roots, workspaceDir)
 	}
-	return backup.WithConfigRoots(roots, homeDir, targets)
+	return roots
 }
 
 type agentInstallStep struct {
@@ -2206,66 +2138,6 @@ func (s componentApplyStep) Run() error {
 			}
 		}
 		return nil
-	case model.ComponentGGA:
-		installGGA := !ggaAvailable(s.profile)
-		if installGGA && s.profile.PackageManager == "brew" && !homebrewAvailable() {
-			// Missing Homebrew is an optional prerequisite, not a failed install
-			// (#3018): record a manual action and still apply the GGA
-			// configuration below. A present Homebrew that fails still fails.
-			s.state.recordGGAInstallDeferred()
-			installGGA = false
-		}
-		if installGGA {
-			// GGA not found on any known PATH — install it.
-			if s.profile.OS == "windows" {
-				if err := cleanupGGAInstallDir(); err != nil {
-					return err
-				}
-			}
-			commands, err := gga.InstallCommand(s.profile)
-			if err != nil {
-				return fmt.Errorf("resolve install command for component %q: %w", s.component, err)
-			}
-			installErr := runCommandSequence(withResolvedBrewCommand(commands))
-			if installErr != nil {
-				if ggaAvailable(s.profile) {
-					// The GGA install script uses `set -e` and `read -p` for
-					// the "already installed" confirmation. Without a TTY
-					// (common in automated/re-run scenarios), `read` fails
-					// with exit code 1 and `set -e` kills the script before
-					// it can exit 0. If GGA is actually available after the
-					// script ran, the install succeeded functionally — treat
-					// as success but warn the user.
-					fmt.Fprintf(os.Stderr, "AVISO: la instalación de gga reportó un error pero gga está disponible — se continúa. Error: %v\n", installErr)
-				} else {
-					return installErr
-				}
-			}
-		}
-		if err := gga.EnsureRuntimeAssets(s.homeDir); err != nil {
-			return fmt.Errorf("ensure gga runtime assets: %w", err)
-		}
-		if runtime.GOOS == "windows" {
-			if err := gga.EnsurePowerShellShim(s.homeDir); err != nil {
-				return fmt.Errorf("ensure gga powershell shim: %w", err)
-			}
-			if err := gga.EnsureCommandShim(s.homeDir); err != nil {
-				return fmt.Errorf("ensure gga command shim: %w", err)
-			}
-			// Add GGA bin dir to the user PATH persistently on Windows.
-			// GGA's install.sh drops the binary into ~/bin which is not on PATH by default.
-			ggaBinDir := filepath.Join(s.homeDir, "bin")
-			if err := addUserPath(ggaBinDir); err != nil {
-				// Non-fatal: warn but continue — GGA was installed successfully.
-				fmt.Fprintf(os.Stderr, "AVISO: no se pudo agregar %s al PATH: %v\n", ggaBinDir, err)
-			}
-		}
-		res, err := gga.Inject(s.homeDir, s.agents)
-		if err != nil {
-			return fmt.Errorf("inject gga config: %w", err)
-		}
-		s.state.recordGGAInjection(res)
-		return nil
 	case model.ComponentTheme:
 		for _, adapter := range adapters {
 			var err error
@@ -2296,14 +2168,6 @@ func (s componentApplyStep) Run() error {
 		return nil
 	default:
 		return fmt.Errorf("component %q is not supported in install runtime", s.component)
-	}
-}
-
-// writeGGAProviderNotices keeps installation skips visible without treating
-// missing inference or conservative preservation as an installation failure.
-func writeGGAProviderNotices(w io.Writer, notices []string) {
-	for _, notice := range notices {
-		fmt.Fprintf(w, "AVISO: %s\n", notice)
 	}
 }
 
@@ -2384,8 +2248,6 @@ func executeTUIInstall(homeDir string, selection model.Selection, resolved plann
 	runtime.runtimeReady = backgroundActivation != nil && backgroundActivation.Capability().Ready()
 	orchestrator := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy(), pipeline.WithFailurePolicy(pipeline.ContinueOnError), pipeline.WithProgressFunc(onProgress), pipeline.WithTerminalCleanup(runtime.state.cleanupRollbackSnapshot))
 	result := orchestrator.Execute(tuiInstallStagePlan(runtime))
-	result.ManualActions = append(result.ManualActions, runtime.state.ggaManualActions()...)
-	result.DeferredComponents = runtime.state.deferredComponents()
 	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
 	return result, orchestrator, runtime.state.codexServiceTier
 }
@@ -2413,211 +2275,8 @@ func ResolveInstallProfile(detection system.DetectionResult) system.PlatformProf
 	}
 }
 
-// ggaAvailable reports whether the gga binary is reachable. gga is often
-// installed to ~/.local/bin (the default for install.sh on Linux and macOS)
-// or ~/bin (the default for install.sh on Windows), which may not be on PATH.
-// On macOS with Homebrew, gga may be in /opt/homebrew/bin or /usr/local/bin.
-// We check the filesystem directly to avoid spawning a subprocess and to work
-// regardless of whether the install directory has been added to PATH.
-func ggaAvailable(profile system.PlatformProfile) bool {
-	// Allow test override.
-	if ggaAvailableCheck != nil {
-		return ggaAvailableCheck(profile)
-	}
-	if _, err := cmdLookPath("gga"); err == nil {
-		return true
-	}
-	homeDir, err := osUserHomeDir()
-	if err != nil {
-		return false
-	}
-	if _, err := osStat(filepath.Join(homeDir, ".local", "bin", "gga")); err == nil {
-		return true
-	}
-	// Check well-known Homebrew prefixes for macOS (arm64 and x86).
-	// gga may be installed via brew but not yet in the shell PATH
-	// (e.g. new terminal session, Rosetta environment mismatch).
-	if profile.OS == "darwin" || profile.PackageManager == "brew" {
-		for _, brewBin := range []string{
-			"/opt/homebrew/bin/gga",
-			"/usr/local/bin/gga",
-		} {
-			if _, err := osStat(brewBin); err == nil {
-				return true
-			}
-		}
-	}
-	if profile.OS == "windows" {
-		if _, err := osStat(filepath.Join(homeDir, "bin", "gga")); err == nil {
-			return true
-		}
-	}
-	return false
-}
-
-func isExecutableFile(path string) bool {
-	info, err := osStat(path)
-	if err != nil || !info.Mode().IsRegular() {
-		return false
-	}
-	// Windows has no POSIX executable permission bit (os.FileMode.Perm()
-	// never carries 0o111 there), so a regular file at a known binary path
-	// is treated as usable without a permission check.
-	if runtime.GOOS == "windows" {
-		return true
-	}
-	return info.Mode().Perm()&0o111 != 0
-}
-
-func standardHomebrewExecutable(name string) (string, bool) {
-	for _, binDir := range []string{
-		"/opt/homebrew/bin",
-		"/usr/local/bin",
-		"/home/linuxbrew/.linuxbrew/bin",
-	} {
-		path := filepath.Join(binDir, name)
-		if isExecutableFile(path) {
-			return path, true
-		}
-	}
-	return "", false
-}
-
-// GGAHomebrewDeferredAction is the manual action recorded when a GGA install is
-// skipped because Homebrew is not available. Completion renderers use it to
-// avoid reporting that GGA was installed.
-const GGAHomebrewDeferredAction = "gga no se instaló porque no está Homebrew. Instálalo (https://brew.sh) y ejecuta `yiz-ai install --component gga`."
-
-// homebrewAvailable reports whether brew is on PATH or at a standard Homebrew
-// prefix, the same locations resolveBrewCommand uses.
-func homebrewAvailable() bool {
-	if _, err := cmdLookPath("brew"); err == nil {
-		return true
-	}
-	_, found := standardHomebrewExecutable("brew")
-	return found
-}
-
-// resolveBrewCommand avoids environment-sensitive shell profile probing. The
-// inherited PATH and Homebrew's documented standard prefixes are sufficient.
-func resolveBrewCommand() string {
-	if path, err := cmdLookPath("brew"); err == nil {
-		return path
-	}
-	if path, found := standardHomebrewExecutable("brew"); found {
-		return path
-	}
-	return "brew"
-}
-
-func withResolvedBrewCommand(commands [][]string) [][]string {
-	brewPath := ""
-	rewritten := make([][]string, len(commands))
-	for i, command := range commands {
-		if len(command) > 0 && command[0] == "brew" {
-			if brewPath == "" {
-				brewPath = resolveBrewCommand()
-			}
-			rewritten[i] = append([]string{brewPath}, command[1:]...)
-			continue
-		}
-		rewritten[i] = command
-	}
-	return rewritten
-}
-
-// runCommandSequence runs each command in the sequence one at a time, stopping on first error.
-func runCommandSequence(commands [][]string) error {
-	return runCommandSequenceWithProgress(commands, nil, "")
-}
-
-// runCommandSequenceWithProgress is the common command runner used by agent
-// installation steps. The optional callback reports each command as a generic
-// pipeline progress event; the command producer remains responsible for the
-// command content, so the pipeline does not need to know any agent-specific
-// package names.
-func runCommandSequenceWithProgress(commands [][]string, progress pipeline.ProgressFunc, stepPrefix string) error {
-	if len(commands) == 0 {
-		return fmt.Errorf("empty command sequence")
-	}
-
-	for _, command := range commands {
-		if len(command) == 0 {
-			return fmt.Errorf("empty command in sequence")
-		}
-
-		stepID := ""
-		if stepPrefix != "" {
-			stepID = stepPrefix + ":" + strings.Join(command, " ")
-		}
-		if progress != nil {
-			progress(pipeline.ProgressEvent{StepID: stepID, Status: pipeline.StepStatusRunning})
-		}
-
-		err := runCommand(command[0], command[1:]...)
-		if err != nil {
-			if progress != nil {
-				progress(pipeline.ProgressEvent{StepID: stepID, Status: pipeline.StepStatusFailed, Err: err})
-			}
-			return fmt.Errorf("run command %q: %w", strings.Join(command, " "), err)
-		}
-		if progress != nil {
-			progress(pipeline.ProgressEvent{StepID: stepID, Status: pipeline.StepStatusSucceeded})
-		}
-	}
-
-	return nil
-}
-
-// homebrewNoSideEffectEnv are the environment variables executeCommand adds
-// to a brew invocation so yiz-ai's own tap/install/reinstall steps never
-// trigger Homebrew's slow, network-dependent auto-update or its
-// post-install cache cleanup as a side effect of an unrelated install.
-var homebrewNoSideEffectEnv = []string{
-	"HOMEBREW_NO_AUTO_UPDATE=1",
-	"HOMEBREW_NO_INSTALL_CLEANUP=1",
-}
-
-// commandEnv returns the environment executeCommand should use for name,
-// derived from base (typically os.Environ()). When name's base is "brew"
-// (matching both the literal command and resolveBrewCommand's resolved
-// absolute path) and the invocation is not the user-requested "brew
-// update"/"brew upgrade" path (see internal/update/upgrade's own
-// brewUpgrade), it adds homebrewNoSideEffectEnv, never overriding a value
-// already present in base — an explicit user override always wins.
-func commandEnv(name string, args []string, base []string) []string {
-	if filepath.Base(name) != "brew" {
-		return base
-	}
-	if len(args) > 0 && (args[0] == "update" || args[0] == "upgrade") {
-		return base
-	}
-
-	// Copy so appending never writes into the caller's backing array.
-	env := append([]string(nil), base...)
-	for _, kv := range homebrewNoSideEffectEnv {
-		key := strings.SplitN(kv, "=", 2)[0]
-		if !envHasKey(env, key) {
-			env = append(env, kv)
-		}
-	}
-	return env
-}
-
-// envHasKey reports whether env already sets key, regardless of value.
-func envHasKey(env []string, key string) bool {
-	prefix := key + "="
-	for _, kv := range env {
-		if strings.HasPrefix(kv, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
 func executeCommand(name string, args ...string) error {
 	cmd := exec.Command(name, args...)
-	cmd.Env = commandEnv(name, args, os.Environ())
 	system.EnsureCommandDir(cmd)
 
 	if streamCommandOutput {
@@ -3005,9 +2664,6 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 			if p != "" {
 				paths = append(paths, p)
 			}
-		case model.ComponentGGA:
-			paths = append(paths, gga.ConfigPath(homeDir))
-			paths = append(paths, gga.AgentsTemplatePath(homeDir))
 		case model.ComponentTheme:
 			p := adapter.SettingsPath(homeDir)
 			if adapter.Agent() == model.AgentOpenCode {
@@ -3234,7 +2890,6 @@ type postApplyVerificationInput struct {
 	Scope        InstallScope
 	Selection    model.Selection
 	Resolved     planner.ResolvedPlan
-	State        *runtimeState
 }
 
 func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
@@ -3245,7 +2900,7 @@ func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
 	var uniqueFilePaths []string
 	for _, component := range input.Resolved.OrderedComponents {
 		for _, path := range verificationComponentPaths(input.HomeDir, input.WorkspaceDir, input.Scope, input.Selection, adapters, component) {
-			if path == "" || input.State.skipsGGAConfigVerification(input.HomeDir, component, path) {
+			if path == "" {
 				continue
 			}
 			if _, dup := seenPath[path]; dup {

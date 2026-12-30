@@ -2,39 +2,18 @@ package installcmd
 
 import (
 	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"runtime"
-	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/versions"
 )
 
-// cmdLookPath, osStat, osGetenv, and cmdGoVersion are package-level vars for testability.
-var cmdLookPath = exec.LookPath
-var osStat = os.Stat
-var osGetenv = os.Getenv
-
-// cmdBrewHelpTrust probes capability without changing Homebrew's trust state.
-var cmdBrewHelpTrust = func(brew string) error {
-	return exec.Command(brew, "help", "trust").Run()
-}
-
-var cmdGoVersion = func() ([]byte, error) {
-	return exec.Command("go", "version").Output()
-}
-
 // CommandSequence represents an ordered list of commands to run in sequence.
-// Each inner slice is a single command with its arguments (e.g., ["brew", "install", "gga"]).
+// Each inner slice is a single command with its arguments (e.g., ["brew", "install", "yiz-brain"]).
 // Multi-step installs (e.g., tap + install) are expressed as multiple entries.
 type CommandSequence = [][]string
 
 type Resolver interface {
 	ResolveAgentInstall(profile system.PlatformProfile, agent model.AgentID) (CommandSequence, error)
-	ResolveComponentInstall(profile system.PlatformProfile, component model.ComponentID) (CommandSequence, error)
 	ResolveDependencyInstall(profile system.PlatformProfile, dependency string) (CommandSequence, error)
 }
 
@@ -73,15 +52,6 @@ func resolveClaudeCodeInstall(profile system.PlatformProfile) CommandSequence {
 		return CommandSequence{{"sudo", "npm", "install", "-g", "--ignore-scripts", pkg}}
 	}
 	return CommandSequence{{"npm", "install", "-g", "--ignore-scripts", pkg}}
-}
-
-func (profileResolver) ResolveComponentInstall(profile system.PlatformProfile, component model.ComponentID) (CommandSequence, error) {
-	switch component {
-	case model.ComponentGGA:
-		return resolveGGAInstall(profile)
-	default:
-		return nil, fmt.Errorf("install command is not supported for component %q", component)
-	}
 }
 
 func (profileResolver) ResolveDependencyInstall(profile system.PlatformProfile, dependency string) (CommandSequence, error) {
@@ -143,128 +113,4 @@ func resolveOpenCodeInstall(profile system.PlatformProfile) (CommandSequence, er
 			profile.OS, profile.LinuxDistro, profile.PackageManager,
 		)
 	}
-}
-
-// resolveGGAInstall returns the correct install command sequence for GGA per platform.
-// - Homebrew: tap + scoped formula trust (when supported) + reinstall
-// - linux: git clone + install.sh (GGA is a pure Bash project, NOT a Go module)
-func resolveGGAInstall(profile system.PlatformProfile) (CommandSequence, error) {
-	switch profile.PackageManager {
-	case "brew":
-		return resolveHomebrewComponentInstall("gga", "reinstall"), nil
-	case "winget":
-		// On Windows, use Git Bash explicitly to avoid bare "bash" resolving to
-		// C:\Windows\System32\bash.exe (WSL), which cannot run the script.
-		// Runtime cleanup is handled through system.PowerShellRunner before this
-		// sequence so pwsh launch failures can safely fall back.
-		cloneDst := filepath.Join(os.TempDir(), "gentleman-guardian-angel")
-		bash := gitBashPath()
-		return CommandSequence{
-			{"git", "clone", "--depth=1", "--branch", "v" + versions.GGAVersion, "https://github.com/Gentleman-Programming/gentleman-guardian-angel.git", cloneDst},
-			{bash, bashScriptPath(profile, filepath.Join(cloneDst, "install.sh"))},
-		}, nil
-	default:
-		// Any package manager the system probe accepted is enough here: the
-		// Linux install is git clone + install.sh and never touches the
-		// manager, so re-enumerating managers would silently narrow the
-		// probe's list (issue #2499). The gate keeps a probe-rejected Linux
-		// profile (empty PackageManager) on the unsupported arm.
-		if profile.OS == "linux" && profile.PackageManager != "" {
-			const tmpDir = "/tmp/gentleman-guardian-angel"
-			tagRef := "refs/tags/v" + versions.GGAVersion
-			return CommandSequence{
-				{"rm", "-rf", tmpDir},
-				{"mkdir", "-p", tmpDir},
-				{"git", "init", tmpDir},
-				{"git", "-C", tmpDir, "fetch", "--depth=1", "https://github.com/Gentleman-Programming/gentleman-guardian-angel.git", tagRef + ":" + tagRef},
-				{"git", "-C", tmpDir, "checkout", "-f", tagRef},
-				{"bash", tmpDir + "/install.sh"},
-			}, nil
-		}
-		return nil, fmt.Errorf(
-			"unsupported platform for gga: os=%q distro=%q pm=%q",
-			profile.OS, profile.LinuxDistro, profile.PackageManager,
-		)
-	}
-}
-
-// resolveHomebrewExecutable mirrors the CLI runner fallback so the capability
-// probe can find Homebrew even when the inherited PATH omits its standard prefix.
-func resolveHomebrewExecutable() string {
-	if path, err := cmdLookPath("brew"); err == nil {
-		return path
-	}
-	for _, binDir := range []string{"/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin"} {
-		path := filepath.Join(binDir, "brew")
-		info, err := osStat(path)
-		if err == nil && info.Mode().IsRegular() && (runtime.GOOS == "windows" || info.Mode().Perm()&0o111 != 0) {
-			return path
-		}
-	}
-	return "brew"
-}
-
-// resolveHomebrewComponentInstall trusts only the selected formula, never the
-// whole tap. Older Homebrew versions without `trust` keep their existing flow.
-func resolveHomebrewComponentInstall(formula, action string) CommandSequence {
-	commands := CommandSequence{{"brew", "tap", "Gentleman-Programming/homebrew-tap"}}
-	if cmdBrewHelpTrust(resolveHomebrewExecutable()) == nil {
-		commands = append(commands, []string{"brew", "trust", "--formula", "gentleman-programming/tap/" + formula})
-	}
-	return append(commands, []string{"brew", action, formula})
-}
-
-func bashScriptPath(profile system.PlatformProfile, path string) string {
-	if profile.OS == "windows" {
-		return strings.ReplaceAll(path, `\`, "/")
-	}
-	return path
-}
-
-// GitBashPath is the exported wrapper so other packages (e.g. cli) can
-// resolve the Git Bash binary without duplicating the detection logic.
-func GitBashPath() string { return gitBashPath() }
-
-// gitBashPath returns the path to Git Bash on Windows.
-// It resolves git on PATH, then finds bash.exe relative to it
-// (Git for Windows always installs both in the same bin/ directory).
-// Falls back to well-known locations, then to bare "bash" as last resort.
-func gitBashPath() string {
-	// Strategy 1: find git on PATH and derive bash.exe from it.
-	if gitPath, err := cmdLookPath("git"); err == nil {
-		// gitPath is e.g. "C:\Program Files\Git\cmd\git.exe"
-		// bash.exe lives in the sibling bin/ directory.
-		gitDir := filepath.Dir(gitPath) // .../cmd or .../bin
-		parent := filepath.Dir(gitDir)  // .../Git
-
-		candidate := filepath.Join(parent, "bin", "bash.exe")
-		if _, err := osStat(candidate); err == nil {
-			return candidate
-		}
-
-		// git might already be in bin/ (not cmd/).
-		candidate = filepath.Join(gitDir, "bash.exe")
-		if _, err := osStat(candidate); err == nil {
-			return candidate
-		}
-	}
-
-	// Strategy 2: well-known locations.
-	candidates := []string{
-		filepath.Join(os.Getenv("ProgramFiles"), "Git", "bin", "bash.exe"),
-		filepath.Join(os.Getenv("ProgramFiles(x86)"), "Git", "bin", "bash.exe"),
-		`C:\Program Files\Git\bin\bash.exe`,
-	}
-
-	for _, c := range candidates {
-		if c == "" {
-			continue
-		}
-		if _, err := osStat(c); err == nil {
-			return c
-		}
-	}
-
-	// Last resort — bare "bash" and hope it's Git Bash, not WSL.
-	return "bash"
 }

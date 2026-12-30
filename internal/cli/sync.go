@@ -25,7 +25,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
@@ -237,7 +236,7 @@ func PrintSyncHelp(w io.Writer) {
 
 // BuildSyncSelection builds a model.Selection for the sync command.
 //
-// Default sync scope: yiz-brain, Context7, GGA, Skills, Persona.
+// Default sync scope: yiz-brain, Context7, Skills, Persona.
 // Excluded by default: Permissions, Theme (no markers; managed via JSON
 // overlays where user customization cannot be safely diff-merged).
 // Permissions and Theme can be opted-in via flags.
@@ -247,15 +246,13 @@ func PrintSyncHelp(w io.Writer) {
 // must propagate embedded-asset changes across versions. Content outside
 // the markers (user-authored sections) is preserved by InjectMarkdownSection.
 //
-// This is the reusable managed-asset sync contract. A future `upgrade --sync`
-// flow can call this function to get the same managed-only selection semantics.
+// This is the reusable managed-asset sync contract.
 func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selection {
 	// Persona runs before yiz-brain and MCP, matching the install order.
 	components := []model.ComponentID{
 		model.ComponentPersona,
 		model.ComponentBrain,
 		model.ComponentContext7,
-		model.ComponentGGA,
 		model.ComponentSkills,
 		model.ComponentStatusLine,
 	}
@@ -901,7 +898,7 @@ func pathUnder(path, dir string) bool {
 // leaking writes into the user's home (issue #1074).
 func workspaceGlobalOnlyComponent(component model.ComponentID) bool {
 	switch component {
-	case model.ComponentGGA, model.ComponentStatusLine, model.ComponentClaudeTheme, model.ComponentOpenCodeGentleLogo:
+	case model.ComponentStatusLine, model.ComponentClaudeTheme, model.ComponentOpenCodeGentleLogo:
 		return true
 	}
 	return false
@@ -1358,37 +1355,6 @@ func (s componentSyncStep) Run() error {
 			}
 			s.countChanged(boolToInt(res.Changed), res.Files...)
 		}
-		return nil
-
-	case model.ComponentGGA:
-		// Sync: ensure runtime assets are current and inject config.
-		// NO binary install.
-		if err := gga.EnsureRuntimeAssets(s.homeDir); err != nil {
-			return fmt.Errorf("sync gga runtime assets: %w", err)
-		}
-		if runtime.GOOS == "windows" {
-			if err := gga.EnsurePowerShellShim(s.homeDir); err != nil {
-				return fmt.Errorf("ensure gga powershell shim: %w", err)
-			}
-		}
-		res, err := gga.Inject(s.homeDir, s.agents)
-		if err != nil {
-			return fmt.Errorf("sync gga config: %w", err)
-		}
-		s.state.recordGGAInjection(res)
-		if s.skipped != nil {
-			*s.skipped = append(*s.skipped, res.Notices...)
-		}
-		// Count GGA files changed based on individual Changed flags.
-		total := boolToInt(res.ConfigChanged) + boolToInt(res.AgentsChanged)
-		var ggaFiles []string
-		if res.ConfigChanged && res.ConfigFile != "" {
-			ggaFiles = append(ggaFiles, res.ConfigFile)
-		}
-		if res.AgentsChanged && res.AgentsFile != "" {
-			ggaFiles = append(ggaFiles, res.AgentsFile)
-		}
-		s.countChanged(total, ggaFiles...)
 		return nil
 
 	case model.ComponentStatusLine:
@@ -1949,7 +1915,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	}
 
 	// Post-apply verification reuses the same component paths as install.
-	result.Verify = runPostSyncVerificationWithState(homeDir, rt.workspaceDir, scope, selection, rt.state)
+	result.Verify = runPostSyncVerification(homeDir, rt.workspaceDir, scope, selection)
 	configCheckList := openCodeConfigChecks(homeDir, rt.workspaceDir, agentIDs)
 	for _, settingsPath := range openCodeReferenceSettingsPaths(homeDir, rt.workspaceDir, scope, agentIDs) {
 		configCheckList = append(configCheckList, verify.Check{
@@ -2455,10 +2421,9 @@ func withFailedSyncVerificationNote(report verify.Report) verify.Report {
 	return report
 }
 
-// runPostSyncVerificationWithState verifies the files a scoped sync writes,
-// accounting for actual component outcomes. Workspace scope excludes globally
-// managed components and paths belonging only to the global home (issue #1074).
-func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope InstallScope, selection model.Selection, state *runtimeState) verify.Report {
+// runPostSyncVerification verifies the files a scoped sync writes. Workspace
+// scope excludes globally managed components and paths belonging only to the global home (issue #1074).
+func runPostSyncVerification(homeDir, workspaceDir string, scope InstallScope, selection model.Selection) verify.Report {
 	workspace := scope == ScopeWorkspace
 	checks := make([]verify.Check, 0)
 	adapters := resolveAdapters(selection.Agents)
@@ -2480,9 +2445,6 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 			paths = verificationComponentPaths(homeDir, workspaceDir, scope, selection, componentAdapters, component)
 		}
 		for _, path := range paths {
-			if state.skipsGGAConfigVerification(homeDir, component, path) {
-				continue
-			}
 			if workspace && pathUnderHomeOnly(path, homeDir, workspaceDir) {
 				continue
 			}

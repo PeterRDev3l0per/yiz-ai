@@ -1,6 +1,6 @@
 # Respaldos
 
-Antes de instalar, sincronizar, actualizar o desinstalar, yiz-ai guarda una copia de los archivos que va a tocar en `~/.yiz-ai/backups`.
+Antes de instalar, sincronizar o desinstalar, yiz-ai guarda una copia de los archivos que va a tocar en `~/.yiz-ai/backups`.
 
 - Conserva los 5 más recientes y borra los demás.
 - Si nada cambió desde el último, no crea otro igual.

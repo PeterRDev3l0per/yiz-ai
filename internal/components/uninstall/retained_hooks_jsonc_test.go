@@ -3,6 +3,7 @@ package uninstall
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,4 +102,8 @@ func TestFullAgentClaudeRefusesUnsafeJSONCHooksWithoutWrite(t *testing.T) {
 			}
 		})
 	}
+}
+
+func withoutComponent(components []model.ComponentID, drop model.ComponentID) []model.ComponentID {
+	return slices.DeleteFunc(slices.Clone(components), func(id model.ComponentID) bool { return id == drop })
 }

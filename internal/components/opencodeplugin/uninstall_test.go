@@ -72,8 +72,7 @@ func readPackageJSON(t *testing.T, home string) string {
 
 // writeCacheEntry creates the OpenCode cache directory for pkg at the
 // canonical path ~/.cache/opencode/packages/<pkg>@latest/ with a sentinel
-// file inside, mirroring the layout used by
-// internal/update/upgrade/strategy.go:clearOpenCodePluginPackageCache.
+// file inside, mirroring the layout OpenCode uses.
 func writeCacheEntry(t *testing.T, home, pkgName string) string {
 	t.Helper()
 	cacheDir := filepath.Join(home, ".cache", "opencode", "packages", pkgName+"@latest")

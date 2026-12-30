@@ -16,8 +16,6 @@ COMANDOS
   install      Instala y configura
   uninstall    Quita lo que instaló yiz-ai
   sync         Vuelve a aplicar lo que elegiste al instalar
-  update       Busca versiones nuevas de las herramientas
-  upgrade      Las instala
   restore      Regresa a un respaldo
   doctor       Revisa que todo esté en su lugar
   compact [auto|10-100]

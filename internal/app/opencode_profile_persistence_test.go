@@ -190,7 +190,7 @@ func TestTuiSyncOpenCodeSequentialProfilesPersist(t *testing.T) {
 				m = newUI()
 				m.Screen = tui.ScreenSync
 			} else {
-				m.Cursor = 4 // Welcome: Configure Models.
+				m.Cursor = 2 // Welcome: Configure Models.
 				press(tea.KeyEnter)
 				if m.Screen != tui.ScreenModelConfig {
 					t.Fatalf("Configure Models screen = %v", m.Screen)
