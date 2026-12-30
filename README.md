@@ -74,7 +74,7 @@ Con `--dry-run` ves el plan completo y no se escribe nada.
 | `yiz-ai` | Abre el instalador con menús. |
 | `yiz-ai panel` | Abre tu panel en vivo. |
 | `yiz-ai revisar <origen>` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. Sin IA. En Claude Code se usa solo. |
-| `yiz-ai guardia on` | Revisa cada commit de ese proyecto: contraseñas y pruebas. Sin IA. |
+| `yiz-ai guardia on` | Revisa cada commit y cada push de ese proyecto: contraseñas y pruebas. Sin IA. |
 | `yiz-ai sync` | Vuelve a aplicar tu configuración. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
 | `yiz-ai restore` | Regresa a un respaldo anterior. |

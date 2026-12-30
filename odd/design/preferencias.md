@@ -144,7 +144,7 @@ Las demás reglas no son de SDD: español de México, evidencia, decisiones con 
 
 En las skills:
 
-- `model-audit` y `sdd-qa-auto-test` dependen de las fases de SDD. Pasan a `archivo/`.
+- `model-audit` y `sdd-qa-auto-test` dependen de las fases de SDD. Pasan a `archivo/`. *(Después el dueño decidió otra cosa: se archivaron `model-audit` y `project-knowledge-base`, y la segunda se adaptó como `qa-auto-test`.)*
 - `artifact-catchup`, `commit-documentado`, `project-knowledge-base`, `database-change-governance` y `security-audit-gate` se adaptan a ODD y yiz-brain.
 - Las referencias a skills o textos del núcleo se escriben por nombre, no por ruta, para que funcionen desde cualquier carpeta.
 

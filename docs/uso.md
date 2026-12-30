@@ -160,7 +160,7 @@ yiz-ai instala en todos los programas las mismas reglas, no negociables, para el
 - Validar las entradas y no ejecutar directo lo que genere una IA.
 - No enviar datos privados a un servicio externo sin que lo pidas.
 
-Se basan en las listas de OWASP para [aplicaciones con IA](https://genai.owasp.org/top-10-for-llm-applications-2026/) y para [agentes](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/). Son instrucciones: ayudan, pero no son una garantía. Lo que se puede comprobar con un programa lo comprueba el guardia.
+Se basan en las listas de OWASP para [aplicaciones con IA](https://genai.owasp.org/top-10-for-llm-applications-2026/) y para [agentes](https://genai.owasp.org/ai-security-initiative/top-10-for-agentic-applications/). Son instrucciones: ayudan, pero no son una garantía. Lo que se puede comprobar con un programa lo comprueban el guardia y `yiz-ai revisar`.
 
 ## Instalar sin menús
 

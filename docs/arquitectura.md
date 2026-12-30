@@ -39,8 +39,13 @@ internal/
     uninstall/
   skillregistry/   Índice de skills por proyecto
   verify/          Revisión después de instalar
+  doctor/          Diagnóstico y sus remedios
+  guard/           Guardia de commits y push
+  intake/          Revisor de extensiones
+  panel/           Panel en vivo
 scripts/           Compilar e instalar
 odd/tasks/         Bitácora de cada trabajo grande
+odd/backlog.md     Ideas aprobadas que esperan turno
 testdata/          Resultados esperados de las pruebas
 ```
 
