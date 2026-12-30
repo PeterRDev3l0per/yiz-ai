@@ -11,7 +11,7 @@ func TestHelpContainsAllCommands(t *testing.T) {
 	printHelp(&buf, "v1.0.0-test")
 	output := buf.String()
 
-	commands := []string{"install", "uninstall", "sync", "review start", "review capture-result", "review capture-correction-plan", "review capture-refuter", "review capture-validation", "review validate", "review status", "review repair", "review-resume", "review-bundle-export", "review-bundle-import", "review-validate", "update", "upgrade", "restore", "version"}
+	commands := []string{"install", "uninstall", "sync", "update", "upgrade", "restore", "version"}
 	for _, cmd := range commands {
 		if !strings.Contains(output, cmd) {
 			t.Errorf("help output missing command %q", cmd)
@@ -50,15 +50,6 @@ func TestHelpAdvertisesNoRetiredWorkCommands(t *testing.T) {
 	}
 }
 
-func TestHelpPresentsFlatReviewCommandsAsCompatibilityPaths(t *testing.T) {
-	var buf bytes.Buffer
-	printHelp(&buf, "v1.0.0-test")
-	output := buf.String()
-	if !strings.Contains(output, "COMPATIBILITY COMMANDS\n  review-resume") {
-		t.Fatalf("help does not separate facade from compatibility commands:\n%s", output)
-	}
-}
-
 func TestHelpDescribesGGAProviderPreservation(t *testing.T) {
 	var buf bytes.Buffer
 	printHelp(&buf, "test")
@@ -74,25 +65,6 @@ func TestHelpContainsVersion(t *testing.T) {
 	printHelp(&buf, "v1.2.3")
 	if !strings.Contains(buf.String(), "v1.2.3") {
 		t.Error("help output should contain the version string")
-	}
-}
-
-func TestHelpDescribesCurrentReviewAuthorityAndCompatibilitySyntax(t *testing.T) {
-	var buf bytes.Buffer
-	printHelp(&buf, "v1.0.0-test")
-	output := buf.String()
-	for _, want := range []string{
-		"the final capture closes and burns its review",
-		"Read shipped v1 authority without mutation",
-		"Export a read-only legacy v1 chain transport",
-		"Import a read-only legacy v1 transport",
-		"--receipt <path> (--request <path> | --lineage <id> --gate <gate>)",
-		"ordinary repository policy decides delivery",
-		"compatibility inputs",
-	} {
-		if !strings.Contains(output, want) {
-			t.Fatalf("help output missing %q", want)
-		}
 	}
 }
 
@@ -112,35 +84,6 @@ func TestHelpRejectsStaleMutableAndMandatoryReviewWording(t *testing.T) {
 	} {
 		if strings.Contains(output, stale) {
 			t.Fatalf("help output retains stale review contract %q:\n%s", stale, output)
-		}
-	}
-}
-
-func TestHelpDocumentsUserControlledReviewModeKillSwitch(t *testing.T) {
-	var buf bytes.Buffer
-	printHelp(&buf, "v1.0.0-test")
-	output := buf.String()
-	for _, want := range []string{
-		"review mode <enable|disable|status>",
-		"--scope <global|clone>",
-		"off wins",
-		"status never mutates",
-		"asks per candidate",
-		"nothing is granted for later candidates",
-		"'not now' applies to that candidate only",
-		"gentle-ai review mode disable",
-		"[--locale <en|es>]",
-	} {
-		if !strings.Contains(output, want) {
-			t.Fatalf("help output missing review mode documentation %q:\n%s", want, output)
-		}
-	}
-	// The permanent disable stopped being a numbered answer, so the help must
-	// not keep advertising it as one; issue #3445: the per-clone latch is
-	// retired, consent is asked per candidate and never recorded for later ones.
-	for _, stale := range []string{"never ask again", "Never ask again", "asks once per clone", "records that answer"} {
-		if strings.Contains(output, stale) {
-			t.Fatalf("help output still offers a permanent disable as an answer %q:\n%s", stale, output)
 		}
 	}
 }

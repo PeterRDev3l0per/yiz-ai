@@ -27,7 +27,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
@@ -966,7 +965,7 @@ func (s *Service) retireClaudeGlobalModules(result *Result) error {
 	if err != nil || paths == nil {
 		return err
 	}
-	retired, err := agentguidance.RetireClaudeGlobalModules(s.homeDir, reviewassets.ReviewExecutionContractFor)
+	retired, err := agentguidance.RetireClaudeGlobalModules(s.homeDir)
 	return reportClaudeModuleRetirement(result, paths, retired, err)
 }
 
@@ -975,7 +974,7 @@ func (s *Service) retireCodexGlobalModules(result *Result) error {
 	if err != nil || paths == nil {
 		return err
 	}
-	retired, err := agentguidance.RetireCodexGlobalModules(s.homeDir, reviewassets.ReviewExecutionContractFor)
+	retired, err := agentguidance.RetireCodexGlobalModules(s.homeDir)
 	return reportOrchestratorModuleRetirement(result, model.AgentCodex, paths, retired, err)
 }
 

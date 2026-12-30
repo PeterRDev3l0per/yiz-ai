@@ -11,7 +11,7 @@ const (
 )
 
 // AntigravityModelRoles are the roles with a native agy agent whose `model:`
-// frontmatter Gentle AI renders. Antigravity has no RDD review agents.
+// frontmatter Gentle AI renders.
 var AntigravityModelRoles = []string{"jd-judge-a", "jd-judge-b", "jd-fix-agent"}
 
 // Valid reports whether the tier is one agy accepts in agent frontmatter.

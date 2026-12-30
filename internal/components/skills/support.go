@@ -14,21 +14,15 @@ import (
 )
 
 // Support assets are the non-skill files that installed skills depend on:
-// the skills/_shared references (skill-resolver, review-ledger-contract, ...)
+// the skills/_shared references (skill-resolver, ...)
 // and the OpenCode-compatible slash commands that front skill-creator and
 // skill-registry. Up to v3.7.0 the SDD component installed them; its
 // retirement dropped them by accident while the installed skills still point
 // at them (#4471). The skills component now owns them.
 
 const (
-	// runtimeAgentIDPlaceholder is the identity slot the shared review ledger
-	// contract carries; it is bound to the runtime that receives the bytes.
-	runtimeAgentIDPlaceholder = "{{GENTLE_AI_RUNTIME_AGENT_ID}}"
-	sharedDirName             = "_shared"
-	skillCommandsAssetDir     = "opencode/commands"
-	// compatibilityRuntimeSlot binds the shared ~/.agents/skills root, which
-	// every runtime reads, to a generic slot instead of one runtime identity.
-	compatibilityRuntimeSlot = "<runtime>"
+	sharedDirName         = "_shared"
+	skillCommandsAssetDir = "opencode/commands"
 )
 
 // internalSharedSources are embedded under skills/_shared as source material
@@ -152,7 +146,7 @@ func skillCommands(homeDir string, adapter agents.Adapter, skillIDs []model.Skil
 // injectSupportFiles writes the shared references and skill commands for one
 // runtime, binding the runtime identity the shared review contract states.
 func injectSupportFiles(homeDir string, adapter agents.Adapter, skillDir string, skillIDs []model.SkillID) (InjectionResult, error) {
-	result, err := injectSharedReferences(skillDir, string(adapter.Agent()), filemerge.WriteFileAtomic)
+	result, err := injectSharedReferences(skillDir, filemerge.WriteFileAtomic)
 	if err != nil {
 		return InjectionResult{}, err
 	}
@@ -183,7 +177,7 @@ func injectSupportFiles(homeDir string, adapter agents.Adapter, skillDir string,
 
 // injectSharedReferences writes every installable skills/_shared reference
 // through writeFile, binding the review contract's runtime placeholder.
-func injectSharedReferences(skillDir, runtime string, writeFile func(string, []byte, fs.FileMode) (filemerge.WriteResult, error)) (InjectionResult, error) {
+func injectSharedReferences(skillDir string, writeFile func(string, []byte, fs.FileMode) (filemerge.WriteResult, error)) (InjectionResult, error) {
 	result := InjectionResult{}
 	references, err := sharedReferences(skillDir)
 	if err != nil {
@@ -197,7 +191,6 @@ func injectSharedReferences(skillDir, runtime string, writeFile func(string, []b
 		if len(content) == 0 {
 			return InjectionResult{}, fmt.Errorf("embedded asset %q is empty", reference.source)
 		}
-		content = strings.ReplaceAll(content, runtimeAgentIDPlaceholder, runtime)
 		if err := result.write(writeFile, reference.destination, content); err != nil {
 			return InjectionResult{}, err
 		}

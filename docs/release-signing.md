@@ -81,7 +81,7 @@ Every release note that tells users to replace or upgrade the binary must includ
 gentle-ai sync
 ```
 
-Never publish binary-only upgrade guidance. Managed reviewer and runtime assets are version-bound to the binary, and review lifecycle operations fail closed until sync repairs missing or mismatched writer provenance.
+Never publish binary-only upgrade guidance. Managed runtime assets are version-bound to the binary, so run sync after an upgrade.
 
 ### Windows distribution restoration gate
 

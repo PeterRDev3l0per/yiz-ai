@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 )
 
 // TestCursorJudgmentDayCLISmoke exercises the shipped executable, not CLI test
@@ -115,7 +115,7 @@ func TestCursorJudgmentDayCLISmoke(t *testing.T) {
 			got[name] = body
 			wants := []string{"name: " + strings.TrimSuffix(name, ".md"), "model: inherit", "background: false", "Maximum 2 fix rounds", "Only the parent"}
 			if strings.HasPrefix(name, "jd-judge-") {
-				wants = append(wants, "readonly: true", reviewassets.NativeReviewerResultSchema, "frozen ledger plus immutable fix delta", "asks the user to approve", "no `review-refuter`", "do not persist or modify the ledger")
+				wants = append(wants, "readonly: true", nativeagents.NativeReviewerResultSchema, "frozen ledger plus immutable fix delta", "asks the user to approve", "two-judge convergence", "do not persist or modify the ledger")
 			} else {
 				wants = append(wants, "readonly: false", "Fix ONLY the confirmed issues", "parent owns user approval and ledger persistence")
 			}
@@ -184,9 +184,9 @@ func TestCursorJudgmentDayCLISmoke(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// Exact public wording of nativeReviewPreservedAction(userJudge); this
+	// Exact public wording of nativeAgentPreservedAction(userJudge); this
 	// external-package smoke test cannot call the private helper.
-	wantPreservedAction := fmt.Sprintf("Native review agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing gentle-ai install or gentle-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. Gentle AI will not adopt or delete it automatically.", userJudge)
+	wantPreservedAction := fmt.Sprintf("Native agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing gentle-ai install or gentle-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. Gentle AI will not adopt or delete it automatically.", userJudge)
 	if output := run("sync", "--agent", "cursor"); !strings.Contains(output, "No managed files changed; review the manual actions below.\n") || !strings.Contains(output, wantPreservedAction) {
 		t.Fatalf("sync did not report preserved native agent: %s", output)
 	}

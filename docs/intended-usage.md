@@ -15,10 +15,6 @@ Small, understood changes need no persistent task artifact. For substantial work
 
 Test-first development is the default when a relevant runnable deterministic test and a clear expected outcome exist: observe RED before implementation, GREEN after, then REFACTOR; otherwise explain the exception and still run functional checks. Write one RED test per requested rule, add one test per touched existing command or option proving its previous behavior still holds, and add no other cases. See [ODD details](usage.md#organic-driven-development-odd).
 
-## Review is a separate choice
-
-Receipt-Driven Development (RDD) checks an exact change candidate when enabled. The user controls the switch with `gentle-ai review mode status`, `gentle-ai review mode enable`, and `gentle-ai review mode disable`. Review risk, consent, and authority come from the native review contract, not task checkboxes or model guesses. Disabling RDD leaves ordinary checks and repository delivery policy intact; a review result does not authorize commit, push, or release. See [Review](review-integration.md).
-
 ## Delegation and skills
 
 The parent works inline by default and delegates only for a named reason when the selected agent supports it: an exploration map it needs to decide or route, parallel writers on disjoint edit surfaces, the long-session context backstop, or independent verification of a high-risk change. File count never decides delegation. Workers receive a bounded mission and relevant exact skill paths; the parent verifies outcomes rather than treating self-report as proof. Native delegation capabilities differ by agent; see [Supported Agents](agents.md).

@@ -8,19 +8,12 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/reviewerprovider"
 )
 
 // Provenance rule (#2524, root 4 of #2440): a runtime's rendered surface must
-// never tell it to identify as another runtime. Before #2484, codex's rendered
-// AGENTS.md carried `--agent claude-code` and nothing went red. Check both
-// the retained golden surfaces and the currently rendered review contract:
-// the goldens no longer contain the review command, but reviewassets still
-// binds runtime identity in the installed contract. Derive golden owners from
-// catalog.AllAgents() and inspect the actual per-runtime render, not an
-// invented golden or a removed SDD overlay.
+// never tell it to identify as another runtime. Golden owners are derived from
+// catalog.AllAgents().
 
 var rawAgentBindingRegexp = regexp.MustCompile(`--agent[= ]+[A-Za-z0-9._{}-]+`)
 
@@ -79,7 +72,6 @@ func TestRenderedSurfaceNamesOnlyItsOwnRuntime(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	verified := 0
 	for _, entry := range entries {
 		name := entry.Name()
 		if entry.IsDir() || !strings.HasSuffix(name, ".golden") {
@@ -108,54 +100,11 @@ func TestRenderedSurfaceNamesOnlyItsOwnRuntime(t *testing.T) {
 					t.Errorf("%s binds --agent %s inside %s's rendered surface; a runtime's surface must name its own identity\n  command: %s", invocation.source, value, expected, invocation.command)
 					continue
 				}
-				verified++
 			}
 		}
 
 		if raw := len(rawAgentBindingRegexp.FindAllString(string(content), -1)); raw != found {
 			t.Errorf("golden:%s carries %d --agent bindings but only %d sit inside extractable gentle-ai invocations; the difference is invisible to this rule and must be moved into a documented invocation or removed", name, raw, found)
 		}
-	}
-
-	// The review contract is now rendered separately from the historical
-	// combined goldens. Require a real bound command for every non-Pi review
-	// runtime, and reject cross-binding or unextractable bindings there too.
-	for _, agent := range catalog.AllAgents() {
-		id := agent.ID
-		if !reviewerprovider.RegisteredRuntime(id) && id != model.AgentPi {
-			continue
-		}
-		t.Run(string(id), func(t *testing.T) {
-			content, err := reviewassets.ReviewExecutionContractFor(id)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(content, "{{GENTLE_AI_RUNTIME_AGENT_ID}}") {
-				t.Fatal("rendered review contract has an unbound runtime identity")
-			}
-			found := 0
-			for _, invocation := range extractInvocations("review-contract:"+string(id), content) {
-				for _, value := range agentFlagValues(invocation.command) {
-					found++
-					if value != string(id) {
-						t.Errorf("%s binds --agent %q instead of %q: %s", invocation.source, value, id, invocation.command)
-					}
-				}
-			}
-			if raw := len(rawAgentBindingRegexp.FindAllString(content, -1)); raw != found {
-				t.Errorf("review contract carries %d --agent bindings but only %d are extractable invocations", raw, found)
-			}
-			if id == model.AgentPi {
-				if found != 0 {
-					t.Errorf("Pi uses facade operations, not --agent CLI bindings; found %d", found)
-				}
-			} else if found == 0 {
-				t.Fatal("rendered review contract contains no bound --agent invocation")
-			}
-			verified += found
-		})
-	}
-	if verified == 0 {
-		t.Fatal("verified no runtime identity binding in current review contracts or rendered goldens")
 	}
 }

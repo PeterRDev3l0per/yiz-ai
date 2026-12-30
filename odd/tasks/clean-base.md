@@ -20,11 +20,11 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 
 - [x] T1 (S1) Local copy with full history, `main` at v5.4.0, push to upstream blocked. Inline.
 - [x] T2 (S2) Private GitHub repository, Actions disabled before the first push. Inline.
-- [ ] T3 (S1) Baseline of the untouched test suite. Inline.
+- [x] T3 (S1) Baseline of the untouched test suite. Inline. See L10.
 - [x] T4 (S3) Remove gentle-shell. Inline. Commit `c43f07078`.
 - [x] T5 (S3) Remove telemetry. Inline. Commit: see `refactor!: remove telemetry`.
 - [ ] T6 (S3, S4) Remove Pi and the adapters that are not Claude Code, OpenCode, Gemini or Codex. Inline.
-- [ ] T7 (S3) Remove RDD; rescue the locking that `filecoord` and `statecoord` use. Inline.
+- [x] T7 (S3) Remove RDD; rescue the locking that `filecoord` and `statecoord` use. Lock inline (`6f72e9dc9`); the rest delegated to one worker (context backstop), verified by the parent. Commit: `refactor!: remove receipt-driven development`.
 - [ ] T8 (S1) Remove upstream GitHub workflows, release signing and leftovers. Inline.
 - [ ] T9 (S5) Rename command, state folder and markers; disconnect the updater. Inline.
 - [ ] T10 (S6) Rebrand the installer and show screenshots. Inline.
@@ -41,3 +41,8 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 - **L7 Evidence, T4**: `cmd`, `internal/tui`, `internal/app` green; 670 files and 97,247 lines removed (`git diff --cached --shortstat`).
 - **L8 Evidence, T5**: `internal/app`, `agenthooks`, `uninstall`, `tui`, `assets` and the install/sync subset of `internal/cli` green. `TestCheckOpenCodeProfileReportsPersistence` and `TestSyncRollbackRestoresRetiredSDDAssets` also fail on the untouched v5.4.0 on this machine, so they are environmental.
 - **L9 Kept on purpose**: `internal/components/uninstall` still recognizes the old `gentle-ai telemetry runtime ...` hook commands so an uninstall can clean a machine that had gentle-ai. Stage 2 migration must also remove them when yiz-ai replaces gentle-ai.
+- **L10 Baseline (v5.4.0 untouched, isolated HOME, this machine)**: fails outside gentle-shell are `TestCheckOpenCodeProfileReportsPersistence`, `TestSyncRollbackRestoresRetiredSDDAssets`, `TestPartialReleaseIdentityNeverDowngrades`, `TestCIBuildStillProducesReleaseProvenance`, `TestOwnershipReuseRejectsLedgerWithoutMutation/hash_number`, `TestWindowsFullSuiteShardsCoverEveryTestName`, `TestCIUnitTestsCLIShardsCoverEveryTestName`. `internal/cli` took 297 s.
+- **L11 Evidence, T7**: the parent reran the whole suite (76 s): only baseline failures remain, plus `TestRunDoctorToolExecution/hanging_launcher_child`, which passes alone three times (time limit under load). `go vet ./...` clean on linux, windows and darwin.
+- **L12 Instructions kept**: for Claude Code the ODD-only text is byte-identical to what upstream renders without RDD, except that ", not RDD" is gone. Codex regains a delegation table its old strip step dropped by accident.
+- **L13 For the stage 2 migration**: skills `rdd-defect-workflow`, `gentle-ai-bench` and the `_shared` review files are no longer installed, but copies left by gentle-ai are not removed; the five `review-*` agents are removed only when the ownership ledger proves they are ours.
+- **L14 Upstream links to cut in T9**: the TUI also downloads a notice from `Gentleman-Programming/gentle-ai/releases/download/advisory/advisory.json`.

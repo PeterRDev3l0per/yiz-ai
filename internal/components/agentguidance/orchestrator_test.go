@@ -1,7 +1,6 @@
 package agentguidance
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -9,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/capabilitymanifest"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
@@ -65,18 +63,8 @@ func headingCount(content, name string) int {
 	return count
 }
 
-func advertisesReviewTransport(t *testing.T, agent model.AgentID) bool {
-	t.Helper()
-
-	manifest, err := capabilitymanifest.ForAgent(agent)
-	if err != nil {
-		t.Fatalf("capabilitymanifest.ForAgent(%q) error = %v", agent, err)
-	}
-	return manifest.Advertises(capabilitymanifest.ContractReviewTransportV1)
-}
-
 func TestRenderGenericOrchestratorModelVariants(t *testing.T) {
-	content, err := RenderOrchestratorWithSource(model.AgentOpenClaw, nil, "")
+	content, err := RenderOrchestrator(model.AgentOpenClaw, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,11 +186,11 @@ func TestRenderExplicitOrchestratorsIgnoreModelCapability(t *testing.T) {
 			continue
 		}
 		t.Run(string(agent), func(t *testing.T) {
-			want, err := RenderOrchestratorWithSource(agent, nil, "")
+			want, err := RenderOrchestrator(agent, "")
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := RenderOrchestratorWithSource(agent, nil, "small")
+			got, err := RenderOrchestrator(agent, "small")
 			if err != nil || got != want {
 				t.Fatal("generic capability changed explicit runtime output", err)
 			}
@@ -223,7 +211,7 @@ func TestInjectRoutingInstallsOrchestratorForEveryRuntime(t *testing.T) {
 			}
 			prompt := deliveredGuidance(t, result.Files[0])
 
-			rendered, err := RenderOrchestrator(agent)
+			rendered, err := RenderOrchestrator(agent, "")
 			if err != nil {
 				t.Fatalf("RenderOrchestrator(%q) error = %v", agent, err)
 			}
@@ -257,30 +245,6 @@ func TestInjectRoutingInstallsOrchestratorForEveryRuntime(t *testing.T) {
 				if got := headingCount(prompt, heading); got != 1 {
 					t.Errorf("heading %q appears %d times, want 1", heading, got)
 				}
-			}
-
-			// Receipt-driven development ships only to its runtimes: the
-			// provider defect handoff, the user-owned switch, and the native
-			// review lifecycle, whose placeholder section every other runtime
-			// loses.
-			wantReview := 0
-			if model.SupportsReceiptDrivenDevelopment(agent) {
-				wantReview = 1
-			}
-			for _, heading := range []string{
-				"Gentle AI Provider Defect Handoff",
-				"Receipt-driven development is user-owned",
-				"Native Compact Review Orchestration",
-			} {
-				if got := headingCount(prompt, heading); got != wantReview {
-					t.Errorf("heading %q appears %d times, want %d", heading, got, wantReview)
-				}
-			}
-			if wantReview == 1 && !strings.Contains(prompt, "--agent "+string(agent)) && !strings.Contains(prompt, "`"+string(agent)+"`") {
-				t.Errorf("review contract is not bound to runtime %q", agent)
-			}
-			if wantReview == 0 && headingCount(prompt, "Review Execution Contract") != 0 {
-				t.Error("runtime without review transport kept the review execution placeholder section")
 			}
 
 			for _, forbidden := range []string{"SDD Workflow", "SDD Init Guard", "Native SDD Dispatcher Guard", "Artifact Store Mode", "sdd-integration.consent"} {
@@ -434,27 +398,8 @@ func TestInjectRoutingDeliversKimiOrchestratorThroughIncludedModule(t *testing.T
 func TestRenderOrchestratorRejectsPi(t *testing.T) {
 	t.Parallel()
 
-	if _, err := RenderOrchestrator(model.AgentPi); err == nil {
+	if _, err := RenderOrchestrator(model.AgentPi, ""); err == nil {
 		t.Fatal("RenderOrchestrator(pi) error = nil; Pi's prompt is owned by Gentle Shell")
-	}
-}
-
-func TestRenderOrchestratorOpenCodeCarriesConsentV3QuestionRoute(t *testing.T) {
-	t.Parallel()
-
-	opencode, err := RenderOrchestrator(model.AgentOpenCode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(opencode, "For `gentle-ai.review-integration.consent/v3`: Display labels") {
-		t.Fatal("OpenCode orchestrator lost the consent-v3 native question route")
-	}
-	kilo, err := RenderOrchestrator(model.AgentKilocode)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(kilo, "For `gentle-ai.review-integration.consent/v3`: Display labels") {
-		t.Fatal("Kilo must keep the shared OpenCode question route, as in v3.7.0")
 	}
 }
 
@@ -464,7 +409,7 @@ func TestRenderOrchestratorOpenCodeCarriesConsentV3QuestionRoute(t *testing.T) {
 func TestRenderOrchestratorKiloRoutesToNativeDelegation(t *testing.T) {
 	t.Parallel()
 
-	kilo, err := RenderOrchestrator(model.AgentKilocode)
+	kilo, err := RenderOrchestrator(model.AgentKilocode, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -475,7 +420,7 @@ func TestRenderOrchestratorKiloRoutesToNativeDelegation(t *testing.T) {
 		t.Fatal("Kilo orchestrator lost the native delegation route")
 	}
 
-	opencode, err := RenderOrchestrator(model.AgentOpenCode)
+	opencode, err := RenderOrchestrator(model.AgentOpenCode, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -508,22 +453,5 @@ func TestReplaceKiloNativeDelegationRouteFailsClosed(t *testing.T) {
 				t.Fatalf("OpenCode content changed: got %q err %v", got, err)
 			}
 		})
-	}
-}
-
-// Not parallel: it swaps the package-level contract source and restores it
-// before any parallel test resumes.
-func TestRenderOrchestratorFailsClosedWithoutReviewContractSource(t *testing.T) {
-	reviewContractMu.RLock()
-	original := reviewContractSource
-	reviewContractMu.RUnlock()
-	t.Cleanup(func() { SetReviewContractSource(original) })
-
-	SetReviewContractSource(nil)
-	if _, err := RenderOrchestrator(model.AgentClaudeCode); !errors.Is(err, ErrMissingReviewContract) {
-		t.Fatalf("RenderOrchestrator(claude) error = %v, want ErrMissingReviewContract", err)
-	}
-	if _, err := RenderOrchestrator(model.AgentGeminiCLI); err != nil {
-		t.Fatalf("RenderOrchestrator(gemini) error = %v; a runtime without review transport needs no contract", err)
 	}
 }

@@ -34,7 +34,7 @@ This is scoped lab evidence for the unfinished Windows Separate installer, not g
 - Each channel opened `gentle-shell`, `pi`, `gentle-shell`, `pi` freshly and returned `/quit` exit 0. A single trusted Guest process snapshot per opening checked quoted owned Node/CLI argv: direct Pi had no Shell launcher; Shell had its own launcher and Pi descendant.
 - Bare names resolved after explicit PATH activation in a nested current CMD, not through a personal/global PATH change. Caller CWD/environment/PATH, fixture preservation, physical resource readbacks, complete capture and owned CMD cleanup passed.
 - Main retained commit `aa2c03896be9866ab0af89bbc621d4c2a8fcf9c2`, ZIP SHA-256 `432aaa147885071aa84dd4a2b4630f646350d835de88dfe0f8aa0c21addd8aeb` and generated lock SHA-256 `da06d9e1da42c7edf19d74989b799315e97aa5a3b56d50b05403240bc5cc50c7`; launch verification did not follow the moving ref.
-- These are successful scoped fresh-Separate checks, not native review closure or full/default-Windows qualification.
+- These are successful scoped fresh-Separate checks, not full/default-Windows qualification.
 
 ## Review corrections after the matrix (not yet Guest-executed)
 - Launch verification still walks every entry recursively with unchanged per-entry guards and bounds; only names strictly below the fixed runtime state roots (`home`, `state`, `tmp`, `runtime\cache`, `agent\sessions`) may contain `!`, `%`, `&` or `^`. Large-cache performance/bounds remain unqualified. Settings additionally accept the pinned Pi 1.0.0 UI scalars (model, provider, thinking level, path-free theme). Install cancellation is cooperative with owned-job quiescence and strict owned-stage removal.
@@ -46,7 +46,7 @@ This is scoped lab evidence for the unfinished Windows Separate installer, not g
 
 ## Limits and follow-up
 - The disposable guests' system-root ACLs were modified. Untouched/default Windows and independent stock-UI authenticity are not qualified.
-- Full receipts remain `QualifiedCandidateGuest=false` and `FunctionalReady=false`; these are scoped lab checks, not native review closure or release approval.
+- Full receipts remain `QualifiedCandidateGuest=false` and `FunctionalReady=false`; these are scoped lab checks, not release approval.
 - Stable pins version 4.0.0. Both channels passed the scoped fresh-install/role/current-console/repeat matrix above. Shared/existing Pi integration and configured-model operation are not qualified; missing-model UI was visible. Ctrl-D, console modes, foreground restoration and personal-installation preservation remain unproved.
 - `e2e/windows-ui-acceptance-normal.ps1` is a guest payload, not a standalone host command. It requires the external lab controller, qualified Job helper and ConPTY helper; those dependencies are not delivered by this checkpoint. Do not execute it on the operator host.
 

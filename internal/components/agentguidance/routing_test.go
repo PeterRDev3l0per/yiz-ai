@@ -57,25 +57,18 @@ func TestRenderRoutingKeepsTestScratchOutOfTheWorktree(t *testing.T) {
 // pain-point-iteration S14: commit per reviewable slice, not per task. A
 // per-task commit rule made models commit every small task (branch plus seven
 // commits on a six-task feature); about 400-line slices keep the native review
-// candidate inside the reviewer context, and a high-risk unit still gets its
-// own commit so review can take it alone. RDD runtimes carry the canon byte
-// for byte; runtimes without RDD name verification instead of native review,
-// as step 7 already does.
+// candidate small, and a high-risk unit still gets its own commit so
+// verification can take it alone.
 func TestRenderRoutingCommitsWorkUnitsInReviewableSlices(t *testing.T) {
 	t.Parallel()
 
-	const rule = "Commit work units in reviewable slices of about 400 authored changed lines on the feature branch (branch first when on the default branch), with tests and docs alongside the behavior and a Conventional Commit message; a unit whose Risk line names a high-risk item gets its own commit so native review can take it alone, and the last slice closes the feature. Record the commit that holds each task in the feature document as evidence."
-	oddRule := strings.Replace(rule, "so native review can take it alone", "so verification can take it alone", 1)
+	const rule = "Commit work units in reviewable slices of about 400 authored changed lines on the feature branch (branch first when on the default branch), with tests and docs alongside the behavior and a Conventional Commit message; a unit whose Risk line names a high-risk item gets its own commit so verification can take it alone, and the last slice closes the feature. Record the commit that holds each task in the feature document as evidence."
 	for _, agent := range catalog.AllAgents() {
 		rendered, err := RenderRouting(agent.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := oddRule
-		if model.SupportsReceiptDrivenDevelopment(agent.ID) {
-			want = rule
-		}
-		if !strings.Contains(rendered, want) {
+		if !strings.Contains(rendered, rule) {
 			t.Errorf("%s routing is missing the reviewable-slice commit rule", agent.ID)
 		}
 		if strings.Contains(rendered, "Every tracked task closes with at least one work-unit commit") {
@@ -342,41 +335,6 @@ func TestRenderRoutingOrganicTaskContinuity(t *testing.T) {
 			"Never skip an existing delivery gate",
 		}},
 	}
-	// rddTests hold the receipt-driven development clauses: only runtimes in
-	// model.SupportsReceiptDrivenDevelopment receive them.
-	rddTests := []struct {
-		name    string
-		clauses []string
-	}{
-		{"receipt-bound checkboxes and task size", []string{
-			"Checkboxes grant no approval or receipt",
-			"not a task acceptance criterion, hard cap, counter-trigger, automatic stop, forced split, or RDD trigger",
-		}},
-		{"refuter owns native review claims", []string{
-			"The native RDD refuter owns native review claims; never duplicate or bypass it",
-			"preserve the applicable test-first policy, native RDD, safety, and consent requirements",
-		}},
-		{"existing checks and ownership", []string{
-			"Preserve existing native risk selection and applicable functional verification",
-			"Run applicable functional checks per task, not a review cycle per TODO checkbox",
-			"The native review candidate is a work-unit commit or a PR slice, never a TODO checkbox and never the accumulated feature branch",
-			"existing risk, consent, and authority",
-			"Never skip an existing delivery gate",
-			"A task list or assumption challenge never enables RDD",
-			"Never enable receipt-driven development on the user's behalf",
-		}},
-		{"native risk before candidate consent", []string{
-			"When RDD is enabled, first use the existing native candidate risk assessment",
-			"gentle-ai review assess --cwd <repo> --agent <runtime> --json",
-			"Passive/low uses silent structural checks with no reviewer or consent ceremony",
-			"Medium/high relays the existing candidate consent",
-			"native review runs only on grant",
-			"a decline continues under ordinary policy",
-			"Do not substitute model judgment, task size, or defect severity to lower prospective candidate risk",
-			"never infer low risk from a failed assessment",
-			"When RDD is disabled, do not start or prompt for RDD; ordinary checks remain",
-		}},
-	}
 	for _, agent := range catalog.AllAgents() {
 		t.Run(string(agent.ID), func(t *testing.T) {
 			t.Parallel()
@@ -390,9 +348,6 @@ func TestRenderRoutingOrganicTaskContinuity(t *testing.T) {
 				t.Fatal("ODD must follow the mutation-authorization guard")
 			}
 			applicable := tests
-			if model.SupportsReceiptDrivenDevelopment(agent.ID) {
-				applicable = append(append(applicable[:0:0], tests...), rddTests...)
-			}
 			for _, tt := range applicable {
 				t.Run(tt.name, func(t *testing.T) {
 					for _, clause := range tt.clauses {
@@ -448,47 +403,8 @@ func TestRenderRoutingClosesEachTaskWithAWorkUnitCommitAndReviewsIt(t *testing.T
 			"Resolve the `work-unit-commits` and `chained-pr` skills by registry name before planning or creating any pull request, never hardcode their paths",
 		}},
 	}
-	// rddTests hold the native review assessment clauses: only runtimes in
-	// model.SupportsReceiptDrivenDevelopment receive them.
-	rddTests := []struct {
-		name    string
-		clauses []string
-	}{
-		{"native review candidate is a commit or a slice, never the checkbox or branch", []string{
-			"The native review candidate is a work-unit commit or a PR slice, never a TODO checkbox and never the accumulated feature branch",
-		}},
-		{"assess each commit against the last reviewed boundary", []string{
-			"Run applicable functional checks per task, not a review cycle per TODO checkbox",
-			"run `gentle-ai review assess --cwd <repo> --agent <runtime> --base-ref <last reviewed boundary> --committed-only --json` on that commit and read `review_due` and `review_due_reason`",
-		}},
-		{"a due assessment hands over the exact preflight transition", []string{
-			"When `review_due` is true (`high_risk`), or when the user explicitly asks for a review, execute the returned `next_transition.command` verbatim with your `--lenses`/`--lenses-reason` selection appended",
-			"it is the exact preflight STATUS for the same `--base-ref`/`--committed-only` selectors",
-			"the reviewed boundary advances to this commit once that review is acknowledged",
-		}},
-		{"a non-due assessment records its reason and continues", []string{
-			"When `review_due` is false, record `review_due_reason` and continue: `passive` needs no review and the boundary advances",
-			"`under_budget` (medium risk, not a size cap) is not auto-reviewed and stays pending until a high-risk commit or the user asks",
-			"`already_reviewed` means this exact range is already covered by terminal authority",
-		}},
-		// A task boundary must preserve the provider's due decision and must not
-		// turn an unreviewed pending slice into a reviewed boundary.
-		{"a high-risk boundary preserves the provider due decision", []string{
-			"When a high-risk unit follows pending `under_budget` commits, assess the open slice first. Review the pending slice only when `review_due` is true or the user explicitly asks; otherwise preserve the pending boundary and proceed without starting review. A task boundary neither authorizes review nor advances a reviewed boundary",
-		}},
-		// S14: commit per reviewable slice; a commit may hold several tasks,
-		// so the assessment outcome is recorded per commit.
-		{"boundaries advance and outcomes are recorded per commit", []string{
-			"The first boundary is the branch point, and every reviewed boundary becomes the next base",
-			"Record per commit the assessed tier and outcome: granted, declined, passive, medium, already reviewed, or unavailable",
-			"An unavailable or failed assessment never lowers the tier: report the missing assessment proof; never infer `review_due` or construct a preflight transition",
-			"Keep existing risk, consent, and authority unchanged",
-		}},
-	}
-	// Runtimes without receipt-driven development verify each work unit by
-	// risk instead of assessing it for native review. pain-point-iteration S9
-	// C1 changed the verifier clauses: only a named high-risk item adds the
-	// independent verifier, and an unclear change no longer counts as high.
+	// pain-point-iteration S9 C1: only a named high-risk item adds the
+	// independent verifier, and an unclear change does not count as high.
 	oddTests := []struct {
 		name    string
 		clauses []string
@@ -510,12 +426,7 @@ func TestRenderRoutingClosesEachTaskWithAWorkUnitCommitAndReviewsIt(t *testing.T
 			if err != nil {
 				t.Fatal(err)
 			}
-			applicable := append(tests[:0:0], tests...)
-			if model.SupportsReceiptDrivenDevelopment(agent.ID) {
-				applicable = append(applicable, rddTests...)
-			} else {
-				applicable = append(applicable, oddTests...)
-			}
+			applicable := append(append(tests[:0:0], tests...), oddTests...)
 			for _, tt := range applicable {
 				t.Run(tt.name, func(t *testing.T) {
 					for _, clause := range tt.clauses {
@@ -564,76 +475,6 @@ func TestRenderRoutingAuthorizesOutcomesBeforeSelectingTopology(t *testing.T) {
 	}
 }
 
-// TestRenderRoutingMakesTheReviewKillSwitchDiscoverable guards the product
-// promise that configuring an agent tells it what it may do. The kill switch is
-// only real for the user if every RDD runtime can name it, so the exact command
-// surface must be projected into its routing block. A runtime without
-// receipt-driven development has no switch to name and receives none.
-func TestRenderRoutingMakesTheReviewKillSwitchDiscoverable(t *testing.T) {
-	t.Parallel()
-
-	all := catalog.AllAgents()
-	if len(all) != supportedAgentCount {
-		t.Fatalf("catalog.AllAgents() returned %d agents, want %d", len(all), supportedAgentCount)
-	}
-
-	for _, agent := range all {
-		t.Run(string(agent.ID), func(t *testing.T) {
-			t.Parallel()
-
-			rendered, err := RenderRouting(agent.ID)
-			if err != nil {
-				t.Fatalf("RenderRouting(%q) error = %v", agent.ID, err)
-			}
-			if !model.SupportsReceiptDrivenDevelopment(agent.ID) {
-				if strings.Contains(rendered, "gentle-ai review mode") {
-					t.Fatalf("RenderRouting(%q) names the RDD switch on a runtime without RDD:\n%s", agent.ID, rendered)
-				}
-				return
-			}
-
-			for _, want := range []string{
-				"gentle-ai review mode enable|disable|status",
-				"`status` is read-only",
-				"deciding source and the effective mode",
-			} {
-				if !strings.Contains(rendered, want) {
-					t.Fatalf("RenderRouting(%q) hides the kill switch, missing %q:\n%s", agent.ID, want, rendered)
-				}
-			}
-		})
-	}
-}
-
-// TestRenderRoutingObeysTheUserOnReviewMode asserts the specific instructional
-// phrases, not merely the topic, so that prose drift which softens "run disable"
-// into a negotiation, or which lets an agent switch review back on unbidden,
-// fails here instead of shipping to every configured agent.
-func TestRenderRoutingObeysTheUserOnReviewMode(t *testing.T) {
-	t.Parallel()
-
-	rendered, err := RenderRouting(model.AgentClaudeCode)
-	if err != nil {
-		t.Fatalf("RenderRouting error = %v", err)
-	}
-
-	for _, want := range []string{
-		"It is **on by default and opt-out**.",
-		"A `default` deciding source means nobody has chosen, so the effective mode is on.",
-		"Never toggle the mode automatically",
-		"When the user asks to stop using receipt-driven development, run `disable`.",
-		"Do not argue, do not work around it, and do not propose alternatives first.",
-		"Never enable receipt-driven development on the user's behalf unless the user explicitly asks for it.",
-		"do not start reviews, do not retry, do not reactivate it, and do not fall back to any retired path",
-		"reports `disabled/unmanaged`",
-		"never a fabricated approval",
-	} {
-		if !strings.Contains(rendered, want) {
-			t.Fatalf("rendered routing is missing the exact instruction %q:\n%s", want, rendered)
-		}
-	}
-}
-
 func routingVocabularyForGuard(block, forbidden string) string {
 	if forbidden == "token" {
 		return routingBlockWithoutEvidenceSizes(block)
@@ -667,10 +508,9 @@ func TestRenderRoutingOmitsRetiredRemoteControlPlaneVocabulary(t *testing.T) {
 func TestRenderRoutingIsSemanticallyEqualAcrossAgents(t *testing.T) {
 	t.Parallel()
 
-	// Routing is semantically equal across every runtime that shares an RDD
-	// capability: RDD runtimes carry the review clauses, the rest do not.
+	// Routing is semantically equal across every runtime.
 	// Pi renders Gentle Shell's own ODD steps, so it forms its own group.
-	type routingGroup struct{ rdd, pi bool }
+	type routingGroup struct{ pi bool }
 	referenceAgent := map[routingGroup]model.AgentID{}
 	references := map[routingGroup][]string{}
 
@@ -688,7 +528,7 @@ func TestRenderRoutingIsSemanticallyEqualAcrossAgents(t *testing.T) {
 			t.Fatalf("RenderRouting(%q) carries no routing semantics", agent.ID)
 		}
 
-		group := routingGroup{rdd: model.SupportsReceiptDrivenDevelopment(agent.ID), pi: agent.ID == model.AgentPi}
+		group := routingGroup{pi: agent.ID == model.AgentPi}
 		reference := references[group]
 		if reference == nil {
 			referenceAgent[group] = agent.ID
@@ -946,19 +786,6 @@ func TestRenderRoutingSizesTasksByUnderstandingRiskAndResumability(t *testing.T)
 					t.Fatalf("RenderRouting(%q) keeps retired count-based sizing %q", agent.ID, retired)
 				}
 			}
-			if model.SupportsReceiptDrivenDevelopment(agent.ID) {
-				for _, want := range []string{
-					"--escalate-item <1-6> --escalate-reason",
-					"never lower it",
-					// pain-point-iteration S9 C1: the native tier decides native
-					// review only; it no longer "wins" for the independent verifier.
-					"When RDD is on, the native assess tier decides native review and you may only raise it; it never adds an independent verifier by itself, only a named high-risk item does.",
-				} {
-					if !strings.Contains(rendered, want) {
-						t.Fatalf("RenderRouting(%q) is missing agent escalation clause %q", agent.ID, want)
-					}
-				}
-			}
 			if strings.Contains(rendered, "that tier wins") {
 				t.Fatalf("RenderRouting(%q) keeps the retired native-tier-wins clause", agent.ID)
 			}
@@ -1158,7 +985,6 @@ func TestRenderRoutingGivesPiItsOwnODDSteps(t *testing.T) {
 		"then create or rebuild the visible `todo` list from the reconciled feature tasks",
 		"Route each task through the orchestrator's Mechanisms",
 		"mirror the file and project the visible `todo` at each task transition",
-		"native review runs only under the user-owned RDD switch.",
 		"Phase reporting: the Gentle Shell prompt label is inferred automatically",
 		"Detail for steps 3–7: `orchestrator-delegation.md` and `orchestrator-memory.md`.",
 	}

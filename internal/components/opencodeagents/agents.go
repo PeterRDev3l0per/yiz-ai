@@ -3,6 +3,8 @@ package opencodeagents
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -24,13 +26,22 @@ var parity = []Spec{
 	{"jd-judge-a", "Judgment Day blind adversarial reviewer A. Read-only; reports findings and does not fix code.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
 	{"jd-judge-b", "Judgment Day blind adversarial reviewer B. Read-only; independently reports findings and does not fix code.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
 	{"jd-fix-agent", "Judgment Day surgical fix agent for confirmed findings. Can edit code and run focused tests.", map[string]any{"task": "deny"}},
-	{"review-risk", "R1 Risk reviewer — security, privilege boundaries, data exposure, dependency risks, and merge-blocking vulnerabilities.", map[string]any{"write": "deny", "edit": "deny", "bash": "deny", "task": "deny"}},
-	{"review-readability", "R2 Readability reviewer — naming, complexity, intention, maintainability, review size, and context clarity.", map[string]any{"write": "deny", "edit": "deny", "bash": "deny", "task": "deny"}},
-	{"review-reliability", "R3 Reliability reviewer — behavior-first tests, coverage value, edge cases, determinism, contracts, and regressions.", map[string]any{"write": "deny", "edit": "deny", "bash": "deny", "task": "deny"}},
-	{"review-resilience", "R4 Resilience reviewer — fallbacks, retry/backoff, graceful degradation, observability, load, rollback, and SLO risks.", map[string]any{"write": "deny", "edit": "deny", "bash": "deny", "task": "deny"}},
 }
 
+// reviewNames are the review agents earlier releases installed. They are no
+// longer written; cleanup still recognizes and removes the unmodified ones.
 var reviewNames = []string{"review-risk", "review-readability", "review-reliability", "review-resilience", "review-refuter", "review-validator"}
+
+// retiredEntryDigests is the SHA-256 of each retired review entry as it was
+// installed (JSON, without the user-selected model and variant).
+var retiredEntryDigests = map[string]string{
+	"review-risk":        "288e7f2fbfd0b073325ac6c891b3819053195f9ca03da9b7647b62f439717f4b",
+	"review-readability": "4b453468c235dba32fa978e3498a3560dbaff90bc7303cf44946b7d206ca6ab1",
+	"review-reliability": "9a9d14d8c802887b88c4523fad21e5a3d82df621f528ec84f4757d32cdb3d7d1",
+	"review-resilience":  "e112b5729c95e18baa86f8d2d6ce515bd9675cf41934bfc22cf41114459519ec",
+	"review-refuter":     "fce332f5dc6e74c8128e585d0d10dbde542dcf66ae5253d1ac519fb38f85256a",
+	"review-validator":   "b90a2c7987b056478a93385c8208a8fa68b8a28c1347768749c8a87fd49b13c3",
+}
 
 func ReviewNames() []string { return append([]string(nil), reviewNames...) }
 func IsReview(name string) bool {
@@ -48,22 +59,15 @@ func Parity(agent model.AgentID) []Spec {
 	}
 	var specs []Spec
 	for _, spec := range parity {
-		if strings.HasPrefix(spec.Name, "gentle-ai-") || (!model.SupportsReceiptDrivenDevelopment(agent) && IsReview(spec.Name)) {
-			continue
+		if !strings.HasPrefix(spec.Name, "gentle-ai-") {
+			specs = append(specs, spec)
 		}
-		specs = append(specs, spec)
 	}
 	return specs
 }
 
 func Roles(agent model.AgentID) []string {
 	var names []string
-	if model.SupportsReceiptDrivenDevelopment(agent) {
-		names = append(names, "review-refuter")
-	}
-	if agent == model.AgentOpenCode {
-		names = append(names, "review-validator")
-	}
 	for _, spec := range Parity(agent) {
 		names = append(names, spec.Name)
 	}
@@ -81,10 +85,10 @@ func LegacyOwned(agent model.AgentID, name string) bool {
 			return true
 		}
 	}
-	return !model.SupportsReceiptDrivenDevelopment(agent) && IsReview(name)
+	return IsReview(name)
 }
 
-// UninstallRole recognizes current runtime roles and retired Kilo review roles.
+// UninstallRole recognizes current runtime roles and retired review roles.
 // Shape checks remain necessary before removing any unmarked entry.
 func UninstallRole(agent model.AgentID, name string) bool {
 	for _, role := range Roles(agent) {
@@ -92,7 +96,13 @@ func UninstallRole(agent model.AgentID, name string) bool {
 			return true
 		}
 	}
-	return agent == model.AgentKilocode && IsReview(name) && name != "review-validator"
+	switch agent {
+	case model.AgentOpenCode:
+		return IsReview(name)
+	case model.AgentKilocode:
+		return IsReview(name) && name != "review-validator"
+	}
+	return false
 }
 
 func Entry(spec Spec) (map[string]any, error) {
@@ -163,6 +173,46 @@ var releasedPromptEdits = map[string][][2]string{
 	},
 }
 
+// reviewWordingEdits reverse, per agent, the removal of the review wording, so
+// an unmodified v5.4.0 entry stays recognized as ours. Current text first and
+// v5.4.0 text second, like releasedPromptEdits.
+var reviewWordingEdits = map[string][][2]string{
+	"gentle-ai-explore": {
+		{"delegate to child agents, commit, or push.", "delegate to child agents, commit, or push.\n- Do not use review lenses. RDD review remains independent and parent-owned."},
+	},
+	"gentle-ai-verify": {
+		{"- Do not delegate to child agents, commit, or push.", "- Do not delegate to child agents, commit, or push.\n- Do not use review lenses. RDD review remains independent and parent-owned."},
+	},
+	"gentle-ai-worker": {
+		{"## Delivery boundary\n\nRun only parent-authorized verification and return its observed evidence to the parent. Work-unit commit decisions remain parent-owned.", "## Native review boundary\n\nThe primary parent owns candidate review disposition and lifecycle, including preflight and any explicit candidate-level opt-out. Never search for, request, or invoke review tools, including `gentle_review`. Missing review tools never block this worker's implementation or verification handoff. Run only parent-authorized verification and return its observed evidence to the parent. Work-unit commit decisions and the independent RDD review lifecycle remain parent-owned."},
+		{"(gentle-pi#661)", "(gentle-pi#661, RDD-aware pilot)"},
+		{"decides whether an independent verifier also runs. Never report", "decides whether an independent verifier also runs, and the native review, when it runs, is an additional outside check you cannot influence. Never report"},
+	},
+	"jd-judge-a": {
+		{"exactly two blind judges.", "exactly two blind judges and zero refuters."},
+		{"fixes, gates, or delivery.", "fixes, receipts, gates, or delivery."},
+	},
+	"jd-judge-b": {
+		{"exactly two blind judges.", "exactly two blind judges and zero refuters."},
+		{"fixes, gates, or delivery.", "fixes, receipts, gates, or delivery."},
+	},
+	"jd-fix-agent": {
+		{"no graph-v1 lineage.", "no graph-v1 or native review lineage."},
+		{"fixes, gates, or delivery.", "fixes, receipts, gates, or delivery."},
+	},
+}
+
+// reversePromptEdits applies every edit, each of which must match exactly once.
+func reversePromptEdits(edits [][2]string, prompt string) (string, bool) {
+	for _, edit := range edits {
+		if strings.Count(prompt, edit[0]) != 1 {
+			return "", false
+		}
+		prompt = strings.Replace(prompt, edit[0], edit[1], 1)
+	}
+	return prompt, true
+}
+
 // releasedPrompt derives the prompt v4.5.0 installed for name from the current
 // rendered prompt; ok is false when name has no released derivation or the
 // current prompt no longer carries every edited snippet exactly once.
@@ -171,13 +221,11 @@ func releasedPrompt(name, prompt string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	for _, edit := range edits {
-		if strings.Count(prompt, edit[0]) != 1 {
-			return "", false
-		}
-		prompt = strings.Replace(prompt, edit[0], edit[1], 1)
+	previous, ok := reversePromptEdits(reviewWordingEdits[name], prompt)
+	if !ok {
+		return "", false
 	}
-	return prompt, true
+	return reversePromptEdits(edits, previous)
 }
 
 // legacyVerifyPrompt derives the pre-refactor verifier prompt (3132b5bc6) from
@@ -193,13 +241,6 @@ func legacyVerifyPrompt(prompt string) (string, error) {
 		return "", fmt.Errorf("verification method lost its body marker")
 	}
 	return strings.ReplaceAll(prompt, method[:body], ""), nil
-}
-
-func Refuter() map[string]any {
-	return map[string]any{"mode": "subagent", "hidden": true, "description": "Read-only refuter for provider-issued review findings", "prompt": "Evaluate only the Go-issued review refuter task. Inspect only the frozen candidate through the provided commands. Do not edit files or delegate. Return only the requested result.", "permission": map[string]any{"write": "deny", "edit": "deny", "task": "deny"}}
-}
-func Validator() map[string]any {
-	return map[string]any{"mode": "subagent", "hidden": true, "description": "Targeted read-only validator for provider-issued review checks", "prompt": "Execute only the Go-issued targeted validation. Do not edit files or delegate. Inspect only the frozen candidate using the provided gentle-ai review inspect-candidate command, not the live worktree. Return exactly the requested JSON.", "permission": map[string]any{"write": "deny", "edit": "deny", "task": "deny", "bash": map[string]any{"gentle-ai review inspect-candidate --purpose targeted-validation *": "allow", "*": "deny"}}}
 }
 
 // GentlemanShape recognizes the persona overlay for this runtime, without
@@ -226,46 +267,20 @@ func GentlemanShape(agent model.AgentID, entry map[string]any) (bool, error) {
 	return bytes.Equal(got, expected), nil
 }
 
-// ReviewShape returns the entry installed for a managed review role.
-func ReviewShape(name string) (map[string]any, bool) {
-	if !IsReview(name) {
-		return nil, false
-	}
-	switch name {
-	case "review-refuter":
-		return Refuter(), true
-	case "review-validator":
-		return Validator(), true
-	default:
-		for _, spec := range parity {
-			if spec.Name == name {
-				entry, err := Entry(spec)
-				return entry, err == nil
-			}
-		}
-	}
-	return nil, false
-}
-
 // Shape accepts user-selected model and variant, but no other deviations.
 func Shape(name string, entry map[string]any) (bool, error) {
 	var want map[string]any
-	switch name {
-	case "review-refuter", "review-validator":
-		want, _ = ReviewShape(name)
-	default:
-		for _, spec := range parity {
-			if spec.Name == name {
-				var err error
-				want, err = Entry(spec)
-				if err != nil {
-					return false, err
-				}
-				break
+	for _, spec := range parity {
+		if spec.Name == name {
+			var err error
+			want, err = Entry(spec)
+			if err != nil {
+				return false, err
 			}
+			break
 		}
 	}
-	if want == nil {
+	if want == nil && !IsReview(name) {
 		return false, nil
 	}
 	comparable := make(map[string]any, len(entry))
@@ -283,6 +298,10 @@ func Shape(name string, entry map[string]any) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if digest, retired := retiredEntryDigests[name]; retired {
+		sum := sha256.Sum256(got)
+		return hex.EncodeToString(sum[:]) == digest, nil
+	}
 	expected, err := json.Marshal(want)
 	if err != nil {
 		return false, err
@@ -290,14 +309,27 @@ func Shape(name string, entry map[string]any) (bool, error) {
 	if bytes.Equal(got, expected) {
 		return true, nil
 	}
+	// The prompt v5.4.0 installed still carried the review wording.
+	current := want["prompt"].(string)
+	previous, ok := reversePromptEdits(reviewWordingEdits[name], current)
+	if !ok {
+		return false, nil
+	}
+	want["prompt"] = previous
+	if expected, err = json.Marshal(want); err != nil {
+		return false, err
+	}
+	if bytes.Equal(got, expected) {
+		return true, nil
+	}
 	// A prompt an earlier release installed, unmodified, is still ours; every
 	// other field must match exactly.
-	released, ok := releasedPrompt(name, want["prompt"].(string))
+	released, ok := releasedPrompt(name, current)
 	if !ok {
 		return false, nil
 	}
 	priors := []string{released}
-	currentPrompt := want["prompt"].(string)
+	currentPrompt := previous
 	if name == "gentle-ai-worker" && strings.Count(currentPrompt, workerProgressRule) == 1 {
 		priors = append(priors, strings.Replace(currentPrompt, workerProgressRule, workerCountedRule+workerV5Handoff, 1))
 	}

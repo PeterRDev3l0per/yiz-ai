@@ -43,7 +43,7 @@ func TestPublicOpenCodeMethodReference(t *testing.T) {
 				t.Fatal("verifier permission boundary changed")
 			}
 			prompt, _ := entry["prompt"].(string)
-			for _, clause := range []string{"Read-only means no edits to the repository or its git state", "Do not delegate to child agents, commit, or push.", "RDD review remains independent and parent-owned."} {
+			for _, clause := range []string{"Read-only means no edits to the repository or its git state", "Do not delegate to child agents, commit, or push."} {
 				if !strings.Contains(prompt, clause) {
 					t.Fatalf("permission envelope lost %q", clause)
 				}

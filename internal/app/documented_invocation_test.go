@@ -15,7 +15,6 @@ import (
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/app"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/cli"
 )
 
 // This corpus exists because of #2506: the product states runnable commands
@@ -33,8 +32,7 @@ import (
 //   - parse-only: same safe verbs, but state-bearing placeholders remain
 //     (<lineage>, <token>, ...) whose valid values a test cannot invent.
 //     Placeholders are dummy-filled and the REAL parser must accept the flag
-//     surface; negotiated review verbs are additionally checked against the
-//     operation registry's declared flags.
+//     surface.
 //   - presence-only: everything a test cannot honestly run: shell-composed
 //     examples (redirection, expansion, alternation), verbs that reach the
 //     network, prompt, or another binary. Counted so the tiers stay visible.
@@ -134,9 +132,6 @@ func collectDocumentedInvocations(t *testing.T) []documentedInvocation {
 var placeholderRegexp = regexp.MustCompile(`<[a-zA-Z][a-zA-Z0-9_ .-]*>`)
 var optionalWordRegexp = regexp.MustCompile(`^\[[a-z-]+\]$`)
 
-const documentedRuntimeAgentIDPlaceholder = "{{GENTLE_AI_RUNTIME_AGENT_ID}}"
-const documentedRuntimeAgentID = "opencode"
-
 func wordNeedsShell(word string) bool {
 	switch word {
 	case ">", ">>", "2>", "<", "|", "||", "&&", ";":
@@ -212,11 +207,6 @@ func classifyWords(words []string, safeVerbs map[string]bool, repo string) ([]st
 		case strings.HasPrefix(word, "--cwd="):
 			rewritten = append(rewritten, "--cwd="+repo)
 			continue
-		case strings.Contains(word, documentedRuntimeAgentIDPlaceholder):
-			// The placeholder appears only in the shared review contract. Its
-			// OpenCode renders this runtime identity; execute the documented
-			// command with that concrete value.
-			word = strings.ReplaceAll(word, documentedRuntimeAgentIDPlaceholder, documentedRuntimeAgentID)
 		}
 		if wordNeedsShell(placeholderRegexp.ReplaceAllString(word, "")) {
 			return nil, tierPresence
@@ -343,30 +333,46 @@ func newDocumentedInvocationSandbox(t *testing.T) string {
 	return repo
 }
 
-// registrySurfaceViolation cross-checks a documented negotiated review verb
-// against the operation registry's declared flag surface. --contract is the
-// facade's own routing flag and is declared on the FlagSets, not the rows.
-func registrySurfaceViolation(words []string) string {
-	if len(words) < 3 || words[1] != "review" {
-		return ""
-	}
-	surface, found := cli.ReviewOperationFlagSurface(words[2])
-	if !found {
-		return ""
-	}
-	for _, word := range words[3:] {
-		if !strings.HasPrefix(word, "--") {
-			continue
+// splitPrintedCommandWords splits one printed command line into the argv a
+// POSIX shell would hand the product: single quotes and a backslash escape.
+func splitPrintedCommandWords(line string) ([]string, error) {
+	words := []string{}
+	var word strings.Builder
+	quoted, escaped, started := false, false, false
+	for _, char := range line {
+		switch {
+		case quoted && char == '\'':
+			quoted = false
+		case quoted:
+			word.WriteRune(char)
+		case escaped:
+			word.WriteRune(char)
+			escaped = false
+		case char == '\\':
+			escaped, started = true, true
+		case char == '\'':
+			quoted, started = true, true
+		case char == ' ' || char == '\t' || char == '\n' || char == '\r':
+			if started {
+				words = append(words, word.String())
+				word.Reset()
+				started = false
+			}
+		default:
+			word.WriteRune(char)
+			started = true
 		}
-		name := strings.TrimPrefix(word, "--")
-		if index := strings.Index(name, "="); index >= 0 {
-			name = name[:index]
-		}
-		if name != "contract" && !surface[name] {
-			return fmt.Sprintf("documents --%s, which the operation registry does not declare for review %s", name, words[2])
-		}
 	}
-	return ""
+	if quoted {
+		return nil, fmt.Errorf("printed a command with an unterminated quote: %q", line)
+	}
+	if escaped {
+		return nil, fmt.Errorf("printed a command with a trailing escape: %q", line)
+	}
+	if started {
+		words = append(words, word.String())
+	}
+	return words, nil
 }
 
 // --- the guard ------------------------------------------------------------
@@ -449,7 +455,7 @@ func TestDocumentedInvocationsRunAsDocumented(t *testing.T) {
 	}
 
 	for _, command := range unique {
-		words, err := cli.SplitPrintedCommandWords(command)
+		words, err := splitPrintedCommandWords(command)
 		if err != nil {
 			counts[tierPresence]++
 			continue
@@ -462,9 +468,7 @@ func TestDocumentedInvocationsRunAsDocumented(t *testing.T) {
 		}
 		t.Run(string(tier)+"/"+strings.Join(words[1:min(3, len(words))], " "), func(t *testing.T) {
 			failure := ""
-			if violation := registrySurfaceViolation(words); violation != "" {
-				failure = violation
-			} else {
+			{
 				sandbox := newDocumentedInvocationSandbox(t)
 				for index, arg := range args {
 					args[index] = strings.ReplaceAll(arg, repo, sandbox)

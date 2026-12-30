@@ -117,7 +117,7 @@ func JDPhases() []string {
 
 // GentleAIODDPhases returns the ordered list of the generic ODD subagents
 // ported from Gentle Shell's global agents (#4471). They support independent
-// model configuration like JD and the review lenses.
+// model configuration like JD.
 func GentleAIODDPhases() []string {
 	return []string{
 		"gentle-ai-explore",
@@ -126,33 +126,24 @@ func GentleAIODDPhases() []string {
 	}
 }
 
-const (
-	ReviewRefuterAgent   = "review-refuter"
-	ReviewValidatorAgent = "review-validator"
-)
-
-// ReviewLensPhases returns the ordered native bounded-review lens agents.
-func ReviewLensPhases() []string {
+// RetiredReviewPhases names the review agents earlier installs defined.
+func RetiredReviewPhases() []string {
 	return []string{
 		"review-risk",
 		"review-readability",
 		"review-reliability",
 		"review-resilience",
+		"review-refuter",
+		"review-validator",
 	}
 }
 
-// ReviewPhases returns every agent invoked by the native review lifecycle.
-func ReviewPhases() []string {
-	phases := ReviewLensPhases()
-	return append(phases, ReviewRefuterAgent, ReviewValidatorAgent)
-}
-
-// ConfigurableAgentPhases includes legacy SDD identities so discovery does not
+// ConfigurableAgentPhases includes legacy SDD and review identities so discovery does not
 // reinterpret saved agent definitions as custom agents. Active picker rows are
 // selected separately; legacy assignments are not offered for new edits.
 func ConfigurableAgentPhases() []string {
 	phases := SDDPhases()
 	phases = append(phases, JDPhases()...)
-	phases = append(phases, ReviewPhases()...)
+	phases = append(phases, RetiredReviewPhases()...)
 	return phases
 }

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 )
 
 // releasedAgentAssets are the exact agent templates v4.5.0
@@ -193,5 +195,42 @@ func TestReleasedPromptRequiresEachSnippetOnce(t *testing.T) {
 	}
 	if _, ok := releasedPrompt("review-risk", "any prompt"); ok {
 		t.Error("an agent without released edits derived a prompt")
+	}
+}
+
+// TestShapeRecognizesTheV54Prompts: the unmodified agents v5.4.0 installed,
+// which still carried the review wording, are still ours; a user edit is not.
+func TestShapeRecognizesTheV54Prompts(t *testing.T) {
+	method, err := assets.Read("skills/_shared/verify-method.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, spec := range parity {
+		raw, err := os.ReadFile(filepath.Join("testdata", "v5.4.0", spec.Name+".md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		checked++
+		prompt := strings.ReplaceAll(string(raw), "{{GENTLE_AI_VERIFY_METHOD}}", method)
+		entry, err := Entry(spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			name, prompt string
+			want         bool
+		}{
+			{"unmodified", prompt, true},
+			{"edited word", strings.Replace(prompt, "a", "o", 1), false},
+		} {
+			entry["prompt"] = tc.prompt
+			if got, err := Shape(spec.Name, entry); err != nil || got != tc.want {
+				t.Errorf("%s v5.4.0 %s: owned = %v, %v; want %v", tc.name, spec.Name, got, err, tc.want)
+			}
+		}
+	}
+	if checked != 6 {
+		t.Fatalf("v5.4.0 fixtures = %d, want 6", checked)
 	}
 }

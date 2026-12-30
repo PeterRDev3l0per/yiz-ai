@@ -86,12 +86,6 @@ func TestEntryEmitsExpectedVisibility(t *testing.T) {
 			t.Fatalf("%s hidden = %#v, want %v", spec.Name, entry["hidden"], wantHidden)
 		}
 	}
-	if Refuter()["hidden"] != true {
-		t.Fatalf("Refuter hidden = %#v, want true", Refuter()["hidden"])
-	}
-	if Validator()["hidden"] != true {
-		t.Fatalf("Validator hidden = %#v, want true", Validator()["hidden"])
-	}
 }
 
 func TestShapeRecognizesCurrentAndLegacyODDVisibility(t *testing.T) {

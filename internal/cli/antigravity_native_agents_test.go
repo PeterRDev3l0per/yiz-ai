@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
 )
@@ -37,7 +37,7 @@ func TestAntigravityInstallAndSyncWriteJudgmentDayAgents(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, name := range append([]string{reviewassets.OwnershipLedgerFilename}, names...) {
+			for _, name := range append([]string{nativeagents.OwnershipLedgerFilename}, names...) {
 				if !slices.Contains(targets, filepath.Join(dir, name)) {
 					t.Errorf("%s backup targets miss %s", flow, name)
 				}
@@ -69,7 +69,7 @@ func TestAntigravityInstallAndSyncWriteJudgmentDayAgents(t *testing.T) {
 					t.Errorf("sync did not report %s as changed", path)
 				}
 			}
-			if review := rddAgentFileNames(t, dir); len(review) > 0 {
+			if review := reviewAgentFileNames(t, dir); len(review) > 0 {
 				t.Errorf("%s installed RDD agents on Antigravity: %v", flow, review)
 			}
 			if _, err := os.Stat(filepath.Join(home, ".gemini", "antigravity-cli", "agents")); !os.IsNotExist(err) {

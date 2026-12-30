@@ -15,8 +15,8 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
@@ -48,10 +48,10 @@ func TestNativeReviewPostApplyErrorsRestoreDeduplicatedSnapshot(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := reviewassets.InstallNativeAgents(home, adapter, reviewassets.InstallOptions{CodeGraphGuidanceMarkdown: "previous guidance"}); err != nil {
+			if _, err := nativeagents.InstallNativeAgents(home, adapter, nativeagents.InstallOptions{CodeGraphGuidanceMarkdown: "previous guidance"}); err != nil {
 				t.Fatal(err)
 			}
-			targets := []string{filepath.Join(adapter.SubAgentsDir(home), reviewassets.OwnershipLedgerFilename), filepath.Join(adapter.SubAgentsDir(home), "jd-judge-a.md")}
+			targets := []string{filepath.Join(adapter.SubAgentsDir(home), nativeagents.OwnershipLedgerFilename), filepath.Join(adapter.SubAgentsDir(home), "jd-judge-a.md")}
 			before := make(map[string][]byte)
 			for _, path := range targets {
 				before[path], err = os.ReadFile(path)
@@ -94,7 +94,7 @@ func TestNativeReviewPostApplyErrorsRestoreDeduplicatedSnapshot(t *testing.T) {
 				snapshotDir := filepath.Join(backupRoot, "next")
 				return pipeline.StagePlan{
 					Prepare: []pipeline.Step{prepareBackupStep{id: "backup", snapshotter: backup.NewSnapshotter(), snapshotDir: snapshotDir, targets: targets, state: state, backupRoot: backupRoot}},
-					Apply:   []pipeline.Step{rollbackRestoreStep{id: "restore", state: state, homeDir: home, workspaceDir: workspace}, nativeReviewAgentStep{id: "native", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, selection: selection, changedFiles: changed, state: state}},
+					Apply:   []pipeline.Step{rollbackRestoreStep{id: "restore", state: state, homeDir: home, workspaceDir: workspace}, nativeAgentStep{id: "native", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, selection: selection, changedFiles: changed, state: state}},
 				}
 			}
 			selection := model.Selection{Agents: []model.AgentID{model.AgentKiroIDE}}
@@ -167,10 +167,10 @@ func TestTUIDeduplicatedNativeReviewSnapshotSurvivesPostApplyRollback(t *testing
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := reviewassets.InstallNativeAgents(home, adapter, reviewassets.InstallOptions{CodeGraphGuidanceMarkdown: "previous guidance"}); err != nil {
+			if _, err := nativeagents.InstallNativeAgents(home, adapter, nativeagents.InstallOptions{CodeGraphGuidanceMarkdown: "previous guidance"}); err != nil {
 				t.Fatal(err)
 			}
-			ledger := filepath.Join(adapter.SubAgentsDir(home), reviewassets.OwnershipLedgerFilename)
+			ledger := filepath.Join(adapter.SubAgentsDir(home), nativeagents.OwnershipLedgerFilename)
 			agent := filepath.Join(adapter.SubAgentsDir(home), "jd-judge-a.md")
 			targets := []string{ledger, agent}
 			before := make(map[string][]byte)
@@ -193,7 +193,7 @@ func TestTUIDeduplicatedNativeReviewSnapshotSurvivesPostApplyRollback(t *testing
 					Prepare: []pipeline.Step{prepareBackupStep{id: "backup", snapshotter: backup.NewSnapshotter(), snapshotDir: filepath.Join(rt.backupRoot, "next"), targets: targets, state: rt.state, backupRoot: rt.backupRoot}},
 					Apply: []pipeline.Step{
 						rollbackRestoreStep{id: "restore", state: rt.state, homeDir: home, workspaceDir: rt.workspaceDir},
-						nativeReviewAgentStep{id: "native", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: rt.workspaceDir, scope: ScopeGlobal, selection: selection, state: rt.state},
+						nativeAgentStep{id: "native", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: rt.workspaceDir, scope: ScopeGlobal, selection: selection, state: rt.state},
 					},
 				}
 			}
@@ -246,7 +246,7 @@ func TestNativeReviewLedgerInstallBackupAndManualActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ledger := filepath.Join(adapter.SubAgentsDir(home), reviewassets.OwnershipLedgerFilename)
+	ledger := filepath.Join(adapter.SubAgentsDir(home), nativeagents.OwnershipLedgerFilename)
 	selection := model.Selection{Agents: []model.AgentID{model.AgentKiroIDE}}
 	targets, err := backupTargets(home, workspace, ScopeGlobal, selection, planner.ResolvedPlan{Agents: selection.Agents})
 	if err != nil {
@@ -263,12 +263,12 @@ func TestNativeReviewLedgerInstallBackupAndManualActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	state := &runtimeState{}
-	step := nativeReviewAgentStep{id: "test", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, selection: selection, state: state}
+	step := nativeAgentStep{id: "test", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, selection: selection, state: state}
 	if err := step.Run(); err != nil {
 		t.Fatal(err)
 	}
-	if len(state.nativeReviewActions) != 1 || state.nativeReviewActions[0] != nativeReviewPreservedAction(path) {
-		t.Fatalf("preserved-file actions = %v", state.nativeReviewActions)
+	if len(state.nativeAgentActions) != 1 || state.nativeAgentActions[0] != nativeAgentPreservedAction(path) {
+		t.Fatalf("preserved-file actions = %v", state.nativeAgentActions)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != "my review agent" {
@@ -302,9 +302,9 @@ func TestNativeReviewPreservedAction(t *testing.T) {
 		`C:\fixture with spaces\agents\jd-judge-a.md`,
 	} {
 		t.Run(path, func(t *testing.T) {
-			got := nativeReviewPreservedAction(path)
+			got := nativeAgentPreservedAction(path)
 			for _, want := range []string{
-				"Native review agent " + path + " was preserved, not updated",
+				"Native agent " + path + " was preserved, not updated",
 				"ownership cannot be verified",
 				"missing ledger entry or differing recorded hash",
 				"does not mean you customized the file",
@@ -1242,7 +1242,7 @@ func TestInstallRetainedAgentsWithoutSDD(t *testing.T) {
 			run()
 			adapter := resolveAdapters([]model.AgentID{agent})[0]
 			first := map[string]string{}
-			for _, name := range reviewassets.NativeAgentManifest[agent] {
+			for _, name := range nativeagents.NativeAgentManifest[agent] {
 				path := filepath.Join(adapter.SubAgentsDir(home), name)
 				body := readTextFile(t, path)
 				if strings.HasPrefix(name, "review-") && name != "review-refuter.md" && strings.HasSuffix(name, ".md") && !strings.Contains(body, "GENTLE_AI_") {
@@ -1309,7 +1309,7 @@ func TestInstallRoutingGuidanceSurvivesOpenCodePluginInstall(t *testing.T) {
 	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, routingCloseMarker) || !strings.Contains(prompt, "<!-- gentle-ai:remote-authorization -->") {
 		t.Fatalf("OpenCode prompt lost routing or remote authorization:\n%s", prompt)
 	}
-	plugin := filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts")
+	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
 	first := readTextFile(t, plugin)
 	if first == "" {
 		t.Fatal("empty review transport plugin")
@@ -1362,14 +1362,14 @@ func TestInstallRoutingGuidanceSecondRunIsByteIdentical(t *testing.T) {
 	first := map[string]string{
 		"opencode.json": readTextFile(t, openCodeSettingsPath(home)),
 		"claude prompt": readTextFile(t, systemPromptFileFor(t, home, model.AgentClaudeCode)),
-		"review plugin": readTextFile(t, filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts")),
+		"review plugin": readTextFile(t, filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")),
 	}
 
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 	second := map[string]string{
 		"opencode.json": readTextFile(t, openCodeSettingsPath(home)),
 		"claude prompt": readTextFile(t, systemPromptFileFor(t, home, model.AgentClaudeCode)),
-		"review plugin": readTextFile(t, filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts")),
+		"review plugin": readTextFile(t, filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")),
 	}
 
 	for label, before := range first {

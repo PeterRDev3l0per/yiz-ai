@@ -45,7 +45,7 @@ func TestLegacySDDIdentitiesRemainReservedWithoutInventedODDAgents(t *testing.T)
 	}
 }
 
-func TestReviewPhasesCompleteRuntimeSet(t *testing.T) {
+func TestRetiredReviewPhasesStayKnownAsManaged(t *testing.T) {
 	want := []string{
 		"review-risk",
 		"review-readability",
@@ -54,8 +54,8 @@ func TestReviewPhasesCompleteRuntimeSet(t *testing.T) {
 		"review-refuter",
 		"review-validator",
 	}
-	if got := ReviewPhases(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("ReviewPhases() = %v, want %v", got, want)
+	if got := RetiredReviewPhases(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("RetiredReviewPhases() = %v, want %v", got, want)
 	}
 
 	configurable := ConfigurableAgentPhases()

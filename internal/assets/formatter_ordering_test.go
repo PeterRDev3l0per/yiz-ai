@@ -1,7 +1,6 @@
 package assets
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,26 +12,15 @@ import (
 )
 
 func TestSDDOrchestratorsRequireSafeFormatterOrdering(t *testing.T) {
-	for _, path := range allSDDOrchestratorAssetPaths(t) {
-		t.Run(path, func(t *testing.T) {
-			content := MustRead(path)
-			for _, required := range []string{
-				"Normalization ordering rule",
-				"before review START and its identity freeze",
-				"run every source-mutating normalizer",
-				"re-snapshot the candidate",
-				"exact bytes, paths, and modes",
-				"only check-only formatting, typechecking, tests, and native gates",
-				"already convergent and therefore a no-op",
-				"any byte, path, or mode change invalidates the receipt",
-				"normalization followed by a new review",
-				"never formatter-only tolerance",
-			} {
-				if !strings.Contains(content, required) {
-					t.Fatalf("%s missing formatter-ordering contract %q", path, required)
-				}
-			}
-		})
+	shared := MustRead("skills/_shared/odd-orchestrator-sections.md")
+	for _, required := range []string{
+		"Final source-mutating normalization (formatters, generators, fixers) happens before functional verification.",
+		"only check-only formatting, typechecking, and tests may run",
+		"any byte, path, or mode change after verification requires re-running the affected checks",
+	} {
+		if !strings.Contains(shared, required) {
+			t.Errorf("shared checking contract missing formatter ordering %q", required)
+		}
 	}
 }
 
@@ -128,120 +116,6 @@ func TestOrganicRuntimeE2EUsesInstalledOpenCodePin(t *testing.T) {
 	}
 }
 
-func TestWindowsReleaseBlockerCannotSkipOwnerRebinding(t *testing.T) {
-	workflow, err := os.ReadFile(filepath.Join(
-		"..",
-		"..",
-		".github",
-		"workflows",
-		"ci.yml",
-	))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, required := range []string{
-		"TestRARPrivateOwnerRemainsTokenUserOnly",
-		`GENTLE_AI_REQUIRE_DISTINCT_WINDOWS_TOKEN_OWNER: "1"`,
-	} {
-		if !strings.Contains(string(workflow), required) {
-			t.Fatalf(
-				"Windows release-blocker workflow missing %q",
-				required,
-			)
-		}
-	}
-	if strings.Contains(string(workflow), "internal/deliveryadmission") {
-		t.Fatal(
-			"Windows release-blocker workflow still tests the retired deliveryadmission package",
-		)
-	}
-
-	testSource, err := os.ReadFile(filepath.Join(
-		"..",
-		"reviewtransaction",
-		"rar_path_safety_windows_test.go",
-	))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(
-		string(testSource),
-		`os.Getenv("GENTLE_AI_REQUIRE_DISTINCT_WINDOWS_TOKEN_OWNER") == "1"`,
-	) {
-		t.Fatal(
-			"native Windows owner-rebinding test can skip the release precondition",
-		)
-	}
-}
-
-type formatterCandidate struct {
-	path    string
-	mode    string
-	content string
-}
-
-type formatterOrderingFixture struct {
-	candidate formatterCandidate
-	reviewed  formatterCandidate
-	receipt   bool
-	commits   int
-}
-
-func normalizeFixture(candidate *formatterCandidate) {
-	candidate.content = strings.ReplaceAll(candidate.content, "x=1", "x = 1")
-}
-
-func (fixture *formatterOrderingFixture) startReview() {
-	fixture.reviewed = fixture.candidate
-	fixture.receipt = true
-}
-
-func (fixture *formatterOrderingFixture) runCommitHook(hook func(*formatterCandidate)) bool {
-	frozen := fixture.identity(fixture.reviewed)
-	hook(&fixture.candidate)
-	if fixture.identity(fixture.candidate) != frozen {
-		fixture.receipt = false
-		return false
-	}
-	fixture.commits++
-	return true
-}
-
-func (fixture formatterOrderingFixture) identity(candidate formatterCandidate) string {
-	return fmt.Sprintf("%s\x00%s\x00%s", candidate.path, candidate.mode, candidate.content)
-}
-
-func TestFormatterOrderingBehaviorContract(t *testing.T) {
-	t.Run("formatter mutates before review then converges at commit", func(t *testing.T) {
-		fixture := formatterOrderingFixture{candidate: formatterCandidate{path: "main.go", mode: "100644", content: "var x=1\n"}}
-		normalizeFixture(&fixture.candidate)
-		fixture.startReview()
-
-		if !fixture.runCommitHook(normalizeFixture) {
-			t.Fatal("convergent formatter hook rejected frozen reviewed bytes")
-		}
-		if !fixture.receipt || fixture.commits != 1 || fixture.candidate != fixture.reviewed {
-			t.Fatalf("receipt=%t commits=%d candidate=%+v reviewed=%+v", fixture.receipt, fixture.commits, fixture.candidate, fixture.reviewed)
-		}
-	})
-
-	mutations := map[string]func(*formatterCandidate){
-		"byte": func(candidate *formatterCandidate) { candidate.content += "// changed\n" },
-		"path": func(candidate *formatterCandidate) { candidate.path = "renamed.go" },
-		"mode": func(candidate *formatterCandidate) { candidate.mode = "100755" },
-	}
-	for name, mutate := range mutations {
-		t.Run(name+" mutation after freeze fails closed", func(t *testing.T) {
-			fixture := formatterOrderingFixture{candidate: formatterCandidate{path: "main.go", mode: "100644", content: "var x = 1\n"}}
-			fixture.startReview()
-
-			if fixture.runCommitHook(mutate) || fixture.receipt || fixture.commits != 0 {
-				t.Fatalf("mutation passed: receipt=%t commits=%d", fixture.receipt, fixture.commits)
-			}
-		})
-	}
-}
-
 // TestWindowsFullSuiteShardsCoverEveryTestName proves the sharded Windows lane
 // still runs every test. Sharding trades one long job for several short ones,
 // and its failure mode is silent: a selector edited to stop matching some tests
@@ -308,10 +182,6 @@ func TestWindowsFullSuiteShardsCoverEveryTestName(t *testing.T) {
 	}
 	if len(shards) == 0 {
 		t.Fatal("no name-selecting shards found; the guard would pass vacuously")
-	}
-
-	if strings.Contains(string(data), "reviewtransaction-a-k") {
-		t.Fatal("former reviewtransaction-a-k aggregate is still present")
 	}
 
 	byPackage := map[string][]shard{}

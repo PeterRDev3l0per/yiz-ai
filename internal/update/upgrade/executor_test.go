@@ -18,7 +18,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
@@ -1844,7 +1843,7 @@ func TestClaudePilotSnapshotRestoreRemovesModulePilot(t *testing.T) {
 	if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(model.AgentClaudeCode)}}); err != nil {
 		t.Fatalf("state.Write: %v", err)
 	}
-	options := agentguidance.RoutingOptions{ReviewContract: reviewassets.ReviewExecutionContractFor}
+	options := agentguidance.RoutingOptions{}
 	if _, err := agentguidance.InjectRoutingWithOptions(home, model.AgentClaudeCode, options); err != nil {
 		t.Fatalf("install monolithic core: %v", err)
 	}
@@ -1867,33 +1866,22 @@ func TestClaudePilotSnapshotRestoreRemovesModulePilot(t *testing.T) {
 	}
 
 	options.ClaudeGlobalModules = true
-	installed, err := agentguidance.InjectRoutingWithOptions(home, model.AgentClaudeCode, options)
-	if err != nil {
-		t.Fatalf("install pilot: %v", err)
-	}
 	known, err := agentguidance.RoutingPathsWithOptions(home, model.AgentClaudeCode, options)
 	if err != nil || len(known) != 9 || known[0] != corePath {
 		t.Fatalf("pilot paths = %v, %v; want the core and eight module paths", known, err)
 	}
+	// The current build installs no Claude module, so stand in for an earlier
+	// pilot install, a user edit included, at every known path.
 	moduleDir := filepath.Dir(known[1])
-	written := make(map[string]bool, len(installed.Files))
-	for _, path := range installed.Files {
-		written[path] = true
-	}
-	var userModified, userCreated string
-	for _, path := range known[1 : len(known)-1] {
-		switch {
-		case written[path] && userModified == "":
-			userModified = path
-		case !written[path] && userCreated == "":
-			userCreated = path
-		}
-	}
-	if userModified == "" || userCreated == "" || !written[known[len(known)-1]] {
-		t.Fatalf("pilot wrote %v; want a module, an unused known module name and the ledger", installed.Files)
-	}
 	unknown := filepath.Join(moduleDir, "notes.md")
-	for path, body := range map[string]string{userModified: "user edit\n", userCreated: "user module\n", unknown: "user notes\n"} {
+	if err := os.MkdirAll(moduleDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range append(known[1:], unknown) {
+		body := "pilot file\n"
+		if path == unknown {
+			body = "user notes\n"
+		}
 		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}

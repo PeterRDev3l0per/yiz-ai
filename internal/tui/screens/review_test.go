@@ -25,7 +25,7 @@ func TestRenderReviewShowsSkillNames(t *testing.T) {
 		Skills: []model.SkillID{"sdd-apply", "sdd-spec", "go-testing"},
 	}
 
-	out := RenderReview(payload, 0, "")
+	out := RenderReview(payload, 0)
 
 	for _, skillName := range []string{"sdd-apply", "sdd-spec", "go-testing"} {
 		if !strings.Contains(out, skillName) {
@@ -46,7 +46,7 @@ func TestRenderReviewHidesSkillsSectionWhenEmpty(t *testing.T) {
 		// No Skills field.
 	}
 
-	out := RenderReview(payload, 0, "")
+	out := RenderReview(payload, 0)
 
 	// Should not panic and should render something.
 	if len(out) == 0 {
@@ -63,17 +63,10 @@ func TestRenderReviewOmitsLegacyStrictTDDChoice(t *testing.T) {
 				Components: []planner.ComponentAction{{ID: model.ComponentSDD, Action: "selected"}},
 				HasSDD:     true, StrictTDD: strict,
 			}
-			if out := RenderReview(payload, 0, ""); strings.Contains(out, "Strict TDD") {
+			if out := RenderReview(payload, 0); strings.Contains(out, "Strict TDD") {
 				t.Fatalf("legacy choice appears in review:\n%s", out)
 			}
 		})
-	}
-}
-
-func TestRenderReviewShowsDeferredInstallReviewMode(t *testing.T) {
-	out := RenderReview(planner.ReviewPayload{}, 0, "RDD OFF (global setting after successful installation)")
-	if !strings.Contains(out, "Receipt-Driven Development") || !strings.Contains(out, "RDD OFF") {
-		t.Fatalf("review summary omitted selected RDD mode:\n%s", out)
 	}
 }
 
@@ -84,7 +77,7 @@ func TestRenderReviewClarifiesCustomPersonaAndPreset(t *testing.T) {
 		Preset:  model.PresetCustom,
 	}
 
-	out := RenderReview(payload, 0, "")
+	out := RenderReview(payload, 0)
 
 	if !strings.Contains(out, "keep existing persona unmanaged") {
 		t.Fatalf("RenderReview missing custom persona clarification; output:\n%s", out)
@@ -114,7 +107,7 @@ func TestRenderReviewSummarizesPersonaConversationAndArtifacts(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			payload := planner.ReviewPayload{Persona: tt.persona}
-			out := RenderReview(payload, 0, "")
+			out := RenderReview(payload, 0)
 			if !strings.Contains(out, tt.want) {
 				t.Fatalf("RenderReview() missing %q; output:\n%s", tt.want, out)
 			}
@@ -135,7 +128,7 @@ func TestRenderReviewShowsConductorNote(t *testing.T) {
 		},
 	}
 
-	out := RenderReview(payload, 0, "")
+	out := RenderReview(payload, 0)
 
 	for _, required := range []string{
 		"Conductor workspaces inherit Claude Code configuration",
@@ -154,7 +147,7 @@ func TestRenderReviewHidesNotesForWritableAgents(t *testing.T) {
 		Agents: []model.AgentID{model.AgentClaudeCode},
 	}
 
-	out := RenderReview(payload, 0, "")
+	out := RenderReview(payload, 0)
 
 	if strings.Contains(out, "Conductor-specific") {
 		t.Fatalf("RenderReview() showed a Conductor note without one selected; output:\n%s", out)

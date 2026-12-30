@@ -42,7 +42,7 @@ This appendix maps main docs and source files to responsibilities. Use it to mak
 | `internal/pipeline/` | Staged execution and rollback. |
 | `internal/components/engram/` | Engram install, setup, MCP injection, and verification wiring. |
 | `internal/components/agentguidance/` | Shared ODD guidance and runtime-specific policy injection. |
-| `internal/components/reviewassets/` | Managed reviewer contracts and native review agents. |
+| `internal/components/nativeagents/` | Judgment Day native agents and their ownership ledger. |
 | `internal/components/communitytool/` | Community tool installation orchestration plus managed guidance/config/MCP reconciliation, including CodeGraph. |
 | `internal/components/opencodeplugin/` | Optional OpenCode TUI plugin registration, including external package names and the managed Gentle Logo local plugin. |
 | `internal/components/uninstall/` | Managed component cleanup services for uninstall flows. |

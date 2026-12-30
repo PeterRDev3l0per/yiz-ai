@@ -13,7 +13,7 @@ func ManagedOpenCodePluginNames() []string { return ManagedPluginNames(model.Age
 func ManagedPluginNames(agent model.AgentID) []string {
 	switch agent {
 	case model.AgentOpenCode:
-		return []string{"model-variants.ts", "opencode-review-transport.ts", "skill-registry.ts"}
+		return []string{"model-variants.ts", "skill-registry.ts"}
 	case model.AgentKilocode:
 		return []string{"model-variants.ts", "skill-registry.ts"}
 	default:
@@ -32,7 +32,8 @@ func OpenCodePluginLifecycleNames(agent model.AgentID) []string {
 // that received them: background-agents.ts (OpenCode v1.7.0 to v1.37.2,
 // Kilocode v1.19.0 to v1.37.2), review-result-artifacts.ts (both, v2.1.7 to
 // v2.4.0-rc.7), and sdd-task-result-artifacts.ts (OpenCode only, v2.4.0-rc.8
-// to v3.7.0).
+// to v3.7.0). opencode-review-transport.ts (OpenCode only) went with
+// receipt-driven development.
 // RetiredPluginNames returns the retired managed plugins for agent; a
 // completed install or sync leaves none of them on disk.
 func RetiredPluginNames(agent model.AgentID) []string { return retiredPluginNames(agent) }
@@ -40,7 +41,7 @@ func RetiredPluginNames(agent model.AgentID) []string { return retiredPluginName
 func retiredPluginNames(agent model.AgentID) []string {
 	switch agent {
 	case model.AgentOpenCode:
-		return []string{"background-agents.ts", LegacyOpenCodeReviewPluginName, "sdd-task-result-artifacts.ts"}
+		return []string{"background-agents.ts", "opencode-review-transport.ts", LegacyOpenCodeReviewPluginName, "sdd-task-result-artifacts.ts"}
 	case model.AgentKilocode:
 		return []string{"background-agents.ts", LegacyOpenCodeReviewPluginName}
 	default:

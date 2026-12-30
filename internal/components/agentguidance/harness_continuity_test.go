@@ -6,7 +6,6 @@ import (
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
@@ -229,7 +228,7 @@ func TestInstalledNativeCheckingContinuesAuthorizedWork(t *testing.T) {
 		t.Run(string(agent.ID), func(t *testing.T) {
 			t.Parallel()
 
-			rendered, err := agentguidance.RenderOrchestratorWithSource(agent.ID, reviewassets.ReviewExecutionContractFor, "")
+			rendered, err := agentguidance.RenderOrchestrator(agent.ID, "")
 			if err != nil {
 				t.Fatalf("RenderOrchestratorWithSource(%q) error = %v", agent.ID, err)
 			}

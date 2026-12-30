@@ -61,12 +61,8 @@ func TestInjectWritesSupportFiles(t *testing.T) {
 			}
 			for _, name := range shared {
 				path := filepath.Join(adapter.SkillsDir(home), sharedDirName, name)
-				content, err := os.ReadFile(path)
-				if err != nil {
+				if _, err := os.Stat(path); err != nil {
 					t.Fatalf("shared reference %s missing: %v", name, err)
-				}
-				if strings.Contains(string(content), runtimeAgentIDPlaceholder) {
-					t.Fatalf("shared reference %s keeps the runtime placeholder", name)
 				}
 			}
 			if _, err := os.Stat(filepath.Join(adapter.SkillsDir(home), sharedDirName, "odd-orchestrator-sections.md")); !os.IsNotExist(err) {
@@ -112,18 +108,11 @@ func TestInjectWritesSupportFiles(t *testing.T) {
 	}
 }
 
-func TestInjectDirectoryWithWriterBindsGenericRuntimeSlot(t *testing.T) {
+func TestInjectDirectoryWithWriterWritesSharedReferences(t *testing.T) {
 	skillDir := t.TempDir()
 	result, err := InjectDirectoryWithWriter(skillDir, []model.SkillID{model.SkillCreator}, filemerge.WriteFileAtomic, removeRegularTestFile)
 	if err != nil {
 		t.Fatal(err)
-	}
-	ledger, err := os.ReadFile(filepath.Join(skillDir, sharedDirName, "review-ledger-contract.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(ledger), "--agent "+compatibilityRuntimeSlot) {
-		t.Fatal("compatibility review ledger contract is not bound to the generic runtime slot")
 	}
 	declared, err := SharedReferencePaths(skillDir)
 	if err != nil {

@@ -47,22 +47,7 @@ func TestCommentWriterSplitExampleDefersToRepoSizePolicy(t *testing.T) {
 	}
 }
 
-// rdd-defect-workflow is for fixing RDD defects, not for using or toggling RDD.
-func TestRDDDefectWorkflowDescriptionIsNarrow(t *testing.T) {
-	skill := MustRead("skills/rdd-defect-workflow/SKILL.md")
-	want := "name: rdd-defect-workflow\ndescription: \"Trigger: fixing RDD defects (review authority, receipts/lineage, correction/recovery, delivery gate). Not for using or toggling RDD.\"\n"
-	if !strings.Contains(skill, want) {
-		t.Error("rdd-defect-workflow lacks the narrow fixing-RDD-defects description under its own name")
-	}
-	for _, old := range []string{"Trigger: RDD, receipt-driven development", "Guide work."} {
-		if strings.Contains(skill, old) {
-			t.Errorf("rdd-defect-workflow still contains %q", old)
-		}
-	}
-}
-
 // The public comment-writer copy must match the embedded distribution asset.
-// rdd-defect-workflow is already compared by TestRDDDefectWorkflowSkillContract.
 func TestCommentWriterRootMatchesEmbedded(t *testing.T) {
 	if readRepoRootFile(t, "skills/comment-writer/SKILL.md") != MustRead("skills/comment-writer/SKILL.md") {
 		t.Fatal("skills/comment-writer/SKILL.md and the embedded asset differ")

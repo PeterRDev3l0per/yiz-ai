@@ -21,11 +21,11 @@ const (
 )
 
 var kiroPresetDescriptions = map[KiroModelPreset]string{
-	KiroPresetBalanced:    "Kiro Auto for delegation and review roles",
-	KiroPresetPerformance: "Frontier Claude-family models for delegation and review roles",
+	KiroPresetBalanced:    "Kiro Auto for delegation and judge roles",
+	KiroPresetPerformance: "Frontier Claude-family models for delegation and judge roles",
 	KiroPresetEconomy:     "Low-credit Kiro options: Qwen, DeepSeek, and MiniMax for budget-conscious runs",
 	KiroPresetOpenWeight:  "Kiro open-weight families: MiniMax, GLM, DeepSeek, and Qwen",
-	KiroPresetCustom:      "Pick the Kiro model for JD, RDD, and general delegation roles individually",
+	KiroPresetCustom:      "Pick the Kiro model for JD and general delegation roles individually",
 }
 
 var kiroPresetOrder = []KiroModelPreset{
@@ -207,7 +207,7 @@ func renderKiroPresetList(state KiroModelPickerState, cursor int) string {
 
 	b.WriteString(styles.TitleStyle.Render("Kiro Model Assignments"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Choose how Kiro models are assigned to delegation and review roles:"))
+	b.WriteString(styles.SubtextStyle.Render("Choose how Kiro models are assigned to delegation and judge roles:"))
 	b.WriteString("\n\n")
 
 	for idx, preset := range kiroPresetOrder {

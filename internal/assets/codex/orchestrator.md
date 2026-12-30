@@ -33,10 +33,6 @@ When a sub-agent or tool returns a user-facing blocking prompt or menu, preserve
 - Fallback: If a native UI is unavailable, denied, the runtime is noninteractive, or the complete envelope is oversized or otherwise unrepresentable because of question-count, option-count, or text-length limits, emit the COMPLETE choice envelope as a plain chat or terminal response. Include the required answer syntax and why the input blocks progress. Then STOP. Do not choose, default, infer, launch dependent work, or continue.
 - Answer validation: Accept an answer only when each response belongs to the exact allowed-answer domain presented for its group. Permit free text or multi-select only when the original prompt allowed it. For a closed single-select envelope, trim whitespace and compare labels case-insensitively against the presented options: accept only inputs that match EXACTLY ONE presented option, reject zero matches and reject multiple matches, and map the single matched option to its canonical internal token once. Accepted ordinal aliases, for each presented option index N: the bare numeral `N` and the phrases `la N` and `opción N`; `first` is additionally accepted for index 1. Each alias is accepted only when it maps unambiguously to a single presented option's index. A question about the block itself (why input is required, what a choice means or does, what happens next) is a request for information, not a candidate answer: answer it directly from the envelope already held, without selecting, recommending, or resolving the block on the human's behalf, then re-present the complete choice envelope and keep waiting. If input is invalid or ambiguous, emit the complete choice envelope and STOP again. Return a valid answer to the same blocked actor exactly once.
 
-#### Gentle AI Provider Defect Handoff (MANDATORY)
-
-Before losslessly relaying any blocking choice envelope, classify its semantic admissibility. **The test is what produced the failure, not what the work was doing when it happened.** When anything other than a Gentle AI invocation (its non-zero exit, typed envelope, refusal, or documented contract refusing) produced it, there is no report and no handoff: do not name the component you believe is responsible, suggest where else to file it, or ask; say plainly what blocked the work, then continue or stop as the workflow dictates. When a Gentle AI invocation produced it, read `_shared/provider-defect-report.md` from the runtime's installed skills directory and follow it before any report, consent prompt, or GitHub operation. If that file is not installed, file no report, open no consent prompt, and run no GitHub operation; tell the user the defect-report skill is not installed and keep the evidence.
-
 | Action | Inline | Delegate |
 |--------|--------|----------|
 | Decide/verify within the inline evidence budget | Yes, one bounded batch | No |
@@ -66,7 +62,7 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
    - The approximately 150k parent-context backstop is advisory guidance, not mechanically observed or enforced. Pause and delegate the next bounded unit; do not claim runtime telemetry or enforcement.
 3. **Write rule**: a small task's writes stay inline, even across files; delegate a writer only for a named reason: parallel units launched together in one turn (two or more independent units of behavior with disjoint edit surfaces, each needing several minutes of work: several files or roughly 100+ changed lines, because a subagent spends one to two minutes reading before it writes) or the context backstop. A unit is one independent piece of behavior with its code, tests, and docs together: never split one behavior into test, docs, and code writers, and a delivery that depends on another is not independent; several small independent changes run inline, one after another. Never for size, a large task alone, file count, or a price ratio; without a reason the parent writes inline, following its logbook. File count never fires this rule.
 4. **Context rule**: when the Write rule delegates a write, delegate reading that prepares a write together with it, plus broad research/context compression; an inline write reads inline, and never explore files you will read anyway before writing inline.
-5. **Per-action rule**: tests, builds, installs, and native review actors may use fresh workers without changing the implementation route.
+5. **Per-action rule**: tests, builds, installs, and verification actors may use fresh workers without changing the implementation route.
 6. **Verification rule**: only a change that names a Task Size high-risk item gets an independent verifier after the change's own checks, as rarely as possible; a native tier, an unclear or failed assessment, and the writer's model or effort never add one by themselves; otherwise the change's own focused test and suite run inline.
 
 #### Delegated Verification Gate (MANDATORY)
@@ -75,25 +71,13 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 
 #### Native Checking Contract
 
-- Final source-mutating normalization happens before functional verification and candidate freeze.
-- **Normalization ordering rule**: before review START and its identity freeze, run every source-mutating normalizer, then re-snapshot the candidate and review those exact bytes, paths, and modes. After START, only check-only formatting, typechecking, tests, and native gates may run. A mutating commit hook is allowed only when already convergent and therefore a no-op; any byte, path, or mode change invalidates the receipt and requires normalization followed by a new review, never formatter-only tolerance.
-- Native RAR owns verification applicability, risk, the bounded zero/one/four-lens plan, correction impact, and terminal receipt. The orchestrator and adapters never select lenses or author PASS.
-- A passive ordinary document or image needs structural readback, not an artificial semantic-verification subagent. Active, mixed, operational, executable, mode-changing, or unknown content fails closed into the applicable native plan.
-- For a trivial passive documentation-only edit, structural readback is the complete proportional check; do not open a separate semantic-verification or heavy review ceremony.
-- If an applicable verifier is unavailable, preserve the typed unavailable result; never invent PASS, retry indefinitely, or escalate into extra ceremony.
-- A failed check is diagnosed, fixed and rerun within its limits. An applicable quick check runs once. Long or very-long work gets one cost/side-effect forecast before launch. Continuity and missing proof follow the ODD Close (step 7).
-- Functional proof and adversarial review both project as **Checking**. One immutable candidate permits at most one scoped correction; further corrections follow **Correction bounds**.
-- Commit, push, PR, direct-main, emergency, and release gates are informational and unmanaged; ordinary repository policy decides delivery and they never reopen review for unchanged content.
-
-#### Review Execution Contract
-
-The canonical native bounded-review contract is injected from the shared provider source at render time.
+{{GENTLE_AI_ODD_SECTION:Native Checking Contract}}
 
 ### Cost and Context Balance
 
 - Use exploration sub-agents to compress broad repo reading into a short handoff.
 - Delegate a writer only for a named reason; parallel writers follow the **Parallel writers** rule under `## Implementation Routing`.
-- Let native review select its bounded checking plan; delivery remains human-owned under ordinary repository policy.
+- Let the user and ordinary repository policy decide delivery; do not infer authorization from checking output.
 - Avoid delegation for truly local one-file fixes, quick state checks, and already-understood mechanical edits.
 - If Codex's sub-agent tool policy blocks automatic spawning, stop and tell the user that a fired Delegation Trigger requires delegation before continuing.
 
@@ -202,4 +186,4 @@ After every delegation that returns a result, check the `skill_resolution` field
 This is a self-correction mechanism. Do NOT ignore fallback reports — they indicate the orchestrator dropped context.
 ### ODD worker-class assignments
 
-These are worker classes, not installed named agents. Use `odd-explorer`, `odd-worker`, and `odd-verify` to describe bounded work. The installed Codex AGENTS.md routing section carries their selected model and reasoning_effort table. When spawning an ODD worker, pass the table's exact model and reasoning_effort to `spawn_agent` with `fork_turns: "none"`. RDD model choices belong to the native adapter, not ODD delegation.
+These are worker classes, not installed named agents. Use `odd-explorer`, `odd-worker`, and `odd-verify` to describe bounded work. The installed Codex AGENTS.md routing section carries their selected model and reasoning_effort table. When spawning an ODD worker, pass the table's exact model and reasoning_effort to `spawn_agent` with `fork_turns: "none"`.

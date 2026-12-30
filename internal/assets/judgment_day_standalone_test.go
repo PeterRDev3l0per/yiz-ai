@@ -31,7 +31,7 @@ func TestJudgmentDaySkillStartsWithoutReviewTransaction(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(lower, "issues no receipt") {
-		t.Error("skills/judgment-day/SKILL.md must state that a judgment issues no receipt and carries no delivery authority")
+	if !strings.Contains(lower, "carries no delivery authority") {
+		t.Error("skills/judgment-day/SKILL.md must state that a judgment carries no delivery authority")
 	}
 }

@@ -48,12 +48,11 @@ var codexPresetConstructors = map[CodexModelPreset]func() map[string]model.Codex
 	},
 }
 
-// codexCustomPhases is the ordered list of ODD and RDD roles for the Custom
+// codexCustomPhases is the ordered list of JD and ODD roles for the Custom
 // per-phase model picker. Order matches codexTierGroups phase groupings.
 var codexCustomPhases = []string{
 	"jd-judge-a", "jd-judge-b", "jd-fix-agent", "default",
 	"odd-explorer", "odd-worker", "odd-verify",
-	"rdd-risk", "rdd-readability", "rdd-reliability", "rdd-resilience", "rdd-refuter", "rdd-validator",
 }
 
 // CodexCustomMode represents the active sub-mode of the Custom picker flow.
@@ -189,7 +188,7 @@ func filteredCodexModels(state CodexModelPickerState) []string {
 // CodexModelPickerOptionCount returns the total number of selectable rows based
 // on the active sub-mode:
 //   - Main picker: 3 presets + Custom + Back = 5
-//   - Phase list: ODD worker classes + RDD roles + Confirm
+//   - Phase list: JD roles + ODD worker classes + Confirm
 //   - Model select / Effort select: navigated by HandleCodexModelPickerNav
 //     directly (cursor is managed by the sub-flow, not the outer optionCount).
 func CodexModelPickerOptionCount(state CodexModelPickerState) int {
@@ -553,7 +552,7 @@ func renderCodexMainPicker(state CodexModelPickerState, cursor int) string {
 	} else {
 		b.WriteString(styles.UnselectedStyle.Render("  "+customLabel) + "\n")
 	}
-	b.WriteString(styles.SubtextStyle.Render("    Assign a specific model and effort to ODD and RDD roles") + "\n")
+	b.WriteString(styles.SubtextStyle.Render("    Assign a specific model and effort to ODD and JD roles") + "\n")
 
 	b.WriteString("\n")
 	b.WriteString(renderOptions([]string{"← Back"}, cursor-len(codexPresetOrder)-1))
@@ -565,7 +564,7 @@ func renderCodexMainPicker(state CodexModelPickerState, cursor int) string {
 
 func renderCodexCustomPhaseList(state CodexModelPickerState, cursor, height int) string {
 	// Reserve six lines for title, instruction and help; scroll the role list
-	// with the cursor so the RDD roles and Confirm remain reachable on short terminals.
+	// with the cursor so the last roles and Confirm remain reachable on short terminals.
 	start, end := 0, len(codexCustomPhases)+1
 	if height > 0 && height < end+6 {
 		visible := max(1, height-6)

@@ -219,8 +219,8 @@ func ModelPickerRows() []string {
 	return ModelPickerRowsForState(ModelPickerState{})
 }
 
-func modelPickerRowsWithCustomIdentity(includeReview bool, customAgents []string) []ModelPickerRow {
-	rows := make([]ModelPickerRow, 0, 1+1+len(opencode.GentleAIODDPhases())+1+len(opencode.JDPhases())+1+len(opencode.ReviewPhases())+3+len(customAgents)+2)
+func modelPickerRowsWithCustomIdentity(customAgents []string) []ModelPickerRow {
+	rows := make([]ModelPickerRow, 0, 1+1+len(opencode.GentleAIODDPhases())+1+len(opencode.JDPhases())+1+3+len(customAgents)+2)
 	rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: SDDOrchestratorPhase, AgentID: SDDOrchestratorPhase})
 	if len(opencode.GentleAIODDPhases()) > 0 {
 		rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- Gentle AI agents ---"})
@@ -234,19 +234,11 @@ func modelPickerRowsWithCustomIdentity(includeReview bool, customAgents []string
 			rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: phase, AgentID: phase})
 		}
 	}
-	if includeReview && len(opencode.ReviewPhases()) > 0 {
-		rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- Review agents ---"})
-		for _, phase := range opencode.ReviewPhases() {
-			rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: phase, AgentID: phase})
-		}
-	}
-	if includeReview {
-		rows = append(rows,
-			ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- OpenCode native agents ---"},
-			ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: "general", AgentID: "general"},
-			ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: "explore", AgentID: "explore"},
-		)
-	}
+	rows = append(rows,
+		ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- OpenCode native agents ---"},
+		ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: "general", AgentID: "general"},
+		ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: "explore", AgentID: "explore"},
+	)
 	if len(customAgents) > 0 {
 		rows = append(rows,
 			ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- Custom / Native agents ---"},
@@ -274,7 +266,7 @@ func ModelPickerRowsForState(state ModelPickerState) []string {
 // for the current picker state. The identity is based on row position and
 // section construction, not on user-controlled display labels.
 func ModelPickerRowsForStateWithIdentity(state ModelPickerState) []ModelPickerRow {
-	return modelPickerRowsWithCustomIdentity(true, state.CustomAgents)
+	return modelPickerRowsWithCustomIdentity(state.CustomAgents)
 }
 
 // ModelPickerRowAt returns the identity of the row at index, if it exists.

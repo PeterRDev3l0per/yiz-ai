@@ -9,7 +9,7 @@ Guard population declarations make the accepted input set of selected production
 
 A production Go guard qualifies when both of these are true:
 
-1. It is in `internal/cli` or `internal/reviewtransaction`.
+1. It is in `internal/cli`.
 2. It decides whether external, repository, filesystem, or persisted state is legitimate for a security, integrity, admission, repair, or governance boundary.
 
 Arbitrary control flow does not qualify. Shell and workflow guards are out of scope.
@@ -18,7 +18,6 @@ Families are discovered from the declarations in source, not from a fixed list. 
 
 | Family | Legitimate population under review |
 |---|---|
-| `shared-rar-owner` | Owners allowed to host shared Windows review authority |
 | `darwin-search-ancestor` | Directory permission shapes allowed during secure ancestry traversal |
 | `nested-worktree-scope` | Opaque nested repositories excluded from or admitted to review scope |
 | `authority-repair-removal` | Damaged authority graphs on which one repair may proceed |

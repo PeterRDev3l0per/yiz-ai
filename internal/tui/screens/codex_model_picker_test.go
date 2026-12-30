@@ -35,7 +35,7 @@ func TestCodexPickerOffersOnlyActiveRoles(t *testing.T) {
 	state := screens.NewCodexModelPickerState()
 	state.CustomMode = screens.CodexCustomModePhaseList
 	rows := screens.RenderCodexModelPicker(state, 0)
-	for _, role := range []string{"odd-explorer", "odd-worker", "odd-verify", "rdd-risk", "rdd-validator", "default"} {
+	for _, role := range []string{"odd-explorer", "odd-worker", "odd-verify", "jd-fix-agent", "default"} {
 		if !strings.Contains(rows, role) {
 			t.Errorf("missing active role %q: %s", role, rows)
 		}
@@ -104,12 +104,12 @@ func TestCodexModelPickerOptionCount(t *testing.T) {
 }
 
 func TestCodexModelPickerOptionCount_PhaseListMode(t *testing.T) {
-	// Phase-list sub-mode: 13 active roles + Confirm
+	// Phase-list sub-mode: 7 active roles + Confirm
 	state := screens.NewCodexModelPickerState()
 	state.CustomMode = screens.CodexCustomModePhaseList
 	count := screens.CodexModelPickerOptionCount(state)
-	if count != 14 {
-		t.Errorf("CodexModelPickerOptionCount(phase-list) = %d, want 14", count)
+	if count != 8 {
+		t.Errorf("CodexModelPickerOptionCount(phase-list) = %d, want 8", count)
 	}
 }
 
@@ -323,7 +323,6 @@ func TestCodexCustomPhaseList_HasActiveRoles(t *testing.T) {
 	expectedPhases := []string{
 		"jd-judge-a", "jd-judge-b", "jd-fix-agent", "default",
 		"odd-explorer", "odd-worker", "odd-verify",
-		"rdd-risk", "rdd-readability", "rdd-reliability", "rdd-resilience", "rdd-refuter", "rdd-validator",
 	}
 	for _, phase := range expectedPhases {
 		if !strings.Contains(out, phase) {
@@ -585,17 +584,16 @@ func TestCodexCustomRestoresPresetWithWorkerEfforts(t *testing.T) {
 	}
 }
 
-func TestCodexCustomShortTerminalFollowsRDDAndConfirm(t *testing.T) {
+func TestCodexCustomShortTerminalFollowsCursorAndConfirm(t *testing.T) {
 	state := screens.NewCodexModelPickerState()
 	state.CustomMode = screens.CodexCustomModePhaseList
 	for _, tc := range []struct {
 		cursor          int
 		visible, hidden string
 	}{
-		{0, "jd-judge-a", "rdd-validator"},
-		{7, "rdd-risk", "jd-judge-a"},
-		{12, "rdd-validator", "jd-judge-a"},
-		{13, "Confirm assignments", "jd-judge-a"},
+		{0, "jd-judge-a", "odd-verify"},
+		{6, "odd-verify", "jd-judge-a"},
+		{7, "Confirm assignments", "jd-judge-a"},
 	} {
 		out := screens.RenderCodexModelPicker(state, tc.cursor, 12)
 		if !strings.Contains(out, tc.visible) || strings.Contains(out, tc.hidden) {
@@ -604,8 +602,8 @@ func TestCodexCustomShortTerminalFollowsRDDAndConfirm(t *testing.T) {
 	}
 }
 
-func TestCodexCustomODDAndRDDRowsRoundTrip(t *testing.T) {
-	roles := map[int]string{4: "odd-explorer", 5: "odd-worker", 6: "odd-verify", 7: "rdd-risk", 8: "rdd-readability", 9: "rdd-reliability", 10: "rdd-resilience", 11: "rdd-refuter", 12: "rdd-validator"}
+func TestCodexCustomODDRowsRoundTrip(t *testing.T) {
+	roles := map[int]string{4: "odd-explorer", 5: "odd-worker", 6: "odd-verify"}
 	state := screens.NewCodexModelPickerState()
 	state.CustomMode = screens.CodexCustomModePhaseList
 	for idx, role := range roles {
@@ -634,7 +632,7 @@ func TestCodexCustom_ConfirmReturnsPhaseModelAssignments(t *testing.T) {
 		"odd-worker": {ModelID: "gpt-5.4", Effort: model.CodexEffortHigh},
 	}
 
-	// Confirm row is the LAST row in phase-list mode (after 14 phases).
+	// Confirm row is the LAST row in phase-list mode (after the phases).
 	confirmIdx := screens.CodexModelPickerOptionCount(state) - 1
 	handled, assignments := screens.HandleCodexModelPickerNav("enter", &state, confirmIdx)
 	if !handled {

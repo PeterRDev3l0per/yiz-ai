@@ -194,7 +194,7 @@ type InjectOptions struct {
 	// Existing legacy carril keys remain readable, but no SDD profiles are written.
 	CodexCarrilModelAssignments map[string]string
 
-	// CodexModelAssignments retains saved effort choices for ODD/RDD routing.
+	// CodexModelAssignments retains saved effort choices for ODD routing.
 	CodexModelAssignments map[string]model.CodexEffort
 
 	// Version carries the raw installed engram binary version string (e.g.

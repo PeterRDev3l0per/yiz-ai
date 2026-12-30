@@ -120,7 +120,7 @@ func InjectDirectoryWithCapability(skillDir string, skillIDs []model.SkillID, ca
 // InjectDirectoryWithWriter refreshes the shared ~/.agents/skills
 // compatibility root with a caller-selected writer, keeping its
 // physical-directory contract. Besides the selected skills it writes the
-// skills/_shared references bound to the generic runtime slot, because every
+// skills/_shared references, because every
 // runtime reads this root (v3.7.0 behavior, #4471). It then removes the
 // obsolete LegacySharedMarkerPath through removeFile, so every transaction
 // implementation converges on the same on-disk result. removeFile reports
@@ -131,7 +131,7 @@ func InjectDirectoryWithWriter(skillDir string, skillIDs []model.SkillID, writeF
 	if err != nil {
 		return InjectionResult{}, err
 	}
-	shared, err := injectSharedReferences(skillDir, compatibilityRuntimeSlot, writeFile)
+	shared, err := injectSharedReferences(skillDir, writeFile)
 	if err != nil {
 		return InjectionResult{}, err
 	}

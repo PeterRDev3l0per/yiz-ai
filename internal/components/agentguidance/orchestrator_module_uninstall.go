@@ -38,7 +38,7 @@ func globalModulePaths(homeDir string, agent model.AgentID) ([]string, error) {
 }
 
 // RetireClaudeGlobalModules replaces the module core in the user-global
-// CLAUDE.md with the monolithic orchestrator rendered from contract, then
+// CLAUDE.md with the monolithic orchestrator, then
 // removes the modules the ledger still owns and the ledger itself.
 //
 // Without a ledger it changes nothing and claims nothing: the install never
@@ -50,22 +50,22 @@ func globalModulePaths(homeDir string, agent model.AgentID) ([]string, error) {
 // It runs the install transaction with nothing referenced, so the monolith is
 // published before any module is removed and a failure restores the core
 // before any module; the same limits apply (see commitOrchestratorCoreAt).
-func RetireClaudeGlobalModules(homeDir string, contract ReviewContractSource) (Result, error) {
-	return retireGlobalModules(homeDir, model.AgentClaudeCode, contract)
+func RetireClaudeGlobalModules(homeDir string) (Result, error) {
+	return retireGlobalModules(homeDir, model.AgentClaudeCode)
 }
 
 // RetireCodexGlobalModules replaces the user-global Codex module core with the
 // monolithic orchestrator and retires only ledger-owned modules.
-func RetireCodexGlobalModules(homeDir string, contract ReviewContractSource) (Result, error) {
-	return retireGlobalModules(homeDir, model.AgentCodex, contract)
+func RetireCodexGlobalModules(homeDir string) (Result, error) {
+	return retireGlobalModules(homeDir, model.AgentCodex)
 }
 
-func retireGlobalModules(homeDir string, agent model.AgentID, contract ReviewContractSource) (Result, error) {
+func retireGlobalModules(homeDir string, agent model.AgentID) (Result, error) {
 	configDir, corePath, present, err := globalModuleLedger(homeDir, agent)
 	if err != nil || !present {
 		return Result{}, err
 	}
-	monolith, err := RenderOrchestratorWithSource(agent, contract, "")
+	monolith, err := RenderOrchestrator(agent, "")
 	if err != nil {
 		return Result{}, err
 	}

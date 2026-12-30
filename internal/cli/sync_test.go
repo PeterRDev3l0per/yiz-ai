@@ -29,10 +29,10 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
@@ -367,11 +367,11 @@ func TestSyncOpenCodeCustomAgentAssignmentPreservesUserVariant(t *testing.T) {
 	if agent["variant"] != "high" || agent["description"] != "user-owned" || agent["mode"] != "subagent" {
 		t.Fatalf("user-owned agent keys changed: %v", agent)
 	}
-	if !containsString(changed, settingsPath) {
+	if !slices.Contains(changed, settingsPath) {
 		t.Fatalf("changed paths %v omit custom assignment", changed)
 	}
 	changed = runSyncInjectionSteps(t, home, selection)
-	if containsString(changed, settingsPath) {
+	if slices.Contains(changed, settingsPath) {
 		t.Fatalf("unchanged assignment reported as changed: %v", changed)
 	}
 }
@@ -392,7 +392,7 @@ func TestSyncOpenCodeAssignmentsIgnoreRetiredAndOtherAgents(t *testing.T) {
 		"custom-refactor-agent": {ProviderID: "new", ModelID: "model", Effort: "low"},
 	}
 	changed := runSyncInjectionSteps(t, home, model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, ModelAssignments: assignments})
-	if containsString(changed, path) {
+	if slices.Contains(changed, path) {
 		t.Fatalf("non-OpenCode sync changed settings: %v", changed)
 	}
 	data, err := os.ReadFile(path)
@@ -403,7 +403,7 @@ func TestSyncOpenCodeAssignmentsIgnoreRetiredAndOtherAgents(t *testing.T) {
 		t.Fatalf("non-OpenCode sync persisted assignments: %s", data)
 	}
 	changed = runSyncInjectionSteps(t, home, model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, ModelAssignments: assignments})
-	if !containsString(changed, path) {
+	if !slices.Contains(changed, path) {
 		t.Fatalf("OpenCode sync omitted assignment: %v", changed)
 	}
 	data, err = os.ReadFile(path)
@@ -1641,20 +1641,12 @@ func TestRunSyncRefreshesPersistedVisualComponents(t *testing.T) {
 		filepath.Join(home, ".claude", "agents", "jd-fix-agent.md"),
 		filepath.Join(home, ".claude", "agents", "jd-judge-a.md"),
 		filepath.Join(home, ".claude", "agents", "jd-judge-b.md"),
-		filepath.Join(home, ".claude", "agents", "review-readability.md"),
-		filepath.Join(home, ".claude", "agents", "review-refuter.md"),
-		filepath.Join(home, ".claude", "agents", "review-reliability.md"),
-		filepath.Join(home, ".claude", "agents", "review-resilience.md"),
-		filepath.Join(home, ".claude", "agents", "review-risk.md"),
 		filepath.Join(home, ".claude", "agents", ".gentle-ai-native-agent-ownership.json"),
 		filepath.Join(home, ".claude", "settings.json"),
 		filepath.Join(home, ".claude", "CLAUDE.md"),
-		filepath.Join(home, ".claude", "gentle-ai", "orchestrator", "orchestrator-verification.md"),
-		filepath.Join(home, ".claude", "gentle-ai", "orchestrator", ".gentle-ai-orchestrator-module-ownership.json"),
 		filepath.Join(home, ".config", "opencode", "opencode.json"),
 		filepath.Join(home, ".config", "opencode", ".gentle-ai-default-agent.json"),
 		filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts"),
-		filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts"),
 		filepath.Join(home, ".config", "opencode", "plugins", "skill-registry.ts"),
 	}
 
@@ -1732,7 +1724,7 @@ func TestRunSyncSkipsOpenCodeGentleLogoWhenOpenCodeNotSelected(t *testing.T) {
 // but a previous release's managed OpenCode plugins are installed on disk,
 // `gentle-ai sync` must refresh them to the embedded assets of the running
 // binary.
-func TestRunSyncRefreshesInstalledOpenCodeReviewPluginWithoutSDDComponent(t *testing.T) {
+func TestRunSyncRefreshesInstalledOpenCodePluginsWithoutSDDComponent(t *testing.T) {
 	home := t.TempDir()
 	if err := state.Write(home, state.InstallState{
 		InstalledAgents:     []string{"opencode"},
@@ -1745,9 +1737,11 @@ func TestRunSyncRefreshesInstalledOpenCodeReviewPluginWithoutSDDComponent(t *tes
 
 	pluginsDir := filepath.Join(home, ".config", "opencode", "plugins")
 	stalePlugins := map[string]string{
-		"opencode-review-transport.ts": filepath.Join(pluginsDir, "opencode-review-transport.ts"),
+		"model-variants.ts": filepath.Join(pluginsDir, "model-variants.ts"),
 	}
-	mustWriteFile(t, stalePlugins["opencode-review-transport.ts"], releasedOpenCodePlugin(t, "v3.7.0/plugins/opencode-review-transport.ts"))
+	mustWriteFile(t, stalePlugins["model-variants.ts"], releasedOpenCodePlugin(t, "v1.33.2/plugins/model-variants.ts"))
+	retired := filepath.Join(pluginsDir, "opencode-review-transport.ts")
+	mustWriteFile(t, retired, releasedOpenCodePlugin(t, "v3.7.0/plugins/opencode-review-transport.ts"))
 
 	restoreHome := osUserHomeDir
 	restoreBackupHome := backup.UserHomeDirFn
@@ -1775,6 +1769,9 @@ func TestRunSyncRefreshesInstalledOpenCodeReviewPluginWithoutSDDComponent(t *tes
 		if !containsPath(result.ChangedFiles, path) {
 			t.Errorf("ChangedFiles missing refreshed plugin path %q\nchanged = %#v", path, result.ChangedFiles)
 		}
+	}
+	if _, err := os.Lstat(retired); !os.IsNotExist(err) {
+		t.Errorf("sync left the retired review transport plugin: %v", err)
 	}
 }
 
@@ -1832,7 +1829,7 @@ func TestRunSyncRecreatesMissingManagedOpenCodePlugins(t *testing.T) {
 	}
 	openCodePlugins := filepath.Join(home, ".config", "opencode", "plugins")
 	for _, name := range opencoderuntimeplugins.ManagedPluginNames(model.AgentOpenCode) {
-		if name != "opencode-review-transport.ts" {
+		if name != "model-variants.ts" {
 			mustWriteFile(t, filepath.Join(openCodePlugins, name), []byte(assets.MustRead("opencode/plugins/"+name)))
 		}
 	}
@@ -1860,7 +1857,7 @@ func TestRunSyncRecreatesMissingManagedOpenCodePlugins(t *testing.T) {
 			}
 		}
 	}
-	recreated := filepath.Join(openCodePlugins, "opencode-review-transport.ts")
+	recreated := filepath.Join(openCodePlugins, "model-variants.ts")
 	if !containsPath(result.ChangedFiles, recreated) {
 		t.Errorf("ChangedFiles missing recreated plugin %q\nchanged = %#v", recreated, result.ChangedFiles)
 	}
@@ -3261,8 +3258,8 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 	if helper, ok := agentsMap["user-helper"].(map[string]any); !ok || helper["description"] != "preserve me" {
 		t.Fatalf("sync discarded unrelated user agent: %#v", agentsMap["user-helper"])
 	}
-	if _, ok := agentsMap["review-validator"].(map[string]any); !ok {
-		t.Fatalf("sync did not add review-validator: %#v", agentsMap)
+	if _, ok := agentsMap["jd-judge-a"].(map[string]any); !ok {
+		t.Fatalf("sync did not add jd-judge-a: %#v", agentsMap)
 	}
 	orchestrator := agentsMap["gentle-orchestrator"].(map[string]any)
 	permission := orchestrator["permission"].(map[string]any)
@@ -3270,16 +3267,16 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 	if replacement, ok := allowlist["__replace__"].(map[string]any); ok {
 		allowlist = replacement
 	}
-	if allowlist["review-validator"] != "allow" || allowlist["review-refuter"] != "allow" {
-		t.Fatalf("sync did not authorize retained provider roles: %#v", allowlist)
+	if allowlist["jd-judge-a"] != "allow" || allowlist["jd-judge-b"] != "allow" {
+		t.Fatalf("sync did not authorize Judgment Day agents: %#v", allowlist)
 	}
 	if allowlist["user-helper"] != "allow" {
 		t.Fatalf("sync discarded unrelated task permission: %#v", allowlist)
 	}
-	validator := agentsMap["review-validator"].(map[string]any)
+	validator := agentsMap["jd-judge-a"].(map[string]any)
 	validatorPermissions := validator["permission"].(map[string]any)
 	if validatorPermissions["write"] != "deny" || validatorPermissions["edit"] != "deny" || validatorPermissions["task"] != "deny" {
-		t.Fatalf("provider validator is not read-only: %#v", validatorPermissions)
+		t.Fatalf("Judgment Day judge is not read-only: %#v", validatorPermissions)
 	}
 	if _, err := os.Stat(legacyPluginPath); !os.IsNotExist(err) {
 		t.Errorf("expected sync to remove legacy OpenCode plugin %q; stat err = %v", legacyPluginPath, err)
@@ -3553,11 +3550,11 @@ func TestNativeReviewSyncPipelineRollbackRestoresLedgerAndAgent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := reviewassets.InstallNativeAgents(home, adapter, reviewassets.InstallOptions{CodeGraphGuidanceMarkdown: "original guidance"}); err != nil {
+	if _, err := nativeagents.InstallNativeAgents(home, adapter, nativeagents.InstallOptions{CodeGraphGuidanceMarkdown: "original guidance"}); err != nil {
 		t.Fatal(err)
 	}
 	dir := adapter.SubAgentsDir(home)
-	ledger := filepath.Join(dir, reviewassets.OwnershipLedgerFilename)
+	ledger := filepath.Join(dir, nativeagents.OwnershipLedgerFilename)
 	path := filepath.Join(dir, "jd-judge-a.md")
 	ledgerBefore, err := os.ReadFile(ledger)
 	if err != nil {
@@ -3605,7 +3602,7 @@ func TestNativeReviewSyncPreservesUnknownAndSnapshotsLedger(t *testing.T) {
 	}
 	selection := model.Selection{Agents: []model.AgentID{model.AgentKiroIDE}}
 	path := filepath.Join(adapter.SubAgentsDir(home), "jd-judge-a.md")
-	ledger := filepath.Join(adapter.SubAgentsDir(home), reviewassets.OwnershipLedgerFilename)
+	ledger := filepath.Join(adapter.SubAgentsDir(home), nativeagents.OwnershipLedgerFilename)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -3625,15 +3622,15 @@ func TestNativeReviewSyncPreservesUnknownAndSnapshotsLedger(t *testing.T) {
 	}
 	state := &runtimeState{}
 	changed := []string{}
-	step := nativeReviewAgentStep{id: "sync-test", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, selection: selection, changedFiles: &changed, state: state}
+	step := nativeAgentStep{id: "sync-test", agent: model.AgentKiroIDE, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, selection: selection, changedFiles: &changed, state: state}
 	if err := step.Run(); err != nil {
 		t.Fatal(err)
 	}
 	if !containsPath(changed, ledger) || containsPath(changed, path) {
 		t.Fatalf("changed paths = %v", changed)
 	}
-	if len(state.nativeReviewActions) != 1 || !strings.Contains(RenderSyncReport(SyncResult{NoOp: true, Agents: selection.Agents, ManualActions: state.nativeReviewActions}), nativeReviewPreservedAction(path)) {
-		t.Fatalf("actions = %v", state.nativeReviewActions)
+	if len(state.nativeAgentActions) != 1 || !strings.Contains(RenderSyncReport(SyncResult{NoOp: true, Agents: selection.Agents, ManualActions: state.nativeAgentActions}), nativeAgentPreservedAction(path)) {
+		t.Fatalf("actions = %v", state.nativeAgentActions)
 	}
 	if err := restoreSyncFiles(before); err != nil {
 		t.Fatal(err)
@@ -3672,7 +3669,7 @@ func TestNativeReviewSyncPreservesUnknownAndSnapshotsLedger(t *testing.T) {
 		if err != nil {
 			t.Fatalf("recovery sync %d: %v", i, err)
 		}
-		if strings.Contains(RenderSyncReport(result), nativeReviewPreservedAction(path)) {
+		if strings.Contains(RenderSyncReport(result), nativeAgentPreservedAction(path)) {
 			t.Fatalf("recovery sync %d still preserves warned file: %v", i, result.ManualActions)
 		}
 		generated, err := os.ReadFile(path)
@@ -4079,21 +4076,21 @@ func TestRunSyncWithSelection_WritesExpectedFiles(t *testing.T) {
 		t.Fatalf("decode synced OpenCode settings: %v", err)
 	}
 	orchestrator := settings.Agent["gentle-orchestrator"].Prompt
-	if !strings.Contains(orchestrator, "Organic Driven Development") || !strings.Contains(orchestrator, "Receipt-driven development") {
-		t.Fatal("synced OpenCode orchestrator lost ODD or RDD routing")
+	if !strings.Contains(orchestrator, "Organic Driven Development") || strings.Contains(orchestrator, "Receipt-driven development") {
+		t.Fatal("synced OpenCode orchestrator lost ODD routing or gained RDD text")
 	}
 	if strings.Contains(orchestrator, "--agent "+string(model.AgentClaudeCode)) {
 		t.Fatal("synced OpenCode orchestrator declares Claude Code identity")
 	}
-	for _, role := range []string{"review-refuter", "review-validator"} {
+	for _, role := range []string{"jd-judge-a", "jd-judge-b"} {
 		if _, ok := settings.Agent[role]; !ok {
-			t.Errorf("missing retained provider role %s", role)
+			t.Errorf("missing Judgment Day role %s", role)
 		}
 	}
 	agents := readOpenCodeAgentMap(t, settingsPath)
 	permissions := agents["gentle-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
-	if permissions["review-validator"] != "allow" || permissions["review-refuter"] != "allow" {
-		t.Fatalf("orchestrator cannot invoke retained provider roles: %v", permissions)
+	if permissions["jd-judge-a"] != "allow" || permissions["jd-judge-b"] != "allow" {
+		t.Fatalf("orchestrator cannot invoke Judgment Day roles: %v", permissions)
 	}
 }
 
@@ -4635,7 +4632,7 @@ func TestRunSyncLegacySDDStateKeepsRetainedOwners(t *testing.T) {
 		t.Fatal("legacy SDD component entered active sync selection")
 	}
 	root := filepath.Join(home, ".claude")
-	for _, path := range []string{"agents/review-risk.md", "settings.json", "CLAUDE.md"} {
+	for _, path := range []string{"agents/jd-judge-a.md", "settings.json", "CLAUDE.md"} {
 		if _, err := os.Stat(filepath.Join(root, path)); err != nil {
 			t.Errorf("retained owner %s: %v", path, err)
 		}
@@ -6065,7 +6062,7 @@ func TestRenderSyncReportIncludesChangedFilePaths(t *testing.T) {
 // TestRenderSyncReportNoOpManualActionWording preserves ordinary no-op output
 // and uses neutral guidance without hiding action-specific recovery details.
 func TestRenderSyncReportNoOpManualActionWording(t *testing.T) {
-	action := nativeReviewPreservedAction("/managed/jd-judge-a.md")
+	action := nativeAgentPreservedAction("/managed/jd-judge-a.md")
 	for _, manual := range []bool{false, true} {
 		result := SyncResult{NoOp: true, Agents: []model.AgentID{model.AgentOpenCode}}
 		want := "gentle-ai sync — no managed sync actions needed\nAgents: opencode\n"
@@ -6616,7 +6613,7 @@ func TestSyncOpenCodeSettingsWritersUseSelectedJSONC(t *testing.T) {
 			}
 			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
 			paths, err := syncBackupTargetsScoped(home, workspace, ScopeGlobal, selection, resolveAdapters(selection.Agents))
-			if err != nil || !containsString(paths, selected) {
+			if err != nil || !slices.Contains(paths, selected) {
 				t.Fatalf("sync backup targets = %v, %v", paths, err)
 			}
 			var changed []string
@@ -6625,7 +6622,7 @@ func TestSyncOpenCodeSettingsWritersUseSelectedJSONC(t *testing.T) {
 				t.Fatal(err)
 			}
 			assertOpenCodeComponentSelectedOnly(t, selected, decoy, before, component)
-			if !containsString(changed, selected) || containsString(changed, decoy) {
+			if !slices.Contains(changed, selected) || slices.Contains(changed, decoy) {
 				t.Fatalf("changed files = %v", changed)
 			}
 		})
@@ -6649,7 +6646,7 @@ func TestSyncPersonaNeutralRemovesSelectedOpenCodeAgentOnly(t *testing.T) {
 		t.Fatalf("neutral selected JSONC = %s, %v", got, err)
 	}
 	got, err = os.ReadFile(decoy)
-	if err != nil || string(got) != `{"theme":"user-owned"}` || !containsString(changed, selected) || containsString(changed, decoy) {
+	if err != nil || string(got) != `{"theme":"user-owned"}` || !slices.Contains(changed, selected) || slices.Contains(changed, decoy) {
 		t.Fatalf("decoy = %s, %v; changed = %v", got, err, changed)
 	}
 }
@@ -6669,7 +6666,7 @@ func TestSyncOpenCodeSettingsWritersRollbackSelectedJSONC(t *testing.T) {
 			}
 			selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
 			targets, err := syncBackupTargetsScoped(home, workspace, ScopeGlobal, selection, resolveAdapters(selection.Agents))
-			if err != nil || !containsString(targets, selected) {
+			if err != nil || !slices.Contains(targets, selected) {
 				t.Fatalf("snapshot targets = %v, %v", targets, err)
 			}
 			state := &runtimeState{}
@@ -6684,7 +6681,7 @@ func TestSyncOpenCodeSettingsWritersRollbackSelectedJSONC(t *testing.T) {
 				},
 			}
 			result := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy()).Execute(plan)
-			if !errors.Is(result.Err, cause) || !result.Rollback.Success || !containsString(changed, selected) || containsString(changed, decoy) {
+			if !errors.Is(result.Err, cause) || !result.Rollback.Success || !slices.Contains(changed, selected) || slices.Contains(changed, decoy) {
 				t.Fatalf("failure = %v, rollback = %#v, changed = %v", result.Err, result.Rollback, changed)
 			}
 			got, err := os.ReadFile(selected)
@@ -6710,10 +6707,10 @@ func TestSyncThemeUsesSelectedOpenCodeJSONC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !containsString(paths, selected) {
+	if !slices.Contains(paths, selected) {
 		t.Fatalf("sync backup omits selected JSONC: %v", paths)
 	}
-	if containsString(syncComponentPathsWithWorkspaceScoped(home, workspace, ScopeGlobal, selection, resolveAdapters(selection.Agents), model.ComponentTheme), decoy) {
+	if slices.Contains(syncComponentPathsWithWorkspaceScoped(home, workspace, ScopeGlobal, selection, resolveAdapters(selection.Agents), model.ComponentTheme), decoy) {
 		t.Fatal("theme declares decoy JSON as its write target")
 	}
 	var changed []string
@@ -6722,7 +6719,7 @@ func TestSyncThemeUsesSelectedOpenCodeJSONC(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertThemeSelectedOnly(t, selected, decoy)
-	if !containsString(changed, selected) || containsString(changed, decoy) {
+	if !slices.Contains(changed, selected) || slices.Contains(changed, decoy) {
 		t.Fatalf("sync changed paths = %v, want only selected settings", changed)
 	}
 }
@@ -6866,16 +6863,16 @@ func TestSyncRoutingGuidanceSurvivesOpenCodePluginRefresh(t *testing.T) {
 	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, "<!-- gentle-ai:remote-authorization -->") {
 		t.Fatalf("install omitted OpenCode routing or remote authorization:\n%s", prompt)
 	}
-	plugin := filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts")
-	if err := os.WriteFile(plugin, releasedOpenCodePlugin(t, "v3.7.0/plugins/opencode-review-transport.ts"), 0o644); err != nil {
+	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
+	if err := os.WriteFile(plugin, releasedOpenCodePlugin(t, "v1.33.2/plugins/model-variants.ts"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	changed := runSyncInjectionSteps(t, home, selection)
 	if !containsPath(changed, plugin) {
-		t.Fatal("sync did not report refreshed review plugin")
+		t.Fatal("sync did not report refreshed managed plugin")
 	}
-	if got := readTextFile(t, plugin); got != assets.MustRead("opencode/plugins/opencode-review-transport.ts") {
-		t.Fatal("sync did not restore pinned review plugin")
+	if got := readTextFile(t, plugin); got != assets.MustRead("opencode/plugins/model-variants.ts") {
+		t.Fatal("sync did not restore pinned managed plugin")
 	}
 	if got := openCodeOrchestratorPrompt(t, home); got != prompt {
 		t.Fatal("plugin refresh changed OpenCode routing prompt")
@@ -6909,9 +6906,9 @@ func TestSyncRoutingGuidanceSecondRunReportsNoChange(t *testing.T) {
 	home := t.TempDir()
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode, model.AgentClaudeCode}}
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
-	plugin := filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts")
+	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
 	before := map[string]string{
-		"review plugin":     readTextFile(t, plugin),
+		"managed plugin":    readTextFile(t, plugin),
 		"OpenCode settings": readTextFile(t, openCodeSettingsPath(home)),
 		"Claude prompt":     readTextFile(t, systemPromptFileFor(t, home, model.AgentClaudeCode)),
 	}
@@ -6922,7 +6919,7 @@ func TestSyncRoutingGuidanceSecondRunReportsNoChange(t *testing.T) {
 	for name, want := range before {
 		var path string
 		switch name {
-		case "review plugin":
+		case "managed plugin":
 			path = plugin
 		case "OpenCode settings":
 			path = openCodeSettingsPath(home)
@@ -7406,7 +7403,7 @@ func TestSyncDriftedOpenCodePluginIsScopedAndTheRestOfSyncRuns(t *testing.T) {
 	if _, err := RunSync([]string{"--agents", "claude-code,opencode"}); err != nil {
 		t.Fatalf("first RunSync() error = %v", err)
 	}
-	plugin := filepath.Join(home, ".config", "opencode", "plugins", "opencode-review-transport.ts")
+	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
 	drifted := append([]byte(readTextFile(t, plugin)), []byte("// my local edit\n")...)
 	mustWriteFile(t, plugin, drifted)
 	claudePrompt := filepath.Join(home, ".claude", "CLAUDE.md")

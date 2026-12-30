@@ -10,116 +10,25 @@ version evidence refuses incompatible writes rather than assuming V2.
 | Surface | V1 | V2 (tested release: 2.0.4) |
 | --- | --- | --- |
 | Config, model references and permissions | Existing behavior retained | Native config/profile/MCP handling and permission-preserving merges tested |
-| Managed plugins | Existing assets retained | Three assets: model catalog, skill registry and review transport |
+| Managed plugins | Existing assets retained | Two assets: model catalog and skill registry |
 | Gentle logo | Existing placement unchanged | Explicitly skipped; no equivalent `home_logo` slot, no relocation or config writes |
 | Community TUI plugins | Existing integration retained | Compatibility unproven; installation/update refuses, not silently omitted |
-| Native review | Existing V1 capability path retained | Requires the managed V2 relay contract; OpenCode 2.4.1 is refused (see below) |
 
 ## What has actually been checked
 
-The four current V2 managed assets target released `@opencode/plugin@2.0.4`
+The current V2 managed assets target released `@opencode/plugin@2.0.4`
 declarations. Earlier isolated actual-host fixtures checked global and project scopes.
 A scripted loopback provider proved foreground subagent dispatch, hook ordering,
 structured completed output and exact raw child bytes. It also proved inherited
 project/child-agent instructions and an empty deny-all child tool inventory.
 
 That ordinary child is **not an isolated reviewer**. Scripted output is transport
-proof, not model quality, authority or consent.
-
-## V2 native review
-
-The native capability gate admits OpenCode review only for a matching pair: no
-relay declaration with a detected V1 runtime, or the exact managed V2 relay
-declaration (`GENTLE_AI_OPENCODE_RELAY_CONTRACT=gentle-ai.opencode-relay/v2-staged`)
-with a detected V2 runtime. Any other declaration refuses before the version
-probe, and a disagreeing pair refuses, so a V2 host whose PATH resolves a
-coexisting V1 binary never inherits V1 capability (or the reverse).
-
-OpenCode **2.4.1** is excluded even with the matching declaration: it does not
-return a completed foreground Task to the review relay. Negotiated `review status`
-and `review start` with `--agent opencode` refuse before starting review work.
-A direct relay refuses before reading a Task. The `cause` in the negotiated failure names
-the release and suggests switching to a compatible runtime (for example,
-OpenCode 2.0.19 with the managed V2 relay plugin). The relay retains its bounded
-`capability_unavailable` response to the plugin. For an already-bound OpenCode
-lineage waiting for a refuter or targeted validator Task, V2 `review status
---next-transition` reports the same cause even without `--agent`. No Task is
-issued and the lineage is unchanged. Switch to a compatible OpenCode host and
-rerun the same STATUS to resume that lineage. This exclusion does not affect
-install, sync, bound manual lens capture, or acknowledgement of a completed review.
-
-Each `gentle-ai` process runs the `opencode --version` probe at most once per
-resolved executable and reuses that answer, failures included, at every review
-gate (assess, STATUS, START, consent, relay, capture). The supported-runtime list
-in a refusal never probes: it names what the binary supports, and an OpenCode refusal states
-the host condition that failed. Runtime-major detection allows up to 15 seconds
-for `opencode --version`, accommodating slow external CLI startup while keeping
-the probe bounded. A timeout reports the elapsed budget and that managed runtime
-assets were not selected; it is not reported as an unsupported runtime. Re-run
-once `opencode --version` answers within that budget.
-
-Proven scope, on a real OpenCode 2.0.19 host with SDK 2.0.4 and external network
-denied: the managed V2 review plugin and the real Go relay admit the lens,
-refuter and targeted-validator roles; the production gate decides (the relay
-keeps the plugin's declaration and detects the real host version), and with no
-`opencode` on the relay PATH the same Task is refused. The model is replaced by
-a loopback provider that replays Go-computed replies, so this is transport and
-admission proof, not reviewer quality. Negatives each leave review authority
-unchanged: stale revision, wrong target, background dispatch, session reuse,
-replay of a captured Task, truncated, empty, `<task`-prefixed or wrong-role
-output, a child provider error, and a Task dispatched to another agent than the
-one bound to its role.
-
-- **Agent binding.** The plugin forwards the dispatched subagent name with the
-  prompt, and Go refuses a Task whose agent is not the lens agent of its slot,
-  `review-refuter` for a refuter Task, or `review-validator` for a validator Task.
-  The V1 plugin forwards it too; an older V1 plugin without it is still admitted.
-- **Lens already reserved.** V2 reserves a lens before its first dispatch.
-  Another request for that same review, capture phase, target, and lens is
-  refused as `lens_already_in_progress`. It is not queued and does not invoke
-  the model again. This applies to repeated original lens requests, not to the
-  existing pass-through for an already materialized Task. Pass-through cannot
-  independently capture a result. Other selected lenses can still run.
-  The reason means the slot is reserved, not that the child is known to be
-  running. A disconnect, cancellation, or failure without an admitted result
-  does not make the slot safe to retry. Check `review status --next-transition`
-  for native review progress; rerunning STATUS does not clear a reservation.
-  An admitted result remains captured, and a different native review slot
-  has its own reservation. There is no reservation reset command.
-- **Refusal cause.** A refused V2 Task reaches the parent as
-  `opencode_review_transport_relay_refused (reason: <reason>)`, where the reason
-  is one bounded code (`capability_unavailable`, `envelope_invalid`,
-  `agent_mismatch`, `binding_mismatch`, `stale_authority`, `output_refused`,
-  `provider_failed`, `relay_unavailable`, `dispatch_refused`,
-  `lens_already_in_progress`). When native
-  admission refused the child's result, the refusal also names one bounded cause:
-  `opencode_review_transport_relay_refused (reason: output_refused, cause: <cause>)`,
-  where the cause is `reviewer_result_not_admissible`,
-  `validator_result_not_admissible`, `targeted_validation_inconclusive`,
-  `role_capture_failed`, or a native admission diagnostic code
-  (`inspection_coverage`, `invalid_finding_location`,
-  `proof_path_out_of_scope`,
-  `candidate_causality_unclaimed_id`, `candidate_causality_evidence_degraded`).
-  The refused bytes and the full admission reason are preserved under
-  `<git common dir>/gentle-ai/rejected-results/<lineage>/`. Raw child output,
-  paths and free text are not forwarded in the relay's refusal. OpenCode 2.4.2
-  separately sends the child text to the parent inbox. The plugin does not use
-  that notification for capture: it waits for the original child session and
-  sends its verified terminal turn to the original Go relay. This transport
-  was tested on a real 2.4.2 host with SDK 2.0.4 and a loopback model.
-- **Host subagent preamble.** OpenCode 2.0.19 prepends
-  `You are a subagent spawned by another session.` to every subagent prompt, so
-  the reviewer receives that host line before the Go materialization. The host
-  harness tolerates only this exact preamble.
-- **Hook chain.** When a plugin's `execute.before` or `execute.after` hook throws
-  (as the review plugin does to refuse), OpenCode 2.0.19 skips later plugins'
-  hooks for that call. Other plugins must not rely on observing refused review
-  Tasks.
+proof, not model quality.
 
 V1 regression coverage and V2 fixture checks are recorded in
 [`odd/tasks/opencode-v2-support.md`](../odd/tasks/opencode-v2-support.md). Integrated functional checks passed through the scoped follow-ups recorded there;
-the initial full-suite command failed on its CLI timeout and legacy Bash. Native
-review and complete runtime certification remain separate pending gates.
+the initial full-suite command failed on its CLI timeout and legacy Bash. Complete
+runtime certification remains a separate pending gate.
 
 ## Installation and verification boundaries
 
@@ -257,14 +166,11 @@ run under the Darwin loopback-only network sandbox, with isolated HOME/XDG/TMPDI
 and explicit config/test-home directories. No dependencies are installed.
 
 This mode checks only generic foreground dispatch, raw output, hooks, inherited
-instructions and tool inventory. It does not copy a native binary, call shell or
-review APIs, or configure a review actor; the V2 review proof above uses the
-separate `--review-scenario` mode (`--capability-gate stubbed|real`). The legacy
-`--loopback /path/to/gentle-ai` review check is mutually exclusive with this mode.
+instructions and tool inventory. It does not copy a native binary or call a shell.
 The harness has 66 fixture unit tests (`python3 -m unittest test_opencode_v2_host_test`
 from `scripts/`). An isolated OpenCode 2.0.18 run with SDK 2.0.4
 also passed in both global and project scopes: four managed plugins activated,
 the foreground child returned the expected raw output, hook ordering and
 instruction inheritance matched expectations, and the deny-all child exposed
 no tools. External network access was blocked. This does not prove the TUI
-installation path or positive native review admission.
+installation path.

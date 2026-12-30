@@ -13,7 +13,6 @@ Before you dive in, please read this guide fully. We have a structured workflow 
 - [Label System](#label-system)
 - [Development Setup](#development-setup)
 - [Testing](#testing)
-- [Running the Cross-Lane Battery](#running-the-cross-lane-battery)
 - [Commit Convention](#commit-convention)
 - [Delivery Strategy for ODD Changes](#delivery-strategy-for-odd-changes)
 - [Pull Request Rules](#pull-request-rules)
@@ -175,50 +174,6 @@ chmod +x docker-test.sh
 
 > ⚠️ E2E tests spin up containers to simulate real installation environments. They may take a few minutes to complete.
 
-### Running the Cross-Lane Battery
-
-The cross-lane battery ([`scripts/cross-lane-battery.sh`](scripts/cross-lane-battery.sh), implemented in [`scripts/crosslane/`](scripts/crosslane/)) is a local, out-of-CI regression net. It drives one real `gentle-ai` binary end to end across the supported agent-host review integration boundaries. It is deliberately not wired into CI because its optional tiers spend real reviewer model runs and real host sessions.
-
-Build a binary first, then run the tier you can afford. The binary must report a semver version: the OpenCode transport plugin refuses `gentle-ai dev`, so the battery stops early on an unversioned build. Any version at or above the plugin minimum (2.0.0) works.
-
-```bash
-go build -ldflags "-X main.version=$(git describe --tags --abbrev=0 | sed s/^v//)-dev" -o /tmp/gentle-ai ./cmd/gentle-ai
-./scripts/cross-lane-battery.sh --binary /tmp/gentle-ai [--with-model] [--with-host] [--keep-work]
-```
-
-| Tier | Flags | Cost profile | What it covers |
-|------|-------|--------------|----------------|
-| Deterministic | none (always runs) | Free and fast | The real OpenCode transport plugin bytes through an emulated Task hook surface (host-frame emulation), one full Claude-lane lifecycle plus a medium-candidate consent round-trip, and schema conformance of every captured envelope against `contracts/review-integration/`. |
-| Model | `--with-model` | Real reviewer model runs (model spend) | Additionally runs the real compiled claude-code reviewer runtime. |
-| Host | `--with-host` | Real host sessions plus model spend | Spawns real host applications: `codex exec` through the compiled Codex adapter, the installed `gentle-pi` print-mode Pi relay, and a headless `opencode run` session in a sandboxed HOME with the real transport plugin. |
-
-Behavior to expect:
-
-- Every host command is bounded (12 minutes per host command, 20 minutes per non-host command), so a hung host surfaces as a bounded lane failure instead of hanging the battery.
-- The run prints a PASS/FAIL/SKIP table per check and the real model runs spent; any failing check makes the battery exit non-zero. Known-red checks still fail — red at the exact seam where a defect escaped is the battery working.
-- The scratch work root is removed on every exit, including failing ones; pass `--keep-work` to keep it for inspection.
-
-Run the battery before merging changes that touch a review-lifecycle surface (facade, transports, contracts, host adapters) and after building a new binary you intend to exercise. Running it and reporting red checks is itself a valuable contribution — open an issue with the PASS/FAIL/SKIP table and the binary/commit you tested.
-
-The sibling `gentle-pi` repository carries its own battery: `pnpm test:cross-lane` in [Gentleman-Programming/gentle-pi](https://github.com/Gentleman-Programming/gentle-pi).
-
-### Benchmark Validation
-
-[`bench/`](bench/README.md) is a separate Go module, so root-module tests do not validate it. For benchmark-module changes, run these commands from `bench/`:
-
-```bash
-go build ./...
-go vet ./...
-go test ./...
-```
-
-The `model-picker` axis (`j97`) and damaged-store crash-recovery journeys use
-the `bench_fixture` product build tag. Build that product binary from the
-repository root only when running those opt-in axes; their exact driven commands
-are documented in [`bench/README.md`](bench/README.md).
-
-Benchmark validation applies to review-lifecycle, gate, recovery, delivery, benchmark implementation/corpus/classifier, and benchmark-claim changes. For measured product-behavior changes, use driven mode and report the command, tested binary or commit, selected subset or axes, and result summary. Compare before and after only when claiming a measured friction change. For unrelated changes, mark benchmark validation `N/A` with a brief reason.
-
 ### Windows — Known Test Limitations
 
 Some unit tests require OS-level capabilities that are restricted on Windows by default.
@@ -368,7 +323,6 @@ Review feedback should be warm, direct, and useful quickly. Start with the actio
 - [ ] Commits are organized by deliverable work unit
 - [ ] All unit tests pass (`go test ./...`)
 - [ ] E2E tests pass (`cd e2e && ./docker-test.sh`)
-- [ ] Benchmark validation completed, or this change is not applicable to the benchmark (explain why in the Test Plan).
 - [ ] Commits follow Conventional Commits format
 - [ ] Code is self-reviewed
 - [ ] I understand and take responsibility for the complete submission, and have disclosed any material AI assistance in the PR

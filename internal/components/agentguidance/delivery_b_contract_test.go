@@ -7,7 +7,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
@@ -35,7 +34,7 @@ func orchestratorVariants(t *testing.T) map[string]string {
 			continue // Pi's prompt is owned by Gentle Shell; Conductor is catalog-only.
 		}
 		for _, capability := range []string{"", "small"} {
-			rendered, err := agentguidance.RenderOrchestratorWithSource(agent.ID, reviewassets.ReviewExecutionContractFor, capability)
+			rendered, err := agentguidance.RenderOrchestrator(agent.ID, capability)
 			if err != nil {
 				t.Fatalf("RenderOrchestratorWithSource(%q, %q) error = %v", agent.ID, capability, err)
 			}

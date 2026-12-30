@@ -11,7 +11,6 @@ import (
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 )
@@ -47,9 +46,12 @@ func claudeModuleUninstallFixture(t *testing.T, modules bool) (*Service, *record
 			t.Fatalf("write %s", path)
 		}
 	}
-	options := agentguidance.RoutingOptions{ClaudeGlobalModules: modules, ReviewContract: reviewassets.ReviewExecutionContractFor}
+	options := agentguidance.RoutingOptions{ClaudeGlobalModules: modules}
 	if _, err := agentguidance.InjectRoutingWithOptions(home, model.AgentClaudeCode, options); err != nil {
 		t.Fatal(err)
+	}
+	if modules {
+		seedEarlierClaudeModules(t, home)
 	}
 	if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(model.AgentClaudeCode)}}); err != nil {
 		t.Fatal(err)
@@ -97,7 +99,7 @@ func TestClaudeUninstallRetiresModulePilotOnlyOnFullRemoval(t *testing.T) {
 		}
 	})
 
-	for _, edited := range []string{"orchestrator-verification.md", "orchestrator-writer.md"} {
+	for _, edited := range []string{"orchestrator-writer.md", "orchestrator-skills.md"} {
 		t.Run("edited "+edited, func(t *testing.T) { requireFullRemovalKeepsEditedModule(t, edited) })
 	}
 }
@@ -108,17 +110,14 @@ func requireFullRemovalKeepsEditedModule(t *testing.T, edited string) {
 	corePath, ledger := paths[0], paths[len(paths)-1]
 	moduleDir := filepath.Dir(ledger)
 	modified := filepath.Join(moduleDir, edited)
-	if edited == "orchestrator-writer.md" {
-		leaveEditedWriterModule(t, home, modified)
-	}
 	var installed []string
 	for _, path := range paths[1 : len(paths)-1] {
 		if _, err := os.Lstat(path); err == nil {
 			installed = append(installed, path)
 		}
 	}
-	if len(installed) == 0 || filepath.Base(installed[0]) != "orchestrator-verification.md" {
-		t.Fatalf("pilot installed %v, want the verification module first", installed)
+	if len(installed) != 2 {
+		t.Fatalf("pilot installed %v, want the writer and skills modules", installed)
 	}
 	if err := os.WriteFile(modified, []byte("user edit\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -138,7 +137,7 @@ func requireFullRemovalKeepsEditedModule(t *testing.T, edited string) {
 	if !snapshots.existed[ledger] || !snapshots.existed[modified] {
 		t.Fatal("uninstall snapshot was taken after the pilot changed")
 	}
-	monolith, err := agentguidance.RenderOrchestratorWithSource(model.AgentClaudeCode, reviewassets.ReviewExecutionContractFor, "")
+	monolith, err := agentguidance.RenderOrchestrator(model.AgentClaudeCode, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,19 +170,14 @@ func requireFullRemovalKeepsEditedModule(t *testing.T, edited string) {
 	}
 }
 
-// leaveEditedWriterModule upgrades a release that owned the writer and skills
-// modules, with the writer one edited. Codex still installs that layout, so
-// its files and ledger stand in for the older Claude ones.
-func leaveEditedWriterModule(t *testing.T, home, writer string) {
+// seedEarlierClaudeModules leaves the module layout an earlier release
+// installed for Claude. Codex still installs that layout, so its files and
+// ledger stand in for the older Claude ones.
+func seedEarlierClaudeModules(t *testing.T, home string) {
 	t.Helper()
-	options := agentguidance.RoutingOptions{ClaudeGlobalModules: true, CodexGlobalModules: true, ReviewContract: reviewassets.ReviewExecutionContractFor}
-	_, err := agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, options)
+	_, err := agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, agentguidance.RoutingOptions{CodexGlobalModules: true})
 	owned := filepath.Join(home, ".claude", "gentle-ai")
-	if err := errors.Join(err, os.Rename(owned, filepath.Join(home, "previous")), os.Rename(filepath.Join(home, ".codex", "gentle-ai"), owned),
-		os.WriteFile(writer, []byte("user edit\n"), 0o644)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := agentguidance.InjectRoutingWithOptions(home, model.AgentClaudeCode, options); err != nil {
+	if err := errors.Join(err, os.Rename(filepath.Join(home, ".codex", "gentle-ai"), owned)); err != nil {
 		t.Fatal(err)
 	}
 }

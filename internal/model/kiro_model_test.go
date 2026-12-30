@@ -37,7 +37,7 @@ func TestKiroModelPresetsUseActiveRoles(t *testing.T) {
 	}
 	for _, preset := range presets {
 		t.Run(preset.name, func(t *testing.T) {
-			for _, role := range []string{"risk", "readability", "reliability", "resilience", "refuter", "validator", "jd-judge-a", "default"} {
+			for _, role := range []string{"jd-judge-a", "default"} {
 				if !preset.values[role].Valid() {
 					t.Errorf("missing or invalid model for %s", role)
 				}

@@ -26,12 +26,12 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mcp"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeplugin"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/permissions"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
@@ -596,8 +596,8 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 	}
 
 	for _, agent := range r.agentIDs {
-		if nativeReviewAgentSupported(agent) {
-			apply = append(apply, nativeReviewAgentStep{id: "sync:agent:native-review:" + string(agent), agent: agent, homeDir: r.homeDir, workspaceDir: r.workspaceDir, scope: r.scope, selection: r.selection, changedFiles: &r.changedFiles, state: r.state})
+		if nativeAgentSupported(agent) {
+			apply = append(apply, nativeAgentStep{id: "sync:agent:native:" + string(agent), agent: agent, homeDir: r.homeDir, workspaceDir: r.workspaceDir, scope: r.scope, selection: r.selection, changedFiles: &r.changedFiles, state: r.state})
 		}
 	}
 	apply = append(apply, retiredSDDAssetStepList(retiredSDDAssetSteps("sync:agent:retire-sdd-assets:", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles, r.state))...)
@@ -835,9 +835,9 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 		}
 	}
 	for _, adapter := range adapters {
-		if names := reviewassets.NativeAgentFileNames(adapter.Agent()); len(names) > 0 {
+		if names := nativeagents.NativeAgentFileNames(adapter.Agent()); len(names) > 0 {
 			dir := adapter.SubAgentsDir(componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter))
-			paths[filepath.Join(dir, reviewassets.OwnershipLedgerFilename)] = struct{}{}
+			paths[filepath.Join(dir, nativeagents.OwnershipLedgerFilename)] = struct{}{}
 			for _, name := range names {
 				paths[filepath.Join(dir, name)] = struct{}{}
 			}
@@ -1131,7 +1131,7 @@ func (s *openCodeMarkerMigrationSyncStep) Run() error {
 	// proof the settings retirement deletes them by.
 	names := append([]string{"gentle-orchestrator"}, opencodeactivation.GentleAIODDPhases()...)
 	names = append(names, opencodeactivation.JDPhases()...)
-	names = append(names, opencodeactivation.ReviewPhases()...)
+	names = append(names, opencodeactivation.RetiredReviewPhases()...)
 	updated, err := filemerge.RemoveLegacyOpenCodeAgentMarkers(s.path, raw, names)
 	if err != nil {
 		return fmt.Errorf("migrate OpenCode agent markers: %w", err)
@@ -1190,9 +1190,6 @@ func (s openCodeModelAssignmentSyncStep) Run() error {
 		allowed[name] = true
 	}
 	for _, name := range opencodeactivation.JDPhases() {
-		allowed[name] = true
-	}
-	for _, name := range opencodeactivation.ReviewPhases() {
 		allowed[name] = true
 	}
 	for _, name := range custom {
@@ -2129,7 +2126,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	if result.Execution.Err != nil {
 		return result, fmt.Errorf("execute sync pipeline: %w", result.Execution.Err)
 	}
-	result.ManualActions = append(result.ManualActions, rt.state.nativeReviewActions...)
+	result.ManualActions = append(result.ManualActions, rt.state.nativeAgentActions...)
 	result.ManualActions = append(result.ManualActions, rt.state.retiredSDDActions...)
 	result.ManualActions = append(result.ManualActions, rt.skippedActions...)
 	result.SkippedAgents = append(result.SkippedAgents, rt.skippedParts...)

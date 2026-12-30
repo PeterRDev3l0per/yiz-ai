@@ -14,7 +14,7 @@ func TestRenderKiroModelPicker_ShowsRequestedCopy(t *testing.T) {
 	if !strings.Contains(out, "Kiro Model Assignments") {
 		t.Fatalf("expected title 'Kiro Model Assignments' in output, got:\n%s", out)
 	}
-	if !strings.Contains(out, "Choose how Kiro models are assigned to delegation and review roles") {
+	if !strings.Contains(out, "Choose how Kiro models are assigned to delegation and judge roles") {
 		t.Fatalf("expected Kiro subtitle in output, got:\n%s", out)
 	}
 	for _, want := range []string{"balanced", "performance", "economy", "open-weight", "custom"} {
@@ -46,8 +46,8 @@ func TestHandleKiroModelPickerNav_SelectsKiroNativePreset(t *testing.T) {
 			t.Fatalf("preset exposes retired role %q", key)
 		}
 	}
-	if got := assignments["risk"]; got != model.KiroModelAuto {
-		t.Fatalf("risk assignment = %q, want auto", got)
+	if got := assignments["jd-judge-a"]; got != model.KiroModelAuto {
+		t.Fatalf("jd-judge-a assignment = %q, want auto", got)
 	}
 }
 
@@ -55,12 +55,12 @@ func TestKiroCustomRowsContainOnlyActiveRoles(t *testing.T) {
 	state := NewKiroModelPickerState()
 	HandleKiroModelPickerNav("enter", &state, 4)
 	out := RenderKiroModelPicker(state, 0)
-	for _, want := range []string{"JD Judge A", "RDD Risk", "RDD Validator", "General delegation"} {
+	for _, want := range []string{"JD Judge A", "JD Judge B", "JD Fix Agent", "General delegation"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("missing active role %q", want)
 		}
 	}
-	for _, hidden := range []string{"sdd", "odd explorer", "odd worker", "odd verify"} {
+	for _, hidden := range []string{"rdd", "sdd", "odd explorer", "odd worker", "odd verify"} {
 		if strings.Contains(strings.ToLower(out), hidden) {
 			t.Errorf("Kiro custom picker offers retired role %q", hidden)
 		}

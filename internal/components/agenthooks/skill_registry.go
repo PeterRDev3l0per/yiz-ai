@@ -160,3 +160,23 @@ func installSkillRegistry(homeDir string, adapter agents.Adapter, platform strin
 	}
 	return Result{Changed: wr.Changed, Files: []string{path}}, nil
 }
+
+func claudeHookListContains(entries []any, command string) bool {
+	for _, entry := range entries {
+		item, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		hooks, ok := item["hooks"].([]any)
+		if !ok {
+			continue
+		}
+		for _, hook := range hooks {
+			h, ok := hook.(map[string]any)
+			if ok && h["command"] == command {
+				return true
+			}
+		}
+	}
+	return false
+}

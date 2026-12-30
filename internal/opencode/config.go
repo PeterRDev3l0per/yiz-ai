@@ -420,12 +420,12 @@ func managedConfigPriority(path string) int {
 
 func managedOpenCodeAgentKeys() []string {
 	keys := []string{
-		"gentle-orchestrator", "sdd-orchestrator", ReviewRefuterAgent, ReviewValidatorAgent,
+		"gentle-orchestrator", "sdd-orchestrator",
 		"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker",
-		"review-risk", "review-readability", "review-reliability", "review-resilience",
 	}
 	keys = append(keys, SDDPhases()...)
 	keys = append(keys, JDPhases()...)
+	keys = append(keys, RetiredReviewPhases()...)
 	return keys
 }
 

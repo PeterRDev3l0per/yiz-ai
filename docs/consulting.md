@@ -11,7 +11,7 @@ The goal is never speed at any cost. It is a team that learns to direct AI with 
 
 They want to adopt AI, and it is not working. Some developers resist it, everyone prompts their own way, and there is no shared process or quality bar.
 
-This is AI adoption for engineering teams, not a prompting course. Engagements run on the same open-source tools you see in this repository — Gentle-AI, Engram, the 4R review framework — applied to the team's own codebase and stack.
+This is AI adoption for engineering teams, not a prompting course. Engagements run on the same open-source tools you see in this repository — Gentle-AI and Engram — applied to the team's own codebase and stack.
 
 ## Adoption program
 

@@ -12,8 +12,8 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
@@ -75,7 +75,7 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 				}
 				assertRenderedFilesClean(t, files)
 				if agent.ID != model.AgentPi {
-					rendered, err := agentguidance.RenderOrchestratorWithSource(agent.ID, reviewassets.ReviewExecutionContractFor, capability)
+					rendered, err := agentguidance.RenderOrchestrator(agent.ID, capability)
 					if err != nil {
 						t.Fatalf("RenderOrchestratorWithSource(capability=%q): %v", capability, err)
 					}
@@ -107,9 +107,9 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 				assertRenderedFilesClean(t, result.Files)
 			}
 
-			if reviewassets.NativeAgentsSupported(agent.ID) {
+			if nativeagents.NativeAgentsSupported(agent.ID) {
 				home := t.TempDir()
-				result, err := reviewassets.InstallNativeAgents(home, adapter, reviewassets.InstallOptions{CodeGraphGuidanceMarkdown: codeGraph})
+				result, err := nativeagents.InstallNativeAgents(home, adapter, nativeagents.InstallOptions{CodeGraphGuidanceMarkdown: codeGraph})
 				if err != nil {
 					t.Fatalf("InstallNativeAgents: %v", err)
 				}

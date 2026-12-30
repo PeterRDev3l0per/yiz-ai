@@ -32,11 +32,12 @@ var skillRuntimes = []model.AgentID{
 	model.AgentOpenClaw, model.AgentTrae, model.AgentHermes,
 }
 
-// v370SharedReferences is the exact non-SDD skills/_shared set v3.7.0
-// installed. odd-orchestrator-sections.md is embedded source material only.
+// v370SharedReferences are the v3.7.0 non-SDD skills/_shared files that still
+// ship. odd-orchestrator-sections.md is embedded source material only.
+// v370SharedReferences are the v3.7.0 shared files that still ship.
 var v370SharedReferences = []string{
 	"README.md", "engram-convention.md", "persistence-contract.md", "research-lifecycle.md",
-	"review-ledger-contract-pi.md", "review-ledger-contract.md", "skill-resolver.md",
+	"skill-resolver.md",
 }
 
 func installFullGentleman(t *testing.T, agent model.AgentID) string {
@@ -55,7 +56,7 @@ func installFullGentleman(t *testing.T, agent model.AgentID) string {
 func TestInstallLeavesNoDanglingSharedReferences(t *testing.T) {
 	// Preserve the historical inventory and explicitly include the new ODD
 	// method and the provider-defect report workflow (harness-continuity S9).
-	wantShared := append(append([]string{}, v370SharedReferences...), "verify-method.md", "provider-defect-report.md")
+	wantShared := append(append([]string{}, v370SharedReferences...), "verify-method.md")
 	sort.Strings(wantShared)
 	for _, agent := range skillRuntimes {
 		t.Run(string(agent), func(t *testing.T) {
@@ -112,14 +113,7 @@ func TestInstallLeavesNoDanglingSharedReferences(t *testing.T) {
 			}
 			sort.Strings(installed)
 			if strings.Join(installed, ",") != strings.Join(wantShared, ",") {
-				t.Errorf("installed _shared = %v, want the historical non-SDD set plus the ODD method and the provider-defect report %v", installed, wantShared)
-			}
-			ledger, err := os.ReadFile(filepath.Join(sharedDir, "review-ledger-contract.md"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if bytes.Contains(ledger, []byte("{{GENTLE_AI_RUNTIME_AGENT_ID}}")) || !bytes.Contains(ledger, []byte("--agent "+string(agent))) {
-				t.Errorf("review-ledger-contract.md is not bound to runtime %s", agent)
+				t.Errorf("installed _shared = %v, want the historical non-SDD set plus the ODD method %v", installed, wantShared)
 			}
 		})
 	}
@@ -357,13 +351,6 @@ func TestInstallRefreshesSharedReferencesInCompatibilityRoot(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(sharedDir, "odd-orchestrator-sections.md")); !os.IsNotExist(err) {
 		t.Errorf("internal odd-orchestrator-sections.md installed: %v", err)
-	}
-	ledger, err := os.ReadFile(filepath.Join(sharedDir, "review-ledger-contract.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Contains(ledger, []byte("--agent <runtime>")) {
-		t.Error("compatibility review-ledger-contract.md is not bound to the generic <runtime> slot")
 	}
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
 		t.Errorf("legacy _shared/SKILL.md marker survived: %v", err)

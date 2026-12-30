@@ -7,7 +7,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
@@ -55,27 +54,6 @@ func TestRenderRoutingNamesPiMeasuredExplorationGate(t *testing.T) {
 	}
 }
 
-// TestPiReviewContractNamesTheRealPreDeliveryGuard: a review outcome still
-// never authorizes delivery, and the text states the Pi RDD-on guard
-// (lib/review-delivery-preflight.ts) instead of implying delivery is free.
-func TestPiReviewContractNamesTheRealPreDeliveryGuard(t *testing.T) {
-	t.Parallel()
-
-	contract, err := reviewassets.ReviewExecutionContractFor(model.AgentPi)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{
-		"Commit, push, PR, and release remain separate human decisions under ordinary repository policy.",
-		"A review outcome is informational and never authorizes delivery.",
-		"With RDD on, the pre-delivery guard still blocks a foreground push or PR until the committed range is assessed and any due review is resolved, and never runs it beside candidate-changing or background commands.",
-	} {
-		if !strings.Contains(contract, want) {
-			t.Errorf("Pi review contract is missing %q", want)
-		}
-	}
-}
-
 // TestResearchLifecycleBatchesIndependentProductQuestions: S4 lets
 // independent decisions batch when the interface supports it.
 func TestResearchLifecycleBatchesIndependentProductQuestions(t *testing.T) {
@@ -103,7 +81,7 @@ func TestResearchLifecycleBatchesIndependentProductQuestions(t *testing.T) {
 func TestSmallGenericStopListIsScopedToTheAffectedWork(t *testing.T) {
 	t.Parallel()
 
-	rendered, err := agentguidance.RenderOrchestratorWithSource(model.AgentVSCodeCopilot, reviewassets.ReviewExecutionContractFor, "small")
+	rendered, err := agentguidance.RenderOrchestrator(model.AgentVSCodeCopilot, "small")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +109,7 @@ func TestSmallGenericStopListIsScopedToTheAffectedWork(t *testing.T) {
 func TestCodexOrchestratorNamesExistingDelegationGates(t *testing.T) {
 	t.Parallel()
 
-	rendered, err := agentguidance.RenderOrchestratorWithSource(model.AgentCodex, reviewassets.ReviewExecutionContractFor, "")
+	rendered, err := agentguidance.RenderOrchestrator(model.AgentCodex, "")
 	if err != nil {
 		t.Fatal(err)
 	}

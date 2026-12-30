@@ -41,10 +41,8 @@
 // SameDirectory answers about directories only.
 //
 // Identity is a point-in-time answer. A rename racing this call can invalidate
-// it. Callers that need a race-free result must hold an open descriptor, which
-// is what the secure no-follow walks in internal/reviewtransaction already do;
-// this package is for the decisions those walks are configured from, not a
-// replacement for them.
+// it. Callers that need a race-free result must hold an open descriptor; this
+// package does not replace that.
 //
 // Contains resolves symlinks on the way up, exactly as the lexical comparator
 // it replaces did not. That is not a weakening: a path that reaches outside the

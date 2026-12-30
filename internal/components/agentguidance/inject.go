@@ -60,18 +60,12 @@ type templateBootstrapper interface {
 // RoutingOptions supplies a caller-resolved settings path for adapters whose
 // guidance is delivered through a managed orchestrator definition. The adapter
 // retains its normal targetDir-derived path when SettingsPath is empty.
-//
-// ReviewContract renders the native review execution contract embedded in the
-// orchestrator of a receipt-driven development runtime. It takes precedence
-// over the package-level fallback (SetReviewContractSource); installers must
-// always set it.
 type RoutingOptions struct {
 	// OrchestratorCapability selects only generic instruction text. "small"
 	// explicitly opts into the small variant; empty or unknown uses capable.
 	// Runtime-specific assets ignore this hint. It does not configure models.
 	OrchestratorCapability      string
 	SettingsPath                string
-	ReviewContract              ReviewContractSource
 	CodexPhaseModelAssignments  map[string]string
 	CodexModelAssignments       map[string]model.CodexEffort
 	CodexCarrilModelAssignments map[string]string
@@ -123,11 +117,11 @@ func InjectRoutingWithOptions(targetDir string, agent model.AgentID, options Rou
 		if err := system.ValidateCodexHome(targetDir); err != nil {
 			return Result{}, err
 		}
-		rendered += "\n\n### Codex ODD worker assignments\n\nUse the exact model and reasoning_effort for the selected worker class when calling `spawn_agent`; set `fork_turns: \"none\"` for overrides. These assignments apply to ODD delegation, not native RDD review.\n\n" +
+		rendered += "\n\n### Codex ODD worker assignments\n\nUse the exact model and reasoning_effort for the selected worker class when calling `spawn_agent`; set `fork_turns: \"none\"` for overrides. These assignments apply to ODD delegation.\n\n" +
 			model.RenderCodexODDAssignments(options.CodexPhaseModelAssignments, options.CodexModelAssignments, options.CodexCarrilModelAssignments)
 	}
 	if agent == model.AgentClaudeCode {
-		rendered += "\n\n### Claude ODD worker assignments\n\nUse the selected role’s values as native Agent `model` and `effort` for ODD, not RDD. Omit `effort` for `default` or when Agent lacks it (requires Claude Code 2.1.292+). General delegation fills only unassigned roles.\n\n" +
+		rendered += "\n\n### Claude ODD worker assignments\n\nUse the selected role’s values as native Agent `model` and `effort` for ODD. Omit `effort` for `default` or when Agent lacks it (requires Claude Code 2.1.292+). General delegation fills only unassigned roles.\n\n" +
 			model.RenderClaudeODDAssignments(options.ClaudeModelAssignments, options.ClaudePhaseAssignments)
 	}
 
@@ -151,13 +145,13 @@ func InjectRoutingWithOptions(targetDir string, agent model.AgentID, options Rou
 	switch {
 	case delivery.kind == deliveryOrchestratorModules:
 		// Pointers name the absolute directory of the planned module paths.
-		bundle, err := buildOrchestratorModules(agent, options.ReviewContract, filepath.Dir(delivery.paths[1]))
+		bundle, err := buildOrchestratorModules(agent, filepath.Dir(delivery.paths[1]))
 		if err != nil {
 			return Result{}, err
 		}
 		orchestrator, modules = bundle.core, bundle.modules
 	case agent != model.AgentPi:
-		orchestrator, err = RenderOrchestratorWithSource(agent, options.ReviewContract, options.OrchestratorCapability)
+		orchestrator, err = RenderOrchestrator(agent, options.OrchestratorCapability)
 		if err != nil {
 			return Result{}, err
 		}
@@ -187,7 +181,7 @@ func InjectRoutingWithOptions(targetDir string, agent model.AgentID, options Rou
 		// What only the attempt can show: a user file with other bytes at a
 		// module path, or a directory that cannot be written.
 		delivery.modulesBlocked = err
-		orchestrator, err = RenderOrchestratorWithSource(agent, options.ReviewContract, options.OrchestratorCapability) // read by merge
+		orchestrator, err = RenderOrchestrator(agent, options.OrchestratorCapability) // read by merge
 		if err != nil {
 			return Result{}, err
 		}

@@ -15,7 +15,7 @@ import (
 // fragment markers in odd-orchestrator-sections.md, not headings, select what
 // moves; the core keeps one pointer per fragment, and the ordered fragment
 // list reconstructs the public render byte for byte. Only the explicit
-// user-global module delivery installs these files; RenderOrchestratorWithSource
+// user-global module delivery installs these files; RenderOrchestrator
 // and workspace scopes stay monolithic. The marker grammar itself is decoded by
 // orchestrator_module_fragments.go.
 
@@ -36,20 +36,12 @@ var orchestratorModuleNames = []string{"delegation", "verification", "tracking",
 // module; reason is the trigger the core pointer states.
 type orchestratorFragmentSpec struct{ id, title, reason string }
 
-// reviewLifecycleFragment is the only fragment the shared Markdown does not
-// mark: markReviewLifecycle marks it in the rendered review contract.
-const reviewLifecycleFragment = "verification.review-lifecycle"
-
 // orchestratorFragmentSpecs are the fragments an annotated render marks.
 // Authority, safety and blocking prompts stay in the core, and so do the
-// review entry rule, the Delegated Verification Gate and Simple Delegation
-// routing: the decision to review, prelaunch verification, mandatory
-// delegation and incident handling must apply before a pointer could fire. The
-// rest of the review contract, its consent relay included, applies only once a
-// review lifecycle operation is next, which its pointer names, and without the
-// module no review starts (#5349).
+// Delegated Verification Gate and Simple Delegation routing: prelaunch
+// verification, mandatory delegation and incident handling must apply before a
+// pointer could fire.
 var orchestratorFragmentSpecs = []orchestratorFragmentSpec{
-	{id: reviewLifecycleFragment, title: "Review lifecycle, to the end of the file", reason: "you are about to run any review lifecycle operation (inspect, status, start, capture, acknowledge, recover, abandon), resume a review, or continue one after a compaction (if the file is missing, do not start a review and tell the user to run `gentle-ai sync`)"},
 	{id: "writer.edit-surfaces", title: "Allowed edit surfaces", reason: "you prepare a bounded writer or adjudicate its edit-surface request (relay only human-owned scope)"},
 	{id: "skills.discovery", title: "Intent-Driven Skill Discovery", reason: "a request is skill-shaped or names a known workflow"},
 }
@@ -74,18 +66,20 @@ type orchestratorModuleBundle struct {
 // buildOrchestratorModules splits the rendered orchestrator of agent into a
 // core and on-demand modules referenced under moduleDir, a user-global
 // directory reference such as "~/.claude/gentle-ai/orchestrator".
-func buildOrchestratorModules(agent model.AgentID, source ReviewContractSource, moduleDir string) (orchestratorModuleBundle, error) {
+func buildOrchestratorModules(agent model.AgentID, moduleDir string) (orchestratorModuleBundle, error) {
 	if agent != model.AgentClaudeCode && agent != model.AgentCodex {
 		return orchestratorModuleBundle{}, fmt.Errorf("build orchestrator modules for %q: %w", agent, errOrchestratorModulesUnsupported)
 	}
-	annotated, err := renderOrchestrator(agent, source, "", true)
+	annotated, err := renderOrchestrator(agent, "", true)
 	if err != nil {
 		return orchestratorModuleBundle{}, err
 	}
 	specs := orchestratorFragmentSpecs
 	if agent == model.AgentClaudeCode {
-		// Measured: Claude opened the writer or skills module in 0 of 11 sessions (#5349).
-		specs = specs[:1] // the review lifecycle; renderOrchestrator marks no other
+		// Measured: Claude opened the writer or skills module in 0 of 11
+		// sessions (#5349), so its core keeps the full text. Building no module
+		// still retires the ones an earlier release installed.
+		specs = nil // renderOrchestrator marks no fragment for Claude
 	}
 	return splitOrchestratorModules(annotated, specs, moduleDir)
 }

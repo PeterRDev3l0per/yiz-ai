@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
 
@@ -244,7 +243,7 @@ func TestKiloUpgradeRemovesOwnedReviewAgentsAndKeepsUserOnes(t *testing.T) {
 			agents := map[string]any{}
 			task := map[string]any{}
 			for _, name := range kiloRetiredReviewAgentNames {
-				shape, ok := opencodeagents.ReviewShape(name)
+				shape, ok := retiredReviewShape(t, name)
 				if !ok {
 					t.Fatalf("no managed shape for %q", name)
 				}
@@ -309,7 +308,7 @@ func TestKiloUpgradeRemovesOwnedReviewAgentsAndKeepsUserOnes(t *testing.T) {
 
 func TestRetireKiloReviewAgentsPreservesSettingsMode(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "opencode.json")
-	shape, ok := opencodeagents.ReviewShape("review-risk")
+	shape, ok := retiredReviewShape(t, "review-risk")
 	if !ok {
 		t.Fatal("no managed shape for review-risk")
 	}
@@ -371,7 +370,7 @@ func TestKiloReviewTaskPermissionCleanupRequiresOwnershipProof(t *testing.T) {
 			}
 		}},
 	}
-	managedRisk, ok := opencodeagents.ReviewShape("review-risk")
+	managedRisk, ok := retiredReviewShape(t, "review-risk")
 	if !ok {
 		t.Fatal("no managed shape for review-risk")
 	}
@@ -430,4 +429,22 @@ func TestKiloReviewTaskPermissionCleanupRequiresOwnershipProof(t *testing.T) {
 			})
 		}
 	}
+}
+
+var retiredReviewAgentsFixtureDir, _ = filepath.Abs("testdata")
+
+// retiredReviewShape returns the OpenCode family entry an earlier release
+// wrote for one retired review agent.
+func retiredReviewShape(t *testing.T, name string) (map[string]any, bool) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(retiredReviewAgentsFixtureDir, "retired-review-agents.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entries map[string]map[string]any
+	if err := json.Unmarshal(data, &entries); err != nil {
+		t.Fatal(err)
+	}
+	entry, ok := entries[name]
+	return entry, ok
 }

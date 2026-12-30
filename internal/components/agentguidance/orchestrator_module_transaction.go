@@ -49,6 +49,10 @@ func commitOrchestratorCoreAt(configDir, corePath string, merge guidanceMerge, m
 // failed after publication, so tests can drive the rollback.
 func commitObservedOrchestratorCoreAt(configDir, corePath string, merge guidanceMerge, modules []orchestratorModule, published func() error) (Result, error) {
 	return commitPreparedOrchestratorCoreAt(configDir, corePath, merge, func() (*orchestratorModuleInstall, error) {
+		if len(modules) == 0 {
+			// Nothing to deliver as a module: retire the ones we own.
+			return prepareOrchestratorModuleRemoval(configDir)
+		}
 		return prepareOrchestratorModuleInstall(configDir, modules)
 	}, published)
 }

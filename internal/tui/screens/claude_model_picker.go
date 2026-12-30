@@ -21,11 +21,11 @@ const (
 
 // claudePresetDescriptions describes each preset.
 var claudePresetDescriptions = map[ClaudeModelPreset]string{
-	ClaudePresetBalanced:    "Smart defaults for ODD delegation and review roles",
-	ClaudePresetPerformance: "Maximum quality for delegation and review roles",
-	ClaudePresetEconomy:     "Cost-optimised delegation and review roles",
+	ClaudePresetBalanced:    "Smart defaults for ODD delegation and judge roles",
+	ClaudePresetPerformance: "Maximum quality for delegation and judge roles",
+	ClaudePresetEconomy:     "Cost-optimised delegation and judge roles",
 	ClaudePresetDiversity:   "Diversity: Opus for Judge A, Haiku for Judge B, Sonnet for fixes",
-	ClaudePresetCustom:      "Pick model and supported effort for ODD, JD and RDD roles individually",
+	ClaudePresetCustom:      "Pick model and supported effort for ODD and JD roles individually",
 }
 
 // claudePresetOrder is the display order for presets.
@@ -45,17 +45,11 @@ var claudePhases = []string{
 	"jd-judge-a",
 	"jd-judge-b",
 	"jd-fix-agent",
-	"risk",
-	"readability",
-	"reliability",
-	"resilience",
-	"refuter",
-	"validator",
 	"default",
 }
 
 // claudePhaseLabels are the human-readable labels for each configurable
-// agent role (ODD, JD, RDD, and the general delegation row).
+// agent role (ODD, JD, and the general delegation row).
 var claudePhaseLabels = map[string]string{
 	"odd-explorer": "ODD Explorer",
 	"odd-worker":   "ODD Worker",
@@ -63,12 +57,6 @@ var claudePhaseLabels = map[string]string{
 	"jd-judge-a":   "JD Judge A",
 	"jd-judge-b":   "JD Judge B",
 	"jd-fix-agent": "JD Fix Agent",
-	"risk":         "RDD Risk",
-	"readability":  "RDD Readability",
-	"reliability":  "RDD Reliability",
-	"resilience":   "RDD Resilience",
-	"refuter":      "RDD Refuter",
-	"validator":    "RDD Validator",
 	"default":      "General delegation",
 }
 
@@ -401,7 +389,7 @@ func renderPresetList(state ClaudeModelPickerState, cursor int) string {
 	b.WriteString("\n")
 	b.WriteString(styles.SubtextStyle.Render("Current: " + string(state.Preset)))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Choose how Claude models are assigned to ODD and review roles:"))
+	b.WriteString(styles.SubtextStyle.Render("Choose how Claude models are assigned to ODD and judge roles:"))
 	b.WriteString("\n\n")
 
 	for idx, preset := range claudePresetOrder {

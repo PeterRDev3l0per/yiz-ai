@@ -86,9 +86,7 @@ func TestCodexMutationsValidateHome(t *testing.T) {
 					call = func() (any, error) { return agenthooks.InstallSkillRegistry(home, adapter) }
 				case "routing":
 					call = func() (any, error) {
-						return agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, agentguidance.RoutingOptions{
-							ReviewContract: func(model.AgentID) (string, error) { return "test review execution contract", nil },
-						})
+						return agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, agentguidance.RoutingOptions{})
 					}
 				case "uninstall":
 					svc, err := NewService(home, workspace, "dev")

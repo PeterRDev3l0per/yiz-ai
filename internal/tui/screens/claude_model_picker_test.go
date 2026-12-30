@@ -45,20 +45,20 @@ func TestClaudePickerOffersOnlyActiveRoles(t *testing.T) {
 	picker := NewClaudeModelPickerState()
 	picker.InCustomMode = true
 	rows := RenderClaudeModelPicker(picker, 0)
-	for _, role := range []string{"ODD Explorer", "ODD Worker", "ODD Verify", "RDD Risk", "RDD Validator", "General delegation"} {
+	for _, role := range []string{"ODD Explorer", "ODD Worker", "ODD Verify", "JD Judge A", "JD Fix Agent", "General delegation"} {
 		if !strings.Contains(rows, role) {
 			t.Errorf("missing active role %q: %s", role, rows)
 		}
 	}
-	for _, role := range []string{"sdd-", "SDD phase", "Explore   ", "Apply   "} {
+	for _, role := range []string{"RDD", "sdd-", "SDD phase", "Explore   ", "Apply   "} {
 		if strings.Contains(rows, role) {
 			t.Errorf("retired SDD role %q visible: %s", role, rows)
 		}
 	}
 }
 
-func TestClaudePickerSavesAndReopensNativeReviewRoles(t *testing.T) {
-	roles := []string{"risk", "readability", "reliability", "resilience", "refuter", "validator"}
+func TestClaudePickerSavesAndReopensJudgmentDayRoles(t *testing.T) {
+	roles := []string{"jd-judge-a", "jd-judge-b", "jd-fix-agent"}
 	picker := NewClaudeModelPickerState()
 	picker.InCustomMode = true
 	for _, role := range roles {

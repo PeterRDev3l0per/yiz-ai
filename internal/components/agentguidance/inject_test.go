@@ -81,7 +81,7 @@ func TestClaudeODDRoutingRendersRoleModelTable(t *testing.T) {
 	}
 	body := readFile(t, filepath.Join(home, ".claude", "CLAUDE.md"))
 	for _, want := range []string{
-		"### Claude ODD worker assignments", "native Agent `model` and `effort`", "ODD, not RDD",
+		"### Claude ODD worker assignments", "native Agent `model` and `effort`",
 		"Omit `effort` for `default`", "when Agent lacks it", "Claude Code 2.1.292+",
 		"General delegation fills only unassigned roles.",
 	} {

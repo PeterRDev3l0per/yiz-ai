@@ -36,7 +36,7 @@ func pickerRowIndex(t *testing.T, state ModelPickerState, agent string) int {
 
 func TestModelPickerRowsOfferInstalledAgentsWithoutRetiredSDD(t *testing.T) {
 	rows := ModelPickerRows()
-	want := []string{"gentle-orchestrator", "--- Gentle AI agents ---", "gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker", "--- Judgment Day ---", "jd-judge-a", "jd-judge-b", "jd-fix-agent", "--- Review agents ---", "review-risk", "review-readability", "review-reliability", "review-resilience", "review-refuter", "review-validator", "--- OpenCode native agents ---", "general", "explore"}
+	want := []string{"gentle-orchestrator", "--- Gentle AI agents ---", "gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker", "--- Judgment Day ---", "jd-judge-a", "jd-judge-b", "jd-fix-agent", "--- OpenCode native agents ---", "general", "explore"}
 	if !reflect.DeepEqual(rows, want) {
 		t.Fatalf("active OpenCode rows = %v, want %v", rows, want)
 	}
@@ -51,7 +51,7 @@ func TestModelPickerRowsOfferInstalledAgentsWithoutRetiredSDD(t *testing.T) {
 }
 
 func TestModelPickerAssignsOnlySelectedInstalledAgent(t *testing.T) {
-	for _, agent := range []string{"gentle-orchestrator", "jd-judge-a", "review-risk", "review-refuter", "general", "explore"} {
+	for _, agent := range []string{"gentle-orchestrator", "jd-judge-a", "jd-fix-agent", "general", "explore"} {
 		t.Run(agent, func(t *testing.T) {
 			state := pickerTestState(0)
 			state.SelectedPhaseIdx = pickerRowIndex(t, *state, agent)
@@ -73,12 +73,12 @@ func TestModelPickerSeparatorDoesNotAssign(t *testing.T) {
 	}
 }
 
-func TestRenderModelPickerScrollsToReviewAgents(t *testing.T) {
+func TestRenderModelPickerScrollsToLastAgents(t *testing.T) {
 	rows := ModelPickerRows()
-	cursor := pickerRowIndex(t, ModelPickerState{}, "review-refuter")
+	cursor := pickerRowIndex(t, ModelPickerState{}, "explore")
 	output := RenderModelPicker(nil, ModelPickerState{AvailableIDs: []string{"openai"}}, cursor)
-	if !strings.Contains(output, "review-refuter") {
-		t.Fatalf("review row not visible at cursor %d: %s", cursor, output)
+	if !strings.Contains(output, "explore") {
+		t.Fatalf("last row not visible at cursor %d: %s", cursor, output)
 	}
 	if len(rows) > maxVisiblePhaseRows && !strings.Contains(output, "more assignments") {
 		t.Fatalf("windowing omitted scroll indicator: %s", output)
@@ -95,8 +95,8 @@ func TestModelPickerCustomBulkDoesNotTouchNativeOrLegacyAssignments(t *testing.T
 	}
 	existing := model.ModelAssignment{ProviderID: "old", ModelID: "saved"}
 	choice := model.ModelAssignment{ProviderID: "new", ModelID: "model"}
-	got := applyAssignment(state, map[string]model.ModelAssignment{"general": existing, "sdd-apply": existing, "review-risk": existing}, choice)
-	if got["custom-a"] != choice || got["custom-b"] != choice || got["general"] != existing || got["sdd-apply"] != existing || got["review-risk"] != existing {
+	got := applyAssignment(state, map[string]model.ModelAssignment{"general": existing, "sdd-apply": existing, "jd-judge-a": existing}, choice)
+	if got["custom-a"] != choice || got["custom-b"] != choice || got["general"] != existing || got["sdd-apply"] != existing || got["jd-judge-a"] != existing {
 		t.Fatalf("custom bulk changed unrelated assignments: %v", got)
 	}
 }
@@ -569,28 +569,10 @@ func TestModelPickerFirstAndLastJudgmentDayRows(t *testing.T) {
 	}
 }
 
-func TestModelPickerReviewRolesAssignIndependently(t *testing.T) {
-	for _, role := range opencode.ReviewPhases() {
-		t.Run(role, func(t *testing.T) {
-			state := pickerTestState(0)
-			state.SelectedPhaseIdx = pickerRowIndex(t, *state, role)
-			_, got := HandleModelPickerNav("enter", state, nil)
-			if got[role].ModelID != "model-alpha" || len(got) != 1 {
-				t.Fatalf("RDD role assignment = %v", got)
-			}
-		})
-	}
-}
-
-func TestModelPickerReviewRolesFollowJudgmentDay(t *testing.T) {
-	rows := ModelPickerRows()
-	separator := SeparatorRowIdx() + 1 + len(opencode.JDPhases())
-	if rows[separator] != "--- Review agents ---" {
-		t.Fatalf("review separator = %q", rows[separator])
-	}
-	for i, role := range opencode.ReviewPhases() {
-		if rows[separator+i+1] != role {
-			t.Fatalf("review row %d = %q, want %q", i, rows[separator+i+1], role)
+func TestModelPickerOffersNoReviewRows(t *testing.T) {
+	for _, row := range ModelPickerRows() {
+		if strings.HasPrefix(row, "review-") || strings.Contains(row, "Review agents") {
+			t.Fatalf("picker still offers review row %q", row)
 		}
 	}
 }

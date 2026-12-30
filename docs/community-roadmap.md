@@ -78,15 +78,6 @@ into applying a decision rather than making one.
 
 ## Where the design lives
 
-Before changing review, delivery or routing behaviour, read:
+Before changing delivery or routing behaviour, read:
 
-- [Organic RDD architecture](architecture/organic-rdd.md) — how a candidate is
-  reviewed as evidence while ordinary repository policy controls delivery
-- [Review authority threat model](review-authority-threat-model.md) — what the
-  authority store defends against, and what it deliberately does not
 - [Organic implementation routing](trigger-rules.md) — how work is routed
-  before review ever runs
-
-RDD is **Receipt-Driven Development**. Its review evidence never authorizes
-commit, push, PR, release, or archive; reviewing is separate from ordinary
-repository delivery policy.

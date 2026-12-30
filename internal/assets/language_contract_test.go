@@ -164,10 +164,10 @@ func TestSupportedAgentODDLanguageMatrix(t *testing.T) {
 	}
 }
 
-func TestShippedReviewAssetsDoNotInstructFixTouchedLineDiscovery(t *testing.T) {
-	// Review and Judgment Day are retained delegated roles. Their prompts do
+func TestShippedJudgmentAssetsDoNotInstructFixTouchedLineDiscovery(t *testing.T) {
+	// Judgment Day roles are retained delegated roles. Their prompts do
 	// not repeat the language contract: ODD orchestrators forward it to them.
-	for _, path := range allReviewLifecycleAssetPaths(t) {
+	for _, path := range allJudgmentAssetPaths(t) {
 		t.Run(path, func(t *testing.T) {
 			content := MustRead(path)
 			if strings.Contains(content, "MUST review only fix-touched lines") {
@@ -330,14 +330,9 @@ func allSDDOrchestratorAssetPaths(t *testing.T) []string {
 	return paths
 }
 
-func allReviewLifecycleAssetPaths(t *testing.T) []string {
+func allJudgmentAssetPaths(t *testing.T) []string {
 	t.Helper()
 	var paths []string
-	for _, runtime := range []string{"claude", "cursor", "kimi", "kiro"} {
-		for _, role := range []string{"readability", "refuter", "reliability", "resilience", "risk"} {
-			paths = append(paths, runtime+"/agents/review-"+role+".md")
-		}
-	}
 	for _, runtime := range []string{"claude", "kiro"} {
 		for _, role := range []string{"fix-agent", "judge-a", "judge-b"} {
 			paths = append(paths, runtime+"/agents/jd-"+role+".md")

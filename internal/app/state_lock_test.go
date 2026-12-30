@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/reviewtransaction"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
 )
@@ -13,13 +13,13 @@ import (
 // holdCanonicalInstallStateLock acquires the real canonical install-state lock
 // for home so a subsequent write site fails fast on contention, mirroring the
 // contention shape used by internal/cli/install_state_lock_test.go.
-func holdCanonicalInstallStateLock(t *testing.T, home string) *reviewtransaction.AuthorityFileLock {
+func holdCanonicalInstallStateLock(t *testing.T, home string) *filelock.Lock {
 	t.Helper()
 	lockPath, err := statecoord.LockPath(home)
 	if err != nil {
 		t.Fatalf("install state lock path: %v", err)
 	}
-	held, err := reviewtransaction.AcquireAuthorityFileLock(lockPath)
+	held, err := filelock.Acquire(lockPath)
 	if err != nil {
 		t.Fatalf("acquire install state lock for contention: %v", err)
 	}

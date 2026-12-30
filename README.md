@@ -207,25 +207,11 @@ ODD applies test-first development by default when a relevant runnable test and 
 
 ---
 
-### RDD — Check finished work at the right depth
-
-<img width="100%" src="docs/assets/diagrams/rdd-review.svg" alt="How RDD checks a finished change. The exact change is frozen to a lineage, revision and target, then a read-only risk assessment picks the depth: passive gets a structural readback with zero reviewer lenses, medium gets one focused lens, high gets the canonical 4R — Risk, Resilience, Readability and Reliability. At most one bounded correction is allowed, and one exact acknowledgement closes the transaction. Delivery stays human-owned." />
-
-Receipt-Driven Development (RDD) is on by default and opt-out: run `gentle-ai review mode disable` to turn it off. Explicit global or clone-local OFF choices remain OFF. Its point is that a review cannot drift: the candidate is frozen before anything reads it, so the evidence belongs to the exact version you are about to rely on — not to whatever the worktree looked like a moment later. The depth comes from that frozen candidate rather than from the model's judgment, and the result is informational. Commit, push and release stay your call.
-
-Review is proportionate: an automatic review is due only for a high-risk candidate, and the agent can name the 4R lenses that fit what it touched — with a reason frozen alongside the authority — instead of paying for all four. Verification by risk tier covers the rest.
-
-https://github.com/user-attachments/assets/9d3b176f-6e59-48f3-aba2-1196f20a4a6f
-
-**[Docs →](docs/review-integration.md)**
-
----
-
 ### Deterministic by design — Know the next valid step
 
 <img width="100%" src="docs/assets/diagrams/deterministic.svg" alt="A different agent, a different model and a brand-new session all converge on the gentle-ai binary. It reads the change state from files on disk and returns the only valid next transition, so no model votes on what comes next. The answer is always one of four public states: Working, Checking, Ready, or Needs your decision." />
 
-A model that guesses the next step guesses differently tomorrow, and differently again for your teammate. That is the gap between a workflow and a suggestion. The **`gentle-ai` binary** owns native RDD review transitions; ODD guidance keeps ordinary work proportional to the request. Review evidence is bound to the candidate rather than a model's recollection.
+A model that guesses the next step guesses differently tomorrow, and differently again for your teammate. That is the gap between a workflow and a suggestion. ODD guidance keeps ordinary work proportional to the request.
 
 **[Docs →](docs/trigger-rules.md)**
 
@@ -247,7 +233,7 @@ On a clean machine, the [Gentle Shell installers](https://github.com/Gentleman-P
 
 <img width="100%" src="docs/assets/features/agents.png" alt="The installer configuring multiple agents" />
 
-Gentle-AI brings its shared workflow to Pi, OpenCode, Claude Code, Codex, and thirteen more agents. Each integration uses that agent's native capabilities, so available features such as delegation and RDD review can differ.
+Gentle-AI brings its shared workflow to Pi, OpenCode, Claude Code, Codex, and thirteen more agents. Each integration uses that agent's native capabilities, so available features such as delegation can differ.
 
 **[Docs →](docs/agents.md)**
 
@@ -265,7 +251,7 @@ Gentle-AI brings its shared workflow to Pi, OpenCode, Claude Code, Codex, and th
 | **Doctor** | `gentle-ai doctor` — read-only health report |
 | **Personas** | Optional personas; Gentleman is a caring but rigorous mentor who guides you toward your goal |
 | **Themes** | Gentleman and Gentleman-Cute |
-| **Model assignment** | Configure supported agent and review-role models where available |
+| **Model assignment** | Configure supported agent and role models where available |
 
 > **Every component, skill and preset: [Full breakdown →](docs/components.md)**
 
@@ -325,7 +311,6 @@ Then use your agent normally. Your configs are snapshotted before every write, a
 | **[Quickstart](docs/quickstart.md)** · **[Usage](docs/usage.md)** | Install, prerequisites, every CLI command and flag |
 | **[Agents](docs/agents.md)** | Feature matrix and per-agent notes for all 17 |
 | **[ODD](docs/usage.md#organic-driven-development-odd)** · **[Routing](docs/trigger-rules.md)** | Everyday direct and delegated work |
-| **[Review](docs/review-integration.md)** · **[Architecture](docs/architecture/organic-rdd.md)** | The RDD contract, lifecycle and threat model |
 | **[Engram](docs/engram.md)** · **[Components](docs/components.md)** | Memory commands, skills, presets and personas |
 | **[Contributing](CONTRIBUTING.md)** · **[Codebase Guide](docs/CODEBASE-GUIDE.md)** | Extend or contribute |
 | **[Code signing policy](docs/code-signing-policy.md)** · **[Privacy](docs/privacy.md)** | Who approves signed Windows releases, and what Gentle AI sends over the network |

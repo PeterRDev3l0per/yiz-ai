@@ -26,7 +26,7 @@ func TestBranchPRAndCollaborationDecisionBoundaries(t *testing.T) {
 				"fresh target-bound", "Refs #N", "human-selected", "REQUIRED",
 				"rulesets/branch protection", "CodeRabbit", "MAINTAIN", "ADMIN",
 				"current direct human instruction", "size:exception", "comparable isolated clean base",
-				"native RDD consent",
+				"review consent",
 			} {
 				if !strings.Contains(text, marker) {
 					t.Errorf("missing decision boundary %q", marker)

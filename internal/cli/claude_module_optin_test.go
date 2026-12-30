@@ -31,7 +31,7 @@ func claudeInstallArgs(extra ...string) []string {
 func plannedClaudeModulePaths(t *testing.T, home string) []string {
 	t.Helper()
 
-	options := agentguidance.RoutingOptions{ClaudeGlobalModules: true, ReviewContract: routingReviewContract}
+	options := agentguidance.RoutingOptions{ClaudeGlobalModules: true}
 	paths, err := agentguidance.RoutingPathsWithOptions(home, model.AgentClaudeCode, options)
 	if err != nil || len(paths) != 9 {
 		t.Fatalf("RoutingPathsWithOptions(pilot) = %v, %v; want nine paths", paths, err)
@@ -122,15 +122,14 @@ func TestClaudeModuleOptInRejectsWorkspaceAndNonClaudeBeforeWriting(t *testing.T
 	})
 }
 
-func TestClaudeModulesInstallByDefaultAndDryRunWritesNothing(t *testing.T) {
-	for _, args := range [][]string{claudeInstallArgs(), claudeInstallArgs(claudeModulesFlag + "=false")} {
+func TestClaudeInstallCreatesNoModulesAndDryRunWritesNothing(t *testing.T) {
+	for _, args := range [][]string{claudeInstallArgs(), claudeInstallArgs(claudeModulesFlag)} {
 		home := installTestHome(t)
 		if _, err := RunInstall(args, system.DetectionResult{}); err != nil {
 			t.Fatalf("RunInstall() error = %v", err)
 		}
-		paths := plannedClaudeModulePaths(t, home)
-		if installed, err := agentguidance.ClaudeGlobalModulePaths(home); err != nil || !slices.Equal(installed, paths) {
-			t.Errorf("RunInstall(%q) installed %v, %v; want %v", args, installed, err, paths)
+		if _, err := os.Lstat(filepath.Join(home, ".claude", "gentle-ai", "orchestrator")); !os.IsNotExist(err) {
+			t.Errorf("RunInstall(%q) created module storage: %v", args, err)
 		}
 	}
 
@@ -144,36 +143,22 @@ func TestClaudeModulesInstallByDefaultAndDryRunWritesNothing(t *testing.T) {
 	})
 }
 
-func TestClaudeModuleOptInCreatesPilotAndKeepsItOnRerun(t *testing.T) {
+func TestClaudeInstallRetiresEarlierPilotAndSnapshotsIt(t *testing.T) {
 	home := installTestHome(t)
-	paths := plannedClaudeModulePaths(t, home)
+	paths := seedClaudeModulePilot(t, home)
+	modules := seededPilotModules(t, paths)
 
-	if _, err := RunInstall(claudeInstallArgs(claudeModulesFlag), system.DetectionResult{}); err != nil {
-		t.Fatalf("opt-in RunInstall() error = %v", err)
+	if _, err := RunInstall(claudeInstallArgs(), system.DetectionResult{}); err != nil {
+		t.Fatalf("RunInstall() error = %v", err)
 	}
-	if installed, err := agentguidance.ClaudeGlobalModulePaths(home); err != nil || !slices.Equal(installed, paths) {
-		t.Fatalf("ClaudeGlobalModulePaths() = %v, %v; want the installed pilot %v", installed, err, paths)
-	}
-	pilot := pilotFileBytes(t, paths)
-	core, ledger := paths[0], paths[len(paths)-1]
-	if pilot[core] == absentPilotFile || pilot[ledger] == absentPilotFile {
-		t.Fatalf("opt-in install wrote no core or ledger: %v", pilot)
-	}
-	modules := 0
-	for _, path := range paths[1 : len(paths)-1] {
-		if pilot[path] != absentPilotFile {
-			modules++
-			if !strings.Contains(pilot[core], filepath.Base(path)) {
-				t.Errorf("core does not point at installed module %s", path)
-			}
+	for _, module := range modules {
+		if _, err := os.Lstat(module); !os.IsNotExist(err) {
+			t.Errorf("earlier module %s survived the install: %v", module, err)
 		}
 	}
-	if modules == 0 {
-		t.Fatal("opt-in install wrote no module")
-	}
 
-	// The pre-install snapshot planned all nine paths, recording the absent
-	// ones, so restoring it removes the pilot again.
+	// The pre-install snapshot planned all nine paths, so a restore brings the
+	// earlier pilot back.
 	manifests, err := filepath.Glob(filepath.Join(home, ".gentle-ai", "backups", "*", backup.ManifestFilename))
 	if err != nil || len(manifests) != 1 {
 		t.Fatalf("install snapshots = %v, %v; want exactly one", manifests, err)
@@ -183,21 +168,8 @@ func TestClaudeModuleOptInCreatesPilotAndKeepsItOnRerun(t *testing.T) {
 		t.Fatalf("ReadManifest() error = %v", err)
 	}
 	for _, path := range paths {
-		if !slices.ContainsFunc(manifest.Entries, func(entry backup.ManifestEntry) bool {
-			return entry.OriginalPath == path && (path == core || !entry.Existed)
-		}) {
-			t.Errorf("pre-install snapshot does not record %s as it was before the install", path)
-		}
-	}
-
-	// A rerun with the flag and a later install without it keep the pilot
-	// files byte for byte; backups and state may still change.
-	for _, args := range [][]string{claudeInstallArgs(claudeModulesFlag), claudeInstallArgs()} {
-		if _, err := RunInstall(args, system.DetectionResult{}); err != nil {
-			t.Fatalf("RunInstall(%q) error = %v", args, err)
-		}
-		if got := pilotFileBytes(t, paths); !maps.Equal(got, pilot) {
-			t.Fatalf("RunInstall(%q) changed the installed pilot files", args)
+		if !slices.ContainsFunc(manifest.Entries, func(entry backup.ManifestEntry) bool { return entry.OriginalPath == path }) {
+			t.Errorf("pre-install snapshot does not record %s", path)
 		}
 	}
 }

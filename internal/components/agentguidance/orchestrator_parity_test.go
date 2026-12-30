@@ -313,19 +313,7 @@ func TestInstalledOrchestratorDelegatesForReason(t *testing.T) {
 				"The writer adds the probes as regression tests; the parent commits them when authorized.",
 			}
 			required = append(required, CorrectionBoundsClauses...)
-			if model.SupportsReceiptDrivenDevelopment(agent) {
-				// Native RDD review allows exactly one correction attempt per
-				// transaction (reviewtransaction.MaxCompactCorrectionAttempts);
-				// repeated correction follows the gate, on a new candidate.
-				required = append(required, "One immutable candidate permits at most one scoped correction; further corrections follow **Correction bounds**.")
-				if strings.Contains(prompt, "One immutable candidate permits at most one scoped correction, and a second") {
-					t.Errorf("installed orchestrator for %q grants native RDD review a second correction", agent)
-				}
-			} else {
-				// The checking contract points at the gate's bound instead of
-				// restating it; the bound itself is pinned above.
-				required = append(required, "Functional proof and independent verification both project as **Checking**, under **Correction bounds**.")
-			}
+			required = append(required, "Functional proof and independent verification both project as **Checking**, under **Correction bounds**.")
 			for _, want := range required {
 				if !strings.Contains(prompt, want) {
 					t.Errorf("installed orchestrator for %q is missing %q", agent, want)

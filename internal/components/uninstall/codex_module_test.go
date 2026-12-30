@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 )
@@ -24,7 +23,7 @@ func codexModuleUninstallFixture(t *testing.T) (*Service, *recordingSnapshotter,
 	if err := os.WriteFile(corePath, []byte(claudeModuleUserText), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	options := agentguidance.RoutingOptions{CodexGlobalModules: true, ReviewContract: reviewassets.ReviewExecutionContractFor}
+	options := agentguidance.RoutingOptions{CodexGlobalModules: true}
 	if _, err := agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, options); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +77,7 @@ func TestCodexUninstallRetiresModulesOnlyOnFullRemoval(t *testing.T) {
 			t.Fatalf("module path %s was not removed and reported", path)
 		}
 	}
-	monolith, err := agentguidance.RenderOrchestratorWithSource(model.AgentCodex, reviewassets.ReviewExecutionContractFor, "")
+	monolith, err := agentguidance.RenderOrchestrator(model.AgentCodex, "")
 	if err != nil {
 		t.Fatal(err)
 	}

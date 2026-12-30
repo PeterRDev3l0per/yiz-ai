@@ -28,7 +28,7 @@ internal/
     agenthooks/            Runtime hook installation independent of optional components
     antigravityrules/      Antigravity guidance published as size-capped agy rule files
     geminimodules/         Gemini CLI guidance published as modules GEMINI.md imports
-    reviewassets/          Runtime review contract rendering for each agent
+    nativeagents/          Judgment Day native agents and their ownership ledger
     communitytool/         Community tool install/guidance/config orchestration
     opencodeagents/        OpenCode-compatible agents owned by gentle-ai
     opencodedefault/       OpenCode default_agent ownership and custom agent discovery
@@ -48,7 +48,7 @@ internal/
   verify/                  Post-apply health checks + reporting
   tui/                     Bubbletea TUI (Rose Pine theme)
     styles/  screens/
-scripts/                   Installer, release, and maintainer scripts (install.sh, release preflights, cross-lane battery)
+scripts/                   Installer, release, and maintainer scripts (install.sh, release preflights)
 e2e/                       Docker-based E2E tests (Ubuntu + Arch)
 testdata/                  Golden test fixtures
 ```

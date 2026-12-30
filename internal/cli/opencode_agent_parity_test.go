@@ -31,19 +31,15 @@ var openCodeAgentConfigAllowedKeys = map[string]bool{
 	"permission":  true,
 }
 
-// openCodeParityAgentNames is the full parity set from #4471: the 10 agents
-// ported from Gentle Shell's global agents, plus the two review provider
-// roles retained across the SDD retirement.
+// openCodeParityAgentNames is the parity set from #4471 that still ships.
 var openCodeParityAgentNames = []string{
 	"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker",
 	"jd-judge-a", "jd-judge-b", "jd-fix-agent",
-	"review-risk", "review-readability", "review-reliability", "review-resilience",
-	"review-refuter", "review-validator",
 }
 
 // TestOpenCodeInstallWritesParityAgentsWithoutManagedByMarker is the RED test
-// for #4471: a fresh install must install the full parity set (JD + the four
-// review lenses + the two review provider roles), every subagent entry must
+// for #4471: a fresh install must install the full parity set (Judgment Day and
+// the generic ODD roles), every subagent entry must
 // carry mode/hidden/description/prompt, and no agent entry may carry
 // "__managed_by" or any key outside the documented AgentConfig allowlist.
 func TestOpenCodeInstallWritesParityAgentsWithoutManagedByMarker(t *testing.T) {
@@ -97,7 +93,6 @@ func TestOpenCodeInstallWritesParityAgentsWithoutManagedByMarker(t *testing.T) {
 	for _, name := range []string{
 		"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker",
 		"jd-judge-a", "jd-judge-b", "jd-fix-agent",
-		"review-risk", "review-readability", "review-reliability", "review-resilience",
 	} {
 		if task[name] != "allow" {
 			t.Fatalf("gentle-orchestrator does not allow delegating to parity agent %q: %#v", name, task)
@@ -203,7 +198,7 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 	}
 	shippedWorker := makeEntry(worker)
 	currentPrompt := shippedWorker["prompt"].(string)
-	releasedPrompt := v5WorkerPrompt(t, currentPrompt)
+	releasedPrompt := v5WorkerPrompt(t)
 	for _, tc := range []struct {
 		agent     model.AgentID
 		directory string
@@ -335,8 +330,13 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 
 // Reinsert the only changed v5.0.0 paragraph; pin the entire released prompt so
 // changes elsewhere cannot accidentally turn this into a current-prompt test.
-func v5WorkerPrompt(t *testing.T, current string) string {
+func v5WorkerPrompt(t *testing.T) string {
 	t.Helper()
+	latest, err := os.ReadFile(filepath.Join("..", "components", "opencodeagents", "testdata", "v5.4.0", "gentle-ai-worker.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := string(latest)
 	old, err := os.ReadFile(filepath.Join("..", "components", "opencodeagents", "testdata", "v5.0.0", "worker-test-discipline.md"))
 	if err != nil {
 		t.Fatal(err)

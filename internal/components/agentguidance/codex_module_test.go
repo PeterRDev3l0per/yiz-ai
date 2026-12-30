@@ -11,17 +11,17 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
-var codexModuleOptions = RoutingOptions{CodexGlobalModules: true, ReviewContract: fakeModuleContract}
+var codexModuleOptions = RoutingOptions{CodexGlobalModules: true}
 
 func TestCodexModuleDeliveryReconstructsAndInstallsReachableModules(t *testing.T) {
 	home := t.TempDir()
 	configDir := filepath.Join(home, ".codex")
 	moduleDir := filepath.Join(configDir, "gentle-ai", "orchestrator")
-	bundle, err := buildOrchestratorModules(model.AgentCodex, fakeModuleContract, moduleDir)
+	bundle, err := buildOrchestratorModules(model.AgentCodex, moduleDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	public, err := RenderOrchestratorWithSource(model.AgentCodex, fakeModuleContract, "")
+	public, err := RenderOrchestrator(model.AgentCodex, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestCodexModuleTransactionRollsBackCoreAndModules(t *testing.T) {
 	if err := os.WriteFile(corePath, []byte("user rules\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	bundle, err := buildOrchestratorModules(model.AgentCodex, fakeModuleContract, filepath.Join(configDir, "gentle-ai", "orchestrator"))
+	bundle, err := buildOrchestratorModules(model.AgentCodex, filepath.Join(configDir, "gentle-ai", "orchestrator"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestRetireCodexGlobalModulesPreservesCustomizedModule(t *testing.T) {
 	if err := os.WriteFile(customized, []byte("user customization\n"), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := RetireCodexGlobalModules(home, fakeModuleContract); err != nil {
+	if _, err := RetireCodexGlobalModules(home); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := os.ReadFile(customized); err != nil || string(got) != "user customization\n" {
@@ -134,7 +134,7 @@ func TestRetireCodexGlobalModulesPreservesCustomizedModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	monolith, err := RenderOrchestratorWithSource(model.AgentCodex, fakeModuleContract, "")
+	monolith, err := RenderOrchestrator(model.AgentCodex, "")
 	if err != nil {
 		t.Fatal(err)
 	}

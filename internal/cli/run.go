@@ -37,13 +37,13 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mcp"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeplugin"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/permissions"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/installcmd"
@@ -315,7 +315,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	if runtime.state.ggaInstallDeferred {
 		result.ManualActions = append(result.ManualActions, GGAHomebrewDeferredAction)
 	}
-	result.ManualActions = append(result.ManualActions, runtime.state.nativeReviewActions...)
+	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
 	result.ManualActions = append(result.ManualActions, runtime.state.retiredSDDActions...)
 	result.Verify = runPostApplyVerification(postApplyVerificationInput{
 		HomeDir:      homeDir,
@@ -800,7 +800,7 @@ type runtimeState struct {
 	manifest                 backup.Manifest
 	rollbackSnapshotDir      string
 	piCodeGraph              *communitytool.PiCodeGraphResult
-	nativeReviewActions      []string
+	nativeAgentActions       []string
 	retiredSDDActions        []string
 	compatibilityTransaction compatibilityRefreshTransaction
 	ggaConfigCreationSkipped bool
@@ -1010,8 +1010,8 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 		apply = append(apply, step)
 	}
 	for _, agent := range r.resolved.Agents {
-		if nativeReviewAgentSupported(agent) {
-			apply = append(apply, nativeReviewAgentStep{id: "agent:native-review:" + string(agent), agent: agent, homeDir: r.homeDir, workspaceDir: r.workspaceDir, scope: r.scope, selection: r.selection, state: r.state})
+		if nativeAgentSupported(agent) {
+			apply = append(apply, nativeAgentStep{id: "agent:native:" + string(agent), agent: agent, homeDir: r.homeDir, workspaceDir: r.workspaceDir, scope: r.scope, selection: r.selection, state: r.state})
 		}
 	}
 	apply = append(apply, retiredSDDAssetStepList(retiredSDDAssetSteps("agent:retire-sdd-assets:", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil, r.state))...)
@@ -1075,7 +1075,7 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 	return pipeline.StagePlan{Prepare: prepare, Apply: apply}
 }
 
-type nativeReviewAgentStep struct {
+type nativeAgentStep struct {
 	id, homeDir, workspaceDir string
 	agent                     model.AgentID
 	scope                     InstallScope
@@ -1084,31 +1084,31 @@ type nativeReviewAgentStep struct {
 	state                     *runtimeState
 }
 
-func (s nativeReviewAgentStep) ID() string { return s.id }
+func (s nativeAgentStep) ID() string { return s.id }
 
-func nativeReviewAgentSupported(agent model.AgentID) bool {
-	return reviewassets.NativeAgentsSupported(agent)
+func nativeAgentSupported(agent model.AgentID) bool {
+	return nativeagents.NativeAgentsSupported(agent)
 }
 
-func (s nativeReviewAgentStep) Run() error {
+func (s nativeAgentStep) Run() error {
 	adapter := resolveAdapters([]model.AgentID{s.agent})[0]
 	target := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
-	res, err := reviewassets.InstallNativeAgents(target, adapter, reviewassets.InstallOptions{
+	res, err := nativeagents.InstallNativeAgents(target, adapter, nativeagents.InstallOptions{
 		ClaudeModelAssignments:      s.selection.ClaudeModelAssignments,
 		ClaudePhaseAssignments:      s.selection.ClaudePhaseAssignments,
 		KiroModelAssignments:        s.selection.KiroModelAssignments,
 		AntigravityModelAssignments: s.selection.AntigravityModelAssignments,
-		CodeGraphGuidanceMarkdown:   nativeReviewCodeGraphGuidanceMarkdown(s.homeDir, s.selection.CommunityTools),
+		CodeGraphGuidanceMarkdown:   nativeAgentCodeGraphGuidanceMarkdown(s.homeDir, s.selection.CommunityTools),
 	})
 	if err != nil {
-		return fmt.Errorf("install native review agents for %q: %w", s.agent, err)
+		return fmt.Errorf("install native agents for %q: %w", s.agent, err)
 	}
 	if s.changedFiles != nil {
 		*s.changedFiles = append(*s.changedFiles, res.Files...)
 	}
 	if s.state != nil {
 		for _, path := range res.Skipped {
-			s.state.nativeReviewActions = append(s.state.nativeReviewActions, nativeReviewPreservedAction(path))
+			s.state.nativeAgentActions = append(s.state.nativeAgentActions, nativeAgentPreservedAction(path))
 		}
 	}
 	return nil
@@ -1382,8 +1382,8 @@ func (s retiredOpenCodeSDDSettingsStep) Run() error {
 	return nil
 }
 
-func nativeReviewPreservedAction(path string) string {
-	return fmt.Sprintf("Native review agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing gentle-ai install or gentle-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. Gentle AI will not adopt or delete it automatically.", path)
+func nativeAgentPreservedAction(path string) string {
+	return fmt.Sprintf("Native agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing gentle-ai install or gentle-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. Gentle AI will not adopt or delete it automatically.", path)
 }
 
 type managedOpenCodePluginsInstallStep struct {
@@ -1992,13 +1992,6 @@ func (s managedOpenCodePluginsInstallStep) Run() error {
 // it has to be removed, not refreshed.
 const legacyTriggerRulesSection = "trigger-rules"
 
-// routingReviewContract renders the native review execution contract the
-// orchestrator guidance embeds. reviewassets already depends on agentguidance,
-// so the installer passes it through RoutingOptions.ReviewContract instead of
-// agentguidance importing it. It is a variable only so tests can prove the
-// routing step fails closed without it.
-var routingReviewContract agentguidance.ReviewContractSource = reviewassets.ReviewExecutionContractFor
-
 // agentRoutingGuidanceStep delivers the organic routing guidance for one agent.
 //
 // It is deliberately not a component step. Routing guidance is what lets an
@@ -2053,13 +2046,6 @@ func (s agentRoutingGuidanceStep) Run() error {
 	if adapter.Agent() == model.AgentClaudeCode {
 		hookRoot = ResolveAgentConfigDir(s.scope, s.homeDir, s.workspaceDir)
 	}
-	retainedHooks, err := agenthooks.InstallRetainedClaudeHooks(hookRoot, adapter)
-	if err != nil {
-		return fmt.Errorf("install retained Claude hooks for %q: %w", s.agent, err)
-	}
-	if s.changedFiles != nil && retainedHooks.Changed {
-		*s.changedFiles = append(*s.changedFiles, retainedHooks.Files...)
-	}
 	hooks, err := agenthooks.InstallSkillRegistry(hookRoot, adapter)
 	if err != nil {
 		return fmt.Errorf("install skill-registry hook for %q: %w", s.agent, err)
@@ -2091,6 +2077,7 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 	targetDir := routingGuidanceDir(s.homeDir, s.workspaceDir, s.scope, adapter)
 
 	var defaultAgentPlan *opencodedefault.InstallPlan
+	var legacyRemovedOpenCode []string
 	if s.agent == model.AgentOpenCode {
 		settingsPath := routingGuidanceOptions(s.homeDir, s.workspaceDir, adapter).SettingsPath
 		// The default-agent plan must observe settings before the managed
@@ -2100,7 +2087,8 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		if err != nil {
 			return fmt.Errorf("prepare OpenCode default agent: %w", err)
 		}
-		changed, _, err := migrateLegacyOpenCodeAgents(settingsPath, model.AgentOpenCode)
+		changed, removed, err := migrateLegacyOpenCodeAgents(settingsPath, model.AgentOpenCode)
+		legacyRemovedOpenCode = removed
 		if changed && s.changedFiles != nil {
 			*s.changedFiles = append(*s.changedFiles, settingsPath)
 		}
@@ -2108,7 +2096,7 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 			return fmt.Errorf("migrate legacy OpenCode agents: %w", err)
 		}
 	}
-	// legacyRemovedKilo carries the review agents the v3.7.0 marker migration
+	// legacyRemovedKilo and legacyRemovedOpenCode carry the review agents the v3.7.0 marker migration
 	// removed in this run, so their task permissions can be retired below.
 	var legacyRemovedKilo []string
 	if s.agent == model.AgentKilocode {
@@ -2172,9 +2160,9 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		if shareChanged && s.changedFiles != nil {
 			*s.changedFiles = append(*s.changedFiles, settingsPath)
 		}
-		rolesChanged, err := installOpenCodeReviewProviderRoles(settingsPath, model.AgentKilocode)
+		rolesChanged, err := installOpenCodeDelegationPermissions(settingsPath, model.AgentKilocode)
 		if err != nil {
-			return fmt.Errorf("install Kilo review provider roles: %w", err)
+			return fmt.Errorf("install Kilo delegation permissions: %w", err)
 		}
 		parityChanged, err := installOpenCodeFamilyParityAgents(settingsPath, model.AgentKilocode)
 		if err != nil {
@@ -2189,9 +2177,9 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		}
 	}
 	if s.agent == model.AgentOpenCode {
-		changed, err := installOpenCodeReviewProviderRoles(options.SettingsPath, model.AgentOpenCode)
+		changed, err := installOpenCodeDelegationPermissions(options.SettingsPath, model.AgentOpenCode)
 		if err != nil {
-			return fmt.Errorf("install OpenCode review provider roles: %w", err)
+			return fmt.Errorf("install OpenCode delegation permissions: %w", err)
 		}
 		if changed && s.changedFiles != nil {
 			*s.changedFiles = append(*s.changedFiles, options.SettingsPath)
@@ -2200,7 +2188,11 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 		if err != nil {
 			return fmt.Errorf("install OpenCode ODD parity agents: %w", err)
 		}
-		if parityChanged && s.changedFiles != nil {
+		retiredChanged, err := retireOpenCodeFamilyReviewAgents(options.SettingsPath, model.AgentOpenCode, legacyRemovedOpenCode)
+		if err != nil {
+			return fmt.Errorf("retire OpenCode review agents: %w", err)
+		}
+		if (parityChanged || retiredChanged) && s.changedFiles != nil {
 			*s.changedFiles = append(*s.changedFiles, options.SettingsPath)
 		}
 		// default_agent and share were owned by the retired SDD overlay; the
@@ -2252,7 +2244,6 @@ func migrateLegacyOpenCodeAgents(settingsPath string, agent model.AgentID) (bool
 	for _, name := range opencodeagents.Roles(agent) {
 		current[name] = true
 	}
-	rdd := model.SupportsReceiptDrivenDevelopment(agent)
 	changed := false
 	var removedReview []string
 	for name, value := range agents {
@@ -2267,9 +2258,8 @@ func migrateLegacyOpenCodeAgents(settingsPath string, agent model.AgentID) (bool
 		switch {
 		case name == "general", name == "explore":
 			delete(agents, name)
-		case !rdd && opencodeagents.IsReview(name):
-			// The v3.7.0 marker proves ownership of a review agent this
-			// runtime no longer receives.
+		case opencodeagents.IsReview(name):
+			// The v3.7.0 marker proves ownership of a retired review agent.
 			delete(agents, name)
 			removedReview = append(removedReview, name)
 		case current[name]:
@@ -2304,7 +2294,7 @@ func migrateLegacyOpenCodeAgents(settingsPath string, agent model.AgentID) (bool
 }
 
 // retireOpenCodeFamilyReviewAgents removes the review agents earlier releases
-// wrote to a runtime without receipt-driven development. An entry is removed
+// wrote. An entry is removed
 // only while it still has the exact managed shape (a model or variant the user
 // assigned does not make it theirs); any other entry under a review name is the
 // user's and is preserved together with its orchestrator task permission.
@@ -2314,9 +2304,6 @@ func migrateLegacyOpenCodeAgents(settingsPath string, agent model.AgentID) (bool
 // v3.7.0 marker (legacyRemoved). A permission whose agent was already absent
 // carries no ownership proof and is the user's.
 func retireOpenCodeFamilyReviewAgents(settingsPath string, agent model.AgentID, legacyRemoved []string) (bool, error) {
-	if model.SupportsReceiptDrivenDevelopment(agent) {
-		return false, nil
-	}
 	raw, err := os.ReadFile(settingsPath)
 	if os.IsNotExist(err) {
 		return false, nil
@@ -2382,14 +2369,14 @@ func retireOpenCodeFamilyReviewAgents(settingsPath string, agent model.AgentID, 
 	return result.Changed, err
 }
 
-// Provider STATUS can issue these roles without SDD. Keep their task permissions
-// with the OpenCode routing owner, not with the retired SDD overlay.
+// installOpenCodeDelegationPermissions keeps the orchestrator's task
+// permissions with the OpenCode routing owner.
 //
 // The orchestrator prompt relays blocking prompts through the native question
 // tool, which OpenCode denies to custom agents unless their own permission
 // allows it (#4816); v3.7.0 shipped the same rule. A question rule the user
 // already set is kept, and none is written over a user deny policy.
-func installOpenCodeReviewProviderRoles(settingsPath string, agent model.AgentID) (bool, error) {
+func installOpenCodeDelegationPermissions(settingsPath string, agent model.AgentID) (bool, error) {
 	raw, err := os.ReadFile(settingsPath)
 	if err != nil {
 		return false, err
@@ -2419,12 +2406,6 @@ func installOpenCodeReviewProviderRoles(settingsPath string, agent model.AgentID
 	}
 	roles := map[string]any{
 		"gentle-orchestrator": map[string]any{"permission": permission},
-	}
-	if model.SupportsReceiptDrivenDevelopment(agent) {
-		roles["review-refuter"] = opencodeagents.Refuter()
-	}
-	if agent == model.AgentOpenCode {
-		roles["review-validator"] = opencodeagents.Validator()
 	}
 	overlay, err := json.Marshal(map[string]any{"agent": roles})
 	if err != nil {
@@ -2476,11 +2457,8 @@ func userDeniesQuestion(root, orchestrator map[string]any) bool {
 	return false
 }
 
-// installOpenCodeODDParityAgents installs the ODD/JD/review-lens subagents at
-// functional parity with Gentle Shell's global agents (#4471). Prior to this,
-// only gentle-orchestrator, gentleman, review-refuter, and review-validator
-// survived the SDD overlay's retirement; JD and the four review lenses were
-// dropped as collateral.
+// installOpenCodeODDParityAgents installs the ODD and JD subagents at
+// functional parity with Gentle Shell's global agents (#4471).
 func installOpenCodeODDParityAgents(settingsPath string) (bool, error) {
 	return installOpenCodeFamilyParityAgents(settingsPath, model.AgentOpenCode)
 }
@@ -3762,7 +3740,7 @@ func executeTUIInstall(homeDir string, selection model.Selection, resolved plann
 	if runtime.state.piCodeGraph != nil {
 		result.ManualActions = append(result.ManualActions, runtime.state.piCodeGraph.ManualActions...)
 	}
-	result.ManualActions = append(result.ManualActions, runtime.state.nativeReviewActions...)
+	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
 	result.ManualActions = append(result.ManualActions, runtime.state.retiredSDDActions...)
 	return result, orchestrator, runtime.state.codexServiceTier
 }
@@ -4140,11 +4118,11 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 				paths[path] = struct{}{}
 			}
 		}
-		// Native review and Judgment Day agents are installed independently of SDD.
+		// Native agents are installed independently of SDD.
 		// Retired review agents are listed too: the installer may remove them.
-		if names := reviewassets.NativeAgentFileNames(adapter.Agent()); len(names) > 0 {
+		if names := nativeagents.NativeAgentFileNames(adapter.Agent()); len(names) > 0 {
 			dir := adapter.SubAgentsDir(componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter))
-			paths[filepath.Join(dir, reviewassets.OwnershipLedgerFilename)] = struct{}{}
+			paths[filepath.Join(dir, nativeagents.OwnershipLedgerFilename)] = struct{}{}
 			for _, name := range names {
 				paths[filepath.Join(dir, name)] = struct{}{}
 			}
@@ -4556,7 +4534,7 @@ func openCodeLoadedSettingsPath(homeDir, workspaceDir string, adapter agents.Ada
 // retain their existing targetDir-derived routing path. Every runtime receives
 // the review contract source its orchestrator render needs.
 func routingGuidanceOptions(homeDir, workspaceDir string, adapter agents.Adapter) agentguidance.RoutingOptions {
-	options := agentguidance.RoutingOptions{ReviewContract: routingReviewContract}
+	options := agentguidance.RoutingOptions{}
 	if adapter.Agent() == model.AgentOpenCode {
 		options.SettingsPath = effectiveOpenCodeSettingsPath(homeDir, workspaceDir, ScopeGlobal, adapter)
 	}
@@ -4641,14 +4619,14 @@ func piPersonaConfigPaths(homeDir, workspaceDir string, scope InstallScope) []st
 	return []string{persona.PiPersonaConfigPath(ResolveAgentConfigDir(scope, homeDir, workspaceDir))}
 }
 
-func nativeReviewCodeGraphGuidanceMarkdown(homeDir string, selected []model.CommunityToolID) string {
-	if !shouldInjectNativeReviewCodeGraphGuidance(homeDir, selected) {
+func nativeAgentCodeGraphGuidanceMarkdown(homeDir string, selected []model.CommunityToolID) string {
+	if !shouldInjectNativeAgentCodeGraphGuidance(homeDir, selected) {
 		return ""
 	}
 	return communitytool.CodeGraphGuidanceMarkdown()
 }
 
-func shouldInjectNativeReviewCodeGraphGuidance(homeDir string, selected []model.CommunityToolID) bool {
+func shouldInjectNativeAgentCodeGraphGuidance(homeDir string, selected []model.CommunityToolID) bool {
 	for _, tool := range selected {
 		if tool == model.CommunityToolCodeGraph {
 			return true

@@ -53,7 +53,7 @@ func KiroModelID(alias KiroModelAlias) string {
 	}
 }
 
-// KiroModelPresetBalanced lets Kiro route review roles automatically. ODD
+// KiroModelPresetBalanced lets Kiro route judge roles automatically. ODD
 // worker classes have no installed Kiro agent, so presets carry no odd-* keys.
 func KiroModelPresetBalanced() map[string]KiroModelAlias {
 	return map[string]KiroModelAlias{
@@ -61,12 +61,6 @@ func KiroModelPresetBalanced() map[string]KiroModelAlias {
 		"jd-judge-a":   KiroModelAuto,
 		"jd-judge-b":   KiroModelAuto,
 		"jd-fix-agent": KiroModelAuto,
-		"risk":         KiroModelAuto,
-		"readability":  KiroModelAuto,
-		"reliability":  KiroModelAuto,
-		"resilience":   KiroModelAuto,
-		"refuter":      KiroModelAuto,
-		"validator":    KiroModelAuto,
 		"default":      KiroModelAuto,
 	}
 }
@@ -78,12 +72,6 @@ func KiroModelPresetPerformance() map[string]KiroModelAlias {
 		"jd-judge-a":   KiroModelOpus,
 		"jd-judge-b":   KiroModelOpus,
 		"jd-fix-agent": KiroModelSonnet,
-		"risk":         KiroModelOpus,
-		"readability":  KiroModelSonnet,
-		"reliability":  KiroModelOpus,
-		"resilience":   KiroModelOpus,
-		"refuter":      KiroModelOpus,
-		"validator":    KiroModelOpus,
 		"default":      KiroModelSonnet,
 	}
 }
@@ -95,12 +83,6 @@ func KiroModelPresetEconomy() map[string]KiroModelAlias {
 		"jd-judge-a":   KiroModelDeepSeek,
 		"jd-judge-b":   KiroModelQwen,
 		"jd-fix-agent": KiroModelQwen,
-		"risk":         KiroModelDeepSeek,
-		"readability":  KiroModelQwen,
-		"reliability":  KiroModelMiniMax,
-		"resilience":   KiroModelMiniMax,
-		"refuter":      KiroModelDeepSeek,
-		"validator":    KiroModelDeepSeek,
 		"default":      KiroModelQwen,
 	}
 }
@@ -110,6 +92,5 @@ func KiroModelPresetOpenWeight() map[string]KiroModelAlias {
 	base := KiroModelPresetEconomy()
 	base["orchestrator"] = KiroModelGLM
 	base["jd-judge-a"] = KiroModelGLM
-	base["risk"] = KiroModelGLM
 	return base
 }

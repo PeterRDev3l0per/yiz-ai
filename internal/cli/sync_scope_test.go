@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -147,10 +148,10 @@ func TestSyncWorkspaceScopeDeclaresAndVerifiesPersonaWorkspaceTarget(t *testing.
 	if err != nil {
 		t.Fatalf("syncBackupTargetsScoped() error = %v", err)
 	}
-	if !containsString(declared, workspacePrompt) {
+	if !slices.Contains(declared, workspacePrompt) {
 		t.Errorf("workspace persona prompt %q missing from rollback contract; declared = %v", workspacePrompt, declared)
 	}
-	if containsString(declared, globalPrompt) {
+	if slices.Contains(declared, globalPrompt) {
 		t.Errorf("global persona prompt %q declared under workspace scope", globalPrompt)
 	}
 
@@ -486,10 +487,10 @@ func TestRunSyncWorkspaceScopeUpdatesClaudeEngramWithoutGlobalMutation(t *testin
 	if err != nil {
 		t.Fatalf("syncBackupTargetsScoped() error = %v", err)
 	}
-	if !containsString(declared, workspaceEngram) {
+	if !slices.Contains(declared, workspaceEngram) {
 		t.Errorf("workspace engram MCP file %q missing from rollback contract; declared = %v", workspaceEngram, declared)
 	}
-	if containsString(declared, filepath.Join(home, ".claude", "mcp", "engram.json")) {
+	if slices.Contains(declared, filepath.Join(home, ".claude", "mcp", "engram.json")) {
 		t.Errorf("global engram MCP file declared under workspace scope")
 	}
 
@@ -560,10 +561,10 @@ func TestSyncWorkspaceBackupTargetsExcludeHomeOnlyPaths(t *testing.T) {
 			t.Errorf("workspace rollback contract declares a home-only path: %q", path)
 		}
 	}
-	if containsString(declared, filepath.Join(home, ".config", "opencode", "opencode.json")) {
+	if slices.Contains(declared, filepath.Join(home, ".config", "opencode", "opencode.json")) {
 		t.Errorf("global OpenCode settings declared under workspace scope")
 	}
-	if !containsString(declared, filepath.Join(workspace, "opencode.json")) {
+	if !slices.Contains(declared, filepath.Join(workspace, "opencode.json")) {
 		t.Errorf("workspace project settings %q missing from rollback contract; declared = %v", filepath.Join(workspace, "opencode.json"), declared)
 	}
 }

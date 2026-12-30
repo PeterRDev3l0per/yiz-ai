@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -21,11 +20,13 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/tui"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/screens"
@@ -373,87 +374,6 @@ func TestRunArgsNativeSDDCommandsNoLongerDispatch(t *testing.T) {
 	}
 }
 
-func TestRunArgsDispatchesNativeReviewOperationsBeforePlatformValidation(t *testing.T) {
-	origEnsure := ensureCurrentOSSupported
-	t.Cleanup(func() { ensureCurrentOSSupported = origEnsure })
-	ensureCurrentOSSupported = func() error { return fmt.Errorf("unsupported platform") }
-
-	for _, test := range []struct {
-		command string
-		want    string
-	}{
-		{command: "review-resume", want: "review-resume requires --cwd and --lineage"},
-		{command: "review-bundle-export", want: "review-bundle-export requires --cwd, --lineage, and --out"},
-		{command: "review-bundle-import", want: "review-bundle-import requires --cwd and --bundle"},
-		{command: "review-validate", want: "review-validate requires --cwd"},
-	} {
-		t.Run(test.command, func(t *testing.T) {
-			var output bytes.Buffer
-			err := RunArgs([]string{test.command}, &output)
-			if err == nil || !strings.Contains(err.Error(), test.want) {
-				t.Fatalf("RunArgs(%s) error = %v, want %q", test.command, err, test.want)
-			}
-		})
-	}
-}
-
-func TestRunArgsReviewSubcommandHelpExitsSuccessfully(t *testing.T) {
-	for _, command := range []string{"review-resume", "review-validate", "review-bundle-export", "review-bundle-import"} {
-		t.Run(command, func(t *testing.T) {
-			var output bytes.Buffer
-			if err := RunArgs([]string{command, "--help"}, &output); err != nil {
-				t.Fatalf("RunArgs(%s --help) error = %v", command, err)
-			}
-			if !strings.Contains(output.String(), "Usage: gentle-ai "+command+" [flags]") {
-				t.Fatalf("RunArgs(%s --help) output:\n%s", command, output.String())
-			}
-		})
-	}
-}
-
-func TestRunArgsDispatchesCompactReviewFacadeBeforePlatformValidation(t *testing.T) {
-	origEnsure := ensureCurrentOSSupported
-	t.Cleanup(func() { ensureCurrentOSSupported = origEnsure })
-	ensureCurrentOSSupported = func() error { return fmt.Errorf("unsupported platform") }
-
-	var output bytes.Buffer
-	if err := RunArgs([]string{"review", "--help"}, &output); err != nil {
-		t.Fatalf("RunArgs(review --help) error = %v", err)
-	}
-	if !strings.Contains(output.String(), "review <acknowledge-approved|capture-result|capture-correction-plan|capture-refuter|capture-unachievable|capture-validation|lens-context|capabilities|assess|start|validate|status|repair|invalidate|abandon|recover|reclaim|store-reset|inspect-authority|inspect-candidate|reopen-results|schema|opencode-transport>") {
-		t.Fatalf("compact review help missing:\n%s", output.String())
-	}
-	for _, retired := range []string{"preserve-result", "dispose-result"} {
-		if strings.Contains(output.String(), retired) {
-			t.Fatalf("compact review help still advertises retired %q:\n%s", retired, output.String())
-		}
-	}
-	output.Reset()
-	if err := RunArgs([]string{"review", "repair", "--help"}, &output); err != nil || !strings.Contains(output.String(), "provider-owned") {
-		t.Fatalf("RunArgs(review repair --help) = %v\n%s", err, output.String())
-	}
-}
-
-func TestRunArgsDispatchesReviewModeBeforePlatformValidation(t *testing.T) {
-	origEnsure := ensureCurrentOSSupported
-	t.Cleanup(func() { ensureCurrentOSSupported = origEnsure })
-	ensureCurrentOSSupported = func() error { return fmt.Errorf("unsupported platform") }
-
-	var output bytes.Buffer
-	if err := RunArgs([]string{"review", "mode", "--help"}, &output); err != nil {
-		t.Fatalf("RunArgs(review mode --help) error = %v", err)
-	}
-	if !strings.Contains(output.String(), "gentle-ai review mode <enable|disable|status>") {
-		t.Fatalf("review mode help missing:\n%s", output.String())
-	}
-
-	output.Reset()
-	err := RunArgs([]string{"review", "mode", "toggle"}, &output)
-	if err == nil || !strings.Contains(err.Error(), "unknown review mode command") {
-		t.Fatalf("RunArgs(review mode toggle) error = %v", err)
-	}
-}
-
 // TestListBackupsFallsBackGracefullyForOldManifests verifies that old manifests
 // without Source/Description are still returned (not skipped) and can be displayed
 // via DisplayLabel without panicking.
@@ -655,9 +575,8 @@ func TestTUIExecutePiBackgroundChoiceRecordsDefaultOnMarker(t *testing.T) {
 	}
 }
 
-func TestTUIExecuteWithBackgroundPreservesConcurrentCLIStateMutation(t *testing.T) {
+func TestTUIExecuteWithBackgroundHoldsTheStateLockUntilPublication(t *testing.T) {
 	home := t.TempDir()
-	candidate := buildAppCandidateBinary(t)
 	setupMockHome(t, home)
 
 	initialRecordedAt := time.Now().UTC().Add(-time.Hour)
@@ -698,20 +617,13 @@ func TestTUIExecuteWithBackgroundPreservesConcurrentCLIStateMutation(t *testing.
 		t.Fatal("TUI did not reach final state publication")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(ctx, candidate, "review", "mode", "enable", "--scope", "global")
-	command.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
-	output, err := command.CombinedOutput()
-	if err == nil {
-		t.Fatalf("candidate review mode enable succeeded while TUI owned the install-state transaction:\n%s", output)
-	}
-	intermediate, err := state.Read(home)
+	lockPath, err := statecoord.LockPath(home)
 	if err != nil {
-		t.Fatalf("read state after contended candidate review mode enable: %v", err)
+		t.Fatalf("install state lock path: %v", err)
 	}
-	if intermediate.RDDMode != "off" || intermediate.RDDModeRecordedAt == nil || !intermediate.RDDModeRecordedAt.Equal(initialRecordedAt) {
-		t.Fatalf("contended candidate review mode enable changed persisted state: %#v", intermediate)
+	if held, err := filelock.Acquire(lockPath); err == nil {
+		_ = held.Release()
+		t.Fatal("a second writer acquired the install-state lock while the TUI owned the transaction")
 	}
 
 	release()
@@ -724,39 +636,18 @@ func TestTUIExecuteWithBackgroundPreservesConcurrentCLIStateMutation(t *testing.
 		t.Fatal("TUI did not finish final state publication")
 	}
 
-	command = exec.CommandContext(ctx, candidate, "review", "mode", "enable", "--scope", "global")
-	command.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
-	output, err = command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("candidate review mode enable retry failed: %v\n%s", err, output)
+	held := holdCanonicalInstallStateLock(t, home)
+	if err := held.Release(); err != nil {
+		t.Fatal(err)
 	}
 
 	final, err := state.Read(home)
 	if err != nil {
 		t.Fatalf("read final install state: %v", err)
 	}
-	if final.RDDMode != "on" || final.RDDModeRecordedAt == nil || !final.RDDModeRecordedAt.After(initialRecordedAt) || final.BackgroundIntent != model.OpenCodeBackgroundOn || !final.SelectionConfigured || final.Preset != model.PresetCustom || !slices.Equal(final.InstalledAgents, []string{string(model.AgentOpenCode)}) {
-		t.Fatalf("final install state lost retried CLI review-mode mutation or TUI-owned fields: %#v", final)
+	if final.RDDMode != "off" || final.RDDModeRecordedAt == nil || !final.RDDModeRecordedAt.Equal(initialRecordedAt) || final.BackgroundIntent != model.OpenCodeBackgroundOn || !final.SelectionConfigured || final.Preset != model.PresetCustom || !slices.Equal(final.InstalledAgents, []string{string(model.AgentOpenCode)}) {
+		t.Fatalf("final install state lost earlier or TUI-owned fields: %#v", final)
 	}
-}
-
-func buildAppCandidateBinary(t *testing.T) string {
-	t.Helper()
-	binary := filepath.Join(t.TempDir(), "gentle-ai")
-	if runtime.GOOS == "windows" {
-		binary += ".exe"
-	}
-	// A cold build of the whole binary on a shared CI runner can exceed
-	// 30s; the cap only guards against a hung toolchain, not build speed.
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	// This fixture tests runtime state, not VCS metadata. Avoid consulting
-	// ambient repository ancestry when building from a linked worktree.
-	command := exec.CommandContext(ctx, "go", "build", "-buildvcs=false", "-o", binary, "../../cmd/gentle-ai")
-	if output, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("build candidate binary: %v\n%s", err, output)
-	}
-	return binary
 }
 
 func TestTuiInstallOnThenSyncRefreshesCanonicalAndRefusesTamperedOpenCodeActivation(t *testing.T) {
@@ -921,9 +812,9 @@ func TestTuiSyncClaudeModelConfigWritesSelectedAssignments(t *testing.T) {
 	}
 
 	assignments := map[string]model.ClaudeModelAlias{
-		"review-risk": model.ClaudeModelHaiku,
-		"jd-judge-a":  model.ClaudeModelHaiku,
-		"default":     model.ClaudeModelHaiku,
+		"jd-fix-agent": model.ClaudeModelHaiku,
+		"jd-judge-a":   model.ClaudeModelHaiku,
+		"default":      model.ClaudeModelHaiku,
 	}
 
 	changed, err := tuiSync(home)(&model.SyncOverrides{
@@ -937,7 +828,7 @@ func TestTuiSyncClaudeModelConfigWritesSelectedAssignments(t *testing.T) {
 		t.Fatal("tuiSync Claude model config changed 0 files, want Claude assets written")
 	}
 
-	for _, name := range []string{"review-risk.md", "jd-judge-a.md"} {
+	for _, name := range []string{"jd-fix-agent.md", "jd-judge-a.md"} {
 		path := filepath.Join(home, ".claude", "agents", name)
 		body, err := os.ReadFile(path)
 		if err != nil {
@@ -972,7 +863,7 @@ func TestTuiSyncModelConfigPropagatesAssignmentWriteFailure(t *testing.T) {
 	original := state.InstallState{
 		InstalledAgents:          []string{string(model.AgentClaudeCode)},
 		CommunityToolsConfigured: true,
-		ClaudeModelAssignments:   map[string]string{"review-risk": "haiku"},
+		ClaudeModelAssignments:   map[string]string{"jd-fix-agent": "haiku"},
 	}
 	if err := state.Write(home, original); err != nil {
 		t.Fatalf("state.Write: %v", err)
@@ -990,7 +881,7 @@ func TestTuiSyncModelConfigPropagatesAssignmentWriteFailure(t *testing.T) {
 	_, err := tuiSync(home)(&model.SyncOverrides{
 		TargetAgents: []model.AgentID{model.AgentClaudeCode},
 		ClaudeModelAssignments: map[string]model.ClaudeModelAlias{
-			"review-risk": model.ClaudeModelSonnet,
+			"jd-fix-agent": model.ClaudeModelSonnet,
 		},
 	})
 	if err == nil {
@@ -1013,11 +904,11 @@ func TestTuiSyncClaudePhaseAssignmentsPersistAndGenerateEffort(t *testing.T) {
 	}
 
 	phaseAssignments := model.ClaudePhaseAssignmentsFromLegacy(map[string]model.ClaudeModelAlias{
-		"review-risk": model.ClaudeModelSonnet,
-		"jd-judge-a":  model.ClaudeModelSonnet,
-		"default":     model.ClaudeModelSonnet,
+		"jd-fix-agent": model.ClaudeModelSonnet,
+		"jd-judge-a":   model.ClaudeModelSonnet,
+		"default":      model.ClaudeModelSonnet,
 	})
-	phaseAssignments["review-risk"] = model.ClaudePhaseAssignment{
+	phaseAssignments["jd-fix-agent"] = model.ClaudePhaseAssignment{
 		Model:  model.ClaudeModelSonnet,
 		Effort: model.ClaudeEffortMax,
 	}
@@ -1037,25 +928,25 @@ func TestTuiSyncClaudePhaseAssignmentsPersistAndGenerateEffort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("state.Read: %v", err)
 	}
-	reviewState, ok := persisted.ClaudePhaseAssignments["review-risk"]
+	fixState, ok := persisted.ClaudePhaseAssignments["jd-fix-agent"]
 	if !ok {
-		t.Fatalf("persisted state missing claude_phase_assignments.review-risk: %#v", persisted.ClaudePhaseAssignments)
+		t.Fatalf("persisted state missing claude_phase_assignments.jd-fix-agent: %#v", persisted.ClaudePhaseAssignments)
 	}
-	if reviewState.Model != string(model.ClaudeModelSonnet) || reviewState.Effort != string(model.ClaudeEffortMax) {
-		t.Fatalf("persisted review-risk = %#v, want sonnet/max", reviewState)
+	if fixState.Model != string(model.ClaudeModelSonnet) || fixState.Effort != string(model.ClaudeEffortMax) {
+		t.Fatalf("persisted jd-fix-agent = %#v, want sonnet/max", fixState)
 	}
 	if persisted.ClaudeModelAssignments != nil {
 		t.Fatalf("legacy claude_model_assignments should be cleared when phase assignments are persisted; got %#v", persisted.ClaudeModelAssignments)
 	}
 
-	reviewAgent := filepath.Join(home, ".claude", "agents", "review-risk.md")
+	reviewAgent := filepath.Join(home, ".claude", "agents", "jd-fix-agent.md")
 	body, err := os.ReadFile(reviewAgent)
 	if err != nil {
 		t.Fatalf("ReadFile(%s): %v", reviewAgent, err)
 	}
 	for _, want := range []string{"model: sonnet", "effort: max"} {
 		if !strings.Contains(string(body), want) {
-			t.Fatalf("review-risk agent missing %q; got:\n%s", want, body)
+			t.Fatalf("jd-fix-agent agent missing %q; got:\n%s", want, body)
 		}
 	}
 
@@ -1106,7 +997,7 @@ func TestTuiSyncClaudePhaseAssignmentsPersistAndGenerateEffort(t *testing.T) {
 		t.Fatalf("ReadFile(%s) after second sync: %v", reviewAgent, err)
 	}
 	if !bytes.Equal(afterReview, beforeReview) {
-		t.Fatalf("review-risk agent changed after idempotent sync")
+		t.Fatalf("jd-fix-agent agent changed after idempotent sync")
 	}
 	afterJudge, err := os.ReadFile(judgeAgent)
 	if err != nil {

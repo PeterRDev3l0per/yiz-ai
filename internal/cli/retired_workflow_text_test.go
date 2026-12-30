@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -23,15 +22,6 @@ var retiredWorkflowText = regexp.MustCompile(`(?i)sdd|openspec`)
 func TestCLIHelpShowsNoRetiredWorkflowText(t *testing.T) {
 	outputs := map[string]string{
 		"dry-run": RenderDryRun(InstallResult{Selection: model.Selection{SDDMode: model.SDDModeMulti}}),
-	}
-	for name, run := range map[string]func(*bytes.Buffer) error{
-		"review store-reset --help": func(out *bytes.Buffer) error { return RunReviewStoreReset([]string{"--help"}, out) },
-	} {
-		var out bytes.Buffer
-		if err := run(&out); err != nil {
-			t.Fatalf("%s: %v", name, err)
-		}
-		outputs[name] = out.String()
 	}
 	for name, output := range outputs {
 		if match := retiredWorkflowText.FindString(output); match != "" {

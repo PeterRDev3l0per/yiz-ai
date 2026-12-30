@@ -24,7 +24,7 @@ func TestODDOnlyEmbeddedInventory(t *testing.T) {
 		name := entry.Name()
 		for _, part := range parts {
 			if strings.HasPrefix(part, "sdd-") || strings.HasPrefix(part, "gentle-sdd-") || part == "sdd" || part == "openspec-convention.md" {
-				// Existing orchestrators are mixed ODD/RDD assets; their
+				// Existing orchestrators are mixed assets; their
 				// SDD content must be rewritten, not removed wholesale.
 				if name != "sdd-orchestrator.md" {
 					forbidden = append(forbidden, path)
@@ -45,7 +45,7 @@ func TestODDOnlyEmbeddedInventory(t *testing.T) {
 	}
 	for _, runtime := range []string{"claude", "opencode", "gemini", "antigravity", "codex", "cursor", "kiro", "kimi", "hermes", "generic", "qwen", "windsurf"} {
 		if !orchestrators[runtime] {
-			t.Errorf("%s lost its ODD/RDD orchestrator asset", runtime)
+			t.Errorf("%s lost its ODD orchestrator asset", runtime)
 		}
 	}
 	if len(forbidden) != 0 {
@@ -68,9 +68,8 @@ func TestKimiInstalledPromptAndAgentReferences(t *testing.T) {
 			t.Errorf("Kimi system prompt lost %s", include)
 		}
 	}
-	if !strings.Contains(MustRead("kimi/orchestrator.md"), "Organic Driven Development Is The Default Workflow") ||
-		!strings.Contains(MustRead("kimi/orchestrator.md"), "Review Execution Contract") {
-		t.Error("Kimi ODD/RDD orchestrator asset is missing its active contracts")
+	if !strings.Contains(MustRead("kimi/orchestrator.md"), "Organic Driven Development Is The Default Workflow") {
+		t.Error("Kimi ODD orchestrator asset is missing its active contract")
 	}
 	if !strings.Contains(agent, "name: gentleman") || !strings.Contains(agent, "extend: default") {
 		t.Error("Kimi gentleman agent lost its identity/default extension")
@@ -155,8 +154,8 @@ func TestClaudeODDOnlyOrchestrator(t *testing.T) {
 		"{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
 		"{{GENTLE_AI_ODD_SECTION:Language Domain Contract}}",
 		"{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
-		"Lossless Blocking Prompts", "Gentle AI Provider Defect Handoff",
-		"Native Checking Contract", "Review Execution Contract", "#### Delegation Triggers", // S9 C4 renamed the heading
+		"Lossless Blocking Prompts",
+		"Native Checking Contract", "#### Delegation Triggers", // S9 C4 renamed the heading
 		"worker classes, not installed named agents", "Claude ODD worker assignments",
 		"Agent tool `model` and `effort`", "including when to omit `effort`",
 	} {
@@ -193,8 +192,8 @@ func TestPrimaryODDOnlyOrchestrator(t *testing.T) {
 			for _, required := range []string{
 				"{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
 				"{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
-				"Lossless Blocking Prompts", "Gentle AI Provider Defect Handoff",
-				"#### Delegation Triggers", "Native Checking Contract", "Review Execution Contract", // S9 C4 renamed the heading
+				"Lossless Blocking Prompts",
+				"#### Delegation Triggers", "Native Checking Contract", // S9 C4 renamed the heading
 			} {
 				if !strings.Contains(content, required) {
 					t.Errorf("missing %q", required)
@@ -229,7 +228,7 @@ func TestPrimaryODDOnlyOrchestrator(t *testing.T) {
 }
 
 // TestRemainingODDOnlyOrchestrators covers mixed prompts retained for migration.
-// Their RDD, language, and delegation contracts must survive SDD removal.
+// Their language and delegation contracts must survive SDD removal.
 func TestRemainingODDOnlyOrchestrators(t *testing.T) {
 	for _, runtime := range []string{"antigravity", "cursor", "gemini", "hermes", "kimi", "kiro", "qwen", "windsurf"} {
 		t.Run(runtime, func(t *testing.T) {
@@ -238,8 +237,8 @@ func TestRemainingODDOnlyOrchestrators(t *testing.T) {
 				"{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
 				"{{GENTLE_AI_ODD_SECTION:Language Domain Contract}}",
 				"{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
-				"Lossless Blocking Prompts", "Gentle AI Provider Defect Handoff",
-				"#### Delegation Triggers", "Native Checking Contract", "Review Execution Contract", // S9 C4 renamed the heading
+				"Lossless Blocking Prompts",
+				"#### Delegation Triggers", "Native Checking Contract", // S9 C4 renamed the heading
 			} {
 				if !strings.Contains(content, required) {
 					t.Errorf("missing %q", required)
@@ -442,16 +441,15 @@ func TestOrchestratorsProjectOrganicRouting(t *testing.T) {
 }
 
 func TestAllShippedOrchestratorsKeepDeliveryUnmanaged(t *testing.T) {
-	const ordinaryDelivery = "Commit, push, PR, direct-main, emergency, and release gates are informational and unmanaged; ordinary repository policy decides delivery and they never reopen review for unchanged content."
-	const receiptValidation = "Commit, push, PR, direct-main, emergency, and release gates validate the same exact owner-issued receipt/authorization"
+	const ordinaryDelivery = "Commit, push, PR, direct-main, emergency, and release gates follow ordinary repository policy; checking output never authorizes delivery."
 
+	shared := markdownSection(MustRead("skills/_shared/odd-orchestrator-sections.md"), "<!-- odd-orchestrator-section:Native Checking Contract:start -->")
+	if !strings.Contains(shared, ordinaryDelivery) {
+		t.Fatal("shared checking contract does not leave delivery to ordinary repository policy")
+	}
 	for _, path := range allSDDOrchestratorAssetPaths(t) {
-		content := MustRead(path)
-		if !strings.Contains(content, ordinaryDelivery) {
-			t.Fatalf("%s does not leave delivery to ordinary repository policy", path)
-		}
-		if strings.Contains(content, receiptValidation) {
-			t.Fatalf("%s retains receipt-gated delivery guidance", path)
+		if !strings.Contains(MustRead(path), "{{GENTLE_AI_ODD_SECTION:Native Checking Contract}}") {
+			t.Fatalf("%s does not carry the shared checking contract", path)
 		}
 	}
 }
@@ -556,17 +554,15 @@ func normalizedWords(s string) string {
 }
 
 // TestAllEmbeddedAssetsAreReadable checks every shipped asset through the
-// public reader and pins the ODD routing and review payloads that must survive.
+// public reader and pins the ODD routing and Judgment Day payloads that must survive.
 func TestAllEmbeddedAssetsAreReadable(t *testing.T) {
 	for _, path := range append(allODDOrchestratorAssetPaths(t),
 		"skills/_shared/odd-orchestrator-sections.md",
-		"skills/_shared/review-ledger-contract.md",
-		"opencode/plugins/opencode-review-transport.ts",
-		"claude/agents/review-risk.md",
+		"claude/agents/jd-judge-a.md",
 		"skills/go-testing/SKILL.md",
 	) {
 		if _, err := fs.Stat(FS, path); err != nil {
-			t.Errorf("retained ODD/review payload %s is missing: %v", path, err)
+			t.Errorf("retained ODD payload %s is missing: %v", path, err)
 		}
 	}
 	count := 0
@@ -623,7 +619,6 @@ func TestOpenCodeEmbeddedAssetLayout(t *testing.T) {
 	wantAgents := map[string]bool{
 		"gentle-ai-explore.md": true, "gentle-ai-verify.md": true, "gentle-ai-worker.md": true,
 		"jd-judge-a.md": true, "jd-judge-b.md": true, "jd-fix-agent.md": true,
-		"review-risk.md": true, "review-readability.md": true, "review-reliability.md": true, "review-resilience.md": true,
 	}
 	if len(agentEntries) != len(wantAgents) {
 		t.Fatalf("opencode agents count = %d, want %d parity agents", len(agentEntries), len(wantAgents))
@@ -654,10 +649,10 @@ func TestOpenCodeEmbeddedAssetLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDir(opencode/plugins) error = %v", err)
 	}
-	if len(pluginEntries) != 3 {
-		t.Fatalf("opencode plugins count = %d, want 3 retained plugins", len(pluginEntries))
+	if len(pluginEntries) != 2 {
+		t.Fatalf("opencode plugins count = %d, want 2 retained plugins", len(pluginEntries))
 	}
-	wantPlugins := map[string]bool{"model-variants.ts": true, "opencode-review-transport.ts": true, "skill-registry.ts": true}
+	wantPlugins := map[string]bool{"model-variants.ts": true, "skill-registry.ts": true}
 	for _, entry := range pluginEntries {
 		if !wantPlugins[entry.Name()] {
 			t.Fatalf("unexpected plugin entry = %q", entry.Name())
@@ -677,37 +672,6 @@ func TestOpenCodeBackgroundPolicyMarkersAreBalanced(t *testing.T) {
 	}
 	if !strings.HasPrefix(trimmed, start+"\n") || !strings.HasSuffix(trimmed, "\n"+end) {
 		t.Fatalf("background policy markers are not balanced around the complete asset")
-	}
-}
-
-// TestOpenCodeReviewTransportPluginContract pins the adapter-minimality
-// boundary: the plugin correlates one host Task with one Go process, while Go
-// owns all prompt, schema, admission, and capture semantics.
-func TestOpenCodeReviewTransportPluginContract(t *testing.T) {
-	source, err := Read("opencode/plugins/opencode-review-transport.ts")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{`gentle-ai.provider-transport/v1`, `"review", "opencode-transport"`, `RELAY_REGISTRY_KEY`, `reviewRelayRegistry()`, `output.args.prompt = (await relay.prompt).prompt`, `output.output = await registration.relay.complete(output.output)`, `"tool.execute.before"`, `"tool.execute.after"`,
-		// A refused relay start must fail the Task loudly and never launch an
-		// unbound child: the before hook poisons the Task prompt and the after
-		// hook replaces child output with the typed refusal, so a host runtime
-		// that swallows hook errors still cannot deliver an unbound child's
-		// prose as a reviewer completion.
-		`opencode_review_transport_relay_refused`, `refused.set(key, reason)`, `output.args.prompt = relayRefusedPrompt(reason)`, `output.output = relayRefusedOutput(refusal)`,
-		// Issue #3049 binary handshake: the plugin probes PATH for gentle-ai
-		// before spawning the relay child and refuses with two typed codes
-		// that route through the same refused-prompt / refused-output
-		// machinery so a refused handshake still fails the Task loudly.
-		`opencode_review_transport_binary_skew`, `opencode_review_transport_binary_unavailable`, `MIN_GENTLE_AI_VERSION`} {
-		if !strings.Contains(source, want) {
-			t.Fatalf("transport plugin missing %q", want)
-		}
-	}
-	for _, forbidden := range []string{"GENTLE_AI_REVIEW_BINDING", "repository_context", "review lens-context", "capture-result", "preserve-result", "opencode_runtime_provenance", "JSON.parse(output.output)", "writeFile", "link(", "chmod("} {
-		if strings.Contains(source, forbidden) {
-			t.Fatalf("transport plugin retains Go-owned behavior %q", forbidden)
-		}
 	}
 }
 
@@ -882,8 +846,8 @@ func TestClaudeEmbeddedAssetLayout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadDir(claude/agents) error = %v", err)
 	}
-	if len(agentEntries) != 8 {
-		t.Fatalf("claude agents count = %d, want 8 retained review/Judgment Day agents", len(agentEntries))
+	if len(agentEntries) != 3 {
+		t.Fatalf("claude agents count = %d, want 3 Judgment Day agents", len(agentEntries))
 	}
 }
 
@@ -905,78 +869,8 @@ func TestEngramEmbeddedAssetLayout(t *testing.T) {
 	}
 }
 
-func TestFourRReviewAgentAssets(t *testing.T) {
-	reviewAgents := []string{"review-risk", "review-readability", "review-reliability", "review-resilience"}
-	nativeDirs := []string{"claude/agents", "cursor/agents", "kiro/agents"}
-	agentRules := map[string][]string{
-		"review-risk": {
-			"Rule sources: ai-course-2 slides",
-			"Flag when secrets, tokens, API keys, JWT secrets, or DB URLs are hardcoded",
-			"Block when authz is enforced only in the frontend",
-			"Do not flag when React default escaping is used",
-		},
-		"review-readability": {
-			"Rule sources: ai-course-2 slides",
-			"Flag magic numbers that should be named constants",
-			"Flag long parameter lists that should be parameter objects",
-			"Do not flag a small helper or inline constant",
-		},
-		"review-reliability": {
-			"Rule sources: ai-course-2 slides",
-			"Block behavior changes without tests that assert externally visible contract",
-			"Block when CI can pass with `test.only`",
-			"Do not flag intentional reliance on built-in async waiting/trace visibility",
-		},
-		"review-resilience": {
-			"Rule sources: ai-course-2 slides",
-			"Flag failures with no fallback, retry, or graceful-degradation path",
-			"prod error rate > 1% investigate, > 2% emergency, > 5% all hands",
-			"Do not flag explicitly low-impact expected issues",
-		},
-	}
-
-	for _, dir := range nativeDirs {
-		for _, agent := range reviewAgents {
-			content := MustRead(dir + "/" + agent + ".md")
-			for _, want := range []string{"read-only reviewer", "severity: BLOCKER | CRITICAL | WARNING | SUGGESTION", "If clean, return an empty `findings` array and a non-empty `evidence` array."} {
-				if !strings.Contains(content, want) {
-					t.Fatalf("%s/%s.md missing %q", dir, agent, want)
-				}
-			}
-			for _, want := range agentRules[agent] {
-				if !strings.Contains(content, want) {
-					t.Fatalf("%s/%s.md missing concrete 4R rule %q", dir, agent, want)
-				}
-			}
-		}
-	}
-
-	for _, agent := range reviewAgents {
-		md := MustRead("kimi/agents/" + agent + ".md")
-		yaml := MustRead("kimi/agents/" + agent + ".yaml")
-		if !strings.Contains(md, "name: "+agent+"\n") || !strings.Contains(yaml, "system_prompt_path: ./"+agent+".md") {
-			t.Fatalf("kimi review agent %s missing frontmatter name or YAML binding", agent)
-		}
-	}
-
-	// OpenCode reviews use the retained transport plugin rather than an SDD
-	// overlay. TestOpenCodeReviewTransportPluginContract pins that route.
-}
-
 func TestRetiredSDDLedgerGuidanceAbsentFromDistributedAssets(t *testing.T) {
 	paths := []string{"skills/work-unit-commits/SKILL.md"}
-	for _, lens := range []string{"risk", "readability", "reliability", "resilience"} {
-		path := "kimi/agents/review-" + lens + ".md"
-		paths = append(paths, path)
-		content := MustRead(path)
-		if !strings.HasPrefix(content, "---\nname: review-"+lens+"\n") ||
-			!strings.Contains(content, "\nmodel: inherit\nreadonly: true\nbackground: false\n---\n") {
-			t.Errorf("%s lost its native lens frontmatter", path)
-		}
-		if !strings.Contains(content, "native") {
-			t.Errorf("%s does not describe native rendering", path)
-		}
-	}
 	for _, path := range paths {
 		content := strings.ToLower(MustRead(path))
 		for _, retired := range []string{"sdd-tasks", "sdd relationship", "review ledger contract", "openspec/changes/", "sdd/{change-name}/review-ledger"} {
@@ -1398,8 +1292,8 @@ func TestEmbeddedAssetCount(t *testing.T) {
 
 	// Only retained skills with embedded files count; deleted SDD directories
 	// contain no embedded assets.
-	if skillDirs != 16 {
-		t.Fatalf("expected 16 retained skill directories, got %d", skillDirs)
+	if skillDirs != 14 {
+		t.Fatalf("expected 14 retained skill directories, got %d", skillDirs)
 	}
 
 	// Verify each skill directory has a SKILL.md.
@@ -1408,7 +1302,7 @@ func TestEmbeddedAssetCount(t *testing.T) {
 			continue
 		}
 		if entry.Name() == "_shared" {
-			for _, sharedFile := range []string{"README.md", "persistence-contract.md", "engram-convention.md", "odd-orchestrator-sections.md", "review-ledger-contract.md", "review-ledger-contract-pi.md", "research-lifecycle.md", "skill-resolver.md"} {
+			for _, sharedFile := range []string{"README.md", "persistence-contract.md", "engram-convention.md", "odd-orchestrator-sections.md", "research-lifecycle.md", "skill-resolver.md"} {
 				sharedPath := "skills/_shared/" + sharedFile
 				if _, err := Read(sharedPath); err != nil {
 					t.Fatalf("shared directory missing %q: %v", sharedFile, err)
@@ -1496,31 +1390,17 @@ func TestODDOrchestratorsDoNotRequireRetiredRuntimeAttempts(t *testing.T) {
 func TestODDOrchestratorsProjectNativeCheckingWithoutPromptOwnedLenses(t *testing.T) {
 	for _, path := range allODDOrchestratorAssetPaths(t) {
 		content := MustRead(path)
-		section := markdownSection(content, "#### Native Checking Contract")
+		section := markdownSection(MustRead("skills/_shared/odd-orchestrator-sections.md"), "<!-- odd-orchestrator-section:Native Checking Contract:start -->")
 		if section == "" {
 			t.Fatalf("%s missing Native Checking Contract", path)
 		}
 		for _, required := range []string{
-			"Native RAR owns verification applicability",
-			"bounded zero/one/four-lens plan",
-			"never select lenses or author PASS",
-			"passive ordinary document or image",
-			"structural readback",
-			"trivial passive documentation-only edit",
-			"structural readback is the complete proportional check",
-			"do not open a separate semantic-verification or heavy review ceremony",
-			"applicable verifier is unavailable",
-			"preserve the typed unavailable result",
-			"never invent PASS, retry indefinitely, or escalate into extra ceremony",
+			"A passive ordinary document or image needs structural readback, no semantic-verification subagent or ceremony.",
+			"If an applicable verifier is unavailable, report it as unavailable; never invent a pass, retry indefinitely, or escalate into extra ceremony.",
 			"A failed check is diagnosed, fixed and rerun within its limits. An applicable quick check runs once.",
 			"Long or very-long work gets one cost/side-effect forecast",
-			// harness-continuity S3: continuity and missing proof are stated
-			// once, in the ODD Close; checking points at it and never keeps a
-			// generic decision license.
 			"Continuity and missing proof follow the ODD Close (step 7).",
-			"Functional proof and adversarial review both project as **Checking**",
-			"One immutable candidate permits at most one scoped correction; further corrections follow **Correction bounds**.",
-			"never reopen review for unchanged content",
+			"Functional proof and independent verification both project as **Checking**, under **Correction bounds**.",
 		} {
 			if !strings.Contains(section, required) {
 				t.Fatalf("%s native checking contract missing %q", path, required)
@@ -1799,7 +1679,7 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 	verifier := resolvedAgentContract(t, "opencode/agents/gentle-ai-verify.md")
 	shared := MustRead("skills/_shared/odd-orchestrator-sections.md")
 	gates := map[string]string{}
-	for _, name := range []string{"Delegated Verification Gate (MANDATORY)", "Delegated Verification Gate (MANDATORY) (ODD only)"} {
+	for _, name := range []string{"Delegated Verification Gate (MANDATORY)"} {
 		start := "<!-- odd-orchestrator-section:" + name + ":start -->"
 		end := "<!-- odd-orchestrator-section:" + name + ":end -->"
 		_, rest, ok := strings.Cut(shared, start)
@@ -1866,8 +1746,8 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 			t.Errorf("shared section %q keeps the unconditional probe-commit sentence", name)
 		}
 	}
-	if high := "a fresh read-only worker that re-runs the verification commands and inspects the diff without the writer's context."; !strings.Contains(gates["Delegated Verification Gate (MANDATORY) (ODD only)"], high) {
-		t.Errorf("ODD-only gate lost the main High bullet text %q", high)
+	if high := "a fresh read-only worker that re-runs the verification commands and inspects the diff without the writer's context."; !strings.Contains(gates["Delegated Verification Gate (MANDATORY)"], high) {
+		t.Errorf("the gate lost the main High bullet text %q", high)
 	}
 
 	// Replaced sentences are gone from the verifier, the shared sections, and
@@ -1900,7 +1780,6 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 	for _, want := range []string{
 		"Read-only means no edits to the repository or its git state",
 		"Verify the request, not the writer's work",
-		"Do not use review lenses. RDD review remains independent and parent-owned.",
 		"Before returning, list every scratch directory you created by exact path in your result so the parent removes it; never delete it yourself.",
 		"the parent resolves every unmet item before closing, under the gate's **Correction bounds**.",
 	} {
@@ -2001,7 +1880,7 @@ func resolvedAgentContract(t *testing.T, path string) string {
 	if path != "opencode/agents/gentle-ai-verify.md" {
 		return body
 	}
-	for _, clause := range []string{"{{GENTLE_AI_VERIFY_METHOD}}", "Read-only means no edits to the repository or its git state", "Do not delegate to child agents, commit, or push.", "Do not use review lenses. RDD review remains independent and parent-owned."} {
+	for _, clause := range []string{"{{GENTLE_AI_VERIFY_METHOD}}", "Read-only means no edits to the repository or its git state", "Do not delegate to child agents, commit, or push."} {
 		if !strings.Contains(body, clause) {
 			t.Fatalf("verifier envelope missing %q", clause)
 		}

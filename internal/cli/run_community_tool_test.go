@@ -481,7 +481,7 @@ func TestNativeReviewCodeGraphGuidanceMarkdownOnlyWhenSelected(t *testing.T) {
 				tc.setupHome(t, home)
 			}
 
-			got := nativeReviewCodeGraphGuidanceMarkdown(home, tc.selected)
+			got := nativeAgentCodeGraphGuidanceMarkdown(home, tc.selected)
 			if !tc.want {
 				if got != "" {
 					t.Fatalf("guidance = %q, want empty", got)

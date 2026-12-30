@@ -12,7 +12,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
@@ -119,8 +118,7 @@ func reconstructInstalledGuidance(t *testing.T, home, core string, modulePaths f
 			t.Fatalf("%s carries section %q %d times, want 1", modulePath, title, strings.Count(module, heading))
 		}
 		body := strings.SplitN(module, heading, 2)[1]
-		// The review lifecycle has its own sections and runs to the end.
-		if next := strings.Index(body, "\n## "); next >= 0 && filepath.Base(modulePath) != "orchestrator-verification.md" {
+		if next := strings.Index(body, "\n## "); next >= 0 {
 			body = body[:next]
 		}
 		reconstructed = strings.Replace(reconstructed, line, body, 1)
@@ -201,15 +199,13 @@ func TestInstallAndSyncDeliverOrchestratorOnceForEveryRuntime(t *testing.T) {
 			path, prompt := installedGuidance(t, home, agent)
 			installed := readTextFile(t, path)
 
-			rendered, err := agentguidance.RenderOrchestratorWithSource(agent, reviewassets.ReviewExecutionContractFor, "")
+			rendered, err := agentguidance.RenderOrchestrator(agent, "")
 			if err != nil {
 				t.Fatalf("RenderOrchestrator(%q) error = %v", agent, err)
 			}
 			guidance := prompt
 			if agent == model.AgentCodex {
 				guidance = reconstructInstalledGuidance(t, home, prompt, agentguidance.CodexGlobalModulePaths)
-			} else if agent == model.AgentClaudeCode {
-				guidance = reconstructInstalledGuidance(t, home, prompt, agentguidance.ClaudeGlobalModulePaths)
 			}
 			if got := strings.Count(guidance, strings.TrimSpace(rendered)); got != 1 {
 				t.Fatalf("installed prompt carries the orchestrator %d times, want 1:\n%s", got, prompt)
@@ -229,24 +225,9 @@ func TestInstallAndSyncDeliverOrchestratorOnceForEveryRuntime(t *testing.T) {
 			if !strings.Contains(prompt, "Use at most one scoped independent read-only assumption challenge") {
 				t.Fatal("installed prompt lost the ODD assumption challenge")
 			}
-			// Receipt-driven development reaches only its runtimes.
-			rdd := model.SupportsReceiptDrivenDevelopment(agent)
-			for _, marker := range []string{
-				"Native Compact Review Orchestration",
-				"Gentle AI Provider Defect Handoff",
-				"Receipt-driven development is user-owned",
-				"gentle-ai review mode enable|disable|status",
-				"The native RDD refuter owns native review claims",
-			} {
-				if got := strings.Contains(prompt, marker); got != rdd {
-					t.Errorf("installed prompt carries %q = %v, want %v", marker, got, rdd)
-				}
-			}
-			if !rdd {
-				for _, forbidden := range []string{"gentle-ai review", "RDD", "receipt", "refuter", "native review"} {
-					if strings.Contains(prompt, forbidden) {
-						t.Errorf("non-RDD runtime prompt carries %q", forbidden)
-					}
+			for _, forbidden := range []string{"gentle-ai review", "RDD", "receipt", "refuter", "native review"} {
+				if strings.Contains(prompt, forbidden) {
+					t.Errorf("installed prompt carries %q", forbidden)
 				}
 			}
 
@@ -302,7 +283,7 @@ func TestInstallUpgradesV370OrchestratorBlockAndKeepsUserText(t *testing.T) {
 			if count := strings.Count(got, orchestratorOpenMarker); count != 1 {
 				t.Fatalf("orchestrator block count = %d, want 1:\n%s", count, got)
 			}
-			for _, heading := range []string{"Lossless Blocking Prompts", "Delegated Verification Gate", "Native Checking Contract", "Native Compact Review Orchestration"} {
+			for _, heading := range []string{"Lossless Blocking Prompts", "Delegated Verification Gate", "Native Checking Contract"} {
 				if !strings.Contains(got, heading) {
 					t.Errorf("upgraded prompt is missing %q", heading)
 				}

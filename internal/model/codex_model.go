@@ -365,7 +365,6 @@ func CodexODDRoleCarrils() []struct{ Role, Carril string } {
 }
 
 // RenderCodexODDAssignments provides spawn_agent arguments for ODD work.
-// RDD assignments remain persisted for the native adapter, not prompt delegation.
 func RenderCodexODDAssignments(phaseModels map[string]string, efforts map[string]CodexEffort, carrilModels map[string]string) string {
 	// Compatibility with persisted 14-phase preset maps; new ODD-only maps
 	// use explicit odd-* effort values and never require SDD phase keys.

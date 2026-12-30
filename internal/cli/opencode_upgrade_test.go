@@ -161,13 +161,18 @@ func TestOpenCodeUpgradeRetiresOwnedAgents(t *testing.T) {
 				if !reflect.DeepEqual(agents["other-marked"], map[string]any{"prompt": "keep this"}) {
 					t.Error("unknown marked agent changed beyond marker removal")
 				}
-				for _, key := range []string{"jd-judge-a", "review-risk", "review-refuter", "review-validator", "gentle-orchestrator"} {
+				for _, key := range []string{"jd-judge-a", "gentle-orchestrator"} {
 					entry := agents[key].(map[string]any)
 					if _, stale := entry["tools"]; stale {
 						t.Errorf("%s retained stale tools", key)
 					}
 					if strings.Contains(entry["prompt"].(string), "obsolete") || strings.Contains(entry["prompt"].(string), "{file:./AGENTS.md}") {
 						t.Errorf("%s retained stale prompt", key)
+					}
+				}
+				for _, key := range []string{"review-risk", "review-refuter", "review-validator"} {
+					if _, ok := agents[key]; ok {
+						t.Errorf("retired review agent %s remains", key)
 					}
 				}
 				assertOpenCodeOrchestratorPermissions(t, agents)

@@ -9,11 +9,9 @@ var orchestrationSkills = []model.SkillID{model.SkillJudgmentDay}
 // selectable through the TUI skill picker and explicit `--skills` resolution,
 // but no default preset installs them.
 var contributorSkills = []model.SkillID{
-	model.SkillGentleAIBench,
 	model.SkillBranchPR,
 	model.SkillIssueCreation,
 	model.SkillCommentWriter,
-	model.SkillRDDDefectWorkflow,
 	model.SkillSystemicIssueTriage,
 }
 
@@ -21,7 +19,6 @@ var contributorSkills = []model.SkillID{
 // general skills. Contributor skills keep their historical positions.
 var selectableFoundationSkills = []model.SkillID{
 	model.SkillGoTesting,
-	model.SkillGentleAIBench,
 	model.SkillCreator,
 	model.SkillImprover,
 	model.SkillBranchPR,
@@ -31,7 +28,6 @@ var selectableFoundationSkills = []model.SkillID{
 	model.SkillCognitiveDoc,
 	model.SkillCommentWriter,
 	model.SkillWorkUnitCommits,
-	model.SkillRDDDefectWorkflow,
 	model.SkillSystemicIssueTriage,
 }
 

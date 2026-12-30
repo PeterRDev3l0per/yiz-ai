@@ -16,126 +16,56 @@ import (
 // on-demand modules. Separate tests cover installation; nothing here
 // proves that a model reads a module when its pointer fires.
 
-const (
-	testModuleDir      = "~/.claude/gentle-ai/orchestrator"
-	testModuleResident = "Fake native review execution contract for module tests.\n\n## Entry rule\n\nFake entry rule."
-	testModuleContract = testModuleResident + "\n\n## Atomic lifecycle\n\nFake lifecycle."
-)
+const testModuleDir = "~/.claude/gentle-ai/orchestrator"
 
-func fakeModuleContract(model.AgentID) (string, error) { return testModuleContract, nil }
+// earlierClaudeModules stands for what an earlier release installed for Claude.
+var earlierClaudeModules = []orchestratorModule{
+	{name: "verification", file: orchestratorModuleFile("verification"), content: "# Earlier verification module\n"},
+}
 
+// buildClaudeTestModules is the current Claude core beside the modules an
+// earlier release installed, which the current build no longer produces.
 func buildClaudeTestModules(t *testing.T) orchestratorModuleBundle {
 	t.Helper()
-	return buildTestModules(t, model.AgentClaudeCode)
+	bundle := buildTestModules(t, model.AgentClaudeCode)
+	bundle.modules = earlierClaudeModules
+	return bundle
 }
 
 func buildTestModules(t *testing.T, agent model.AgentID) orchestratorModuleBundle {
 	t.Helper()
-	bundle, err := buildOrchestratorModules(agent, fakeModuleContract, testModuleDir)
+	bundle, err := buildOrchestratorModules(agent, testModuleDir)
 	if err != nil {
 		t.Fatalf("buildOrchestratorModules(%s) error = %v", agent, err)
 	}
 	return bundle
 }
 
-func TestBuildOrchestratorModulesReconstructsPublicRender(t *testing.T) {
-	bundle := buildClaudeTestModules(t)
-	public, err := RenderOrchestratorWithSource(model.AgentClaudeCode, fakeModuleContract, "")
+func TestClaudeBuildsNoModuleAndKeepsTheFullRender(t *testing.T) {
+	bundle := buildTestModules(t, model.AgentClaudeCode)
+	public, err := RenderOrchestrator(model.AgentClaudeCode, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(public, orchestratorFragmentMarkerToken) {
-		t.Fatal("public render carries a module fragment marker")
-	}
-	got, err := bundle.reconstruct()
-	if err != nil {
-		t.Fatalf("reconstruct() error = %v", err)
-	}
-	if got != public {
-		t.Fatalf("reconstructed core and modules differ from the public render (%d vs %d bytes)", len(got), len(public))
-	}
-	annotated, err := renderOrchestrator(model.AgentClaudeCode, fakeModuleContract, "", true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stripped := stripOrchestratorFragmentMarkers(annotated); stripped != public {
-		t.Fatal("stripping the exact annotations from the annotated render does not yield the public render")
-	}
-
-	// Measurements with the fake contract, not budgets.
-	var ids, names []string
-	for _, fragment := range bundle.fragments {
-		ids = append(ids, fragment.id)
-	}
-	for _, module := range bundle.modules {
-		names = append(names, module.name)
-		t.Logf("module %s: %d bytes", module.file, len(module.content))
-	}
-	t.Logf("core: %d bytes; public: %d bytes; fake contract: %d bytes", len(bundle.core), len(public), len(testModuleContract))
-	// harness-continuity S8 retired delegation.key-learnings, the generic
-	// Key Learnings ritual, and with it the delegation module.
-	wantIDs := []string{"verification.review-lifecycle"}
-	if !reflect.DeepEqual(ids, wantIDs) {
-		t.Fatalf("fragment order = %q, want %q", ids, wantIDs)
-	}
-	// Modules without a relevant body (delegation, tracking, memory, prompts)
-	// are not built.
-	if want := []string{"verification"}; !reflect.DeepEqual(names, want) {
-		t.Fatalf("modules = %q, want %q", names, want)
-	}
-
-	for _, fragment := range bundle.fragments {
-		if strings.Count(bundle.core, fragment.pointer) != 1 {
-			t.Errorf("%s pointer appears %d times in core, want 1", fragment.id, strings.Count(bundle.core, fragment.pointer))
-		}
-		if !strings.HasPrefix(fragment.pointer, "On demand: when ") || !strings.HasSuffix(fragment.pointer, "\".\n") {
-			t.Errorf("%s pointer has no triggering reason line: %q", fragment.id, fragment.pointer)
-		}
-	}
-	for file, want := range map[string]int{
-		"orchestrator-delegation.md": 0, "orchestrator-verification.md": 1, "orchestrator-writer.md": 0, "orchestrator-skills.md": 0,
-	} {
-		if got := strings.Count(bundle.core, "read `"+testModuleDir+"/"+file+"`"); got != want {
-			t.Errorf("core references %s %d times, want %d", file, got, want)
-		}
-	}
-	for _, forbidden := range []string{orchestratorFragmentMarkerToken, "{{GENTLE_AI_", "@~/", "@" + testModuleDir} {
-		if strings.Contains(bundle.core, forbidden) {
-			t.Errorf("core carries %q", forbidden)
-		}
+	if len(bundle.modules) != 0 || len(bundle.fragments) != 0 || bundle.core != public {
+		t.Fatalf("Claude bundle = %d modules, %d fragments, %d-byte core; want only the %d-byte public render",
+			len(bundle.modules), len(bundle.fragments), len(bundle.core), len(public))
 	}
 }
 
-// The production review contract splits and rebuilds without losing a byte.
+// The production render splits and rebuilds without losing a byte.
 func TestOrchestratorModulesRebuildProductionRender(t *testing.T) {
 	for _, agent := range []model.AgentID{model.AgentClaudeCode, model.AgentCodex} {
-		bundle, err := buildOrchestratorModules(agent, nil, testModuleDir)
+		bundle, err := buildOrchestratorModules(agent, testModuleDir)
 		if err != nil {
 			t.Fatal(err)
 		}
-		public, err := RenderOrchestrator(agent)
+		public, err := RenderOrchestrator(agent, "")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if got, err := bundle.reconstruct(); err != nil || got != public {
 			t.Errorf("%s: core plus modules rebuild %d bytes, %v; want the %d-byte public render", agent, len(got), err, len(public))
-		}
-	}
-}
-
-// A contract without both parts cannot be split; the monolith still renders it.
-func TestBuildOrchestratorModulesRejectsUnsplittableReviewContract(t *testing.T) {
-	for _, contract := range []string{
-		"No entry rule.\n\n## Atomic lifecycle\n\nx",
-		"Title\n\n## Entry rule\n\n## Atomic lifecycle\n\nx",
-		"Title\n\n## Entry rule\n\nNo lifecycle.",
-	} {
-		source := func(model.AgentID) (string, error) { return contract, nil }
-		if bundle, err := buildOrchestratorModules(model.AgentCodex, source, testModuleDir); err == nil || !reflect.DeepEqual(bundle, orchestratorModuleBundle{}) {
-			t.Errorf("split of %q = %v; want an error and no bundle", contract, err)
-		}
-		if _, err := RenderOrchestratorWithSource(model.AgentCodex, source, ""); err != nil {
-			t.Errorf("monolith of %q: %v", contract, err)
 		}
 	}
 }
@@ -196,9 +126,9 @@ func TestOrchestratorModuleCoreKeepsAuthorityAndSafety(t *testing.T) {
 	core := buildClaudeTestModules(t).core
 	for _, required := range []string{
 		"### Identity Contract", "### Lossless Blocking Prompts (MANDATORY)",
-		"#### Gentle AI Provider Defect Handoff (MANDATORY)", "When delegating, forward this contract",
+		"When delegating, forward this contract",
 		"#### Delegation Triggers", "#### Delegated Verification Gate (MANDATORY)", // S9 C4 renamed the heading
-		"#### Native Checking Contract", "#### Review Execution Contract\n\n" + testModuleResident + "\n\nOn demand: when ",
+		"#### Native Checking Contract",
 		"#### 1. Inline Direct", "Inline evidence uses one parallel batch", "#### 2. Simple Delegation",
 		"### Allowed edit surfaces (MANDATORY)", "### Delivery strategy",
 		"### Safety", "Ask before destructive git operations", "### Skill Registry Protocol",
@@ -208,38 +138,33 @@ func TestOrchestratorModuleCoreKeepsAuthorityAndSafety(t *testing.T) {
 			t.Errorf("core carries %q %d times, want 1", required, strings.Count(core, required))
 		}
 	}
-	if strings.Contains(core, "## Atomic lifecycle") {
-		t.Error("core still carries the review lifecycle")
-	}
 }
 
 // Until a model is proved to read a module when its pointer fires, policy
-// that decides RDD/consent fallback, prelaunch verification and handoff,
+// that decides prelaunch verification and handoff,
 // mandatory delegation and incident handling must stay always loaded. The
 // canonical bodies are compared whole, so no part of them can move behind a
 // pointer; the clauses only prove that the derived bodies still carry them.
 func TestOrchestratorModuleCoreKeepsCriticalPolicy(t *testing.T) {
-	bundle := buildClaudeTestModules(t)
+	bundle := buildTestModules(t, model.AgentCodex)
 	shared, err := assets.Read(sharedOrchestratorSectionsAsset)
 	if err != nil {
 		t.Fatal(err)
 	}
 	routing := sharedOrchestratorSection(shared, "Orchestrator Routing and Delivery")
-	start, end, ok := sectionBounds(routing, "#### 2. Simple Delegation", "Allowed edit surfaces (MANDATORY)")
-	if !ok || end == len(routing) {
+	start := strings.Index(routing, "#### 2. Simple Delegation")
+	end := strings.Index(routing, "Allowed edit surfaces (MANDATORY)")
+	if start < 0 || end <= start {
 		t.Fatal("canonical Simple Delegation block is not bounded by Allowed edit surfaces")
 	}
+	end = strings.LastIndex(routing[:end], "\n") + 1
 
 	for _, tc := range []struct {
 		name, body string
 		clauses    []string
 	}{
-		// pain-point-iteration S9 C1: the gate follows the same rule with RDD on
-		// or off, but no longer the native tier alone (only a named item adds a
-		// verifier), so its opening clause changed.
 		{"Delegated Verification Gate", sharedOrchestratorSection(shared, "Delegated Verification Gate (MANDATORY)"), []string{
-			"follows the same rule whether receipt-driven development (RDD) is on or off", "**Risk tier**",
-			"**RDD on**", "never replaces or skips the tier's verification", "**Verify handoff**", "The writer receives `## Verification`",
+			"**Passive**", "**Verify handoff**", "The writer receives `## Verification`",
 		}},
 		{"Simple Delegation", strings.TrimSpace(routing[start:end]), []string{
 			"The delegation trigger stays mandatory", "requires one read-only explorer", "parent-context backstop",
@@ -247,9 +172,6 @@ func TestOrchestratorModuleCoreKeepsCriticalPolicy(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			// Main's canonical gate now requires the concrete runtime binding.
-			// Compare its whole body after binding, not an unresolved template.
-			tc.body = strings.ReplaceAll(tc.body, "{{GENTLE_AI_RUNTIME_AGENT_ID}}", string(model.AgentClaudeCode))
 			for _, clause := range tc.clauses {
 				if !strings.Contains(tc.body, clause) {
 					t.Fatalf("canonical body no longer carries %q", clause)
@@ -271,7 +193,7 @@ func TestOrchestratorModuleCoreKeepsCriticalPolicy(t *testing.T) {
 
 func TestBuildOrchestratorModulesAcceptsNativeAbsoluteBinding(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), ".claude", "gentle-ai", "orchestrator")
-	bundle, err := buildOrchestratorModules(model.AgentClaudeCode, fakeModuleContract, dir)
+	bundle, err := buildOrchestratorModules(model.AgentClaudeCode, dir)
 	if err != nil {
 		t.Fatalf("buildOrchestratorModules(native absolute path) error = %v", err)
 	}
@@ -305,7 +227,7 @@ func TestBuildOrchestratorModulesRejectsUnsupportedBindings(t *testing.T) {
 		{"backtick binding", model.AgentClaudeCode, "~/.claude/`x`", errInvalidOrchestratorModuleDir},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			bundle, err := buildOrchestratorModules(tc.agent, fakeModuleContract, tc.dir)
+			bundle, err := buildOrchestratorModules(tc.agent, tc.dir)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("error = %v, want %v", err, tc.want)
 			}
@@ -313,12 +235,6 @@ func TestBuildOrchestratorModulesRejectsUnsupportedBindings(t *testing.T) {
 				t.Fatal("rejected binding returned a partial bundle")
 			}
 		})
-	}
-
-	// The public renderer of an unsupported runtime is unchanged and unmarked.
-	codex, err := RenderOrchestratorWithSource(model.AgentCodex, fakeModuleContract, "")
-	if err != nil || strings.Contains(codex, orchestratorFragmentMarkerToken) || !strings.Contains(codex, testModuleContract) {
-		t.Fatalf("public Codex render changed: err=%v", err)
 	}
 }
 
@@ -411,12 +327,12 @@ func TestOrchestratorODDGateKeepsItemOneRebuildCondition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gate := sharedOrchestratorSection(shared, "Delegated Verification Gate (MANDATORY)"+oddOnlySectionSuffix)
+	gate := sharedOrchestratorSection(shared, "Delegated Verification Gate (MANDATORY)")
 	if gate == "" {
-		t.Fatal("ODD-only Delegated Verification Gate section is missing")
+		t.Fatal("Delegated Verification Gate section is missing")
 	}
 	if want := "changing or deleting existing stored data that cannot be rebuilt"; !strings.Contains(gate, want) {
-		t.Fatalf("ODD gate high-risk summary is missing %q", want)
+		t.Fatalf("gate high-risk summary is missing %q", want)
 	}
 	if old := "changing or deleting existing stored data or other irreversible effects"; strings.Contains(gate, old) {
 		t.Fatalf("ODD gate keeps the broader summary %q", old)
