@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"os"
+	"slices"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
@@ -143,7 +144,10 @@ func ReadSelectionScope(homeDir string) SelectionScope {
 // Intersecting the two keeps both guarantees: never touch an unselected agent,
 // never create a config directory for an agent that is not installed. Legacy or
 // incidental state falls back to the filesystem; unreadable state fails closed.
-func DiscoverSelected(reg *Registry, homeDir string) []InstalledAgent {
+//
+// The state is saved when an install ends, so a step that runs during one names
+// the agents being set up in installing; they count as selected.
+func DiscoverSelected(reg *Registry, homeDir string, installing ...model.AgentID) []InstalledAgent {
 	scope := ReadSelectionScope(homeDir)
 	if scope.Mode == SelectionScopeUnavailable {
 		return nil
@@ -154,8 +158,8 @@ func DiscoverSelected(reg *Registry, homeDir string) []InstalledAgent {
 		return installed
 	}
 
-	allowed := make(map[model.AgentID]struct{}, len(scope.AgentIDs))
-	for _, id := range scope.AgentIDs {
+	allowed := make(map[model.AgentID]struct{}, len(scope.AgentIDs)+len(installing))
+	for _, id := range slices.Concat(scope.AgentIDs, installing) {
 		allowed[id] = struct{}{}
 	}
 

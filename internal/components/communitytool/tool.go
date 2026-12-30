@@ -124,6 +124,9 @@ type InstallOptions struct {
 	// available and already meets codeGraphUpstreamVersion. It is never
 	// derived: only `yiz-ai install --force-community-tools` sets it.
 	ForceCommunityTools bool
+	// Installing names the agents this run sets up, which the saved state may
+	// not list yet.
+	Installing []model.AgentID
 }
 
 // Install is the legacy entry point: default home directory, no force opt-in.
@@ -134,8 +137,8 @@ func Install(id model.CommunityToolID, workspaceDir string, runner Runner) (Resu
 // InstallWithHome keeps the unforced signature used by callers that have no
 // opt-in for --force-community-tools; it installs with the given home and
 // never forces.
-func InstallWithHome(id model.CommunityToolID, workspaceDir string, homeDir string, runner Runner, detector Detector) (Result, error) {
-	return InstallWithOptions(id, workspaceDir, InstallOptions{HomeDir: homeDir}, runner, detector)
+func InstallWithHome(id model.CommunityToolID, workspaceDir string, homeDir string, runner Runner, detector Detector, installing ...model.AgentID) (Result, error) {
+	return InstallWithOptions(id, workspaceDir, InstallOptions{HomeDir: homeDir, Installing: installing}, runner, detector)
 }
 
 // InstallWithOptions is the version-aware installer. An explicit
@@ -143,7 +146,7 @@ func InstallWithHome(id model.CommunityToolID, workspaceDir string, homeDir stri
 // codeGraphCanRepairWithoutFullInstall short-circuit unconditionally and
 // re-installs the package at @latest before the reconcile commands run.
 func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options InstallOptions, runner Runner, detector Detector) (Result, error) {
-	homeDir := options.HomeDir
+	homeDir, installing := options.HomeDir, options.Installing
 	if runner == nil {
 		return Result{}, fmt.Errorf("community tool runner is not configured")
 	}
@@ -156,7 +159,7 @@ func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options I
 	}
 
 	result := Result{Tool: id}
-	before := DetectStatus(id, homeDir, detector)
+	before := detectStatus(id, homeDir, detector, installing)
 	result.StatusBefore = &before
 	// Probe the installed CodeGraph version once. A single shared result feeds
 	// both the short-circuit gate (does the existing CLI need an upgrade to
@@ -198,18 +201,18 @@ func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options I
 	// unconditionally: the user asked for a fresh @latest install even when the
 	// existing CLI is current and reconciled.
 	if (before.CodeGraphReconcileSatisfied() || codeGraphCanRepairWithoutFullInstall(homeDir, before)) && !installedVersionIsStale && !options.ForceCommunityTools {
-		if NeedsOpenCodeCodeGraphReconcile(homeDir) {
+		if NeedsOpenCodeCodeGraphReconcile(homeDir, installing...) {
 			result.CommandsRun = append(result.CommandsRun, "codegraph install --target opencode --location global --yes")
 		}
-		openCodeResult, err := ReconcileOpenCodeCodeGraph(homeDir, runner)
+		openCodeResult, err := ReconcileOpenCodeCodeGraph(homeDir, runner, installing...)
 		if err != nil {
 			return rollback(err)
 		}
-		guidanceResult, err := InjectCodeGraphGuidanceIfSelected(homeDir, []model.CommunityToolID{id})
+		guidanceResult, err := InjectCodeGraphGuidanceIfSelected(homeDir, []model.CommunityToolID{id}, installing...)
 		if err != nil {
 			return rollback(err)
 		}
-		after := DetectStatus(id, homeDir, detector)
+		after := detectStatus(id, homeDir, detector, installing)
 		result.StatusAfter = &after
 		if err := validateCodeGraphInstallStatus(after); err != nil {
 			return rollback(err)
@@ -222,7 +225,7 @@ func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options I
 		return result, nil
 	}
 
-	targets := detectedCodeGraphTargets(homeDir)
+	targets := detectedCodeGraphTargets(homeDir, installing...)
 	// The target ids come from a compatibility table written against
 	// codeGraphUpstreamVersion. Upstream rejects the whole comma-separated
 	// list when it does not recognise a single id, so passing them to an
@@ -287,20 +290,20 @@ func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options I
 			return rollback(fmt.Errorf("run %q: %w", strings.Join(command, " "), err))
 		}
 		if before.CLI != AvailabilityAvailable && index == 0 {
-			afterPackageInstall := DetectStatus(id, homeDir, detector)
+			afterPackageInstall := detectStatus(id, homeDir, detector, installing)
 			result.StatusAfter = &afterPackageInstall
 			if afterPackageInstall.CLI != AvailabilityAvailable {
 				return rollback(fmt.Errorf("CodeGraph package installation did not leave a runnable codegraph CLI available"))
 			}
 		}
 	}
-	if _, err := ReconcileOpenCodeCodeGraph(homeDir, runner); err != nil {
+	if _, err := ReconcileOpenCodeCodeGraph(homeDir, runner, installing...); err != nil {
 		return rollback(err)
 	}
-	if _, err := InjectCodeGraphGuidanceIfSelected(homeDir, []model.CommunityToolID{id}); err != nil {
+	if _, err := InjectCodeGraphGuidanceIfSelected(homeDir, []model.CommunityToolID{id}, installing...); err != nil {
 		return rollback(err)
 	}
-	after := DetectStatus(id, homeDir, detector)
+	after := detectStatus(id, homeDir, detector, installing)
 	result.StatusAfter = &after
 	if err := validateCodeGraphInstallStatus(after); err != nil {
 		return rollback(err)
@@ -362,6 +365,10 @@ func validateCodeGraphInstallStatus(status Status) error {
 }
 
 func DetectStatus(id model.CommunityToolID, homeDir string, detector Detector) Status {
+	return detectStatus(id, homeDir, detector, nil)
+}
+
+func detectStatus(id model.CommunityToolID, homeDir string, detector Detector, installing []model.AgentID) Status {
 	status := Status{Tool: id, CLI: AvailabilityMissing}
 	def, ok := DefinitionFor(id)
 	if !ok {
@@ -379,7 +386,7 @@ func DetectStatus(id model.CommunityToolID, homeDir string, detector Detector) S
 		status.CLI = AvailabilityAvailable
 		status.CLIPath = path
 	}
-	status.Agents = detectCodeGraphAgents(homeDir)
+	status.Agents = detectCodeGraphAgents(homeDir, installing...)
 	status.FollowUps = append(status.FollowUps, "CodeGraph markers can vary by upstream version; detection currently checks conservative MCP entries and instruction markers containing codegraph.")
 	return status
 }
@@ -438,13 +445,13 @@ func (s Status) DetectedConfiguredMissingCounts() (detected, configured, missing
 	return detected, configured, missing
 }
 
-func detectCodeGraphAgents(homeDir string) []AgentStatus {
+func detectCodeGraphAgents(homeDir string, installing ...model.AgentID) []AgentStatus {
 	reg, err := agents.NewDefaultRegistry()
 	if err != nil {
 		return nil
 	}
 	supported := codeGraphSupportedAgents()
-	installed := agents.DiscoverSelected(reg, homeDir)
+	installed := agents.DiscoverSelected(reg, homeDir, installing...)
 	installedByID := make(map[model.AgentID]string, len(installed))
 	for _, agent := range installed {
 		installedByID[agent.ID] = agent.ConfigDir

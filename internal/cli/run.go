@@ -2039,9 +2039,9 @@ func (s communityToolInstallStep) install() (communitytool.Result, error) {
 	runner := communitytool.RunnerFunc(runCommand)
 	detector := communitytool.DetectorFunc(cmdLookPath)
 	if s.forceCommunityTools {
-		return installCommunityToolWithOptions(s.tool, s.workspaceDir, communitytool.InstallOptions{HomeDir: s.homeDir, ForceCommunityTools: true}, runner, detector)
+		return installCommunityToolWithOptions(s.tool, s.workspaceDir, communitytool.InstallOptions{HomeDir: s.homeDir, ForceCommunityTools: true, Installing: s.agents}, runner, detector)
 	}
-	return installCommunityToolWithHome(s.tool, s.workspaceDir, s.homeDir, runner, detector)
+	return installCommunityToolWithHome(s.tool, s.workspaceDir, s.homeDir, runner, detector, s.agents...)
 }
 
 func (s componentApplyStep) ID() string {

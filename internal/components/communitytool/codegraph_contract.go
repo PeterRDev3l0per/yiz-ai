@@ -135,13 +135,13 @@ func hasCanonicalCodeGraphServer(data []byte) bool {
 	return ok && json.Unmarshal(raw, &server) == nil && server.Command == "codegraph"
 }
 
-func detectedCodeGraphTargets(homeDir string) []string {
+func detectedCodeGraphTargets(homeDir string, installing ...model.AgentID) []string {
 	reg, err := agents.NewDefaultRegistry()
 	if err != nil {
 		return nil
 	}
 	targets := make([]string, 0)
-	for _, installed := range agents.DiscoverSelected(reg, homeDir) {
+	for _, installed := range agents.DiscoverSelected(reg, homeDir, installing...) {
 		compatibility, ok := codeGraphCompatibilityFor(installed.ID)
 		if ok && compatibility.Strategy == codeGraphNative && compatibility.Target != "" {
 			targets = append(targets, compatibility.Target)

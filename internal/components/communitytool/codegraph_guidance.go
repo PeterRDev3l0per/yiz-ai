@@ -104,11 +104,11 @@ func IsReleasedCodeGraphGuidance(text string) bool {
 
 // InjectCodeGraphGuidanceIfSelected is the central community-tool hook for
 // agent guidance. It is a no-op unless CodeGraph is among the selected tools.
-func InjectCodeGraphGuidanceIfSelected(homeDir string, selected []model.CommunityToolID) (GuidanceInjectionResult, error) {
+func InjectCodeGraphGuidanceIfSelected(homeDir string, selected []model.CommunityToolID, installing ...model.AgentID) (GuidanceInjectionResult, error) {
 	if !slices.Contains(selected, model.CommunityToolCodeGraph) {
 		return GuidanceInjectionResult{}, nil
 	}
-	return InjectCodeGraphGuidance(homeDir)
+	return InjectCodeGraphGuidance(homeDir, installing...)
 }
 
 // RefreshCodeGraphGuidanceIfConfigured refreshes CodeGraph guidance during
@@ -208,13 +208,13 @@ func CleanLegacyCodeGraphGuidance(homeDir string) (GuidanceInjectionResult, erro
 // also honouring the selection, so guidance never lands in an IDE the user
 // declined. Installs predating state persistence have no
 // selection to honour, and there guidance still reaches every detected agent.
-func InjectCodeGraphGuidance(homeDir string) (GuidanceInjectionResult, error) {
+func InjectCodeGraphGuidance(homeDir string, installing ...model.AgentID) (GuidanceInjectionResult, error) {
 	reg, err := agents.NewDefaultRegistry()
 	if err != nil {
 		return GuidanceInjectionResult{}, err
 	}
 
-	installed := agents.DiscoverSelected(reg, homeDir)
+	installed := agents.DiscoverSelected(reg, homeDir, installing...)
 	result := GuidanceInjectionResult{}
 	for _, installedAgent := range installed {
 		adapter, ok := reg.Get(installedAgent.ID)
@@ -302,7 +302,7 @@ func CodeGraphManagedPaths(homeDir string) []string {
 	return managed
 }
 
-func NeedsOpenCodeCodeGraphReconcile(homeDir string) bool {
+func NeedsOpenCodeCodeGraphReconcile(homeDir string, installing ...model.AgentID) bool {
 	reg, err := agents.NewDefaultRegistry()
 	if err != nil {
 		return false
@@ -311,7 +311,7 @@ func NeedsOpenCodeCodeGraphReconcile(homeDir string) bool {
 	if !ok {
 		return false
 	}
-	detected := slices.ContainsFunc(agents.DiscoverSelected(reg, homeDir), func(agent agents.InstalledAgent) bool {
+	detected := slices.ContainsFunc(agents.DiscoverSelected(reg, homeDir, installing...), func(agent agents.InstalledAgent) bool {
 		return agent.ID == model.AgentOpenCode
 	})
 	if !detected {
@@ -323,8 +323,8 @@ func NeedsOpenCodeCodeGraphReconcile(homeDir string) bool {
 
 // ReconcileOpenCodeCodeGraph delegates JSON/JSONC editing to CodeGraph's own
 // installer so comments and unrelated user configuration remain untouched.
-func ReconcileOpenCodeCodeGraph(homeDir string, runner Runner) (GuidanceInjectionResult, error) {
-	if !NeedsOpenCodeCodeGraphReconcile(homeDir) {
+func ReconcileOpenCodeCodeGraph(homeDir string, runner Runner, installing ...model.AgentID) (GuidanceInjectionResult, error) {
+	if !NeedsOpenCodeCodeGraphReconcile(homeDir, installing...) {
 		return GuidanceInjectionResult{}, nil
 	}
 	if err := opencode.NewAdapter().NativeCodeGraphWiringError(homeDir); err != nil {
@@ -339,7 +339,7 @@ func ReconcileOpenCodeCodeGraph(homeDir string, runner Runner) (GuidanceInjectio
 	if err := runner.Run("codegraph", "install", "--target", "opencode", "--location", "global", "--yes"); err != nil {
 		return GuidanceInjectionResult{}, fmt.Errorf("reconcile OpenCode CodeGraph MCP wiring: %w", err)
 	}
-	if NeedsOpenCodeCodeGraphReconcile(homeDir) {
+	if NeedsOpenCodeCodeGraphReconcile(homeDir, installing...) {
 		return GuidanceInjectionResult{}, fmt.Errorf("CodeGraph installer did not create effective OpenCode MCP wiring")
 	}
 

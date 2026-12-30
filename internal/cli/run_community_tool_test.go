@@ -15,6 +15,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
@@ -91,7 +92,7 @@ func TestCodeGraphFailureDoesNotLeaveEarlierOpenCodePluginRegistration(t *testin
 
 	previousInstall := installCommunityToolWithHome
 	t.Cleanup(func() { installCommunityToolWithHome = previousInstall })
-	installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector) (communitytool.Result, error) {
+	installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector, ...model.AgentID) (communitytool.Result, error) {
 		return communitytool.Result{Tool: model.CommunityToolCodeGraph}, errors.New("CodeGraph reconciliation failed")
 	}
 
@@ -138,7 +139,7 @@ func TestInstallRollbackRestoresSelectedOpenCodePluginPathsAfterPluginRegistrati
 			previousInstall := installCommunityToolWithHome
 			t.Cleanup(func() { installCommunityToolWithHome = previousInstall })
 			codeGraphSucceeded := false
-			installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector) (communitytool.Result, error) {
+			installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector, ...model.AgentID) (communitytool.Result, error) {
 				codeGraphSucceeded = true
 				return communitytool.Result{Tool: model.CommunityToolCodeGraph}, nil
 			}
@@ -226,7 +227,7 @@ func TestSuccessfulCodeGraphReconciliationStillRegistersOpenCodePlugin(t *testin
 
 	previousInstall := installCommunityToolWithHome
 	t.Cleanup(func() { installCommunityToolWithHome = previousInstall })
-	installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector) (communitytool.Result, error) {
+	installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector, ...model.AgentID) (communitytool.Result, error) {
 		return communitytool.Result{Tool: model.CommunityToolCodeGraph}, nil
 	}
 
@@ -429,7 +430,7 @@ func TestCommunityToolInstallStepUsesInjectableInstaller(t *testing.T) {
 	var gotTool model.CommunityToolID
 	var gotWorkspace string
 	var runner communitytool.Runner
-	installCommunityToolWithHome = func(tool model.CommunityToolID, workspaceDir string, _ string, r communitytool.Runner, _ communitytool.Detector) (communitytool.Result, error) {
+	installCommunityToolWithHome = func(tool model.CommunityToolID, workspaceDir string, _ string, r communitytool.Runner, _ communitytool.Detector, _ ...model.AgentID) (communitytool.Result, error) {
 		gotTool = tool
 		gotWorkspace = workspaceDir
 		runner = r
@@ -449,7 +450,7 @@ func TestCommunityToolInstallStepPassesRuntimeHomeToPiReconciler(t *testing.T) {
 	previous := installCommunityToolWithHome
 	t.Cleanup(func() { installCommunityToolWithHome = previous })
 	var gotHome string
-	installCommunityToolWithHome = func(_ model.CommunityToolID, _ string, home string, _ communitytool.Runner, _ communitytool.Detector) (communitytool.Result, error) {
+	installCommunityToolWithHome = func(_ model.CommunityToolID, _ string, home string, _ communitytool.Runner, _ communitytool.Detector, _ ...model.AgentID) (communitytool.Result, error) {
 		gotHome = home
 		return communitytool.Result{Tool: model.CommunityToolCodeGraph}, nil
 	}
@@ -524,7 +525,7 @@ func TestCommunityToolInstallStepForwardsForceCommunityTools(t *testing.T) {
 		installCommunityToolWithOptions = previousOptions
 		installCommunityToolWithHome = previousInstall
 	})
-	installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector) (communitytool.Result, error) {
+	installCommunityToolWithHome = func(model.CommunityToolID, string, string, communitytool.Runner, communitytool.Detector, ...model.AgentID) (communitytool.Result, error) {
 		t.Fatal("a forced step must not use the unforced installer seam")
 		return communitytool.Result{}, nil
 	}
@@ -564,7 +565,7 @@ func TestCommunityToolInstallStepKeepsTheLegacyInstallerWithoutForce(t *testing.
 		t.Fatal("an unforced step must keep the legacy installer seam")
 		return communitytool.Result{}, nil
 	}
-	installCommunityToolWithHome = func(tool model.CommunityToolID, _, _ string, _ communitytool.Runner, _ communitytool.Detector) (communitytool.Result, error) {
+	installCommunityToolWithHome = func(tool model.CommunityToolID, _, _ string, _ communitytool.Runner, _ communitytool.Detector, _ ...model.AgentID) (communitytool.Result, error) {
 		return communitytool.Result{Tool: tool}, nil
 	}
 
@@ -608,6 +609,50 @@ func TestRunInstallForwardsForceCommunityToolsToTheInstallRuntime(t *testing.T) 
 			}
 			if *got != test.want {
 				t.Fatalf("runtime forceCommunityTools = %t, want %t", *got, test.want)
+			}
+		})
+	}
+}
+
+// Uninstall leaves an empty agent list in the state, and install saves the new
+// one at the very end, so CodeGraph must be told which agents are being set up.
+func TestCommunityToolInstallStepReachesAgentsTheStateDoesNotListYet(t *testing.T) {
+	for name, saved := range map[string][]string{
+		"reinstall after an uninstall": {},
+		"agent added to an install":    {"codex"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			home := t.TempDir()
+			for _, dir := range []string{".claude", ".gemini"} {
+				if err := os.MkdirAll(filepath.Join(home, dir), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := state.Write(home, state.InstallState{InstalledAgents: saved, SelectionConfigured: true}); err != nil {
+				t.Fatal(err)
+			}
+			previousLookPath, previousRun := cmdLookPath, runCommand
+			t.Cleanup(func() { cmdLookPath, runCommand = previousLookPath, previousRun })
+			cmdLookPath = func(name string) (string, error) { return filepath.Join(home, "bin", name), nil }
+			var commands []string
+			runCommand = func(name string, args ...string) error {
+				commands = append(commands, strings.Join(append([]string{name}, args...), " "))
+				return os.WriteFile(filepath.Join(home, ".claude.json"), []byte(`{"mcpServers":{"codegraph":{"command":"codegraph"}}}`), 0o600)
+			}
+
+			step := communityToolInstallStep{tool: model.CommunityToolCodeGraph, homeDir: home, agents: []model.AgentID{model.AgentClaudeCode}}
+			if err := step.Run(); err != nil {
+				t.Fatal(err)
+			}
+			if want := []string{"codegraph install --target claude --location global --yes"}; !slices.Equal(commands, want) {
+				t.Errorf("commands = %q, want %q", commands, want)
+			}
+			guidance, _ := os.ReadFile(filepath.Join(home, ".claude", "CLAUDE.md"))
+			if !strings.Contains(string(guidance), "<!-- yiz-ai:codegraph-guidance -->") {
+				t.Errorf("CLAUDE.md has no CodeGraph guidance: %q", guidance)
+			}
+			if entries, err := os.ReadDir(filepath.Join(home, ".gemini")); err != nil || len(entries) != 0 {
+				t.Errorf("an agent nobody chose was written to: %v, %v", entries, err)
 			}
 		})
 	}
