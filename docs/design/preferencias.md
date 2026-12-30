@@ -1,6 +1,6 @@
 # Preferencias separadas del núcleo
 
-Estado: propuesta, pendiente de aprobación. Fecha: 2026-12-30.
+Estado: aprobado por el dueño el 2026-12-30.
 
 ## Para qué
 

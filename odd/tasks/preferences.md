@@ -1,0 +1,32 @@
+# Owner preferences apart from the core (stage 1: code)
+
+Objective: yiz-ai connects the rules and skills in the owner's `~/yiz` folder to each program and never writes there. Branch `feature/preferences`, single delivery. Tests: `go test ./...` with an isolated HOME.
+Panel: Tus preferencias aparte
+
+## Specs
+
+The approved design is `docs/design/preferencias.md`; the user-facing strings are in Spanish.
+
+- **S1 The owner's folder is his.** "nunca se pierdan al actualizar": install, sync, persona change, restore and uninstall leave `~/yiz` byte-identical. Only `yiz-ai preferencias iniciar` creates it, without overwriting.
+- **S2 Rules.** Claude gets one `@~/yiz/reglas/<file>` line per rule in a managed section at the start of `CLAUDE.md`, in alphabetical order. Other programs get the full text in the same section.
+- **S3 Skills.** Each `~/yiz/skills/<name>` is linked; `_shared` files are linked one by one. The owner's skill wins over the core's. The core wins in `_shared`.
+- **S4 Links are never written through.** Skill installation skips a skill folder that is a link. A real folder is replaced only when it equals the core's copy or the owner's.
+- **S5 Missing folder.** Without `~/yiz` and no earlier connection the output is identical to today's. If the folder disappears later, sync keeps the connection and says how to recover it.
+- **S6 Command.** `yiz-ai preferencias` lists rules, skills, weight in KB and problems; `yiz-ai preferencias iniciar` creates the folder and its git history.
+- **S7 Doctor.** Reports: missing folder, unconnected rule, broken link, repeated name, missing file mentioned by a skill, accidental `@path`, unsaved changes. Each one says how to fix it.
+- **S8 Uninstall.** Removes the section and only the links that point into `~/yiz`.
+- **S9 No AI, no tokens.** Same input, same result; a second sync changes nothing.
+
+## Tasks
+
+- [ ] P1 (S2, S3, S5, S9) Package that plans and applies the connection. Inline.
+- [ ] P2 (S1, S4, S8) Core protection: skill writer, backup, restore, uninstall. Inline.
+- [ ] P3 (S2, S3, S5) Install and sync steps, with rollback and messages. Inline.
+- [ ] P4 (S6, S7) Command, doctor, help and docs. Inline.
+- [ ] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
+
+## Log
+
+- **L1 Request (2026-12-30, owner, verbatim)**: "sí, apruebo el diseño, empieza la etapa 1"
+- **L2 Earlier request (verbatim)**: "sí, que yiz-ai las reparta, escribe el diseño completo."
+- **L3 Finding (measured)**: with the current program, installing overwrites an owner's skill linked under a core name. Reading `internal/backup/restore.go` adds a second path: a backup taken before the link exists would be restored through it.
