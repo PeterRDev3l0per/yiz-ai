@@ -105,6 +105,8 @@ const readme = `# Mis preferencias
 
 Esta carpeta es tuya. yiz-ai la conecta a tus programas de IA y nunca la modifica.
 
+Pídele a tu asistente que agregue, cambie o quite una regla o una skill para todos tus proyectos: la guarda aquí.
+
 - ` + "`reglas/`" + `: un archivo .md por regla.
 - ` + "`skills/`" + `: una carpeta por skill, con su SKILL.md. Los textos que comparten van en ` + "`skills/_shared/`" + `.
 - ` + "`archivo/`" + `: lo que ya no usas. Nunca se carga.

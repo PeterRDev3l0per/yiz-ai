@@ -113,7 +113,7 @@ func TestConnectClaudeImportsRulesAndLinksSkills(t *testing.T) {
 
 	connection := connect(t, home, target)
 
-	want := "<!-- yiz-ai:preferences -->\n@~/yiz/reglas/como-me-hablas.md\n@~/yiz/reglas/evidencia.md\n<!-- /yiz-ai:preferences -->\n\n" +
+	want := "<!-- yiz-ai:preferences -->\n@~/yiz/reglas/como-me-hablas.md\n@~/yiz/reglas/evidencia.md\n\n" + ownerGuide + "\n<!-- /yiz-ai:preferences -->\n\n" +
 		"Texto anterior.\n\n<!-- yiz-ai:persona -->\nP\n<!-- /yiz-ai:persona -->\n"
 	if got := read(t, target.Prompt); got != want {
 		t.Fatalf("prompt =\n%s\nwant\n%s", got, want)
@@ -143,7 +143,7 @@ func TestConnectGivesOtherProgramsTheFullText(t *testing.T) {
 	target := otherTarget(home)
 	write(t, target.Prompt, "Base\n")
 	connect(t, home, target)
-	want := "Base\n\n<!-- yiz-ai:preferences -->\nHáblame de tú.\n\nMide antes de afirmar.\n<!-- /yiz-ai:preferences -->\n"
+	want := "Base\n\n<!-- yiz-ai:preferences -->\nHáblame de tú.\n\nMide antes de afirmar.\n\n" + ownerGuide + "\n<!-- /yiz-ai:preferences -->\n"
 	if got := read(t, target.Prompt); got != want {
 		t.Fatalf("prompt =\n%q\nwant\n%q", got, want)
 	}
@@ -155,6 +155,29 @@ func TestConnectGivesOtherProgramsTheFullText(t *testing.T) {
 	}
 	if !mentions(connection.Problems, "rota.md") {
 		t.Errorf("problems = %v", connection.Problems)
+	}
+}
+
+func TestEveryProgramLearnsWhereToKeepRules(t *testing.T) {
+	home := ownerHome(t)
+	if err := os.Remove(filepath.Join(home, "yiz", "reglas", "evidencia.md")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(home, "yiz", "reglas", "como-me-hablas.md")); err != nil {
+		t.Fatal(err)
+	}
+	targets := []Target{claudeTarget(home), otherTarget(home)}
+	connect(t, home, targets...) // the first rule may be the one the user asks for now
+	for _, target := range targets {
+		got := read(t, target.Prompt)
+		for _, needed := range []string{"~/yiz/reglas/", "~/yiz/skills/", "~/yiz/archivo", "`yiz-ai sync`", "local commit"} {
+			if !strings.Contains(got, needed) {
+				t.Errorf("%s does not mention %s", target.Prompt, needed)
+			}
+		}
+	}
+	if len(connect(t, home, targets...).Files) != 0 {
+		t.Error("second run changed files")
 	}
 }
 
@@ -200,7 +223,8 @@ func TestConnectDropsWhatTheOwnerRemoved(t *testing.T) {
 		}
 	}
 	connect(t, home, target)
-	if got := read(t, target.Prompt); got != "Texto\n" {
+	want := "<!-- yiz-ai:preferences -->\n" + ownerGuide + "\n<!-- /yiz-ai:preferences -->\n\nTexto\n"
+	if got := read(t, target.Prompt); got != want {
 		t.Errorf("prompt = %q", got)
 	}
 	if left := Links(home, target.Skills); len(left) != 0 {

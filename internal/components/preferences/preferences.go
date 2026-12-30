@@ -4,6 +4,7 @@
 package preferences
 
 import (
+	_ "embed"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -29,6 +30,12 @@ const (
 	openMarker = "<!-- yiz-ai:" + SectionID + " -->"
 	syncFix    = "Ejecuta: yiz-ai sync"
 )
+
+//go:embed guide.md
+var guideFile string
+
+// ownerGuide tells any assistant where the rules live and how to change them.
+var ownerGuide = strings.TrimSpace(guideFile)
 
 // Dir is the owner's folder.
 func Dir(home string) string { return filepath.Join(home, "yiz") }
@@ -261,13 +268,14 @@ func planRules(home string, target Target) ([]change, []Problem, error) {
 	if target.Imports {
 		separator = "\n"
 	}
-	wanted := place(current, strings.Join(parts, separator), target.Imports)
+	body := strings.TrimSpace(strings.Join(parts, separator) + "\n\n" + ownerGuide)
+	wanted := place(current, body, target.Imports)
 	if wanted == current {
 		return nil, problems, nil
 	}
 	what := "Estas reglas cambiaron y falta conectarlas: " + strings.Join(names, ", ")
 	if len(names) == 0 {
-		what = "Quedan conectadas reglas que ya no existen"
+		what = "La conexión con ~/yiz/reglas no está al día"
 	}
 	return []change{{target.Prompt, what, func(c *Connection) error { return c.write(target.Prompt, wanted) }}}, problems, nil
 }

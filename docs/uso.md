@@ -49,6 +49,8 @@ Lo que edites vale desde la siguiente sesión. Si agregas, renombras o quitas al
 
 Si una skill tuya se llama igual que una de yiz-ai, se usa la tuya. En `_shared/` es al revés, porque las skills de yiz-ai dependen de esos archivos.
 
+Pídeselo a tu asistente con tus palabras, por ejemplo «de ahora en adelante quiero…». yiz-ai le indica dónde guardar cada regla o skill, cómo conectarla y que registre el cambio en el git local de `~/yiz`, sin subirlo a ningún lado. La instrucción es la misma para cualquier programa o modelo.
+
 `yiz-ai preferencias` muestra el peso de tus reglas y lo que falte corregir, con su solución. `yiz-ai doctor` hace la misma revisión.
 
 ## Guardia de commits
