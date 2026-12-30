@@ -1,0 +1,6 @@
+{
+  "checks": [
+    { "name": "Pruebas de yiz-ai", "run": "./scripts/test.sh" },
+    { "name": "Pruebas de yiz-brain", "run": "../scripts/test.sh", "dir": "brain" }
+  ]
+}

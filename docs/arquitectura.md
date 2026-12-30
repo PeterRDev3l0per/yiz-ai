@@ -52,7 +52,7 @@ internal/
   intake/          Revisor de extensiones
   diagrams/        Diagramas: guías y motor de dibujo (Node)
   panel/           Panel en vivo
-scripts/           Compilar e instalar
+scripts/           Compilar, instalar y probar
 odd/tasks/         Bitácora de cada trabajo grande
 odd/backlog.md     Ideas aprobadas que esperan turno
 testdata/          Resultados esperados de las pruebas
@@ -67,8 +67,12 @@ testdata/          Resultados esperados de las pruebas
 Corre las pruebas siempre con una carpeta personal temporal, para que nada toque tu configuración:
 
 ```bash
-HOME="$(mktemp -d)" GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" go test ./...
+./scripts/test.sh                    # yiz-ai
+(cd brain && ../scripts/test.sh)     # yiz-brain
+./scripts/test.sh ./internal/cli     # una sola carpeta
 ```
+
+El script crea esa carpeta y la borra al terminar. El [guardia](uso.md#guardia-de-commits) lo corre antes de cada commit; la lista está en `.yiz-ai/guardia.json`. Enciéndelo una vez en tu clon con `yiz-ai guardia on`.
 
 El instalador se revisa además con capturas de la terminal.
 
