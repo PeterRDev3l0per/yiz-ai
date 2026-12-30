@@ -49,6 +49,8 @@ func worktrees(root string) []string {
 	return found
 }
 
+const backlogFile = "odd/backlog.md"
+
 var (
 	taskLine  = regexp.MustCompile(`^\s*[-*] \[([ xX])\] (.+)$`)
 	taskID    = regexp.MustCompile(`^(?:\*\*)?[A-Z]{1,3}\d+[a-z]?(?:\*\*)?[.:]?\s*(?:\([^)]*\)\s*)?`)
@@ -69,9 +71,18 @@ func (d dates) cards(root string, now time.Time) []Card {
 			}
 		}
 	}
+	// An item of the backlog that already has its own sheet is the same work.
+	sheets := map[string]bool{}
+	for _, card := range best {
+		if card.Source != backlogFile {
+			sheets[strings.ToLower(card.Title)] = true
+		}
+	}
 	found := make([]Card, 0, len(best))
 	for _, card := range best {
-		found = append(found, card)
+		if card.Source != backlogFile || !sheets[strings.ToLower(card.Title)] {
+			found = append(found, card)
+		}
 	}
 	slices.SortFunc(found, func(a, b Card) int {
 		if c := b.Changed.Compare(a.Changed); c != 0 {
@@ -141,7 +152,7 @@ func (d dates) treeCards(root, tree string, now time.Time) []Card {
 		for i, line := range strings.Split(string(raw), "\n") {
 			if match := taskLine.FindStringSubmatch(line); match != nil {
 				title, text, _ := strings.Cut(match[2], ": ")
-				card := Card{ID: root + "#back/" + title, Project: root, Title: clean(title), Text: clean(text), Source: "odd/backlog.md",
+				card := Card{ID: root + "#back/" + title, Project: root, Title: clean(title), Text: clean(text), Source: backlogFile,
 					Tasks: []Task{}, Column: Backlog, Changed: at.Add(-time.Duration(i) * time.Millisecond)} // keeps the order of the list
 				if match[1] != " " {
 					card.Column, card.Past = Done, now.Sub(at) > doneVisible

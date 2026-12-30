@@ -31,9 +31,6 @@ type graphMemory struct {
 	Updated string `json:"updated"`
 }
 
-// Characters of each memory that travel to the panel.
-const graphTextLimit = 700
-
 func cmdGraph(cfg store.Config) {
 	if err := writeGraph(context.Background(), filepath.Join(cfg.DataDir, "yiz-brain.db"), os.Stdout); err != nil {
 		fmt.Fprintln(os.Stderr, "yiz-brain:", err)
@@ -58,8 +55,8 @@ func writeGraph(ctx context.Context, path string, out io.Writer) error {
 	defer db.Close()
 
 	result := graph{Memories: []graphMemory{}, Links: [][2]int64{}}
-	rows, err := db.QueryContext(ctx, `SELECT id, COALESCE(project, ''), type, title, substr(content, 1, ?) || iif(length(content) > ?, '…', ''), created_at, updated_at
-		FROM observations WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC`, graphTextLimit, graphTextLimit)
+	rows, err := db.QueryContext(ctx, `SELECT id, COALESCE(project, ''), type, title, content, created_at, updated_at
+		FROM observations WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC`)
 	if err != nil {
 		return err
 	}

@@ -36,10 +36,9 @@ type cached[T any] struct {
 }
 
 const (
-	boardEvery    = 4 * time.Second
-	recentProject = 30 * 24 * time.Hour
-	recentAsk     = 72 * time.Hour
-	recentRead    = 2 * time.Minute
+	boardEvery = 4 * time.Second
+	recentAsk  = 72 * time.Hour
+	recentRead = 2 * time.Minute
 	// What Claude Code uses when no compaction point is set: the whole window of
 	// the current models.
 	defaultWindow = 1_000_000
@@ -82,7 +81,7 @@ func (c *collector) snapshot() Snapshot {
 	seen := statuses(c.home, now)
 	snap := Snapshot{Version: c.version, Usage: latestUsage(c.home, seen, now), Projects: []Project{}, Sessions: []Session{}, Cards: []Card{}, Reads: []Read{}}
 
-	active := c.recentProjects(now)
+	active := c.workedProjects()
 	touch := func(root string, at time.Time) {
 		if at.After(active[root]) {
 			active[root] = at
@@ -323,8 +322,9 @@ func (c *collector) tailOf(path string) tail {
 	return t
 }
 
-// recentProjects looks at the newest conversation of each folder.
-func (c *collector) recentProjects(now time.Time) map[string]time.Time {
+// workedProjects finds every project with a conversation, by the newest one of
+// each folder.
+func (c *collector) workedProjects() map[string]time.Time {
 	found := map[string]time.Time{}
 	folders, _ := os.ReadDir(filepath.Join(c.home, ".claude", "projects"))
 	for _, folder := range folders {
@@ -335,7 +335,7 @@ func (c *collector) recentProjects(now time.Time) map[string]time.Time {
 				newest, at = file.Name(), info.ModTime()
 			}
 		}
-		if newest == "" || now.Sub(at) > recentProject {
+		if newest == "" {
 			continue
 		}
 		t := c.tailOf(filepath.Join(c.home, ".claude", "projects", folder.Name(), newest))

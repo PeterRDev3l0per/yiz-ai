@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
@@ -22,7 +23,7 @@ func TestWriteGraphReadsMemoriesAndJudgedLinksOnly(t *testing.T) {
 	}
 	var ids []int64
 	for _, title := range []string{"uno", "dos", "borrada"} {
-		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s1", Type: "decision", Title: title, Content: "texto de " + title, Project: "demo"})
+		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s1", Type: "decision", Title: title, Content: strings.Repeat("texto ", 500) + title, Project: "demo"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -49,7 +50,7 @@ func TestWriteGraphReadsMemoriesAndJudgedLinksOnly(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got.Memories) != 2 || got.Memories[0].Project != "demo" || got.Memories[0].Text == "" {
+	if len(got.Memories) != 2 || got.Memories[0].Project != "demo" || !strings.HasSuffix(got.Memories[0].Text, " dos") {
 		t.Fatalf("memories = %+v", got.Memories)
 	}
 	if len(got.Links) != 1 || got.Links[0] != [2]int64{ids[0], ids[1]} {

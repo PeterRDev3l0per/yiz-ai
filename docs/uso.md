@@ -115,7 +115,9 @@ De dónde salen las tarjetas de un proyecto:
 | `openspec/changes/<nombre>/` | Un cambio con propuesta y diseño. Está listo cuando se archiva. |
 | `odd/backlog.md` | Una idea por línea: `- [ ] Título: descripción`. |
 
-Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.
+Si una idea del backlog ya tiene su hoja con el mismo título, ves una sola tarjeta. Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.
+
+Salen todos los proyectos donde has usado Claude Code y los que tienen memorias, aunque sean de hace mucho. En Memoria, elige uno y la neurona te muestra las suyas.
 
 El instalador lo enciende y arranca con tu sesión de Linux; en otros sistemas lo enciende la primera sesión de Claude Code. Solo trabaja mientras la página está abierta, no gasta tokens y no envía nada fuera de tu máquina. Para entrar, `yiz-ai panel` crea un pase que sirve una sola vez.
 

@@ -208,6 +208,13 @@ func TestSnapshotOfAHome(t *testing.T) {
 	put(t, filepath.Join(home, ".claude/sessions/12.json"), `{"pid":12,"sessionId":"cerrada","cwd":"`+project+`","name":"c","status":"idle","statusUpdatedAt":1798545600000}`)
 	put(t, filepath.Join(home, ".claude/projects", notInFolder.ReplaceAllString(project, "-"), "viva.jsonl"),
 		`{"type":"assistant","cwd":"`+project+`","timestamp":"2026-12-29T10:00:00Z","message":{"model":"claude-opus-5-6","usage":{"input_tokens":100000},"content":[]}}`+"\n")
+	// A project from long ago is still a project.
+	old := filepath.Join(home, "work", "vieja")
+	put(t, filepath.Join(old, "odd/tasks/cobro.md"), "Panel: Cobro\n- [x] T1 uno\n")
+	put(t, filepath.Join(old, "odd/backlog.md"), "- [x] Cobro: ya tiene hoja\n- [ ] Otra: sin hoja\n")
+	talk := filepath.Join(home, ".claude/projects/vieja/x.jsonl")
+	put(t, talk, `{"type":"assistant","cwd":"`+old+`","timestamp":"2025-01-02T10:00:00Z","message":{"content":[]}}`+"\n")
+	age(t, talk, noon.AddDate(-2, 0, 0))
 
 	c := newCollector(home, "v")
 	c.now = func() time.Time { return noon }
@@ -225,8 +232,18 @@ func TestSnapshotOfAHome(t *testing.T) {
 	if dead.State != Waiting || dead.Alive || dead.Ask == "" {
 		t.Fatalf("dead = %+v", dead)
 	}
-	if len(snap.Projects) != 1 || snap.Projects[0].Name != "tienda" {
+	if len(snap.Projects) != 2 || snap.Projects[0].Name != "tienda" || snap.Projects[1].Name != "vieja" {
 		t.Fatalf("projects = %+v", snap.Projects)
+	}
+	var titles []string
+	for _, card := range snap.Cards {
+		if card.Project == old {
+			titles = append(titles, card.Title)
+		}
+	}
+	slices.Sort(titles)
+	if !slices.Equal(titles, []string{"Cobro", "Otra"}) {
+		t.Fatalf("cards = %q, want one per piece of work", titles)
 	}
 }
 
