@@ -104,6 +104,8 @@ func reviewSource(ctx context.Context, home, spec string, extension, runs bool) 
 		return result, err
 	}
 	result.id = intake.ID(units[0].Hash)
+	// Before the copy moves: afterwards there is no folder to look at.
+	loose := intake.Loose(result.source.Root)
 	if result.source.Remote {
 		inside, err := filepath.Rel(work, result.source.Root)
 		if err != nil {
@@ -119,7 +121,7 @@ func reviewSource(ctx context.Context, home, spec string, extension, runs bool) 
 		}
 		result.copy = filepath.Join(final, inside)
 	}
-	record := intake.Record{ID: result.id, Source: result.source.Name, Pin: result.source.Pin, Verdict: result.report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units, Loose: intake.Loose(result.source.Root)}
+	record := intake.Record{ID: result.id, Source: result.source.Name, Pin: result.source.Pin, Verdict: result.report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units, Loose: loose}
 	if result.approved, err = intake.SaveOne(home, record); err != nil {
 		return result, err
 	}

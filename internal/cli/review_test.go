@@ -1,6 +1,13 @@
 package cli
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"crypto/sha512"
+	"encoding/base64"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -69,6 +76,64 @@ func TestReviewAnswersInAFewLines(t *testing.T) {
 	}
 	if _, err := run("no-existe"); err == nil || !strings.Contains(err.Error(), "npm:paquete@version") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+type answers func(*http.Request) (*http.Response, error)
+
+func (f answers) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// The copy of a downloaded extension moves after the review: its approval has
+// to work with the folder where it ends.
+func TestDownloadedExtensionCanBeApproved(t *testing.T) {
+	home, _, run := reviewHome(t)
+	var pack bytes.Buffer
+	zipped := gzip.NewWriter(&pack)
+	archive := tar.NewWriter(zipped)
+	body := `{"name":"cosa","version":"1.0.0"}`
+	if err := archive.WriteHeader(&tar.Header{Name: "package/package.json", Typeflag: tar.TypeReg, Mode: 0o644, Size: int64(len(body))}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(archive, body); err != nil {
+		t.Fatal(err)
+	}
+	archive.Close()
+	zipped.Close()
+	sum := sha512.Sum512(pack.Bytes())
+	info := `{"dist-tags":{"latest":"1.0.0"},"time":{"created":"2020-01-01T00:00:00Z","1.0.0":"2020-01-01T00:00:00Z"},"versions":{"1.0.0":{"dist":{"tarball":"https://registry.npmjs.org/cosa/-/cosa-1.0.0.tgz","integrity":"sha512-` + base64.StdEncoding.EncodeToString(sum[:]) + `"}}}}`
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	http.DefaultTransport = answers(func(r *http.Request) (*http.Response, error) {
+		answer := &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Request: r}
+		var data []byte
+		switch r.URL.Path {
+		case "/cosa":
+			data = []byte(info)
+		case "/cosa/-/cosa-1.0.0.tgz":
+			data = pack.Bytes()
+		case "/downloads/point/last-week/cosa":
+			data = []byte(`{"downloads":90000}`)
+		default:
+			data = []byte(`{"results":[{}]}`)
+		}
+		answer.Body, answer.ContentLength = io.NopCloser(bytes.NewReader(data)), int64(len(data))
+		return answer, nil
+	})
+
+	out, err := run("npm:cosa@1.0.0")
+	id := regexp.MustCompile(`revisar aprobar ([0-9a-f]{12})\n`).FindStringSubmatch(out)
+	if err != nil || id == nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, err = run("aprobar", id[1]); err != nil || !strings.Contains(out, "Aprobada: "+id[1]) {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, err = run("npm:cosa@1.0.0"); err != nil || !strings.Contains(out, "El dueño ya aprobó este contenido.") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	// The same content keeps one copy.
+	if copies, err := filepath.Glob(filepath.Join(home, ".yiz-ai", "revisar", "copias", "*")); err != nil || len(copies) != 1 {
+		t.Fatalf("%v %v", copies, err)
 	}
 }
 
