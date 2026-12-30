@@ -19,7 +19,8 @@ import (
 
 // NativeAgentManifest is an explicit allowlist: never enumerate the embedded agents directory.
 var NativeAgentManifest = map[model.AgentID][]string{
-	model.AgentClaudeCode: {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
+	model.AgentClaudeCode:  {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
+	model.AgentAntigravity: {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
 }
 
 // RetiredNativeAgentManifest lists the review agents earlier releases

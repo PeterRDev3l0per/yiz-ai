@@ -28,10 +28,11 @@ func ParseOpenCodeBackgroundIntent(raw string) (OpenCodeBackgroundIntent, error)
 }
 
 const (
-	AgentClaudeCode AgentID = "claude-code"
-	AgentOpenCode   AgentID = "opencode"
-	AgentGeminiCLI  AgentID = "gemini-cli"
-	AgentCodex      AgentID = "codex"
+	AgentClaudeCode  AgentID = "claude-code"
+	AgentOpenCode    AgentID = "opencode"
+	AgentGeminiCLI   AgentID = "gemini-cli"
+	AgentCodex       AgentID = "codex"
+	AgentAntigravity AgentID = "antigravity"
 )
 
 // SupportTier indicates how fully an agent supports the Gentleman AI ecosystem.

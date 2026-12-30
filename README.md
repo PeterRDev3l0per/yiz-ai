@@ -1,6 +1,6 @@
 <h1 align="center"><img src="docs/img/banner.webp" alt="yiz-ai: tu arnés de desarrollo con IA" width="100%"></h1>
 
-Configura Claude Code para que trabaje con método, recuerde lo importante y respete tus reglas en cada proyecto. Todo vive en tu equipo.
+Configura Claude Code y Google Antigravity para que trabajen con método, recuerden lo importante y respeten tus reglas en cada proyecto. Todo vive en tu equipo.
 
 [![Presentación de yiz-ai](docs/img/presentacion.jpg)](docs/img/presentacion.mp4)
 
@@ -48,7 +48,7 @@ La memoria también se consulta desde la terminal, con `yiz-brain tui`:
 
 ## Instalación
 
-Necesitas Go 1.25 o posterior, Git y Claude Code. Los diagramas usan además Node 18 o posterior.
+Necesitas Go 1.25 o posterior, Git y tu asistente: Claude Code, [Antigravity](docs/uso.md#antigravity) o los dos. Los diagramas usan además Node 18 o posterior.
 
 ```bash
 git clone https://github.com/PeterRDev3l0per/yiz-ai.git
@@ -79,7 +79,7 @@ Con `--dry-run` ves el plan completo y no se escribe nada.
 | --- | --- |
 | `yiz-ai` | Abre el instalador con menús. |
 | `yiz-ai panel` | Abre tu panel en vivo. |
-| `yiz-ai revisar <origen>` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. Sin IA. En Claude Code se usa solo. |
+| `yiz-ai revisar <origen>` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. Sin IA. En Claude Code y Antigravity se usa solo. |
 | `yiz-ai diagrama <archivo>` | Dibuja un diagrama del proyecto, sin internet. |
 | `yiz-ai guardia on` | Revisa cada commit y cada push de ese proyecto: contraseñas y pruebas. Sin IA. |
 | `yiz-ai sync` | Vuelve a aplicar tu configuración. |
@@ -91,7 +91,7 @@ Antes de cada cambio se guarda un respaldo en `~/.yiz-ai/backups`.
 
 ## Estado
 
-Esta versión trabaja solo con Claude Code. El código de OpenCode, Gemini CLI y Codex se conserva, pero todavía no se ofrece.
+Esta versión trabaja con Claude Code y Antigravity. La barra de estado, los temas y las sesiones del panel son solo de Claude Code. El código de OpenCode, Gemini CLI y Codex se conserva, pero todavía no se ofrece.
 
 ## Documentación
 

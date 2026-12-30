@@ -1187,7 +1187,9 @@ func (r *Report) server(entry map[string]any, where string) {
 	if entry["headersHelper"] != nil {
 		r.add(Ask, "Corre otro programa para conectarse", where)
 	}
-	if address, ok := entry["url"].(string); ok && address != "" {
+	address, _ := entry["url"].(string)
+	remote, _ := entry["serverUrl"].(string) // As Antigravity writes it.
+	if address != "" || remote != "" {
 		r.add(Ask, "Usa un servicio de internet: lo que le mandes sale de tu equipo", where)
 		return
 	}

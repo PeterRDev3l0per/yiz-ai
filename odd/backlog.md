@@ -11,5 +11,6 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [x] Documentos al día en el núcleo: la regla y la skill que revisa todos los documentos llegan a cualquier proyecto trabajado con yiz-ai.
 - [x] Diagramas propios: que yiz-ai explique un producto con diagramas de arquitectura, flujos, datos y negocio, con su marca, sin telemetría y con pocos tokens. Parte de Archify 3.5.0.
 - [ ] Mapa del código y vista 3D: ver cómo se conectan los archivos y las funciones de un proyecto. Falta elegir de dónde salen los datos.
-- [ ] Antigravity: ofrecerlo en el instalador en cuanto termine lo de seguridad. Google ya no atiende Gemini CLI para cuentas personales ni de suscripción.
-- [ ] OpenCode y Codex: ofrecerlos en el instalador, después de Antigravity.
+- [x] Antigravity: ofrecerlo en el instalador, con las mismas reglas, memoria y revisiones que Claude Code.
+- [ ] Skills con el mismo nombre: al instalar, no reemplazar una skill tuya en la carpeta del asistente que se llame igual que una de yiz-ai. Hoy se guarda un respaldo.
+- [ ] OpenCode y Codex: ofrecerlos en el instalador.

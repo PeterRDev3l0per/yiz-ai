@@ -18,6 +18,7 @@ var allAgents = []Agent{
 	{ID: model.AgentOpenCode, Name: "OpenCode", Tier: model.TierFull, ConfigPath: "~/.config/opencode"},
 	{ID: model.AgentGeminiCLI, Name: "Gemini CLI", Tier: model.TierFull, ConfigPath: "~/.gemini"},
 	{ID: model.AgentCodex, Name: "Codex", Tier: model.TierFull, ConfigPath: "~/.codex"},
+	{ID: model.AgentAntigravity, Name: "Antigravity", Tier: model.TierFull, ConfigPath: "~/.gemini/config"},
 }
 
 // mvpAgents are the original MVP agents (Claude Code, OpenCode).
@@ -28,7 +29,7 @@ var mvpAgents = []Agent{
 
 // offeredAgents are the agents yiz-ai offers today. The rest keep their code
 // and tests; adding an ID here is all it takes to offer it.
-var offeredAgents = []model.AgentID{model.AgentClaudeCode}
+var offeredAgents = []model.AgentID{model.AgentClaudeCode, model.AgentAntigravity}
 
 // OfferedAgents returns the agents the menus show and the commands use when
 // no agent is named.

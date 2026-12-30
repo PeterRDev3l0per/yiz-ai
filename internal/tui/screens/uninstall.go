@@ -183,7 +183,7 @@ func uninstallBrainScopeOptions(projectScopeAvailable bool) []UninstallBrainScop
 	options = append(options, UninstallBrainScopeOption{
 		Scope:       model.BrainUninstallScopeGlobal,
 		Label:       "En todo el equipo",
-		Description: "Desconecta yiz-brain de Claude Code",
+		Description: "Desconecta yiz-brain de tus asistentes",
 	})
 	return options
 }
@@ -287,7 +287,7 @@ func RenderUninstallConfirm(mode model.UninstallMode, selected []model.AgentID, 
 		b.WriteString(styles.SubtextStyle.Render("Memoria:"))
 		b.WriteString("\n")
 		scopeLabel := "En todo el equipo"
-		detail := "  • Desconecta yiz-brain de Claude Code"
+		detail := "  • Desconecta yiz-brain de tus asistentes"
 		if brainScope == model.BrainUninstallScopeProject && brainProjectScopeAvailable {
 			scopeLabel = "Solo este proyecto"
 			detail = "  • Borra la carpeta .yiz-brain/ del proyecto actual"

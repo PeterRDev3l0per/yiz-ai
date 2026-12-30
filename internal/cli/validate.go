@@ -242,6 +242,8 @@ func defaultAgentsFromDetection(detection system.DetectionResult) []model.AgentI
 			agents = append(agents, model.AgentGeminiCLI)
 		case string(model.AgentCodex):
 			agents = append(agents, model.AgentCodex)
+		case string(model.AgentAntigravity):
+			agents = append(agents, model.AgentAntigravity)
 		}
 	}
 

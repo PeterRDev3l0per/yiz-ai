@@ -36,6 +36,8 @@ func orchestratorAsset(agent model.AgentID) string {
 		return "gemini/orchestrator.md"
 	case model.AgentCodex:
 		return "codex/orchestrator.md"
+	case model.AgentAntigravity:
+		return "antigravity/orchestrator.md"
 	case model.AgentOpenCode:
 		return "opencode/orchestrator.md"
 	default:

@@ -35,7 +35,7 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 
 ## Tus preferencias
 
-Tus reglas y skills viven en `~/yiz`, una carpeta tuya con historial en git. yiz-ai la conecta a Claude Code y nunca la modifica: instalar, actualizar, restaurar un respaldo o desinstalar no la tocan.
+Tus reglas y skills viven en `~/yiz`, una carpeta tuya con historial en git. yiz-ai la conecta a tu asistente y nunca la modifica: instalar, actualizar, restaurar un respaldo o desinstalar no la tocan.
 
 ```bash
 yiz-ai preferencias iniciar
@@ -127,9 +127,9 @@ Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella
 
 Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio si tiene el formato de git y ningún archivo de la extensión usa git. En otro caso, todo cuenta.
 
-### En Claude Code se revisa solo
+### En Claude Code y Antigravity se revisa solo
 
-No tienes que acordarte. Al instalar yiz-ai, Claude Code le muestra cada comando antes de ejecutarlo, y yiz-ai revisa los que instalan algo: `npm`, `pip`, `npx`, `uvx`, `claude plugin`, `claude mcp`, o copiar y clonar hacia una carpeta de skills. Un comando normal no se detiene ni gasta tokens.
+No tienes que acordarte. Al instalar yiz-ai, tu asistente le muestra cada comando antes de ejecutarlo, y yiz-ai revisa los que instalan algo: `npm`, `pip`, `npx`, `uvx`, `claude plugin`, `claude mcp`, o copiar y clonar hacia una carpeta de skills. Un comando normal no se detiene ni gasta tokens.
 
 | Lo que llega | Qué pasa |
 | --- | --- |
@@ -144,13 +144,13 @@ De una librería solo cuenta lo que hace al instalarse y si roba datos, porque t
 
 También te pregunta cuando nadie puede revisar antes lo que llega: un programa que se descarga y se ejecuta en la misma orden (`curl … | sh`), un proyecto que se clona y se instala en una sola orden, o un registro que no es el público. Si apruebas algo, no vuelve a preguntar mientras su contenido no cambie.
 
-Si instalas algo por tu cuenta, o una extensión cambia después, verás un aviso una sola vez, en ese momento o al abrir la siguiente sesión. El aviso es para ti: no llega al asistente.
+Si instalas algo por tu cuenta, o una extensión cambia después, verás un aviso una sola vez, en ese momento o al abrir la siguiente sesión. El aviso es para ti: no llega al asistente. En Antigravity no sale; ahí lo ves con `yiz-ai doctor`.
 
 Reconoce las formas habituales de instalar, no todas: un programa que descargue otro por su cuenta no se detiene aquí. `npm install` sin nombres tampoco se revisa, porque usa la lista del proyecto. Otros asistentes siguen la regla de usar `yiz-ai revisar`, pero yiz-ai no puede detenerlos.
 
 ### Lo que ya tienes
 
-Sin origen, `yiz-ai revisar` lee las skills, los plugins y los servidores MCP que ya tienes y no vienen de yiz-ai. Las skills de `~/yiz` son tuyas y solo aparecen si traen algo dudoso. `yiz-ai doctor` avisa si alguno cambió después de aprobarlo o si falta revisarlo. De Claude Code revisa los plugins y los servidores MCP de tu usuario, no los de cada proyecto ni los de tu cuenta de claude.ai.
+Sin origen, `yiz-ai revisar` lee las skills, los plugins y los servidores MCP que ya tienes y no vienen de yiz-ai. Las skills de `~/yiz` son tuyas y solo aparecen si traen algo dudoso. `yiz-ai doctor` avisa si alguno cambió después de aprobarlo o si falta revisarlo. De Claude Code revisa los plugins y los servidores MCP de tu usuario, no los de cada proyecto ni los de tu cuenta de claude.ai. De Antigravity, las skills y los servidores MCP globales, no sus plugins.
 
 ## Reglas de seguridad
 
@@ -253,6 +253,25 @@ git pull
 ./scripts/install.sh
 yiz-ai sync
 ```
+
+## Antigravity
+
+yiz-ai configura la app y su CLI, `agy`, que comparten `~/.gemini/config`. Instala Antigravity [desde Google](https://antigravity.google/download), márcalo en `yiz-ai install` y reinícialo.
+
+Recibe el mismo método, tus reglas y skills de `~/yiz`, la memoria, Context7, CodeGraph y los agentes de Judgment Day. Lo que ya tenías se conserva: permisos, reglas, hooks y servidores MCP. La excepción es una skill con el mismo nombre que una de yiz-ai: se reemplaza, con respaldo; guarda la tuya en `~/yiz/skills` y se usará esa. Se instala para todo tu equipo, no por proyecto.
+
+**Instrucciones.** Antigravity solo mantiene cargada una parte de las reglas globales, así que yiz-ai las acomoda por importancia: primero la seguridad y tus reglas; después, mientras quepan, la persona, el método, la memoria y CodeGraph. Lo que no cabe se lee cuando hace falta. Por eso, entre más pesen tus reglas, menos queda cargado de lo demás. `yiz-ai preferencias` te dice cuánto pesan.
+
+**Seguridad.** Antes de cada comando y de abrir o cambiar un archivo, un programa sin IA:
+
+- Revisa lo que se va a instalar, igual que en Claude Code.
+- Bloquea saltarse el guardia, y leer o cambiar archivos `.env`, llaves y credenciales con sus herramientas o con comandos comunes como `cat`, `sed` o `>`. Un programa que los abra por su cuenta no se detiene.
+- Pregunta siempre antes de apagar una protección o aprobar una extensión, aunque hayas elegido «permitir siempre».
+- Pregunta antes de publicar, borrar o instalar, salvo lo que ya permitiste siempre.
+
+Si ese programa falla, Antigravity te pregunta en lugar de dejar pasar. Hay un límite: si tarda más de dos minutos, Antigravity sigue adelante; yiz-ai contesta antes de eso. El hook se ve en Antigravity con `/hooks` y puedes apagarlo; yiz-ai respeta esa decisión.
+
+La barra de estado, los temas y las sesiones del panel son solo de Claude Code.
 
 ## La barra de Claude Code
 

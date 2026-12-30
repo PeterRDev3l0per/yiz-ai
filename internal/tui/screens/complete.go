@@ -53,7 +53,7 @@ func renderCompleteSuccess(data CompletePayload) string {
 
 	b.WriteString(styles.HeadingStyle.Render("Qué sigue"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("  1. Abre Claude Code en tu proyecto"))
+	b.WriteString(styles.UnselectedStyle.Render("  1. Abre tu asistente en tu proyecto"))
 	b.WriteString("\n")
 	b.WriteString(styles.UnselectedStyle.Render("  2. Describe el cambio que quieres"))
 	b.WriteString("\n")

@@ -22,9 +22,12 @@ var reviewEvents = map[string]string{
 	"ConfigChange": "skills",
 }
 
-// InstallReview adds the review to the hooks of Claude Code, the only assistant
-// where yiz-ai can stop a command and ask the owner.
+// InstallReview adds the review to the hooks of Claude Code and Antigravity, the
+// assistants where yiz-ai can stop a command and ask the owner.
 func InstallReview(homeDir string, adapter agents.Adapter) (Result, error) {
+	if adapter.Agent() == model.AgentAntigravity {
+		return installReviewForAntigravity(homeDir)
+	}
 	path := adapter.SettingsPath(homeDir)
 	if adapter.Agent() != model.AgentClaudeCode || path == "" {
 		return Result{}, nil

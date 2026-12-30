@@ -149,6 +149,9 @@ func PrepareInstall(args []string, detection system.DetectionResult) (PreparedIn
 	if err != nil {
 		return PreparedInstall{}, err
 	}
+	if err := checkScope(input.Scope, resolved.Agents); err != nil {
+		return PreparedInstall{}, err
+	}
 	if err := validateInstallModifierConsumers(flags, input.Selection, resolved.OrderedComponents); err != nil {
 		return PreparedInstall{}, err
 	}
@@ -756,6 +759,7 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 
 	// After every prompt writer, including community-tool guidance.
 	apply = append(apply, geminiModulesSteps("agent:gemini-modules", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
+	apply = append(apply, antigravityRulesSteps("agent:antigravity-rules", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
 
 	if needsCompatibilitySkillsRefresh(r.resolved.OrderedComponents) {
 		apply = append(apply, compatibilitySkillsRefreshStep{
@@ -2384,6 +2388,9 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 	for _, path := range geminiModulesBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
 		paths[path] = struct{}{}
 	}
+	for _, path := range antigravityBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
+		paths[path] = struct{}{}
+	}
 	for _, adapter := range adapters {
 		if adapter.Agent() == model.AgentCodex {
 			paths[filepath.Join(adapter.GlobalConfigDir(homeDir), "hooks.json")] = struct{}{}
@@ -2577,6 +2584,8 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				if p := adapter.SettingsPath(homeDir); p != "" {
 					paths = append(paths, p)
 				}
+			case model.StrategyMCPConfigFile:
+				paths = append(paths, adapter.MCPConfigPath(targetDir, "yiz-brain"))
 			case model.StrategyTOMLFile:
 				if p := adapter.MCPConfigPath(targetDir, "yiz-brain"); p != "" {
 					paths = append(paths, p)
@@ -2652,6 +2661,8 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				if p != "" {
 					paths = append(paths, p)
 				}
+			case model.StrategyMCPConfigFile:
+				paths = append(paths, adapter.MCPConfigPath(targetDir, "context7"))
 			case model.StrategyTOMLFile:
 				if p := adapter.MCPConfigPath(targetDir, "context7"); p != "" {
 					paths = append(paths, p)

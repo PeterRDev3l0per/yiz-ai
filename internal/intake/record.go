@@ -379,13 +379,15 @@ func Installed(home string, skillDirs []string, skip func(*Extension) bool) ([]E
 			}
 		}
 	}
-	var settings struct {
-		Servers map[string]map[string]any `json:"mcpServers"`
-	}
-	if data, err := os.ReadFile(filepath.Join(home, ".claude.json")); err == nil && json.Unmarshal(data, &settings) == nil {
-		for name, entry := range settings.Servers {
-			if entry != nil {
-				add(Extension{Name: "mcp:" + name, Server: entry})
+	for _, file := range []string{".claude.json", filepath.Join(".gemini", "config", "mcp_config.json")} {
+		var settings struct {
+			Servers map[string]map[string]any `json:"mcpServers"`
+		}
+		if data, err := os.ReadFile(filepath.Join(home, file)); err == nil && json.Unmarshal(data, &settings) == nil {
+			for name, entry := range settings.Servers {
+				if entry != nil {
+					add(Extension{Name: "mcp:" + name, Server: entry})
+				}
 			}
 		}
 	}

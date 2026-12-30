@@ -68,7 +68,7 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 				}
 				want := "@upstash/context7-mcp@" + versions.Context7MCP
 				switch id {
-				case model.AgentCodex, model.AgentOpenCode:
+				case model.AgentAntigravity, model.AgentCodex, model.AgentOpenCode:
 					want = "https://mcp.context7.com/mcp"
 				}
 				if !bytes.Contains(installed, []byte(want)) {

@@ -3,7 +3,7 @@
   "meta": { "title": "yiz-ai por dentro" },
   "components": [
     { "id": "persona", "type": "external", "label": "Tú", "sublabel": "Terminal", "icon": "person" },
-    { "id": "claude", "type": "frontend", "label": "Claude Code", "sublabel": "Reglas y skills", "icon": "bot" },
+    { "id": "claude", "type": "frontend", "label": "Tu asistente", "sublabel": "Claude Code, Antigravity", "icon": "bot" },
     { "id": "yizai", "type": "backend", "label": "yiz-ai", "sublabel": "Instala y sincroniza", "icon": "terminal" },
     { "id": "yiz", "type": "database", "label": "~/yiz", "sublabel": "Tus preferencias", "icon": "bookmark" },
     { "id": "guardia", "type": "security", "label": "Guardia", "sublabel": "Commit y push", "icon": "lock" },

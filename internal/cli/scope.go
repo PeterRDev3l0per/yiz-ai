@@ -1,9 +1,13 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
+
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // InstallScope controls where agent-scoped config files (system prompts, skills/, agents/, etc.) are written.
@@ -42,6 +46,15 @@ func parseInstallScope(raw string) (InstallScope, error) {
 	default:
 		return "", fmt.Errorf("unsupported scope %q (valid: global, workspace)", raw)
 	}
+}
+
+// checkScope refuses an agent that would not read what yiz-ai writes in a
+// project.
+func checkScope(scope InstallScope, ids []model.AgentID) error {
+	if scope != ScopeWorkspace || !slices.Contains(ids, model.AgentAntigravity) {
+		return nil
+	}
+	return errors.New("Antigravity solo se configura para todo tu equipo, no para un proyecto. Aquí elige --agent claude-code, y a Antigravity instálalo con: yiz-ai install --agent antigravity --scope global")
 }
 
 // ResolveAgentConfigDir returns the directory to use as the agent config root.

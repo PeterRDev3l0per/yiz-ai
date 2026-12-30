@@ -219,8 +219,8 @@ func TestRemoteAuthorizationPrimaryCarriers(t *testing.T) {
 			}
 		})
 	}
-	if covered != 4 {
-		t.Fatalf("covered %d non-Pi clients, want 4", covered)
+	if covered != 5 {
+		t.Fatalf("covered %d non-Pi clients, want 5", covered)
 	}
 }
 

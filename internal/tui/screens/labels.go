@@ -46,6 +46,7 @@ var stepLabels = map[string]string{
 	"component:compatibility-skills-refresh":          "Actualizar skills compartidas",
 	"opencode:background-activation":                  "Activar agentes en segundo plano de OpenCode",
 	"agent-guidance:" + string(model.AgentClaudeCode): "Instrucciones de Claude Code",
+	"agent:antigravity-rules":                         "Reglas de Antigravity",
 }
 
 // StepLabel turns an installation step ID into the text shown on screen. An

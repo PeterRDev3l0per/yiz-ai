@@ -70,7 +70,7 @@ func renderSyncConfirm() string {
 
 	b.WriteString(styles.UnselectedStyle.Render("Vuelve a aplicar la configuración de yiz-ai"))
 	b.WriteString("\n")
-	b.WriteString(styles.UnselectedStyle.Render("en Claude Code."))
+	b.WriteString(styles.UnselectedStyle.Render("en tus asistentes."))
 	b.WriteString("\n\n")
 
 	b.WriteString(styles.SubtextStyle.Render("Qué hace:"))

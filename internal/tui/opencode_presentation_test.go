@@ -34,7 +34,7 @@ func TestOpenCodeInstallerBetaPresentation(t *testing.T) {
 			if n := strings.Count(view, "OpenCode V2 (beta)"); n != tt.count {
 				t.Fatalf("beta count=%d want%d: %s", n, tt.count, view)
 			}
-			if tt.count == 1 && !strings.Contains(view, "opencode") {
+			if tt.count == 1 && !strings.Contains(view, "[x] OpenCode") {
 				t.Fatal("V1 or unknown canonical label changed")
 			}
 			if !strings.Contains(view, "esta integración está a prueba") {

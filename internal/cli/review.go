@@ -275,6 +275,9 @@ func shippedServer(name string, entry map[string]any) bool {
 		"codegraph": {"codegraph", "serve", "--mcp"},
 		"context7":  {"npx", "-y", "--package=@upstash/context7-mcp@" + versions.Context7MCP, "--", "context7-mcp"},
 	}[name]
+	if name == "context7" && len(entry) == 1 && entry["serverUrl"] == "https://mcp.context7.com/mcp" {
+		return true // As yiz-ai configures it in Antigravity.
+	}
 	for key, value := range entry {
 		empty, _ := value.(map[string]any)
 		if key != "command" && key != "args" && (key != "type" || value != "stdio") && (key != "env" || empty == nil || len(empty) > 0) {

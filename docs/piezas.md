@@ -14,7 +14,7 @@ El método ODD, los agentes de apoyo, las [reglas de seguridad](uso.md#reglas-de
 
 El guardia de commits viene incluido, apagado. Lo enciendes en cada proyecto con `yiz-ai guardia on`; cómo funciona está en [Uso](uso.md#guardia-de-commits).
 
-También viene el [revisor de extensiones](uso.md#revisar-antes-de-instalar), `yiz-ai revisar`. En Claude Code se instala con un hook que lo usa solo antes de instalar algo.
+También viene el [revisor de extensiones](uso.md#revisar-antes-de-instalar), `yiz-ai revisar`. En Claude Code y Antigravity se instala con un hook que lo usa solo antes de instalar algo.
 
 ## Paquetes
 
@@ -56,6 +56,8 @@ Las reglas reconocen la forma común de cada comando, no todas las maneras de lo
 
 Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo agrega lo que falta. Una lista que conserva todo lo que yiz-ai puso recibe también las reglas nuevas, y si quitas una de ellas vuelve en la siguiente sincronización.
 
+En Antigravity no se escribe ninguna lista de permisos: su app guarda los tuyos aparte. El [hook de yiz-ai](uso.md#antigravity) aplica ahí lo mismo que pregunta y bloquea esta lista, y se instala siempre.
+
 ## Dónde queda todo
 
 | Ruta | Contenido |
@@ -67,4 +69,5 @@ Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo
 | `~/.claude/themes/` | Temas Acero y Cromo |
 | `~/.claude/output-styles/` | Estilo de la persona |
 | `~/.claude/settings.json` | Hooks, permisos y estilo activo |
+| `~/.gemini/config/` | En Antigravity: reglas `rules/yiz-ai-*.md`, `skills/`, `agents/`, el servidor de memoria en `mcp_config.json` y la entrada `yiz-ai` de `hooks.json` |
 | `~/.yiz-ai/` | Lo que elegiste al instalar, los respaldos, las extensiones que aprobaste y el motor de los diagramas |

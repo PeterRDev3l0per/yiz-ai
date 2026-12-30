@@ -50,6 +50,7 @@ var agentToolBinaries = map[string]string{
 	"opencode":    "opencode",
 	"codex":       "codex",
 	"gemini-cli":  "gemini",
+	"antigravity": "antigravity",
 }
 
 const (
@@ -185,6 +186,9 @@ func requiredDoctorTools(installedAgents []string) []string {
 	}
 	for _, agentID := range installedAgents {
 		bin, ok := agentToolBinaries[agentID]
+		if _, err := lookPathFn("agy"); agentID == "antigravity" && err == nil {
+			bin = "agy" // The CLI, which may come without the app.
+		}
 		if !ok || bin == "" {
 			continue
 		}
@@ -254,6 +258,10 @@ func checkOneToolContext(ctx context.Context, tool string, pathDirs []string) Ch
 	}
 	if tool == "yiz-ai" {
 		detail += doctorInvokedYizAIClause(resolved)
+	}
+	if tool == agentToolBinaries["antigravity"] {
+		// Asking a desktop app for its version could open it.
+		return CheckResult{Name: doctor.ToolCheckID(tool), Status: CheckStatusPass, Detail: detail}
 	}
 	if err := doctorToolProbeFn(ctx, tool, resolved); err != nil {
 		return CheckResult{

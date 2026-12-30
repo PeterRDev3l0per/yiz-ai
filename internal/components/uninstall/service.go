@@ -13,11 +13,13 @@ import (
 	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/antigravity"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/antigravityrules"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
@@ -331,6 +333,8 @@ type plan struct {
 	// geminiModules republishes the guidance modules GEMINI.md imports from
 	// what the operations leave in the Gemini CLI staging file.
 	geminiModules bool
+	// antigravityRules does the same with the global rules of Antigravity.
+	antigravityRules bool
 }
 
 func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.ComponentID) (plan, error) {
@@ -494,6 +498,23 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 			backupTargets[path] = struct{}{}
 		}
 	}
+	antigravityRules := slices.Contains(agentIDs, model.AgentAntigravity)
+	if antigravityRules {
+		for _, path := range antigravityrules.ManagedPaths(s.homeDir) {
+			backupTargets[path] = struct{}{}
+		}
+	}
+	if antigravityRules && removesAllAgentComponents(componentIDs) {
+		path := antigravity.NewAdapter().HooksPath(s.homeDir)
+		backupTargets[path] = struct{}{}
+		for _, op := range []operation{
+			rewriteJSONFile(path, jsonPath{agenthooks.AntigravityHookName}),
+			removeDirIfEmpty(filepath.Dir(antigravityrules.StagingPath(s.homeDir))),
+		} {
+			op.agents = []model.AgentID{model.AgentAntigravity}
+			operationsByKey[operationKey(op)] = op
+		}
+	}
 	if slices.Contains(agentIDs, model.AgentCodex) && removesAllAgentComponents(componentIDs) {
 		// Global Codex guidance uses modules by default. Only a complete Codex
 		// removal retires them; component-only uninstall preserves the ledger.
@@ -556,7 +577,7 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 	}
 	slices.SortFunc(operations, compareOperations)
 
-	return plan{backupTargets: orderedTargets, operations: operations, geminiModules: geminiModules}, nil
+	return plan{backupTargets: orderedTargets, operations: operations, geminiModules: geminiModules, antigravityRules: antigravityRules}, nil
 }
 
 // verifyOwnersFolder refuses, before any change, a plan that would reach the
@@ -651,6 +672,14 @@ func (s *Service) executePlan(p plan, agentsToRemove []model.AgentID) (Result, e
 		reportPublishedFiles(&result, published.Files)
 		if err != nil {
 			failures = append(failures, operationFailure{path: geminimodules.ModulesDir(s.homeDir), agents: []model.AgentID{model.AgentGeminiCLI}, err: err})
+		}
+	}
+
+	if p.antigravityRules {
+		files, err := antigravityrules.Publish(s.homeDir)
+		reportPublishedFiles(&result, files)
+		if err != nil {
+			failures = append(failures, operationFailure{path: antigravityrules.RulesDir(s.homeDir), agents: []model.AgentID{model.AgentAntigravity}, err: err})
 		}
 	}
 
@@ -883,6 +912,9 @@ func dedupeSortedStrings(items []string) []string {
 // Only the native path is classified: OpenCode's effective path is caller
 // selected and kept as-is.
 func settingsTargets(homeDir string, adapter agents.Adapter) []string {
+	if adapter.Agent() == model.AgentAntigravity {
+		return nil // Its settings belong to the user: yiz-ai writes nothing there.
+	}
 	path := agents.JSONSettingsPath(homeDir, adapter)
 	if path == "" {
 		return nil
@@ -1095,6 +1127,8 @@ func context7Targets(adapter agents.Adapter, homeDir string) []string {
 			return settingsTargets(homeDir, adapter)
 		}
 		return []string{adapter.MCPConfigPath(homeDir, "context7")}
+	case model.StrategyMCPConfigFile:
+		return []string{adapter.MCPConfigPath(homeDir, "context7")}
 	default:
 		return nil
 	}
@@ -1118,6 +1152,8 @@ func context7Operations(adapter agents.Adapter, homeDir string) []operation {
 		}
 		path := adapter.SettingsPath(homeDir)
 		return []operation{rewriteJSONFile(path, jsonPath{"mcpServers", "context7"})}
+	case model.StrategyMCPConfigFile:
+		return []operation{guardManagedContext7Entry(rewriteJSONFile(adapter.MCPConfigPath(homeDir, "context7"), jsonPath{"mcpServers", "context7"}))}
 	default:
 		return nil
 	}
@@ -1130,6 +1166,8 @@ func brainTargets(adapter agents.Adapter, homeDir string) []string {
 		if adapter.Agent() == model.AgentClaudeCode {
 			return []string{claude.UserConfigPath(homeDir)}
 		}
+		targets = append(targets, adapter.MCPConfigPath(homeDir, "yiz-brain"))
+	case model.StrategyMCPConfigFile:
 		targets = append(targets, adapter.MCPConfigPath(homeDir, "yiz-brain"))
 	case model.StrategyMergeIntoSettings:
 		targets = append(targets, settingsTargets(homeDir, adapter)...)
@@ -1161,6 +1199,8 @@ func brainOperations(adapter agents.Adapter, homeDir string) []operation {
 		}
 		path := adapter.SettingsPath(homeDir)
 		return []operation{rewriteJSONFile(path, jsonPath{"mcpServers", "yiz-brain"})}
+	case model.StrategyMCPConfigFile:
+		return []operation{rewriteJSONFile(adapter.MCPConfigPath(homeDir, "yiz-brain"), jsonPath{"mcpServers", "yiz-brain"})}
 	case model.StrategyTOMLFile:
 		configPath := adapter.MCPConfigPath(homeDir, "yiz-brain")
 		instructionsPath := filepath.Join(system.CodexConfigDir(homeDir), "yiz-brain-instructions.md")
@@ -1675,6 +1715,9 @@ func isManagedContext7ServerJSON(content []byte) bool {
 	var root map[string]any
 	if err := json.Unmarshal(content, &root); err != nil {
 		return false
+	}
+	if len(root) == 1 && root["serverUrl"] == "https://mcp.context7.com/mcp" {
+		return true // As yiz-ai writes it for Antigravity.
 	}
 	if command, _ := root["command"].(string); command != "npx" {
 		return false

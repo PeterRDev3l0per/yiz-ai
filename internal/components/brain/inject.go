@@ -168,6 +168,15 @@ func injectWithOptions(configHomeDir, promptDir string, adapter agents.Adapter, 
 		changed = changed || mcpWrite.Changed
 		files = append(files, mcpPath)
 
+	case model.StrategyMCPConfigFile:
+		mcpPath := adapter.MCPConfigPath(configHomeDir, "yiz-brain")
+		write, err := mergeJSONFile(mcpPath, brainOverlayJSON(adapter.Agent(), stableBrainCommandForMergedConfig(mcpPath, adapter.Agent())))
+		if err != nil {
+			return InjectionResult{}, err
+		}
+		changed = changed || write.Changed
+		files = append(files, mcpPath)
+
 	case model.StrategyMergeIntoSettings:
 		settingsPath := adapter.SettingsPath(configHomeDir)
 		if adapter.Agent() == model.AgentOpenCode && opts.OpenCodeSettingsPath != "" {

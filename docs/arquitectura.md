@@ -1,8 +1,8 @@
 # Arquitectura y desarrollo
 
-yiz-ai es un programa en Go. Lee lo que elegiste, arma un plan, guarda un respaldo y escribe la configuración de Claude Code. Si un paso falla, deshace los anteriores.
+yiz-ai es un programa en Go. Lee lo que elegiste, arma un plan, guarda un respaldo y escribe la configuración de Claude Code y Antigravity. Si un paso falla, deshace los anteriores.
 
-<picture><source media="(prefers-color-scheme: light)" srcset="diagramas/yiz-ai-light.svg"><img src="diagramas/yiz-ai-dark.svg" alt="yiz-ai configura Claude Code, que recuerda en yiz-brain y pasa por el guardia y el revisor" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="diagramas/yiz-ai-light.svg"><img src="diagramas/yiz-ai-dark.svg" alt="yiz-ai configura tu asistente, que recuerda en yiz-brain y pasa por el guardia y el revisor" width="100%"></picture>
 
 El camino de un cambio, desde que lo pides hasta que llega a `main`:
 
@@ -27,6 +27,7 @@ internal/
   components/
     agentguidance/
     agenthooks/
+    antigravityrules/
     communitytool/
     brain/
     filemerge/
@@ -60,7 +61,7 @@ testdata/          Resultados esperados de las pruebas
 
 ## Agentes que se ofrecen
 
-`internal/catalog/agents.go` tiene la lista `offeredAgents`. Hoy solo incluye Claude Code. El código y las pruebas de OpenCode, Gemini CLI y Codex se conservan; para ofrecer uno basta agregarlo a esa lista.
+`internal/catalog/agents.go` tiene la lista `offeredAgents`. Hoy incluye Claude Code y Antigravity. El código y las pruebas de OpenCode, Gemini CLI y Codex se conservan; para ofrecer uno basta agregarlo a esa lista.
 
 ## Pruebas
 

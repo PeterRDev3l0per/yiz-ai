@@ -244,6 +244,9 @@ var featureClaimsByAgent = map[model.AgentID]AgentFeatureClaims{
 	model.AgentGeminiCLI: {
 		Skills: true, SystemPrompt: true, MCP: true,
 	},
+	model.AgentAntigravity: {
+		FileSubAgents: true, Skills: true, SystemPrompt: true, MCP: true,
+	},
 	model.AgentOpenCode: {
 		SlashCommands: true, Skills: true, SystemPrompt: true, MCP: true,
 	},

@@ -43,7 +43,7 @@ func TestODDOnlyEmbeddedInventory(t *testing.T) {
 	if len(orchestrators) == 0 {
 		t.Fatal("embedded inventory has no retained orchestrator assets")
 	}
-	for _, runtime := range []string{"claude", "opencode", "gemini", "codex"} {
+	for _, runtime := range []string{"claude", "opencode", "gemini", "codex", "antigravity"} {
 		if !orchestrators[runtime] {
 			t.Errorf("%s lost its ODD orchestrator asset", runtime)
 		}
@@ -478,7 +478,7 @@ func allODDOrchestratorAssetPaths(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, runtime := range []string{"claude", "codex", "gemini", "opencode"} {
+	for _, runtime := range []string{"antigravity", "claude", "codex", "gemini", "opencode"} {
 		path := runtime + "/orchestrator.md"
 		if !slices.Contains(paths, path) {
 			t.Errorf("missing retained ODD orchestrator %s", path)

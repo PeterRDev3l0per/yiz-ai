@@ -13,7 +13,7 @@ func RenderCommunityTools(selected []model.CommunityToolID, cursor int, statuses
 	var b strings.Builder
 	b.WriteString(styles.TitleStyle.Render("Herramientas extra"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Opcionales. yiz-ai las instala y las conecta con Claude Code."))
+	b.WriteString(styles.SubtextStyle.Render("Opcionales. yiz-ai las instala y las conecta con tu asistente."))
 	b.WriteString("\n\n")
 
 	if loading {

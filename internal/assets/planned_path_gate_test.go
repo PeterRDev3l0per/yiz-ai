@@ -38,13 +38,13 @@ func TestEveryODDOrchestratorDoesNotRejectPlannedPaths(t *testing.T) {
 	if err != nil {
 		t.Fatalf("walk ODD orchestrators: %v", err)
 	}
-	for _, runtime := range []string{"claude", "codex", "gemini", "opencode"} {
+	for _, runtime := range []string{"antigravity", "claude", "codex", "gemini", "opencode"} {
 		if !seen[runtime] {
 			t.Errorf("missing ODD orchestrator for %s", runtime)
 		}
 	}
-	if len(seen) != 4 {
-		t.Errorf("ODD orchestrator inventory changed: got %d runtimes, want 4", len(seen))
+	if len(seen) != 5 {
+		t.Errorf("ODD orchestrator inventory changed: got %d runtimes, want 5", len(seen))
 	}
 }
 

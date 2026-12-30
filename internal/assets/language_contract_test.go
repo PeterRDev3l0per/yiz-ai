@@ -59,8 +59,8 @@ func TestManagedDirectReplyAssetsEnforceEnglishNoCodeSwitching(t *testing.T) {
 
 func TestODDOrchestratorAssetsEnforceLanguageContract(t *testing.T) {
 	assetPaths := allSDDOrchestratorAssetPaths(t)
-	if len(assetPaths) != 4 {
-		t.Fatalf("ODD orchestrator asset count = %d, want 4", len(assetPaths))
+	if len(assetPaths) != 5 {
+		t.Fatalf("ODD orchestrator asset count = %d, want 5", len(assetPaths))
 	}
 
 	for _, path := range assetPaths {
@@ -121,6 +121,7 @@ func TestSupportedAgentODDLanguageMatrix(t *testing.T) {
 		{agent: "opencode", path: "opencode/orchestrator.md"},
 		{agent: "kilocode", path: "opencode/orchestrator.md"},
 		{agent: "gemini-cli", path: "gemini/orchestrator.md"},
+		{agent: "antigravity", path: "antigravity/orchestrator.md"},
 		{agent: "codex", path: "codex/orchestrator.md"},
 	}
 

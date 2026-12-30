@@ -3,6 +3,7 @@ package agents
 import (
 	"fmt"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/antigravity"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
@@ -15,6 +16,7 @@ var defaultAgentIDs = []model.AgentID{
 	model.AgentOpenCode,
 	model.AgentGeminiCLI,
 	model.AgentCodex,
+	model.AgentAntigravity,
 }
 
 func NewAdapter(agent model.AgentID) (Adapter, error) {
@@ -27,6 +29,8 @@ func NewAdapter(agent model.AgentID) (Adapter, error) {
 		return gemini.NewAdapter(), nil
 	case model.AgentCodex:
 		return codex.NewAdapter(), nil
+	case model.AgentAntigravity:
+		return antigravity.NewAdapter(), nil
 	default:
 		return nil, AgentNotSupportedError{Agent: agent}
 	}

@@ -11,10 +11,11 @@ type blockingPromptRoute struct {
 }
 
 var blockingPromptRoutes = map[string]blockingPromptRoute{
-	"claude/orchestrator.md":   {nativeTool: "`AskUserQuestion`"},
-	"codex/orchestrator.md":    {},
-	"gemini/orchestrator.md":   {},
-	"opencode/orchestrator.md": {nativeTool: "`question`"},
+	"antigravity/orchestrator.md": {},
+	"claude/orchestrator.md":      {nativeTool: "`AskUserQuestion`"},
+	"codex/orchestrator.md":       {},
+	"gemini/orchestrator.md":      {},
+	"opencode/orchestrator.md":    {nativeTool: "`question`"},
 }
 
 func TestCoordinatorOrchestratorsCarryLosslessBlockingPromptRule(t *testing.T) {

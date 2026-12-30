@@ -56,6 +56,7 @@ var moduleVariantInputs = []moduleVariantInput{
 	{id: "opencode/v1", agent: model.AgentOpenCode, openCodeVersion: "1.14.0", asset: "opencode/orchestrator.md"},
 	{id: "opencode/v2", agent: model.AgentOpenCode, openCodeVersion: "2.0.4", asset: "opencode/orchestrator.md"},
 	{id: "gemini-cli", agent: model.AgentGeminiCLI, asset: "gemini/orchestrator.md"},
+	{id: "antigravity", agent: model.AgentAntigravity, asset: "antigravity/orchestrator.md"},
 }
 
 type moduleVariant struct {

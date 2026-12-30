@@ -649,6 +649,7 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 
 	// After every prompt writer, including CodeGraph guidance.
 	apply = append(apply, geminiModulesSteps("sync:agent:gemini-modules", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles)...)
+	apply = append(apply, antigravityRulesSteps("sync:agent:antigravity-rules", r.homeDir, r.workspaceDir, r.scope, r.agentIDs, &r.changedFiles)...)
 
 	return pipeline.StagePlan{Prepare: prepare, Apply: apply}
 }
@@ -823,6 +824,9 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 		}
 	}
 	for _, path := range geminiModulesBackupPaths(homeDir, workspaceDir, scope, selection.Agents) {
+		paths[path] = struct{}{}
+	}
+	for _, path := range antigravityBackupPaths(homeDir, workspaceDir, scope, selection.Agents) {
 		paths[path] = struct{}{}
 	}
 	if !workspace && containsAgent(selection.Agents, model.AgentOpenCode) {
@@ -2050,6 +2054,9 @@ func RunSync(args []string) (SyncResult, error) {
 		agentIDs = DiscoverAgents(homeDir)
 	}
 	agentIDs = unique(agentIDs)
+	if err := checkScope(scope, agentIDs); err != nil {
+		return SyncResult{}, err
+	}
 
 	selection := BuildSyncSelection(flags, agentIDs)
 

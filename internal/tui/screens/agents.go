@@ -35,7 +35,7 @@ func RenderAgents(selected []model.AgentID, cursor int, runtimeMajor ...opencode
 	for idx, agent := range agents {
 		_, checked := selectedSet[agent]
 		focused := idx == cursor
-		label := string(agent)
+		label := agentLabel(agent)
 		if agent == model.AgentOpenCode && len(runtimeMajor) > 0 && runtimeMajor[0] == opencode.RuntimeV2 {
 			label = "OpenCode V2 (beta)"
 		}

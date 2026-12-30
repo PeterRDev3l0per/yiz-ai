@@ -29,6 +29,7 @@ func knownAgentConfigDirs(homeDir string) []ConfigState {
 		{Agent: "opencode", Path: filepath.Join(homeDir, ".config", "opencode")},
 		{Agent: "gemini-cli", Path: filepath.Join(homeDir, ".gemini")},
 		{Agent: "codex", Path: CodexConfigDir(homeDir)},
+		{Agent: "antigravity", Path: filepath.Join(homeDir, ".gemini", "config")},
 	}
 }
 

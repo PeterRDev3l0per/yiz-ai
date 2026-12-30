@@ -33,10 +33,11 @@ type codeGraphCompatibility struct {
 // codeGraphCompatibilityTable is deliberately exhaustive. Tests compare its
 // keys with the registry so a newly added agent cannot silently enter setup.
 var codeGraphCompatibilityTable = map[model.AgentID]codeGraphCompatibility{
-	model.AgentClaudeCode: nativeCompatibility(model.AgentClaudeCode, "claude"),
-	model.AgentOpenCode:   reconciledCompatibility(model.AgentOpenCode, "opencode"),
-	model.AgentGeminiCLI:  nativeCompatibility(model.AgentGeminiCLI, "gemini"),
-	model.AgentCodex:      nativeCompatibility(model.AgentCodex, "codex"),
+	model.AgentClaudeCode:  nativeCompatibility(model.AgentClaudeCode, "claude"),
+	model.AgentOpenCode:    reconciledCompatibility(model.AgentOpenCode, "opencode"),
+	model.AgentGeminiCLI:   nativeCompatibility(model.AgentGeminiCLI, "gemini"),
+	model.AgentCodex:       nativeCompatibility(model.AgentCodex, "codex"),
+	model.AgentAntigravity: nativeCompatibility(model.AgentAntigravity, "antigravity"),
 }
 
 func nativeCompatibility(id model.AgentID, target string) codeGraphCompatibility {

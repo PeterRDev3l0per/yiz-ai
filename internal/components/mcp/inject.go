@@ -53,6 +53,13 @@ func InjectAtSettingsPath(homeDir, targetDir string, adapter agents.Adapter, sel
 		return injectMergeIntoSettings(targetDir, adapter, selectedSettingsPath)
 	case model.StrategyTOMLFile:
 		return injectTOMLFile(targetDir, adapter)
+	case model.StrategyMCPConfigFile:
+		path := adapter.MCPConfigPath(targetDir, "context7")
+		written, err := mergeJSONFile(path, antigravityContext7OverlayJSON)
+		if err != nil {
+			return InjectionResult{}, err
+		}
+		return InjectionResult{Changed: written.Changed, Files: []string{path}}, nil
 	default:
 		return InjectionResult{}, fmt.Errorf("mcp injector does not support MCP strategy %d for agent %q", adapter.MCPStrategy(), adapter.Agent())
 	}
