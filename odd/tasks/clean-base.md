@@ -1,0 +1,40 @@
+# yiz-ai clean base (stage 1)
+
+Objective: turn a full copy of gentle-ai v5.4.0 into yiz-ai's clean base. Branch `feature/clean-base`, base commit `b0b83bf3f` (tag `v5.4.0`).
+Delivery: work-unit commits pushed to the private `origin`; `main` moves only by ff-only merge after green tests and the owner's final OK. No PRs, tags or releases.
+Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The owner's machine and its installed gentle-ai are never touched.
+
+## Specs
+
+- **S1 Base.** "remodelamos": keep the full gentle-ai copy and history, remove what is not used. Keep the MIT license and authorship (owner decision from an earlier round).
+- **S2 Remote.** "de una vez crea el repo remoto tambien para que ahi vayas subiendo los cambios". Private repository.
+- **S3 Removed parts.** yiz-ai carries no RDD, no Engram Cloud (local memory only), nothing of Pi and nothing of gentle-shell. "quita también la telemetría".
+- **S4 Agents.** "solo Claude Code unicamente en esta primer version, despues solo será opencode, gemini, codex." Claude Code is active; OpenCode, Gemini and Codex stay in the code but dormant; every other adapter is removed.
+- **S5 Own identity.** Command `yiz-ai`, state folder `~/.yiz-ai`, block markers `yiz-ai:*`. The updater must never download gentle-ai over yiz-ai.
+- **S6 Installer.** "asi como el installer hecho con de bubble-tea o go creo": same Go + Bubble Tea installer, brush logo, Acero palette, only the menus in use, copy in Spanish. The owner sees real screenshots before it counts as done.
+- **S7 Documentation.** "ajustemos la documentacion ya con el branding de yiz-ai": delete docs about removed parts, rewrite README and guides in professional Spanish, state "basado en Gentle AI" as TRADEMARKS.md allows. Instructions that Claude reads stay in English.
+- **S8 Preferences layer (stage 2, recorded here so stage 1 does not block it).** "yiz-ai tendra su apartado de preferencias muy alla de lo que el core de yiz-ai tengo no? como por decir gentle-ai en su core tienen reglas, odd, tdd etc, que son diff a preferencias de como me gustaría que yiz-ai me hable me exploque, etc, es decir, debe soportar ese tipo de customs." Core (rules, ODD, TDD) and preferences (how it talks and explains, tastes) are separate layers; an update never touches preferences.
+- **S9 Safety.** yiz-ai is not installed on the owner's machine until stage 2 protects his rules and skills.
+
+## Tasks
+
+- [x] T1 (S1) Local copy with full history, `main` at v5.4.0, push to upstream blocked. Inline.
+- [x] T2 (S2) Private GitHub repository, Actions disabled before the first push. Inline.
+- [ ] T3 (S1) Baseline of the untouched test suite. Inline.
+- [ ] T4 (S3) Remove gentle-shell. Inline.
+- [ ] T5 (S3) Remove telemetry. Inline.
+- [ ] T6 (S3, S4) Remove Pi and the adapters that are not Claude Code, OpenCode, Gemini or Codex. Inline.
+- [ ] T7 (S3) Remove RDD; rescue the locking that `filecoord` and `statecoord` use. Inline.
+- [ ] T8 (S1) Remove upstream GitHub workflows, release signing and leftovers. Inline.
+- [ ] T9 (S5) Rename command, state folder and markers; disconnect the updater. Inline.
+- [ ] T10 (S6) Rebrand the installer and show screenshots. Inline.
+- [ ] T11 (S7) Documentation. Inline.
+
+## Log
+
+- **L1 (2026-12-29, owner, verbatim)**: "remodelamos, y quita también la telemetría, y ajustemos la documentacion ya con el branding de yiz-ai asi como el installer hecho con de bubble-tea o go creo."
+- **L2 (2026-12-29, owner, verbatim)**: "sí, apruebo el plan, empieza con la copia. SOlo que yiz-ai tendra su apartado de preferencias muy alla de lo que el core de yiz-ai tengo no? como por decir gentle-ai en su core tienen reglas, odd, tdd etc, que son diff a preferencias de como me gustaría que yiz-ai me hable me exploque, etc, es decir, debe soportar ese tipo de customs. y de una vez crea el repo remoto tambien para que ahi vayas subiendo los cambios."
+- **L3 Evidence, T1**: `git rev-list --count HEAD` = 5316; `git describe --tags` = v5.4.0; `upstream` push URL is `no-push`.
+- **L4 Evidence, T2**: repository private, Actions permissions `enabled=false`, remote `main` = local `main` = `b0b83bf3f423`, 0 workflow runs, no tags pushed.
+- **L5 Decision**: gentle-shell goes before telemetry because it embeds telemetry stages; removing it first avoids editing code that is about to disappear.
+- **L6 Sizes measured on v5.4.0 (non-test Go lines)**: total 183,820; `internal/reviewtransaction` 36,414; `internal/cli/review*` 22,743; `internal/shellinstaller` 22,890.
