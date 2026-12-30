@@ -21,8 +21,8 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 - [x] T1 (S1) Local copy with full history, `main` at v5.4.0, push to upstream blocked. Inline.
 - [x] T2 (S2) Private GitHub repository, Actions disabled before the first push. Inline.
 - [ ] T3 (S1) Baseline of the untouched test suite. Inline.
-- [ ] T4 (S3) Remove gentle-shell. Inline.
-- [ ] T5 (S3) Remove telemetry. Inline.
+- [x] T4 (S3) Remove gentle-shell. Inline. Commit `c43f07078`.
+- [x] T5 (S3) Remove telemetry. Inline. Commit: see `refactor!: remove telemetry`.
 - [ ] T6 (S3, S4) Remove Pi and the adapters that are not Claude Code, OpenCode, Gemini or Codex. Inline.
 - [ ] T7 (S3) Remove RDD; rescue the locking that `filecoord` and `statecoord` use. Inline.
 - [ ] T8 (S1) Remove upstream GitHub workflows, release signing and leftovers. Inline.
@@ -38,3 +38,6 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 - **L4 Evidence, T2**: repository private, Actions permissions `enabled=false`, remote `main` = local `main` = `b0b83bf3f423`, 0 workflow runs, no tags pushed.
 - **L5 Decision**: gentle-shell goes before telemetry because it embeds telemetry stages; removing it first avoids editing code that is about to disappear.
 - **L6 Sizes measured on v5.4.0 (non-test Go lines)**: total 183,820; `internal/reviewtransaction` 36,414; `internal/cli/review*` 22,743; `internal/shellinstaller` 22,890.
+- **L7 Evidence, T4**: `cmd`, `internal/tui`, `internal/app` green; 670 files and 97,247 lines removed (`git diff --cached --shortstat`).
+- **L8 Evidence, T5**: `internal/app`, `agenthooks`, `uninstall`, `tui`, `assets` and the install/sync subset of `internal/cli` green. `TestCheckOpenCodeProfileReportsPersistence` and `TestSyncRollbackRestoresRetiredSDDAssets` also fail on the untouched v5.4.0 on this machine, so they are environmental.
+- **L9 Kept on purpose**: `internal/components/uninstall` still recognizes the old `gentle-ai telemetry runtime ...` hook commands so an uninstall can clean a machine that had gentle-ai. Stage 2 migration must also remove them when yiz-ai replaces gentle-ai.

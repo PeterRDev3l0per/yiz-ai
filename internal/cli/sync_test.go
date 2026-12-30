@@ -33,7 +33,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/telemetryruntime"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
@@ -205,50 +204,6 @@ func TestSyncMarkerMigrationRejectsSettingsSymlink(t *testing.T) {
 	}
 	if got := readTextFile(t, target); got != string(original) || len(changed) != 0 {
 		t.Fatalf("symlink target changed: %q, %v", got, changed)
-	}
-}
-
-func TestSyncOpenCodeTelemetryReconcilesMissingWithoutSDD(t *testing.T) {
-	home := t.TempDir()
-	setOpenCodeTestHome(t, home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
-	t.Setenv("DO_NOT_TRACK", "1")
-	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
-	path := filepath.Join(home, "xdg", "opencode", "plugins", "telemetry-runtime.ts")
-	runSyncInjectionSteps(t, home, selection)
-	data, err := os.ReadFile(path)
-	if err != nil || string(data) != assets.MustRead("opencode/plugins/telemetry-runtime.ts") {
-		t.Fatal("ordinary sync did not reconcile missing runtime", err)
-	}
-	changed := runSyncInjectionSteps(t, home, selection)
-	for _, p := range changed {
-		if p == path {
-			t.Fatal("unchanged runtime reported as changed")
-		}
-	}
-	rt, err := newSyncRuntimeWithScope(home, selection, ScopeGlobal)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rt.stagePlan()
-	if !containsString(rt.managedPaths, path) {
-		t.Fatal("runtime missing from sync snapshot")
-	}
-	// A user edit to an owned asset is a conflict, never an overwrite.
-	if err := os.WriteFile(path, []byte("user plugin"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	var conflict error
-	for _, step := range rt.stagePlan().Apply {
-		if step.ID() == "sync:opencode:telemetry-runtime" {
-			conflict = step.Run()
-		}
-	}
-	if conflict == nil {
-		t.Fatal("user-modified runtime not reported as conflict")
-	}
-	if data, _ := os.ReadFile(path); string(data) != "user plugin" {
-		t.Fatal("user plugin overwritten")
 	}
 }
 
@@ -1672,14 +1627,11 @@ func TestRunSyncRefreshesPersistedVisualComponents(t *testing.T) {
 		backup.UserHomeDirFn = restoreBackupHome
 	})
 
-	// Runtime telemetry files are reconciled before persisted visual components.
 	// Routing guidance targets follow: guidance is written for every configured
 	// agent regardless of which components are persisted, so a first sync of a
 	// purely visual selection still delivers it (issue #1794). Managed OpenCode
 	// plugins converge last, as install provisions them (issue #5192).
 	wantFiles := []string{
-		filepath.Join(home, ".config", "opencode", "plugins", "telemetry-runtime.ts"),
-		filepath.Join(home, ".config", "opencode", ".gentle-ai-telemetry-runtime.json"),
 		filepath.Join(home, ".claude", "themes", "gentleman.json"),
 		filepath.Join(home, ".claude", "themes", "gentleman-cute.json"),
 		filepath.Join(home, ".config", "opencode", "themes", "gentleman.json"),
@@ -4983,8 +4935,8 @@ func TestSyncCodexGentlemanConvergesWithHooksJSON(t *testing.T) {
 	}
 	hooksPath := filepath.Join(home, ".codex", "hooks.json")
 	firstHooks := readTextFile(t, hooksPath)
-	if !strings.Contains(firstHooks, "telemetry") || !strings.Contains(firstHooks, "skill") {
-		t.Fatalf("Codex hooks lack telemetry or skill registry: %s", firstHooks)
+	if strings.Contains(firstHooks, "telemetry") || !strings.Contains(firstHooks, "skill") {
+		t.Fatalf("Codex hooks carry telemetry or lack the skill registry: %s", firstHooks)
 	}
 	agentPath := filepath.Join(home, ".claude", "agents", "jd-judge-a.md")
 	firstAgent := readTextFile(t, agentPath)
@@ -6627,8 +6579,8 @@ func TestRunSync_DefaultPreservesReviewWithoutSDDPhaseModels(t *testing.T) {
 	if result.Selection.HasComponent(model.ComponentSDD) {
 		t.Fatal("default sync reselected SDD for legacy phase models")
 	}
-	if got := readTextFile(t, filepath.Join(home, ".codex", "hooks.json")); !strings.Contains(got, "telemetry") || !strings.Contains(got, "skill") {
-		t.Fatal("retained Codex telemetry or skill hook missing")
+	if got := readTextFile(t, filepath.Join(home, ".codex", "hooks.json")); strings.Contains(got, "telemetry") || !strings.Contains(got, "skill") {
+		t.Fatal("Codex skill hook missing or telemetry hook present")
 	}
 
 	agentsMD := filepath.Join(home, ".codex", "AGENTS.md")
@@ -6818,7 +6770,7 @@ func TestSyncV2SDKPreflightBeforeManagedRuntimeWrites(t *testing.T) {
 	if err := plan.Prepare[1].Run(); err == nil || !strings.Contains(err.Error(), "@opencode/plugin@2.0.4") {
 		t.Fatalf("missing SDK preflight error = %v", err)
 	}
-	for _, name := range append([]string{"telemetry-runtime.ts"}, opencoderuntimeplugins.ManagedOpenCodePluginNames()...) {
+	for _, name := range opencoderuntimeplugins.ManagedOpenCodePluginNames() {
 		if _, err := os.Lstat(filepath.Join(config, "plugins", name)); !os.IsNotExist(err) {
 			t.Fatalf("preflight wrote %s: %v", name, err)
 		}
@@ -7140,8 +7092,8 @@ func TestSyncWithDetectedOpenCodeRuntimeIsNotPartial(t *testing.T) {
 	if len(result.SkippedAgents) != 0 || !reflect.DeepEqual(result.Agents, []model.AgentID{model.AgentClaudeCode, model.AgentOpenCode}) {
 		t.Fatalf("agents = %v skipped = %#v, want both synced", result.Agents, result.SkippedAgents)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "plugins", "telemetry-runtime.ts")); err != nil {
-		t.Fatalf("OpenCode telemetry was not written: %v", err)
+	if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "plugins", "skill-registry.ts")); err != nil {
+		t.Fatalf("OpenCode plugins were not written: %v", err)
 	}
 	if strings.Contains(RenderSyncReport(result), "Agents skipped:") {
 		t.Fatal("successful sync reported skipped agents")
@@ -7163,8 +7115,8 @@ func TestInstallStillFailsClosedWhenOpenCodeRuntimeDetectionFails(t *testing.T) 
 	if errors.As(err, &partial) || !strings.Contains(err.Error(), "opencode --version") {
 		t.Fatalf("install error = %v, want the fail-closed actionable refusal", err)
 	}
-	if _, err := os.Lstat(filepath.Join(home, ".config", "opencode", "plugins", "telemetry-runtime.ts")); !os.IsNotExist(err) {
-		t.Fatalf("install wrote OpenCode telemetry with an unknown runtime: %v", err)
+	if _, err := os.Lstat(filepath.Join(home, ".config", "opencode", "plugins", "skill-registry.ts")); !os.IsNotExist(err) {
+		t.Fatalf("install wrote OpenCode plugins with an unknown runtime: %v", err)
 	}
 }
 
@@ -7215,7 +7167,7 @@ func TestPartialSyncKeepsOpenCodeInPersistedSelection(t *testing.T) {
 			if len(next.SkippedAgents) != 0 || !reflect.DeepEqual(next.Agents, []model.AgentID{model.AgentClaudeCode, model.AgentOpenCode}) {
 				t.Errorf("plain sync agents = %v skipped = %#v, want both synced", next.Agents, next.SkippedAgents)
 			}
-			if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "plugins", "telemetry-runtime.ts")); err != nil {
+			if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "plugins", "skill-registry.ts")); err != nil {
 				t.Errorf("recovered plain sync did not apply OpenCode: %v", err)
 			}
 		})
@@ -7259,11 +7211,6 @@ func TestSyncPrepareRefusesUnsafeOpenCodeSettingsBeforeAnyMutation(t *testing.T)
 			}
 			if got := readTextFile(t, settingsPath); got != tc.content {
 				t.Fatalf("settings changed by a refused sync:\n got: %s\nwant: %s", got, tc.content)
-			}
-			for _, path := range telemetryruntime.ManagedPaths(opencodeagent.NewAdapter().GlobalConfigDir(home)) {
-				if _, err := os.Stat(path); !os.IsNotExist(err) {
-					t.Fatalf("telemetry runtime asset created by a refused sync: %s (%v)", path, err)
-				}
 			}
 		})
 	}

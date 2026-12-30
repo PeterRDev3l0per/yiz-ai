@@ -11,14 +11,12 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	opencodeagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/telemetryruntime"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
@@ -492,7 +490,7 @@ func assertRetainedOpenCodePluginPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, plugin := range []string{"model-variants.ts", "opencode-review-transport.ts", "skill-registry.ts", "telemetry-runtime.ts"} {
+	for _, plugin := range []string{"model-variants.ts", "opencode-review-transport.ts", "skill-registry.ts"} {
 		want := filepath.Join(home, ".config", "opencode", "plugins", plugin)
 		if !containsPath(targets, want) {
 			t.Errorf("ODD install snapshot missing retained plugin %s", want)
@@ -1262,16 +1260,17 @@ func TestInstallRetainedAgentsWithoutSDD(t *testing.T) {
 	}
 }
 
-func TestInstallCodexTelemetryWithoutSDD(t *testing.T) {
+func TestInstallCodexSkillRegistryWithoutSDD(t *testing.T) {
 	home := t.TempDir()
 	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}}
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 	path := filepath.Join(home, ".codex", "hooks.json")
 	first := readTextFile(t, path)
-	for _, want := range []string{`"SubagentStop"`, `"Stop"`, `gentle-ai telemetry runtime codex --json`, `gentle-ai skill-registry refresh`} {
-		if !strings.Contains(first, want) {
-			t.Fatalf("missing %q in %s", want, path)
-		}
+	if want := `gentle-ai skill-registry refresh`; !strings.Contains(first, want) {
+		t.Fatalf("missing %q in %s", want, path)
+	}
+	if strings.Contains(first, "telemetry") {
+		t.Fatalf("telemetry hook installed: %s", first)
 	}
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 	if second := readTextFile(t, path); second != first {
@@ -2001,11 +2000,6 @@ func assertInstallPrepareRefusal(t *testing.T, result pipeline.ExecutionResult, 
 	}
 	if entries, err := os.ReadDir(backupRoot); err != nil || len(entries) != 0 {
 		t.Fatalf("pre-install snapshot taken before the settings refusal: %v (%v)", entries, err)
-	}
-	for _, path := range telemetryruntime.ManagedPaths(opencodeagent.NewAdapter().GlobalConfigDir(home)) {
-		if _, err := os.Stat(path); !os.IsNotExist(err) {
-			t.Fatalf("telemetry runtime asset created by a refused install: %s (%v)", path, err)
-		}
 	}
 	if _, err := os.Stat(filepath.Join(home, ".config", "opencode", "tui.json")); !os.IsNotExist(err) {
 		t.Fatalf("plugin tui.json created by a refused install: %v", err)

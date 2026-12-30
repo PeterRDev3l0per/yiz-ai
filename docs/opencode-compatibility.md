@@ -10,7 +10,7 @@ version evidence refuses incompatible writes rather than assuming V2.
 | Surface | V1 | V2 (tested release: 2.0.4) |
 | --- | --- | --- |
 | Config, model references and permissions | Existing behavior retained | Native config/profile/MCP handling and permission-preserving merges tested |
-| Managed plugins | Existing assets retained | Four assets: telemetry, model catalog, skill registry and review transport |
+| Managed plugins | Existing assets retained | Three assets: model catalog, skill registry and review transport |
 | Gentle logo | Existing placement unchanged | Explicitly skipped; no equivalent `home_logo` slot, no relocation or config writes |
 | Community TUI plugins | Existing integration retained | Compatibility unproven; installation/update refuses, not silently omitted |
 | Native review | Existing V1 capability path retained | Requires the managed V2 relay contract; OpenCode 2.4.1 is refused (see below) |

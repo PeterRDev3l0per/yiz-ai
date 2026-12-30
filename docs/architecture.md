@@ -11,7 +11,6 @@
 
 ```
 cmd/gentle-ai/             CLI entrypoint
-cmd/gentle-telemetry/      Self-hosted telemetry collector (see telemetry-collector.md)
 internal/
   app/                     Command dispatch + runtime wiring
   model/                   Domain types (agents, components, skills, presets, personas)
@@ -29,7 +28,6 @@ internal/
     agenthooks/            Runtime hook installation independent of optional components
     antigravityrules/      Antigravity guidance published as size-capped agy rule files
     geminimodules/         Gemini CLI guidance published as modules GEMINI.md imports
-    telemetryruntime/      Native runtime telemetry event adapters and managed hooks
     reviewassets/          Runtime review contract rendering for each agent
     communitytool/         Community tool install/guidance/config orchestration
     opencodeagents/        OpenCode-compatible agents owned by gentle-ai

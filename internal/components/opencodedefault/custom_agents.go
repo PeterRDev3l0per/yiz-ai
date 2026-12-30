@@ -37,8 +37,7 @@ func DiscoverCustomAgents(settingsPath string) ([]string, error) {
 	}
 	// #4471: the ODD parity agents ported from Gentle Shell are managed like
 	// JD/review-lens phases but are not counted as "configurable legacy SDD
-	// identities" (that function also backs the telemetry runtime agent-class
-	// allowlist, which does not need these three names).
+	// identities" (that function does not need these three names).
 	for _, phase := range opencode.GentleAIODDPhases() {
 		reserved[phase] = true
 	}

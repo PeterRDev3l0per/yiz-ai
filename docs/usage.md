@@ -134,10 +134,6 @@ Before the final installation confirmation, the customizable installer explains 
 
 The selection defaults to ON when no global preference exists; choose **Disable RDD** to opt out. An existing explicit global OFF remains selected. You can return from the confirmation screen to revise it. Gentle AI saves the selected global setting only after installation succeeds; an interrupted or failed installation leaves it unchanged. Existing clone-local overrides remain unchanged, so a clone's effective mode can differ from the global setting. RDD evidence does not authorize commits, pushes, pull requests, or releases; ordinary repository policy still governs delivery.
 
-### Telemetry during installation
-
-The screen where you confirm the installation shows whether anonymous telemetry is on and links to the [privacy policy](privacy.md). Press `t` to turn it off or back on. The choice is saved when you confirm, before anything is installed; leaving the screen saves nothing. If `DO_NOT_TRACK`, `GENTLE_AI_TELEMETRY=0`, or `CI` already turns telemetry off, the screen says so and offers no switch.
-
 ### Disable TUI spinner animation
 
 Set `GENTLE_AI_NO_ANIMATION=1` to keep TUI spinner frames static:
@@ -396,7 +392,6 @@ gentle-ai -v
 | Command | Purpose | Docs |
 |---------|---------|------|
 | `restore [--list \| latest \| <id>] [--yes]` | Restore managed config from a backup snapshot | [Rollback](rollback.md) |
-| `telemetry` | Manage telemetry consent (`status`, `enable`, `disable`) and runtime events | [Telemetry](telemetry.md) |
 | `review` | Receipt-Driven Development review lifecycle, including `review assess` and `review mode` | [Review Integration](review-integration.md) |
 | `codegraph init --cwd <project-root>` | Validate a project root, initialize its CodeGraph index (used by generated agent guidance), and add `.codegraph/` to the worktree's local Git exclude file | [Components](components.md) |
 | `codegraph [--help\|-h]`, `codegraph init [--help\|-h]` | Show local CodeGraph initialization help and exit successfully without initializing an index; other CodeGraph commands are not forwarded | |
@@ -420,7 +415,6 @@ gentle-ai -v
 | `--pi-background-subagents`   | Pi background-subagent policy projected for `gentle-pi`: `auto`, `on`, or `off` (on by default). Also settable via `GENTLE_AI_PI_BACKGROUND_SUBAGENTS`. See [below](#background-subagent-flags). |
 | `--pi-exclude-package`        | Managed Pi package sources to skip during the `pi` install (comma-separated, repeatable), for example `npm:gentle-pi`. Allowed: `npm:gentle-pi`, `npm:pi-web-access`, `npm:pi-btw`; `npm:gentle-engram` cannot be excluded. Requires the `pi` agent. Also settable via `GENTLE_AI_PI_EXCLUDE_PACKAGES`; not saved in state, and an already-installed package is not removed. |
 | `--claude-orchestrator-modules` | No effect, kept for existing scripts: global Claude Code already loads the review lifecycle on demand from `~/.claude/gentle-ai/orchestrator/` by default. Rejected with `--scope workspace` or without `claude-code` in the selection. Sync, uninstall and restore limits: [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules). |
-| `--no-telemetry`              | Turn anonymous telemetry off before anything is installed; same as `gentle-ai telemetry disable`. With `--dry-run` nothing is saved. See [Privacy](privacy.md). |
 | `--dry-run`                   | Preview the install plan without applying changes                                                                 |
 | `--force-community-tools`     | Force community tools (currently CodeGraph) to reinstall at `@latest` and re-run the reconcile, even when the installed CLI is current. Nothing is uninstalled first. Requires CodeGraph in the selection. |
 
@@ -430,7 +424,7 @@ A caller that keeps everything in its own folder, such as a bundled Gentle Shell
 
 | Variable | What moves | Path rule |
 | --- | --- | --- |
-| `GENTLE_AI_HOME` | Gentle AI's own state | Replaces `~/.gentle-ai`: `state.json` (and its lock), `managed-assets.manifest.json`, `managed-assets.journal`, `telemetry.json` (and its lock), `backups/`, and `pi-codegraph.json` or `pi-codegraph-<hash>.json`. Install, sync, restore and backup deletion all use it. |
+| `GENTLE_AI_HOME` | Gentle AI's own state | Replaces `~/.gentle-ai`: `state.json` (and its lock), `managed-assets.manifest.json`, `managed-assets.journal`, `backups/`, and `pi-codegraph.json` or `pi-codegraph-<hash>.json`. Install, sync, restore and backup deletion all use it. |
 | `GENTLE_AI_PI_CONFIG_DIR` | gentle-pi's global config folder | The folder itself, the same one gentle-pi reads as `GENTLE_PI_CONFIG_HOME` (default `~/.pi/gentle-ai`). A global install or sync writes `<dir>/persona.json` and `<dir>/background-subagents.json` (with gentle-pi's `background-subagents-default-on.json` marker next to it). It wins over `GENTLE_PI_CONFIG_HOME`, which keeps its current meaning here (`<GENTLE_PI_CONFIG_HOME>/gentle-ai/background-subagents.json`). Workspace installs still write `<workspace>/.pi/gentle-ai/persona.json`. |
 | `GENTLE_AI_ENGRAM_BIN` | The Engram binary | An existing executable file. Install runs `<file> version` before writing anything, then uses that file for `engram setup` and agent configuration: no `brew`, no download, no `go install`, no PATH or registry change. While it is set, dependency detection runs no `git`, `curl`, `node`, `npm`, `brew` or `go` command and no `npm config get prefix`, because those probes only feed warnings and Engram acquisition. |
 

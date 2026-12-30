@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-
-	"github.com/gentleman-programming/gentle-ai/v5/internal/telemetry"
 )
 
 type InstallFlags struct {
@@ -19,8 +17,6 @@ type InstallFlags struct {
 	Scope      string
 	Channel    string
 	DryRun     bool
-
-	NoTelemetry bool
 
 	ForceCommunityTools bool
 
@@ -63,13 +59,11 @@ FLAGS
                                      even when the installed CLI is already current and reconciled; nothing is uninstalled first
   --claude-orchestrator-modules      No effect, kept for existing scripts: global Claude already loads the review
                                      lifecycle on demand by default (see docs/rollback.md)
-  --no-telemetry                     Turn anonymous telemetry off before installing (same as gentle-ai telemetry disable)
-                                     Privacy policy: `+telemetry.PrivacyPolicyURL+`
   --dry-run                          Preview plan without executing
   --help, -h                         Show this help
 
 ISOLATED INSTALLS (absolute paths; all unset by default)
-  GENTLE_AI_HOME=<dir>               Gentle AI state, backups and telemetry state instead of ~/.gentle-ai
+  GENTLE_AI_HOME=<dir>               Gentle AI state and backups instead of ~/.gentle-ai
   GENTLE_AI_PI_CONFIG_DIR=<dir>      gentle-pi config folder for persona.json and background-subagents.json
                                      instead of ~/.pi/gentle-ai (same folder as gentle-pi's GENTLE_PI_CONFIG_HOME)
   GENTLE_AI_ENGRAM_BIN=<file>        Use this Engram executable: no brew, download, go install or PATH change,
@@ -105,7 +99,6 @@ func ParseInstallFlags(args []string) (InstallFlags, error) {
 	registerListFlag(fs, "pi-exclude-package", &opts.PiExcludePackages)
 	fs.BoolVar(&opts.ClaudeOrchestratorModules, "claude-orchestrator-modules", false, "no effect, kept for existing scripts: global Claude already loads the review lifecycle on demand by default")
 	fs.BoolVar(&opts.ForceCommunityTools, "force-community-tools", false, "reinstall the selected community tools at @latest and re-run their reconcile even when the installed CLI is current")
-	fs.BoolVar(&opts.NoTelemetry, "no-telemetry", false, "turn anonymous telemetry off before installing")
 	fs.BoolVar(&opts.DryRun, "dry-run", false, "preview plan without executing")
 
 	if err := fs.Parse(args); err != nil {

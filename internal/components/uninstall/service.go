@@ -29,7 +29,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/telemetryruntime"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
@@ -663,14 +662,6 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 				op = mergeRewriteOps(op, existing)
 			}
 			operationsByKey[key] = op
-		}
-		configDir := adapter.GlobalConfigDir(s.homeDir)
-		if err := telemetryruntime.CheckManaged(configDir); err != nil {
-			return plan{}, err
-		}
-		for _, op := range removeOwnedTelemetryRuntime(configDir) {
-			backupTargets[op.path] = struct{}{}
-			operationsByKey[operationKey(op)] = op
 		}
 		for _, path := range opencodeactivation.LauncherPaths(s.homeDir, runtime.GOOS) {
 			backupTargets[path] = struct{}{}
@@ -2396,29 +2387,6 @@ func globalBackupTargets(homeDir string) []string {
 		gga.ConfigPath(homeDir),
 		gga.AgentsTemplatePath(homeDir),
 	}
-}
-
-// One transactional removal of the pair, projected as two file results for the
-// existing uninstall reporter. Validation happens at execution, not plan time.
-func removeOwnedTelemetryRuntime(configDir string) []operation {
-	var attempted bool
-	var removed []string
-	var err error
-	var operations []operation
-	for _, path := range telemetryruntime.ManagedPaths(configDir) {
-		operations = append(operations, operation{
-			typeID: opRemoveFile, path: path, agents: []model.AgentID{model.AgentOpenCode},
-			apply: func(path string) (bool, bool, error) {
-				if !attempted {
-					attempted = true
-					removed, err = telemetryruntime.RemoveManaged(configDir)
-				}
-				changed := slices.Contains(removed, path)
-				return changed, changed, err
-			},
-		})
-	}
-	return operations
 }
 
 func removeOwnedOpenCodeLauncher(path string) operation {

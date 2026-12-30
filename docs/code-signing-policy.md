@@ -26,7 +26,7 @@ Authenticode signing is separate from the Minisign signature on `checksums.txt`;
 
 ## Privacy policy
 
-See [Privacy](privacy.md) for what Gentle AI sends over the network, including its anonymous telemetry, and how to turn it off.
+See [Privacy](privacy.md) for what Gentle AI sends over the network.
 
 ## Report a problem
 

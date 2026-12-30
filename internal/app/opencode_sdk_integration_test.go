@@ -14,7 +14,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/telemetryruntime"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
@@ -41,7 +40,6 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 		wantSDKerr string
 	}{
 		{name: "default decline", decline: true},
-		{name: "affirmative materializes pinned SDK", version: "2.0.4"},
 		{name: "manager succeeds without SDK", wantSDKerr: "completed without materializing @opencode/plugin@2.0.4"},
 		{name: "manager succeeds with wrong SDK", version: "2.0.3", wantSDKerr: "completed without materializing @opencode/plugin@2.0.4"},
 		{name: "dependency state changes after proposal", stale: true, wantSDKerr: "package.json is present"},
@@ -110,12 +108,9 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 				t.Fatalf("terminal failure not surfaced to TUI: %v", m.Progress.Logs)
 			}
 			// Prepare gates stop at the first refusal under every failure policy
-			// (#5035): a failed SDK step ends the stage; otherwise the deliberate
-			// telemetry ownership conflict does.
+			// (#5035): the failed SDK step ends the stage. The successful consent
+			// path is covered by TestTUIOpenCodeSDKConsentFullApplyIntegration.
 			wantIDs := []string{"prepare:opencode-settings-validation", "prepare:check-dependencies", "prepare:opencode-plugin-dependency"}
-			if tc.wantSDKerr == "" {
-				wantIDs = append(wantIDs, "prepare:opencode-telemetry")
-			}
 			if len(m.Execution.Prepare.Steps) != len(wantIDs) {
 				t.Fatalf("unexpected Prepare steps: %+v", m.Execution.Prepare.Steps)
 			}
@@ -126,8 +121,6 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 				wantErr := ""
 				if step.StepID == "prepare:opencode-plugin-dependency" {
 					wantErr = tc.wantSDKerr
-				} else if step.StepID == "prepare:opencode-telemetry" {
-					wantErr = "telemetry runtime ownership conflict"
 				}
 				if wantErr != "" {
 					if step.Status != pipeline.StepStatusFailed || step.Err == nil || !strings.Contains(step.Err.Error(), wantErr) {
@@ -168,12 +161,7 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 			} else if data, err := os.ReadFile(manifest); err != nil || string(data) != fmt.Sprintf("{\"version\":\"%s\"}\n", tc.version) {
 				t.Fatalf("materialized SDK = %q, %v", data, err)
 			}
-			data, err := os.ReadFile(filepath.Join(config, "plugins", "telemetry-runtime.ts"))
-			if err != nil || string(data) != "// custom telemetry blocker\n" {
-				t.Fatalf("custom telemetry changed: %q, %v", data, err)
-			}
 			assertSDKBridgeMissing(t, filepath.Join(config, "opencode.json"))
-			assertSDKBridgeMissing(t, filepath.Join(config, ".gentle-ai-telemetry-runtime.json"))
 		})
 	}
 }
@@ -193,10 +181,6 @@ func TestTUIOpenCodeSDKConsentFullApplyIntegration(t *testing.T) {
 
 func runSDKFullApplyIntegration(t *testing.T, home, config, log string, realSDK bool) {
 	t.Helper()
-	// Remove only the deliberate negative-test ownership conflict, before consent.
-	if err := os.Remove(filepath.Join(config, "plugins", "telemetry-runtime.ts")); err != nil {
-		t.Fatal(err)
-	}
 	oldHome, oldVersion := appUserHomeDir, opencode.VersionRunnerOverride
 	t.Cleanup(func() {
 		appUserHomeDir = oldHome
@@ -271,7 +255,7 @@ func runSDKFullApplyIntegration(t *testing.T, home, config, log string, realSDK 
 			}
 		}
 	}
-	if len(m.Execution.Prepare.Steps) != 5 {
+	if len(m.Execution.Prepare.Steps) != 4 {
 		t.Fatalf("unexpected Prepare steps: %+v", m.Execution.Prepare.Steps)
 	}
 	read := func(path string) []byte {
@@ -293,14 +277,10 @@ func runSDKFullApplyIntegration(t *testing.T, home, config, log string, realSDK 
 	if got := string(read(filepath.Join(config, "node_modules", "@opencode", "plugin", "package.json"))); !realSDK && got != "{\"version\":\"2.0.4\"}\n" {
 		t.Fatalf("unexpected fake SDK manifest: %s", got)
 	}
-	for _, name := range []string{"model-variants.ts", "skill-registry.ts", "opencode-review-transport.ts", "telemetry-runtime.ts"} {
+	for _, name := range []string{"model-variants.ts", "skill-registry.ts", "opencode-review-transport.ts"} {
 		if got := string(read(filepath.Join(config, "plugins", name))); got != assets.MustRead("opencode/plugins-v2/"+name) {
 			t.Errorf("managed asset %s differs from embedded V2 bytes", name)
 		}
-	}
-	read(filepath.Join(config, ".gentle-ai-telemetry-runtime.json"))
-	if err := telemetryruntime.CheckManaged(config); err != nil {
-		t.Fatalf("telemetry ownership is invalid: %v", err)
 	}
 	var settings struct {
 		DefaultAgent string `json:"default_agent"`
@@ -777,7 +757,6 @@ func isolateSDKBridgeTest(t *testing.T, root, version string) (home, config, log
 		script += "/bin/mkdir -p node_modules/@opencode/plugin\nprintf '%s\\n' " + quote(fmt.Sprintf(`{"version":%q}`, version)) + " > node_modules/@opencode/plugin/package.json\n"
 	}
 	writeSDKBridgeFile(t, filepath.Join(bin, "npm"), script, 0700)
-	writeSDKBridgeFile(t, filepath.Join(config, "plugins", "telemetry-runtime.ts"), "// custom telemetry blocker\n", 0600)
 	return home, config, log
 }
 

@@ -45,7 +45,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/telemetryruntime"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/installcmd"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
@@ -54,7 +53,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/telemetry"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/verify"
 )
 
@@ -267,11 +265,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	if input.DryRun {
 		return result, nil
 	}
-	if flags.NoTelemetry {
-		if err := telemetry.SetEnabled(homeDir, false); err != nil {
-			return result, fmt.Errorf("save telemetry opt-out: %w", err)
-		}
-	}
 	if err := validateCallerEngramRuns(resolved.OrderedComponents); err != nil {
 		return result, err
 	}
@@ -404,9 +397,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 		return result, persistErr
 	}
 
-	if verificationErr == nil {
-		TelemetryTrigger(homeDir)
-	}
 	return result, verificationErr
 }
 
@@ -807,7 +797,6 @@ type installRuntime struct {
 }
 
 type runtimeState struct {
-	telemetryRollback        func() error
 	manifest                 backup.Manifest
 	rollbackSnapshotDir      string
 	piCodeGraph              *communitytool.PiCodeGraphResult
@@ -945,18 +934,14 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 	}
 
 	apply := make([]pipeline.Step, 0, len(r.resolved.Agents)+len(r.selection.CommunityTools)+len(r.resolved.OrderedComponents)+1)
-	telemetryDir := openCodeTelemetryConfigDir(r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents)
-	if telemetryDir != "" {
-		prepare = append([]pipeline.Step{openCodeTelemetryStep{id: "prepare:opencode-telemetry", configDir: telemetryDir, checkOnly: true}}, prepare...)
-	}
 	if containsAgent(r.resolved.Agents, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodePluginDependencyPreflightStep{id: "prepare:opencode-plugin-dependency", homeDir: r.homeDir, consent: r.sdkConsent}}, prepare...)
 	}
-	// Check prerequisites before any SDK package-manager operation or telemetry.
+	// Check prerequisites before any SDK package-manager operation.
 	prepare = append([]pipeline.Step{checkDependenciesStep{id: "prepare:check-dependencies", profile: r.profile, homeDir: r.homeDir, selection: r.selection, resolved: r.resolved, channel: r.channel}}, prepare...)
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
-	// fail before the SDK dependency install, telemetry, plugin, Persona,
+	// fail before the SDK dependency install, plugin, Persona,
 	// Engram, or guidance steps can mutate any managed file.
 	if containsAgent(r.resolved.Agents, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodeSettingsValidationStep{
@@ -970,10 +955,7 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 	if containsAgent(r.resolved.Agents, model.AgentPi) {
 		piAgentDir = piagent.AgentConfigPath(r.homeDir)
 	}
-	apply = append(apply, rollbackRestoreStep{id: "apply:rollback-restore", state: r.state, homeDir: r.homeDir, workspaceDir: r.workspaceDir, telemetryConfigDir: telemetryDir, piAgentDir: piAgentDir, codexHomeDir: codexRollbackRoot(r.homeDir, r.resolved.Agents)})
-	if telemetryDir != "" {
-		apply = append(apply, openCodeTelemetryStep{id: "opencode:telemetry-runtime", configDir: telemetryDir, state: r.state})
-	}
+	apply = append(apply, rollbackRestoreStep{id: "apply:rollback-restore", state: r.state, homeDir: r.homeDir, workspaceDir: r.workspaceDir, piAgentDir: piAgentDir, codexHomeDir: codexRollbackRoot(r.homeDir, r.resolved.Agents)})
 	if r.backgroundActivation != nil {
 		apply = append(apply, openCodeBackgroundActivationStep{id: "opencode:background-activation", plan: r.backgroundActivation, state: r.state, ready: &r.runtimeReady})
 	}
@@ -1411,8 +1393,8 @@ type managedOpenCodePluginsInstallStep struct {
 }
 
 // The installed package is the source of truth; a declared dependency alone
-// does not make V2 plugin imports resolvable. Keep this check ahead of both
-// telemetry and managed-plugin writes in install and sync prepare stages.
+// does not make V2 plugin imports resolvable. Keep this check ahead of
+// managed-plugin writes in install and sync prepare stages.
 type openCodePluginDependencyPreflightStep struct {
 	id, homeDir string
 	consent     *OpenCodeSDKConsent
@@ -2077,13 +2059,6 @@ func (s agentRoutingGuidanceStep) Run() error {
 	}
 	if s.changedFiles != nil && retainedHooks.Changed {
 		*s.changedFiles = append(*s.changedFiles, retainedHooks.Files...)
-	}
-	telemetryHooks, err := agenthooks.InstallCodexTelemetry(s.homeDir, adapter)
-	if err != nil {
-		return fmt.Errorf("install Codex telemetry hooks for %q: %w", s.agent, err)
-	}
-	if s.changedFiles != nil && telemetryHooks.Changed {
-		*s.changedFiles = append(*s.changedFiles, telemetryHooks.Files...)
 	}
 	hooks, err := agenthooks.InstallSkillRegistry(hookRoot, adapter)
 	if err != nil {
@@ -2964,13 +2939,12 @@ func (s prepareBackupStep) Run() error {
 }
 
 type rollbackRestoreStep struct {
-	id                 string
-	state              *runtimeState
-	homeDir            string
-	workspaceDir       string
-	telemetryConfigDir string // Selected adapter authority, potentially outside HOME via XDG.
-	piAgentDir         string // Selected Pi adapter authority, never derived from the manifest.
-	codexHomeDir       string // Selected Codex CODEX_HOME override, potentially outside HOME.
+	id           string
+	state        *runtimeState
+	homeDir      string
+	workspaceDir string
+	piAgentDir   string // Selected Pi adapter authority, never derived from the manifest.
+	codexHomeDir string // Selected Codex CODEX_HOME override, potentially outside HOME.
 }
 
 type openCodeBackgroundActivationStep struct {
@@ -3005,7 +2979,6 @@ func (s rollbackRestoreStep) Run() error {
 func (s rollbackRestoreStep) Rollback() error {
 	defer s.state.cleanupRollbackSnapshot()
 	manifest := s.state.manifest
-	var telemetryErr error
 	targets := make([]string, 0, len(manifest.Entries))
 	for _, entry := range manifest.Entries {
 		targets = append(targets, entry.OriginalPath)
@@ -3019,26 +2992,10 @@ func (s rollbackRestoreStep) Rollback() error {
 	if s.codexHomeDir != "" {
 		roots = append(roots, s.codexHomeDir)
 	}
-	if s.telemetryConfigDir != "" {
-		roots = append(roots, s.telemetryConfigDir)
-		// The retained journals, never the generic backup, own this pair's rollback.
-		// Exclude even when its apply step failed or never ran: restoring an absent
-		// snapshot entry would otherwise delete a concurrent user's new file.
-		protected := telemetryruntime.ManagedPaths(s.telemetryConfigDir)
-		manifest.Entries = nil
-		for _, entry := range s.state.manifest.Entries {
-			if filepath.Clean(entry.OriginalPath) != protected[0] && filepath.Clean(entry.OriginalPath) != protected[1] {
-				manifest.Entries = append(manifest.Entries, entry)
-			}
-		}
-		if s.state.telemetryRollback != nil {
-			telemetryErr = s.state.telemetryRollback()
-		}
-	}
 	if len(manifest.Entries) == 0 {
-		return telemetryErr
+		return nil
 	}
-	return errors.Join(telemetryErr, (backup.RestoreService{Roots: roots}).Restore(manifest))
+	return (backup.RestoreService{Roots: roots}).Restore(manifest)
 }
 
 // codexRollbackRoot returns the CODEX_HOME override a selected Codex adapter
@@ -3086,22 +3043,6 @@ type agentInstallStep struct {
 	excluded []string
 }
 
-func openCodeTelemetryConfigDir(home, workspace string, scope InstallScope, agentIDs []model.AgentID) string {
-	if !containsAgent(agentIDs, model.AgentOpenCode) {
-		return ""
-	}
-	adapter := opencodeagent.NewAdapter()
-	return adapter.GlobalConfigDir(componentInjectionDirScoped(home, workspace, scope, adapter))
-}
-
-type openCodeTelemetryStep struct {
-	state        *runtimeState
-	id           string
-	configDir    string
-	changedFiles *[]string
-	checkOnly    bool
-}
-
 // openCodeSettingsValidationStep validates the effective OpenCode settings
 // before install/sync mutations. Non-OpenCode plans never include this step.
 type openCodeSettingsValidationStep struct {
@@ -3141,25 +3082,6 @@ func openCodeSettingsWriterKeys(components []model.ComponentID, routing, modelAs
 		keys = append(keys, "theme")
 	}
 	return keys
-}
-
-func (s openCodeTelemetryStep) ID() string { return s.id }
-func (s openCodeTelemetryStep) Run() error {
-	if s.checkOnly {
-		return telemetryruntime.CheckManaged(s.configDir)
-	}
-	major, err := opencodeactivation.DetectRuntimeMajor(context.Background())
-	if err != nil {
-		return err
-	}
-	changed, rollback, err := telemetryruntime.ReconcileForMajorWithRollback(s.configDir, major)
-	if s.state != nil {
-		s.state.telemetryRollback = rollback
-	}
-	if s.changedFiles != nil {
-		*s.changedFiles = append(*s.changedFiles, changed...)
-	}
-	return err
 }
 
 func (s agentInstallStep) ID() string {
@@ -4130,12 +4052,6 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 			paths[adapter.SettingsPath(homeDir)] = struct{}{}
 		}
 	}
-	if configDir := openCodeTelemetryConfigDir(homeDir, workspaceDir, scope, resolved.Agents); configDir != "" {
-		for _, path := range telemetryruntime.ManagedPaths(configDir) {
-			paths[path] = struct{}{}
-		}
-	}
-
 	for _, component := range resolved.OrderedComponents {
 		if component == model.ComponentSDD {
 			continue

@@ -24,7 +24,7 @@ import (
 func TestCodexMutationsValidateHome(t *testing.T) {
 	restore := codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil)
 	t.Cleanup(restore)
-	for _, operation := range []string{"engram", "mcp", "skills", "persona", "persona sync", "uninstall", "telemetry hooks", "registry hooks", "routing"} {
+	for _, operation := range []string{"engram", "mcp", "skills", "persona", "persona sync", "uninstall", "registry hooks", "routing"} {
 		for _, scenario := range []string{"missing", "relative missing", "file", "valid", "unset", "isolated"} {
 			t.Run(operation+"/"+scenario, func(t *testing.T) {
 				root := t.TempDir()
@@ -82,8 +82,6 @@ func TestCodexMutationsValidateHome(t *testing.T) {
 					call = func() (any, error) { return persona.Inject(home, adapter, model.PersonaGentleman) }
 				case "persona sync":
 					call = func() (any, error) { return persona.InjectForSync(home, adapter, model.PersonaGentleman) }
-				case "telemetry hooks":
-					call = func() (any, error) { return agenthooks.InstallCodexTelemetry(home, adapter) }
 				case "registry hooks":
 					call = func() (any, error) { return agenthooks.InstallSkillRegistry(home, adapter) }
 				case "routing":

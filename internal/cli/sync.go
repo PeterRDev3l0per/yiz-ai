@@ -33,7 +33,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/reviewassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/telemetryruntime"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
@@ -41,7 +40,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/telemetry"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/verify"
 )
 
@@ -137,7 +135,7 @@ func (s SyncSkippedAgent) Action() string {
 
 // skipUndetectableOpenCode probes the OpenCode runtime once per sync, before
 // any plan is built. Every OpenCode sync step is either version-specific
-// (managed plugins, telemetry, SDK preflight) or shares OpenCode's config
+// (managed plugins, SDK preflight) or shares OpenCode's config
 // transaction, so an unknown runtime removes OpenCode from the selection as a
 // whole and the other agents still sync. An OpenCode-only sync has nothing
 // else to apply and keeps the fail-closed refusal.
@@ -250,7 +248,7 @@ FLAGS
   --include-permissions              Include permissions component
   --include-theme                    Include theme component
   --scope global|workspace           Sync scope (env: GENTLE_AI_INSTALL_SCOPE)
-                                     workspace refreshes only workspace-scoped files and never mutates global state, telemetry, backups, plugins, or routing guidance; components managed only globally are skipped
+                                     workspace refreshes only workspace-scoped files and never mutates global state, backups, plugins, or routing guidance; components managed only globally are skipped
   --opencode-background-subagents=auto|on|off
                                      Resolve OpenCode capability and manage a launcher when eligible; env: GENTLE_AI_OPENCODE_BACKGROUND_SUBAGENTS
                                      auto inherits managed on/off, unsupported/unknown stays foreground, off removes only owned launchers
@@ -542,16 +540,12 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 		},
 	}
 
-	telemetryDir := openCodeTelemetryConfigDir(r.homeDir, r.workspaceDir, r.scope, r.agentIDs)
-	if telemetryDir != "" {
-		prepare = append([]pipeline.Step{openCodeTelemetryStep{id: "prepare:opencode-telemetry", configDir: telemetryDir, checkOnly: true}}, prepare...)
-	}
 	if containsAgent(r.agentIDs, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodePluginDependencyPreflightStep{id: "prepare:opencode-plugin-dependency", homeDir: r.homeDir}}, prepare...)
 	}
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
-	// fail before the SDK dependency install, telemetry, plugin, Persona,
+	// fail before the SDK dependency install, plugin, Persona,
 	// Engram, or guidance steps can mutate any managed file.
 	if containsAgent(r.agentIDs, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodeSettingsValidationStep{
@@ -563,10 +557,7 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 		}}, prepare...)
 	}
 	apply := []pipeline.Step{
-		rollbackRestoreStep{id: "apply:rollback-restore", state: r.state, homeDir: r.homeDir, workspaceDir: r.workspaceDir, telemetryConfigDir: telemetryDir, codexHomeDir: codexRollbackRoot(r.homeDir, r.agentIDs)},
-	}
-	if telemetryDir != "" {
-		apply = append(apply, openCodeTelemetryStep{id: "sync:opencode:telemetry-runtime", configDir: telemetryDir, changedFiles: &r.changedFiles, state: r.state})
+		rollbackRestoreStep{id: "apply:rollback-restore", state: r.state, homeDir: r.homeDir, workspaceDir: r.workspaceDir, codexHomeDir: codexRollbackRoot(r.homeDir, r.agentIDs)},
 	}
 	if r.backgroundActivation != nil {
 		apply = append(apply, openCodeBackgroundActivationStep{id: "sync:opencode:background-activation", plan: r.backgroundActivation, state: r.state, ready: &r.runtimeReady})
@@ -834,7 +825,7 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 		}
 	}
 	for _, adapter := range guidanceAdapters {
-		// The routing step installs the retained review/telemetry and
+		// The routing step installs the retained review and
 		// skill-registry hooks into the home Claude settings, whatever
 		// optional components were selected. A workspace sync installs none.
 		if adapter.Agent() == model.AgentClaudeCode && !workspace {
@@ -856,11 +847,6 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 		}
 		if adapter.Agent() == model.AgentCodex {
 			paths[filepath.Join(adapter.GlobalConfigDir(componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter)), "hooks.json")] = struct{}{}
-		}
-	}
-	if configDir := openCodeTelemetryConfigDir(homeDir, workspaceDir, scope, selection.Agents); configDir != "" {
-		for _, path := range telemetryruntime.ManagedPaths(configDir) {
-			paths[path] = struct{}{}
 		}
 	}
 	// Managed OpenCode-compatible plugin paths are part of sync's
@@ -1022,7 +1008,7 @@ func workspaceAdapterManagedGlobally(component model.ComponentID, agent model.Ag
 // workspaceRoutingGuidanceGlobalOnly reports whether an agent's routing
 // guidance step mutates home-level state regardless of scope: orchestrator
 // settings (OpenCode, Kilocode), home-targeted hook installation (Claude Code
-// review hooks, Codex telemetry/skill-registry hooks), or home-level Pi prompt
+// review hooks, Codex skill-registry hooks), or home-level Pi prompt
 // retirement. The step couples those global writes with prompt guidance and
 // lives outside this file's scope, so a workspace sync skips the whole step
 // instead of leaking (issue #1074).
@@ -2485,12 +2471,6 @@ func RunSync(args []string) (SyncResult, error) {
 		return finishPartialSync(result, err, skipped)
 	}
 	result.DryRun = false
-	// A workspace sync never mutates the global tree: usage counters and the
-	// telemetry trigger are global-owned, so they are global-scope only.
-	if scope == ScopeGlobal {
-		_ = telemetry.IncrementSyncs(homeDir)
-		TelemetryTrigger(homeDir)
-	}
 	return finishPartialSync(result, nil, skipped)
 }
 

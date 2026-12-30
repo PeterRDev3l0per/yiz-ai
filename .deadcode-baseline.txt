@@ -61,7 +61,6 @@ internal/components/gga/install.go	ShouldInstall
 internal/components/gga/runtime.go	RuntimeBinDir
 internal/components/mcp/inject.go	context7Args
 internal/components/persona/inject.go	SetRemoveForTest
-internal/components/telemetryruntime/managed.go	Reconcile
 internal/filecoord/lock.go	UnsupportedError.Error
 internal/filecoord/lock.go	UnsupportedError.Unwrap
 internal/installcmd/resolver.go	GitBashPath
@@ -207,7 +206,6 @@ internal/reviewtransaction/verification_contract.go	verificationSVGIsPassive
 internal/reviewtransaction/verification_convergence.go	ResnapshotVerificationSubject
 internal/reviewtransaction/verification_convergence.go	VerificationSubjectMutationError.Error
 internal/reviewtransaction/verification_convergence.go	VerificationSubjectMutationError.Unwrap
-internal/shellinstaller/user_kernel_qualification.go	windowsKernelQualificationError
 internal/state/manifest.go	AppendJournal
 internal/state/manifest.go	ComputeBundleDigest
 internal/state/manifest.go	JournalPath
@@ -224,11 +222,6 @@ internal/system/install_deps.go	installCommandsCurl
 internal/system/install_deps.go	installCommandsGit
 internal/system/install_deps.go	installCommandsGo
 internal/system/install_deps.go	installCommandsNode
-internal/telemetry/recording_spawn.go	NewRecordingSpawner
-internal/telemetry/recording_spawn.go	RecordingSpawner.Calls
-internal/telemetry/recording_spawn.go	RecordingSpawner.Reset
-internal/telemetry/recording_spawn.go	RecordingSpawner.Spawn
-internal/telemetry/runtime_event.go	ParseRuntimeEvent
 internal/tui/model.go	setOSExecutableForTest
 internal/tui/model.go	setOSGetwdForTest
 internal/tui/model.go	setOSRemoveForTest
