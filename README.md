@@ -4,7 +4,7 @@ Configura Claude Code para que trabaje con método, recuerde lo importante y res
 
 [![Presentación de yiz-ai](docs/img/presentacion.jpg)](docs/img/presentacion.mp4)
 
-<p align="center"><a href="docs/img/presentacion.mp4">Ver la presentación</a> · <a href="#instalación">Instalar</a> · <a href="docs/uso.md">Uso y comandos</a></p>
+<p align="center"><a href="docs/img/presentacion.mp4">Ver la presentación (con sonido)</a> · <a href="#instalación">Instalar</a> · <a href="docs/uso.md">Uso y comandos</a></p>
 
 ## Tu trabajo, en vivo
 
