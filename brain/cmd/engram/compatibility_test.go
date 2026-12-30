@@ -28,9 +28,9 @@ const (
 )
 
 func TestCompatibilityEarlyDispatch(t *testing.T) {
-	oldArgs, oldConfig, oldUpdate, oldExit := os.Args, storeDefaultConfig, checkForUpdates, exitFunc
+	oldArgs, oldConfig, oldExit := os.Args, storeDefaultConfig, exitFunc
 	defer func() {
-		os.Args, storeDefaultConfig, checkForUpdates, exitFunc = oldArgs, oldConfig, oldUpdate, oldExit
+		os.Args, storeDefaultConfig, exitFunc = oldArgs, oldConfig, oldExit
 	}()
 	// Any fallthrough into configuration is forbidden, even for invalid input.
 	storeDefaultConfig = func() (store.Config, error) {

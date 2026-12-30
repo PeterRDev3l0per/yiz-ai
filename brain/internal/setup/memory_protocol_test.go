@@ -58,13 +58,9 @@ func TestMemoryProtocolHostAssets(t *testing.T) {
 	for _, path := range []string{
 		"plugin/claude-code/skills/memory/SKILL.md",
 		"plugin/codex/skills/memory/SKILL.md",
-		"DOCS.md",
 	} {
 		t.Run(path, func(t *testing.T) {
 			text := readMemoryContract(t, filepath.Join("../..", path))
-			if path == "DOCS.md" {
-				text = memoryProseBlock(t, text, "## Memory Protocol\n", "\n## Project Name Normalization")
-			}
 			assertMemoryContract(t, text)
 			// Claude SKILL.md still references its own adapter names and discovery.
 			if strings.Contains(path, "claude-code") {
@@ -72,7 +68,7 @@ func TestMemoryProtocolHostAssets(t *testing.T) {
 					t.Error("Claude-specific registration guidance was lost")
 				}
 			}
-			if strings.Contains(path, "codex") || path == "DOCS.md" {
+			if strings.Contains(path, "codex") {
 				assertCodexBindingContract(t, text)
 			}
 			if strings.Contains(path, "codex") {
@@ -156,14 +152,10 @@ func TestMemoryProtocolSourceInventory(t *testing.T) {
 		{"internal/setup/setup.go", "const memoryProtocolMarkdown = `", "`", false},
 		{"plugin/opencode/engram.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
 		{"internal/setup/plugins/opencode/engram.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
-		{"plugin/pi/index.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
-		{"plugin/pi/README.md", "### Injected memory contract", "### Automatic user-prompt capture", false},
-		{"skills/memory-protocol/SKILL.md", "## When to Use", "", false},
 		{"plugin/claude-code/skills/memory/SKILL.md", "", "", true},
 		{"plugin/codex/skills/memory/SKILL.md", "", "", false},
 		{"plugin/claude-code/scripts/_helpers.sh", "cat <<'PROTOCOL'\n", "\nPROTOCOL", true},
 		{"plugin/codex/scripts/_helpers.sh", "cat <<'PROTOCOL'\n", "\nPROTOCOL", false},
-		{"DOCS.md", "## Memory Protocol\n", "\n## Project Name Normalization", false},
 	} {
 		t.Run(source.path, func(t *testing.T) {
 			text := readMemoryContract(t, filepath.Join("../..", source.path))
@@ -351,24 +343,6 @@ func TestMemoryProtocolHookRecoveryAndLifecyclePreserved(t *testing.T) {
 					}
 				}
 			})
-		}
-	}
-}
-
-func TestMemoryProtocolCanonicalOwnership(t *testing.T) {
-	text := readMemoryContract(t, "../../DOCS.md")
-	for _, path := range []string{"internal/setup/setup.go", "plugin/opencode/engram.ts", "internal/setup/plugins/opencode/engram.ts", "skills/memory-protocol/SKILL.md"} {
-		if !strings.Contains(text, path) {
-			t.Errorf("canonical ownership omits source %q", path)
-		}
-	}
-	for _, pattern := range []string{
-		`(?is)canonical.{0,100}(source|contract)`,
-		`(?is)(repository-owned|repo-owned).{0,180}(consumer|guidance|copies)`,
-		`(?is)external.{0,100}harness.{0,180}(not|outside|independent)`,
-	} {
-		if !regexp.MustCompile(pattern).MatchString(text) {
-			t.Errorf("canonical ownership missing %q", pattern)
 		}
 	}
 }

@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -13,33 +15,6 @@ import (
 	"github.com/Gentleman-Programming/engram/v3/internal/daemon"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
 )
-
-func TestIssue2242CloudStatusWarnsAboutStaleServer(t *testing.T) {
-	oldVersion, oldProbe := version, cloudDaemonProbe
-	version = "3.6.2"
-	cloudDaemonProbe = defaultCloudDaemonProbe
-	t.Cleanup(func() { version = oldVersion; cloudDaemonProbe = oldProbe })
-	var requests atomic.Int64
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
-		if r.Method != http.MethodGet || r.URL.Path != "/health" {
-			t.Errorf("unexpected lifecycle request %s %s", r.Method, r.URL.Path)
-		}
-		_, _ = fmt.Fprint(w, `{"status":"ok","service":"engram","instance_id":"fixture","version":"3.0.0"}`)
-	}))
-	defer srv.Close()
-	t.Setenv("ENGRAM_PORT", fmt.Sprint(portFromTestServer(t, srv)))
-	out, _, recovered := captureOutputAndRecover(t, printCloudStatusDaemonProbe)
-	if recovered != nil {
-		t.Fatal(recovered)
-	}
-	if !strings.Contains(out, "3.0.0") || !strings.Contains(out, "3.6.2") || !strings.Contains(strings.ToLower(out), "restart") {
-		t.Fatalf("missing version/restart diagnostic: %q", out)
-	}
-	if requests.Load() != 1 {
-		t.Fatalf("status performed %d requests, want one read-only probe", requests.Load())
-	}
-}
 
 func TestDaemonVersionStatus(t *testing.T) {
 	for _, tc := range []struct {
@@ -107,4 +82,17 @@ func TestPsVersionDiagnosticPreservesIdentityAndPidfile(t *testing.T) {
 			}
 		})
 	}
+}
+
+func portFromTestServer(t *testing.T, srv *httptest.Server) int {
+	t.Helper()
+	parsed, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatalf("parse server URL: %v", err)
+	}
+	port, err := strconv.Atoi(parsed.Port())
+	if err != nil {
+		t.Fatalf("parse server port: %v", err)
+	}
+	return port
 }

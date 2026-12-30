@@ -47,7 +47,6 @@ func TestRootScopedResumeLifecycle(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
 			t.Setenv("GIT_CEILING_DIRECTORIES", root)
-			t.Setenv("PI_CODING_AGENT", "")
 			a, b := filepath.Join(root, "A"), filepath.Join(root, "B")
 			for _, d := range []string{a, b} {
 				if err := os.Mkdir(d, 0700); err != nil {

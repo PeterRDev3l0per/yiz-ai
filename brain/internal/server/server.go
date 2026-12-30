@@ -41,30 +41,6 @@ var loadServerStats = (*store.Store).StatsContext
 // cleanly (issue #2228): callers and supervisors must observe the failure.
 var ErrPortOwned = errors.New("an existing instance owns the port")
 
-// SyncStatusProvider returns the current sync status. This is implemented
-// by autosync.Manager and injected from cmd/engram/main.go.
-type SyncStatusProvider interface {
-	Status(project string) SyncStatus
-}
-
-// SyncStatus mirrors autosync.Status to avoid a direct import cycle.
-type SyncStatus struct {
-	Enabled              bool       `json:"enabled"`
-	Phase                string     `json:"phase"`
-	LastError            string     `json:"last_error,omitempty"`
-	ConsecutiveFailures  int        `json:"consecutive_failures"`
-	BackoffUntil         *time.Time `json:"backoff_until,omitempty"`
-	LastSyncAt           *time.Time `json:"last_sync_at,omitempty"`
-	ReasonCode           string     `json:"reason_code,omitempty"`
-	ReasonMessage        string     `json:"reason_message,omitempty"`
-	UpgradeStage         string     `json:"upgrade_stage,omitempty"`
-	UpgradeReasonCode    string     `json:"upgrade_reason_code,omitempty"`
-	UpgradeReasonMessage string     `json:"upgrade_reason_message,omitempty"`
-	// Phase 2: deferred relation retry counts surfaced from sync_apply_deferred.
-	DeferredCount int `json:"deferred_count"`
-	DeadCount     int `json:"dead_count"`
-}
-
 // SemanticRunnerFactory is a function that resolves a store.SemanticRunner by name.
 // It is injected from cmd/engram/main.go so that internal/server does not depend on
 // internal/llm directly (preserving the import-cycle boundary).
@@ -89,8 +65,7 @@ type Server struct {
 	socketInfo            os.FileInfo
 	closeMu               sync.Mutex
 	closed                bool
-	onWrite               func() // called after successful local writes (for autosync notification)
-	syncStatus            SyncStatusProvider
+	onWrite               func() // called after successful local writes
 
 	// runnerFactory resolves a SemanticRunner by CLI name (read from ENGRAM_AGENT_CLI).
 	// When nil, semantic=true requests fail with 500.
@@ -152,11 +127,6 @@ func (s *Server) SetVersion(v string) {
 // for non-daemon servers.
 func (s *Server) SetDaemonToken(token string) {
 	s.daemonToken = token
-}
-
-// SetSyncStatus configures the sync status provider for the /sync/status endpoint.
-func (s *Server) SetSyncStatus(provider SyncStatusProvider) {
-	s.syncStatus = provider
 }
 
 // SetRunnerFactory configures the semantic runner factory used by POST /conflicts/scan
@@ -572,7 +542,6 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /projects/migrate", requireConfiguredAuth(s.handleRescueProjectOwnership))
 
 	// Sync status (degraded-state visibility for autosync)
-	s.mux.HandleFunc("GET /sync/status", s.handleSyncStatus)
 
 	// Conflicts — CRITICAL ORDER: literals before wildcard (Go 1.22 mux panics on overlap)
 	s.mux.HandleFunc("GET /conflicts", s.handleListConflicts)
@@ -1849,46 +1818,6 @@ func (s *Server) writeProjectResolutionErrorContext(ctx context.Context, w http.
 }
 
 // ─── Sync Status ─────────────────────────────────────────────────────────────
-
-func (s *Server) handleSyncStatus(w http.ResponseWriter, r *http.Request) {
-	resolved, err := s.resolveRequestProject(r, projectpkg.ResolutionCurrent, true)
-	if err != nil {
-		s.writeProjectResolutionError(w, resolved, err)
-		return
-	}
-	if resolved.Source == projectpkg.SourceAllProjects {
-		jsonErrorWithFields(w, http.StatusBadRequest, "all_projects is not supported for sync status", map[string]any{
-			"code": "unsupported_project_scope",
-		})
-		return
-	}
-	if s.syncStatus == nil {
-		jsonResponse(w, http.StatusOK, map[string]any{
-			"enabled": false,
-			"message": "background sync is not configured",
-		})
-		return
-	}
-
-	status := s.syncStatus.Status(resolved.Project)
-	jsonResponse(w, http.StatusOK, map[string]any{
-		"enabled":              status.Enabled,
-		"phase":                status.Phase,
-		"last_error":           status.LastError,
-		"consecutive_failures": status.ConsecutiveFailures,
-		"backoff_until":        status.BackoffUntil,
-		"last_sync_at":         status.LastSyncAt,
-		"reason_code":          status.ReasonCode,
-		"reason_message":       status.ReasonMessage,
-		"deferred_count":       status.DeferredCount,
-		"dead_count":           status.DeadCount,
-		"upgrade": map[string]any{
-			"stage":          status.UpgradeStage,
-			"reason_code":    status.UpgradeReasonCode,
-			"reason_message": status.UpgradeReasonMessage,
-		},
-	})
-}
 
 // ─── Project Ownership Rescue ─────────────────────────────────────────────────
 

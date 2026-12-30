@@ -35,9 +35,6 @@ func TestClaudeWindowsPromptCLIProcess(t *testing.T) {
 		return
 	}
 	// TestMain strips the ambient Pi marker before starting any tests.
-	if err := os.Setenv("PI_CODING_AGENT", os.Getenv("ENGRAM_TEST_CLAUDE_WINDOWS_PROMPT_PI")); err != nil {
-		t.Fatal(err)
-	}
 	os.Args = append([]string{"engram", "hook", "claude-windows-user-prompt-submit"}, os.Args[3:]...)
 	main()
 	os.Exit(0)

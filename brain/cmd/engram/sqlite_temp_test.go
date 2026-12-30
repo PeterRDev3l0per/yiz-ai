@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 )
 
 func TestSQLiteTempIsolation(t *testing.T) {
@@ -112,18 +111,15 @@ func runSQLiteTempStartup(t *testing.T, failure string) {
 		t.Fatal(err)
 	}
 	oldArgs, oldConfig, oldNew, oldMigrate := os.Args, storeDefaultConfig, storeNew, migrateOrphanedDatabase
-	oldCheck := checkForUpdates
 	t.Cleanup(func() {
 		os.Args = oldArgs
 		storeDefaultConfig = oldConfig
 		storeNew = oldNew
 		migrateOrphanedDatabase = oldMigrate
-		checkForUpdates = oldCheck
 	})
 	storeDefaultConfig = func() (store.Config, error) {
 		return store.FallbackConfig(data), nil
 	}
-	checkForUpdates = func(string) versioncheck.CheckResult { return versioncheck.CheckResult{} }
 	migrateOrphanedDatabase = func(string) {}
 	reached := false
 	stop := new(int)

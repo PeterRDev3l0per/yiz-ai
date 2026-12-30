@@ -82,7 +82,7 @@ func TestHookManagedLocalPublicRecovery(t *testing.T) {
 		}
 		env = append(env, key+"="+dir)
 	}
-	env = append(env, "HOME="+home, "USERPROFILE="+home, "XDG_CONFIG_HOME="+home, "PI_CODING_AGENT=", "ENGRAM_DATA_DIR="+data, "ENGRAM_PORT="+strconv.Itoa(port), "ENGRAM_HOOK_SESSION_CONFIRMATION_TIMEOUT=8s", "ENGRAM_RECOVERY_PUBLIC_HELPER=1", "ENGRAM_RECOVERY_PUBLIC_BINARY="+binary, "ENGRAM_RECOVERY_PUBLIC_INPUT="+string(input))
+	env = append(env, "HOME="+home, "USERPROFILE="+home, "XDG_CONFIG_HOME="+home, "ENGRAM_DATA_DIR="+data, "ENGRAM_PORT="+strconv.Itoa(port), "ENGRAM_HOOK_SESSION_CONFIRMATION_TIMEOUT=8s", "ENGRAM_RECOVERY_PUBLIC_HELPER=1", "ENGRAM_RECOVERY_PUBLIC_BINARY="+binary, "ENGRAM_RECOVERY_PUBLIC_INPUT="+string(input))
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		t.Fatal(err)

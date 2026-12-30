@@ -18,7 +18,6 @@ import (
 	"testing"
 
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 	_ "modernc.org/sqlite"
 )
 
@@ -50,12 +49,6 @@ func stubAgentRunnerFactory(t *testing.T, runner store.SemanticRunner, factoryEr
 		return runner, nil
 	}
 	t.Cleanup(func() { agentRunnerFactory = old })
-}
-
-// versionCheckResult returns a stub versioncheck.CheckResult that is up-to-date
-// (no update banner noise in output).
-func versionCheckResult() versioncheck.CheckResult {
-	return versioncheck.CheckResult{Status: versioncheck.StatusUpToDate}
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -542,7 +535,6 @@ func TestCmdConflicts_UnknownSubcommand(t *testing.T) {
 // top-level switch (D.3) — the dispatch must NOT produce "unknown command: conflicts".
 func TestCmdMain_ConflictsWired(t *testing.T) {
 	withArgs(t, "engram", "conflicts")
-	stubCheckForUpdates(t, versionCheckResult())
 	stubExitWithPanic(t)
 	_, stderr, _ := captureOutputAndRecover(t, func() { main() })
 	if strings.Contains(stderr, "unknown command: conflicts") {

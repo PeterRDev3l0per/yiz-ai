@@ -12,7 +12,7 @@ import (
 
 func TestSubagentStopPreservesUnicodeTransport(t *testing.T) {
 	requireHookBinaries(t)
-	env := map[string]string{"PI_CODING_AGENT": ""}
+	env := map[string]string{}
 	if runtime.GOOS == "windows" {
 		git, err := exec.LookPath("git")
 		if err != nil {

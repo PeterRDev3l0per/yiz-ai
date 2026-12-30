@@ -32,7 +32,6 @@ func withHostProcessPID(t *testing.T, pid int) {
 
 func TestClaudeBindSessionPublishesHostSession(t *testing.T) {
 	dir := isolatedHostBindingDir(t)
-	t.Setenv("PI_CODING_AGENT", "")
 	// The binding must not depend on any env var naming the host.
 	t.Setenv("ENGRAM_HOST_PID", "1")
 	withHostProcessPID(t, os.Getpid())
@@ -52,7 +51,6 @@ func TestClaudeBindSessionPublishesHostSession(t *testing.T) {
 // Claude process because the hook is registered in exec form.
 func TestClaudeBindSessionUsesRealParentProcess(t *testing.T) {
 	dir := isolatedHostBindingDir(t)
-	t.Setenv("PI_CODING_AGENT", "")
 	t.Setenv("ENGRAM_HOST_PID", strconv.Itoa(os.Getpid()))
 	oldStdin := os.Stdin
 	t.Cleanup(func() { os.Stdin = oldStdin })
@@ -69,7 +67,6 @@ func TestClaudeBindSessionUsesRealParentProcess(t *testing.T) {
 
 func TestClaudeBindSessionPrintsNothing(t *testing.T) {
 	isolatedHostBindingDir(t)
-	t.Setenv("PI_CODING_AGENT", "")
 	withHostProcessPID(t, os.Getpid())
 	oldStdin, oldStdout := os.Stdin, os.Stdout
 	t.Cleanup(func() { os.Stdin, os.Stdout = oldStdin, oldStdout })
@@ -95,18 +92,16 @@ func TestClaudeBindSessionNeverFailsOrBindsOnBadInput(t *testing.T) {
 	exitFunc = func(code int) { t.Fatalf("bind-session must never exit non-zero (code %d)", code) }
 
 	cases := map[string]struct {
-		pid       int
-		stdin, pi string
+		pid   int
+		stdin string
 	}{
-		"init pid":        {1, `{"session_id":"s"}`, ""},
-		"zero pid":        {0, `{"session_id":"s"}`, ""},
-		"missing session": {os.Getpid(), `{"cwd":"/w"}`, ""},
-		"malformed json":  {os.Getpid(), `{nope`, ""},
-		"under pi":        {os.Getpid(), `{"session_id":"s"}`, "1"},
+		"init pid":        {1, `{"session_id":"s"}`},
+		"zero pid":        {0, `{"session_id":"s"}`},
+		"missing session": {os.Getpid(), `{"cwd":"/w"}`},
+		"malformed json":  {os.Getpid(), `{nope`},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("PI_CODING_AGENT", tc.pi)
 			withHostProcessPID(t, tc.pid)
 			os.Stdin = claudeHookStdin(t, tc.stdin, false)
 			cmdHook([]string{"claude-bind-session"})
@@ -121,7 +116,6 @@ func TestClaudeBindSessionNeverFailsOrBindsOnBadInput(t *testing.T) {
 // Claude process (dash on Linux, Git Bash on Windows): it must never publish.
 func TestClaudePreToolUseDoesNotPublishBinding(t *testing.T) {
 	dir := isolatedHostBindingDir(t)
-	t.Setenv("PI_CODING_AGENT", "")
 	const host = "claude-host"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {

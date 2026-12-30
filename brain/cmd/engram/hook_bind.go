@@ -52,9 +52,6 @@ func publishClaudeHostBinding(sessionID string, hostPID int) {
 // added to the model context) and always succeeds so it can never disturb
 // session start.
 func cmdClaudeBindSession() {
-	if runningUnderPi() {
-		return
-	}
 	input, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		return

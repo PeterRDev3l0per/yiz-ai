@@ -17,8 +17,8 @@ func TestSessionRecreateDeleteBoundaries(t *testing.T) {
 	upsert := recreateSessionMutation(SyncOpUpsert, "")
 	remove := recreateSessionMutation(SyncOpDelete, `,"deleted_at":"2026-01-01 00:00:00"`)
 	for _, tc := range []struct {
-		name                              string
-		mutations                         []SyncMutation
+		name                               string
+		mutations                          []SyncMutation
 		perMutation, child, fail, survives bool
 	}{
 		{name: "ordinary chunk delete", mutations: []SyncMutation{remove}},

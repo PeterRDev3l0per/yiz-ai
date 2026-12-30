@@ -61,7 +61,7 @@ func TestSyncTargetClosedSpaceCheck(t *testing.T) {
 			wantStatus:      StatusError,
 			wantReason:      ReasonForeignSyncTarget,
 			wantFinding:     true,
-			wantNextStepHas: []string{"Review the 1 unacknowledged mutation(s)", "cloud enroll"},
+			wantNextStepHas: []string{"Review the 1 unacknowledged mutation(s)", "repair workflow"},
 		},
 		{
 			name: "totally foreign key errors",

@@ -22,16 +22,6 @@ func agentAdapters() []agentAdapter {
 			installDir:  openCodePluginDir,
 		},
 		{
-			slug:        "pi",
-			description: "Pi — gentle-engram package with Pi-native memory tools",
-			custom:      installPi,
-			installDir:  piAgentDir,
-			postInstall: []string{
-				"Restart Pi so packages and MCP config are reloaded",
-				"Verify with: pi list",
-			},
-		},
-		{
 			slug:        "claude-code",
 			description: "Claude Code — Native marketplace plugin (hooks, skills, compaction recovery) plus MCP registration",
 			custom:      installClaudeCode,

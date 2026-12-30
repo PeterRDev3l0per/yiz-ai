@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 )
 
 func TestCmdInit(t *testing.T) {
@@ -117,12 +116,6 @@ func TestMainDispatchInitSkipsStartup(t *testing.T) {
 	workDir := t.TempDir()
 	withCwd(t, workDir)
 	withArgs(t, "engram", "init", "dispatched")
-	oldCheck := checkForUpdates
-	checkForUpdates = func(string) versioncheck.CheckResult {
-		t.Fatal("init must not check for updates")
-		return versioncheck.CheckResult{}
-	}
-	t.Cleanup(func() { checkForUpdates = oldCheck })
 	oldConfig := storeDefaultConfig
 	storeDefaultConfig = func() (store.Config, error) {
 		t.Fatal("init must not resolve store config")

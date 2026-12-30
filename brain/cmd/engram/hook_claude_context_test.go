@@ -62,7 +62,6 @@ func TestClaudeReceiptWireRejectsNonCreatedAndOversizedResponses(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("ENGRAM_URL", "http://fixture.example")
-			t.Setenv("PI_CODING_AGENT", "")
 			stdin, output, exit := os.Stdin, claudeHookOutput, exitFunc
 			t.Cleanup(func() { os.Stdin, claudeHookOutput, exitFunc = stdin, output, exit })
 			input := filepath.Join(t.TempDir(), "receipt")
@@ -231,8 +230,8 @@ func TestClaudeSessionContextResponseFailureAndDeadline(t *testing.T) {
 	}
 }
 
-func TestClaudeSessionContextEscapesIdentityAndSkipsPi(t *testing.T) {
-	root, db, registrations, _ := claudeConfirmedInputFixture(t)
+func TestClaudeSessionContextEscapesIdentity(t *testing.T) {
+	root, db, _, _ := claudeConfirmedInputFixture(t)
 	const id = "quoted\"\\<binding>\nnext"
 	if err := db.StartSessionWithOwnershipMode(id, "project-a", root, "project_owned"); err != nil {
 		t.Fatal(err)
@@ -243,10 +242,5 @@ func TestClaudeSessionContextEscapesIdentityAndSkipsPi(t *testing.T) {
 	var decoded string
 	if err := json.Unmarshal([]byte(line), &decoded); err != nil || decoded != id {
 		t.Fatalf("identity did not round trip as one JSON string: %q %v", line, err)
-	}
-	t.Setenv("PI_CODING_AGENT", "1")
-	before := registrations.Load()
-	if got := runClaudeSessionContext(t, string(input)); got != "" || registrations.Load() != before {
-		t.Fatal("Pi-owned session received Claude context or confirmation")
 	}
 }

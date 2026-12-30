@@ -1261,12 +1261,6 @@ func TestClaudeLargeSessionLookupStillConfirms(t *testing.T) {
 	}
 }
 
-func TestShouldCheckForUpdatesSkipsInternalHook(t *testing.T) {
-	if shouldCheckForUpdates([]string{"hook", "claude-pre-tool-use"}) {
-		t.Fatal("internal hook must not run the update check before emitting a Claude hook response")
-	}
-}
-
 func TestCmdHookWritesTransformedResponse(t *testing.T) {
 	oldStdin, oldOutput := os.Stdin, claudeHookOutput
 	t.Cleanup(func() { os.Stdin, claudeHookOutput = oldStdin, oldOutput })

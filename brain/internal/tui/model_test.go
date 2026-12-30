@@ -6,7 +6,6 @@ import (
 
 	"github.com/Gentleman-Programming/engram/v3/internal/setup"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	"github.com/Gentleman-Programming/engram/v3/internal/version"
 )
 
 type testFixture struct {
@@ -86,165 +85,11 @@ func TestNewInitializesModelDefaults(t *testing.T) {
 	}
 }
 
-func TestScreenCloudSettingsConstant(t *testing.T) {
-	if ScreenCloudSettings != ScreenSetup+1 {
-		t.Fatalf("ScreenCloudSettings = %d, want %d (ScreenSetup+1)", ScreenCloudSettings, ScreenSetup+1)
-	}
-
-	seen := map[Screen]bool{}
-	for _, s := range []Screen{
-		ScreenDashboard,
-		ScreenSearch,
-		ScreenSearchResults,
-		ScreenRecent,
-		ScreenObservationDetail,
-		ScreenTimeline,
-		ScreenSessions,
-		ScreenSessionDetail,
-		ScreenSetup,
-		ScreenCloudSettings,
-	} {
-		if seen[s] {
-			t.Fatalf("screen constant %d is duplicated", s)
-		}
-		seen[s] = true
-	}
-}
-
 func TestInitReturnsCommand(t *testing.T) {
 	m := New(newTestFixture(t).store, "")
 	if cmd := m.Init(); cmd == nil {
 		t.Fatal("init should return a startup command")
 	}
-}
-
-func TestDataLoadingCommands(t *testing.T) {
-	fx := newTestFixture(t)
-
-	t.Run("checkForUpdate", func(t *testing.T) {
-		msg := checkForUpdate("dev")()
-		loaded, ok := msg.(updateCheckMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.result.Status != version.StatusCheckFailed {
-			t.Fatalf("status = %q, want %q", loaded.result.Status, version.StatusCheckFailed)
-		}
-	})
-
-	t.Run("checkForUpdate honors opt out", func(t *testing.T) {
-		t.Setenv(version.EnvNoUpdateCheck, "1")
-
-		msg := checkForUpdate("1.10.7")()
-		loaded, ok := msg.(updateCheckMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.result != (version.CheckResult{}) {
-			t.Fatalf("result = %+v, want empty result", loaded.result)
-		}
-	})
-
-	t.Run("loadStats", func(t *testing.T) {
-		msg := loadStats(fx.store)()
-		loaded, ok := msg.(statsLoadedMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if loaded.stats == nil || loaded.stats.TotalSessions < 2 {
-			t.Fatalf("unexpected stats: %+v", loaded.stats)
-		}
-	})
-
-	t.Run("searchMemories", func(t *testing.T) {
-		msg := searchMemories(fx.store, "needle")()
-		loaded, ok := msg.(searchResultsMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if loaded.query != "needle" {
-			t.Fatalf("query = %q", loaded.query)
-		}
-		if len(loaded.results) == 0 {
-			t.Fatal("expected at least one search result")
-		}
-	})
-
-	t.Run("loadRecentObservations", func(t *testing.T) {
-		msg := loadRecentObservations(fx.store)()
-		loaded, ok := msg.(recentObservationsMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if len(loaded.observations) < 2 {
-			t.Fatalf("observations = %d, want >= 2", len(loaded.observations))
-		}
-	})
-
-	t.Run("loadObservationDetail", func(t *testing.T) {
-		msg := loadObservationDetail(fx.store, fx.obsID)()
-		loaded, ok := msg.(observationDetailMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if loaded.observation == nil || loaded.observation.ID != fx.obsID {
-			t.Fatalf("unexpected observation: %+v", loaded.observation)
-		}
-	})
-
-	t.Run("loadTimeline", func(t *testing.T) {
-		msg := loadTimeline(fx.store, fx.secondObs)()
-		loaded, ok := msg.(timelineMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if loaded.timeline == nil || loaded.timeline.Focus.ID != fx.secondObs {
-			t.Fatalf("unexpected timeline focus: %+v", loaded.timeline)
-		}
-	})
-
-	t.Run("loadRecentSessions", func(t *testing.T) {
-		msg := loadRecentSessions(fx.store)()
-		loaded, ok := msg.(recentSessionsMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if len(loaded.sessions) < 2 {
-			t.Fatalf("sessions = %d, want >= 2", len(loaded.sessions))
-		}
-	})
-
-	t.Run("loadSessionObservations", func(t *testing.T) {
-		msg := loadSessionObservations(fx.store, fx.sessionID)()
-		loaded, ok := msg.(sessionObservationsMsg)
-		if !ok {
-			t.Fatalf("message type = %T", msg)
-		}
-		if loaded.err != nil {
-			t.Fatalf("unexpected error: %v", loaded.err)
-		}
-		if len(loaded.observations) < 2 {
-			t.Fatalf("observations = %d, want >= 2", len(loaded.observations))
-		}
-	})
 }
 
 func TestInstallAgentCommand(t *testing.T) {

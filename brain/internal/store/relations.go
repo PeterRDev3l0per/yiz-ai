@@ -1292,11 +1292,11 @@ func relationCountSource(opts ListRelationsOptions) (string, []any) {
 	)
 	SELECT count(*) FROM bounds CROSS JOIN memory_relations r
 		ON r.created_at >= bounds.lo AND r.created_at < bounds.hi`, []any{
-			day, day + " 0",
-			prev + "T", prev + "U",
-			older + "T", older + "U",
-			since.Format(time.DateTime),
-		}
+		day, day + " 0",
+		prev + "T", prev + "U",
+		older + "T", older + "U",
+		since.Format(time.DateTime),
+	}
 }
 
 // buildRelationsQuery constructs the SQL for ListRelations and CountRelations.

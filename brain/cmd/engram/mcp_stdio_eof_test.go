@@ -15,8 +15,6 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/autosync"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
 	"github.com/mark3labs/mcp-go/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/server"
 )
@@ -26,42 +24,24 @@ import (
 func stubMCPStdioLifecycle(t *testing.T) {
 	t.Helper()
 	oldInput := mcpStdioInput
-	oldStopAutosync := mcpStdioStopAutosync
+	oldOnShutdown := mcpStdioOnShutdown
 	oldEOFCancelAfter := mcpStdioEOFCancelAfter
 	oldListen := listenMCPStdio
 	t.Cleanup(func() {
 		mcpStdioInput = oldInput
-		mcpStdioStopAutosync = oldStopAutosync
+		mcpStdioOnShutdown = oldOnShutdown
 		mcpStdioEOFCancelAfter = oldEOFCancelAfter
 		listenMCPStdio = oldListen
 	})
 }
 
-// enableAutosyncEnv opts the command under test into autosync, mirroring the
-// ENGRAM_CLOUD_AUTOSYNC contract (exact "1" plus token and server).
-func enableAutosyncEnv(t *testing.T) {
+// stubShutdownHook observes the transport shutdown sequence: stopCalled signals
+// when it runs.
+func stubShutdownHook(t *testing.T) (stopCalled chan struct{}) {
 	t.Helper()
-	t.Setenv("ENGRAM_CLOUD_AUTOSYNC", "1")
-	t.Setenv("ENGRAM_CLOUD_TOKEN", "tok")
-	t.Setenv("ENGRAM_CLOUD_SERVER", "https://localhost:9999")
-}
-
-// stubAutosyncManager installs the deterministic fake autosync manager used by
-// the stdio shutdown tests: runStarted signals when Run begins and stopCalled
-// signals when the graceful shutdown sequence reaches Stop (lease release).
-func stubAutosyncManager(t *testing.T) (runStarted chan struct{}, stopCalled chan struct{}) {
-	t.Helper()
-	runStarted = make(chan struct{}, 1)
 	stopCalled = make(chan struct{}, 1)
-	old := newAutosyncManager
-	newAutosyncManager = func(_ *store.Store, _ autosync.CloudTransport, _ autosync.Config) startableAutosyncManager {
-		return &fakeStartableManager{
-			runFn:  func(context.Context) { runStarted <- struct{}{} },
-			stopFn: func() { stopCalled <- struct{}{} },
-		}
-	}
-	t.Cleanup(func() { newAutosyncManager = old })
-	return runStarted, stopCalled
+	mcpStdioOnShutdown = func() { stopCalled <- struct{}{} }
+	return stopCalled
 }
 
 // waitForSignal blocks until ch delivers or the bounded timeout elapses,
@@ -80,8 +60,8 @@ func waitForSignal(t *testing.T, ch chan struct{}, what string) {
 
 // requireGracefulOutcome asserts the shared graceful expectations of the stdio
 // shutdown tests: cmdMCP returned cleanly (no fatal, no exit panic) and the
-// autosync manager both started and was stopped through the graceful sequence.
-func requireGracefulOutcome(t *testing.T, stderr string, recovered any, runStarted chan struct{}, stopCalled chan struct{}) {
+// graceful shutdown sequence ran.
+func requireGracefulOutcome(t *testing.T, stderr string, recovered any, stopCalled chan struct{}) {
 	t.Helper()
 	if recovered != nil {
 		t.Fatalf("expected clean run, got panic=%v stderr=%q", recovered, stderr)
@@ -89,25 +69,22 @@ func requireGracefulOutcome(t *testing.T, stderr string, recovered any, runStart
 	if strings.Contains(stderr, "engram: ") {
 		t.Fatalf("expected no fatal output, got %q", stderr)
 	}
-	// expected: the manager ran before the transport unwound
-	waitForSignal(t, runStarted, "autosync manager to start")
-	// expected: graceful shutdown sequence released the sync lease
-	waitForSignal(t, stopCalled, "autosync manager Stop via the graceful shutdown sequence")
+	// expected: the graceful shutdown sequence ran
+	waitForSignal(t, stopCalled, "the graceful shutdown sequence")
 }
 
 // TestCmdMCPStdioEOFRunsGracefulShutdown pins issue #886: when the parent
 // closes its end of the stdio pipe, the EOF must trigger the same graceful
-// shutdown sequence as a signal (autosync lease release before Listen
+// shutdown sequence as a signal (before Listen
 // unwinds) and cmdMCP must return cleanly instead of hanging or exiting
 // fatal. The real mcp-go transport is covered by the final-tool regression
-// below; this focused command test keeps the autosync/store lifecycle isolated.
+// below; this focused command test keeps the store lifecycle isolated.
 func TestCmdMCPStdioEOFRunsGracefulShutdown(t *testing.T) {
 	cfg := testConfig(t)
 	stubRuntimeHooks(t)
 	stubExitWithPanic(t)
 	stubMCPStdioLifecycle(t)
-	enableAutosyncEnv(t)
-	runStarted, stopCalled := stubAutosyncManager(t)
+	stopCalled := stubShutdownHook(t)
 
 	// Consume through the production EOF wrapper while keeping mcp-go's
 	// package-singleton stdio session available to the transport regression.
@@ -139,12 +116,12 @@ func TestCmdMCPStdioEOFRunsGracefulShutdown(t *testing.T) {
 
 	_, stderr, recovered := captureOutputAndRecover(t, func() { cmdMCP(cfg) })
 
-	requireGracefulOutcome(t, stderr, recovered, runStarted, stopCalled)
+	requireGracefulOutcome(t, stderr, recovered, stopCalled)
 }
 
 // TestCmdMCPStdioFinalToolCallDrainsBeforeEOFShutdown proves the behavior that
 // mcp-go's stdio transport requires: an EOF after the final tools/call lets
-// Listen drain its worker queue before autosync stops, then cancels a
+// Listen drain its worker queue before shutdown runs, then cancels a
 // context-aware stuck handler after the bounded deadline.
 func TestCmdMCPStdioFinalToolCallDrainsBeforeEOFShutdown(t *testing.T) {
 	stubMCPStdioLifecycle(t)
@@ -172,8 +149,8 @@ func TestCmdMCPStdioFinalToolCallDrainsBeforeEOFShutdown(t *testing.T) {
 	t.Cleanup(func() { os.Stdout = oldStdout })
 	mcpStdioInput = stdinR
 
-	autosyncStopped := make(chan struct{}, 1)
-	mcpStdioStopAutosync = func() { autosyncStopped <- struct{}{} }
+	shutdownSeen := make(chan struct{}, 1)
+	mcpStdioOnShutdown = func() { shutdownSeen <- struct{}{} }
 	allowResponse := make(chan struct{})
 	stuckStarted := make(chan struct{}, 1)
 	stuckExited := make(chan struct{}, 1)
@@ -244,8 +221,8 @@ func TestCmdMCPStdioFinalToolCallDrainsBeforeEOFShutdown(t *testing.T) {
 		t.Fatalf("close stdin writer: %v", err)
 	}
 	select {
-	case <-autosyncStopped:
-		t.Fatal("autosync stopped before the final tools/call response completed")
+	case <-shutdownSeen:
+		t.Fatal("shutdown ran before the final tools/call response completed")
 	case <-time.After(25 * time.Millisecond):
 	}
 	close(allowResponse)
@@ -287,8 +264,8 @@ func TestCmdMCPStdioFinalToolCallDrainsBeforeEOFShutdown(t *testing.T) {
 		}
 	}
 	select {
-	case <-autosyncStopped:
-		t.Fatal("autosync stopped before the final tools/call response completed")
+	case <-shutdownSeen:
+		t.Fatal("shutdown ran before the final tools/call response completed")
 	default:
 	}
 
@@ -301,7 +278,7 @@ func TestCmdMCPStdioFinalToolCallDrainsBeforeEOFShutdown(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("runMCPStdio did not return after EOF cancelled the stuck handler")
 	}
-	waitForSignal(t, autosyncStopped, "autosync stop after runMCPStdio returns")
+	waitForSignal(t, shutdownSeen, "shutdown after runMCPStdio returns")
 }
 
 // TestCmdMCPStdioSIGTERMRunsGracefulShutdown pins the signal half of the
@@ -318,8 +295,7 @@ func TestCmdMCPStdioSIGTERMRunsGracefulShutdown(t *testing.T) {
 	serveMCP = runMCPStdio
 	stubExitWithPanic(t)
 	stubMCPStdioLifecycle(t)
-	enableAutosyncEnv(t)
-	runStarted, stopCalled := stubAutosyncManager(t)
+	stopCalled := stubShutdownHook(t)
 
 	oldNotify, oldStop := notifySignals, stopSignals
 	registered := make(chan chan<- os.Signal, 1)
@@ -356,7 +332,7 @@ func TestCmdMCPStdioSIGTERMRunsGracefulShutdown(t *testing.T) {
 
 	_, stderr, recovered := captureOutputAndRecover(t, func() { cmdMCP(cfg) })
 
-	requireGracefulOutcome(t, stderr, recovered, runStarted, stopCalled)
+	requireGracefulOutcome(t, stderr, recovered, stopCalled)
 }
 
 // gatedShutdownLogWriter holds the signal watcher before it cancels the
@@ -396,7 +372,7 @@ func TestMCPStdioWaitsForSignalWatcher(t *testing.T) {
 		stopSignals = func(chan<- os.Signal) {}
 
 		stopped := make(chan struct{}, 2)
-		mcpStdioStopAutosync = func() { stopped <- struct{}{} }
+		mcpStdioOnShutdown = func() { stopped <- struct{}{} }
 		listenMCPStdio = func(context.Context, *mcpserver.MCPServer, io.Reader, io.Writer) error {
 			<-entered
 			return nil
@@ -425,7 +401,7 @@ func TestMCPStdioWaitsForSignalWatcher(t *testing.T) {
 			t.Fatal("runMCPStdio did not return after signal watcher completed")
 		}
 		if got := len(stopped); got != 1 {
-			t.Fatalf("autosync stop calls = %d, want 1", got)
+			t.Fatalf("shutdown hook calls = %d, want 1", got)
 		}
 	})
 }

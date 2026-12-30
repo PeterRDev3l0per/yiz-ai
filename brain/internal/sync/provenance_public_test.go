@@ -123,7 +123,7 @@ func TestSyncStructuredProvenanceObservationArrayImport(t *testing.T) {
 					if e := destination.EnrollProject(project); e != nil {
 						t.Fatal(e)
 					}
-					sy = engramsync.NewCloudWithTransport(destination, transport, project)
+					sy = engramsync.NewWithTransport(destination, transport)
 				}
 				if _, e := sy.Import(); e != nil {
 					t.Fatal(e)

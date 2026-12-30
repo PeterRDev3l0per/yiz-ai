@@ -31,11 +31,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/autosync"
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/constants"
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/remote"
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/syncguidance"
-	"github.com/Gentleman-Programming/engram/v3/internal/cloudconfig"
 	"github.com/Gentleman-Programming/engram/v3/internal/diagnostic"
 	"github.com/Gentleman-Programming/engram/v3/internal/mcp"
 	"github.com/Gentleman-Programming/engram/v3/internal/obsidian"
@@ -46,7 +41,6 @@ import (
 	engramsync "github.com/Gentleman-Programming/engram/v3/internal/sync"
 	"github.com/Gentleman-Programming/engram/v3/internal/timeutil"
 	"github.com/Gentleman-Programming/engram/v3/internal/tui"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 
 	tea "github.com/charmbracelet/bubbletea"
 	mcpserver "github.com/mark3labs/mcp-go/server"
@@ -87,12 +81,9 @@ var (
 	// eofShutdownReader; nothing else may read from it.
 	mcpStdioInput io.Reader = os.Stdin
 
-	// mcpStdioStopAutosync publishes cmdMCP's once-guarded autosync stop to
-	// runMCPStdio so the graceful shutdown sequence releases the sync lease
-	// when the parent closes the stdio pipe or SIGINT/SIGTERM arrives.
-	// It is read once when runMCPStdio starts serving. The fixed serveMCP
-	// signature leaves no other way to hand the stop closure over.
-	mcpStdioStopAutosync = func() {}
+	// mcpStdioOnShutdown runs once when the stdio transport shuts down: on a
+	// signal, or after Listen returns.
+	mcpStdioOnShutdown = func() {}
 
 	mcpStdioEOFCancelAfter = 5 * time.Second
 
@@ -119,7 +110,6 @@ var (
 	newTeaProgram = tea.NewProgram
 	runTeaProgram = (*tea.Program).Run
 
-	checkForUpdates         = versioncheck.CheckLatest
 	migrateOrphanedDatabase = migrateOrphanedDB
 
 	setupSupportedAgents                   = setup.SupportedAgents
@@ -165,26 +155,12 @@ var (
 	syncStatus = func(sy *engramsync.Syncer) (localChunks int, remoteChunks int, pendingImport int, err error) {
 		return sy.Status()
 	}
-	syncImport             = func(sy *engramsync.Syncer) (*engramsync.ImportResult, error) { return sy.Import() }
-	syncImportWithProgress = func(sy *engramsync.Syncer, report func(engramsync.ImportProgress)) (*engramsync.ImportResult, error) {
-		return sy.ImportWithProgress(report)
-	}
+	syncImport = func(sy *engramsync.Syncer) (*engramsync.ImportResult, error) { return sy.Import() }
 	syncExport = func(sy *engramsync.Syncer, createdBy, project string) (*engramsync.SyncResult, error) {
 		return sy.Export(createdBy, project)
 	}
 	syncExportWithPrompts = func(sy *engramsync.Syncer, createdBy, project string) (*engramsync.SyncResult, error) {
 		return sy.ExportWithOptions(createdBy, project, engramsync.GitExportOptions{IncludePrompts: true})
-	}
-	newCloudAutosyncManager = func(s *store.Store, _ any) cloudAutosyncManager {
-		mgr := autosync.New(s, nil, autosync.DefaultConfig())
-		return autosyncManagerAdapter{manager: mgr}
-	}
-
-	// newAutosyncManager is the injectable factory used by tryStartAutosync.
-	// BR2-3: Returns startableAutosyncManager (not *autosync.Manager) so tests can
-	// inject a deterministic fake — preventing racy wg.Add/wg.Wait interleaving.
-	newAutosyncManager = func(s *store.Store, transport autosync.CloudTransport, cfg autosync.Config) startableAutosyncManager {
-		return autosync.New(s, transport, cfg)
 	}
 
 	exitFunc = os.Exit
@@ -257,462 +233,6 @@ func resolveCLIProjectWithDetector(s *store.Store, explicit string, requireKnown
 	return result.Project, nil
 }
 
-type cloudSyncStatus struct {
-	Phase               string
-	LastError           string
-	ConsecutiveFailures int
-	BackoffUntil        *time.Time
-	LastSyncAt          *time.Time
-	ReasonCode          string
-	ReasonMessage       string
-}
-
-type cloudAutosyncManager interface {
-	Run(context.Context)
-	NotifyDirty()
-	Status() cloudSyncStatus
-}
-
-// startableAutosyncManager is the interface implemented by *autosync.Manager and used
-// by tryStartAutosync. It combines autosyncStatusProvider with Run and Stop so that
-// the factory variable newAutosyncManager can be stubbed in tests without spawning
-// real goroutines — eliminating the racy wg.Add/wg.Wait interleaving.
-// BR2-3: Using an interface return type (not *autosync.Manager) makes the factory
-// injectable with deterministic fakes.
-type startableAutosyncManager interface {
-	autosyncStatusProvider // Status() autosync.Status
-	Run(context.Context)
-	Stop()
-}
-
-// autosyncStartHandshake is the optional capability that starts the autosync
-// run loop through a startup handshake: Start launches Run in a goroutine and
-// guarantees the manager signals readiness only once the run loop registered
-// with its wait group, so a subsequent Stop cannot race the not-yet-scheduled
-// goroutine when the stdio pipe closes immediately after startup (CodeRabbit
-// PR #1189).
-type autosyncStartHandshake interface {
-	Start(context.Context)
-}
-
-type autosyncManagerAdapter struct {
-	manager *autosync.Manager
-}
-
-func (a autosyncManagerAdapter) Run(ctx context.Context) {
-	a.manager.Run(ctx)
-}
-
-// Start forwards to the wrapped manager's handshake start, satisfying the
-// optional autosyncStartHandshake capability used by tryStartAutosync.
-func (a autosyncManagerAdapter) Start(ctx context.Context) {
-	a.manager.Start(ctx)
-}
-
-func (a autosyncManagerAdapter) NotifyDirty() {
-	a.manager.NotifyDirty()
-}
-
-func (a autosyncManagerAdapter) Status() cloudSyncStatus {
-	status := a.manager.Status()
-	return cloudSyncStatus{
-		Phase:               status.Phase,
-		LastError:           status.LastError,
-		ConsecutiveFailures: status.ConsecutiveFailures,
-		BackoffUntil:        status.BackoffUntil,
-		LastSyncAt:          status.LastSyncAt,
-		ReasonCode:          status.ReasonCode,
-		ReasonMessage:       status.ReasonMessage,
-	}
-}
-
-// mutationTransportAdapter adapts remote.MutationTransport to autosync.CloudTransport.
-// This bridges the type gap between packages without creating a circular import.
-type mutationTransportAdapter struct {
-	remote *remote.MutationTransport
-}
-
-func (a *mutationTransportAdapter) RegisterSessionAuthority(sessionID, ownerProject string) error {
-	return a.remote.RegisterSessionAuthority(sessionID, ownerProject)
-}
-
-func (a *mutationTransportAdapter) ClaimPromptPair(sessionID, inboxID, syncID, ownerProject, promptProject string) error {
-	return a.remote.ClaimPromptPair(sessionID, inboxID, syncID, ownerProject, promptProject)
-}
-
-func (a *mutationTransportAdapter) PushMutations(entries []autosync.MutationEntry) (*autosync.PushMutationsResult, error) {
-	remoteEntries := make([]remote.MutationEntry, len(entries))
-	for i, e := range entries {
-		remoteEntries[i] = remote.MutationEntry{
-			Project:   e.Project,
-			Entity:    e.Entity,
-			EntityKey: e.EntityKey,
-			Op:        e.Op,
-			Payload:   e.Payload,
-		}
-	}
-	seqs, err := a.remote.PushMutations(remoteEntries)
-	if err != nil {
-		return nil, err
-	}
-	return &autosync.PushMutationsResult{AcceptedSeqs: seqs}, nil
-}
-
-func (a *mutationTransportAdapter) PullMutations(sinceSeq int64, limit int) (*autosync.PullMutationsResponse, error) {
-	resp, err := a.remote.PullMutations(sinceSeq, limit)
-	if err != nil {
-		return nil, err
-	}
-	mutations := make([]autosync.PulledMutation, len(resp.Mutations))
-	for i, m := range resp.Mutations {
-		mutations[i] = autosync.PulledMutation{
-			Seq:        m.Seq,
-			Project:    m.Project,
-			Entity:     m.Entity,
-			EntityKey:  m.EntityKey,
-			Op:         m.Op,
-			Payload:    m.Payload,
-			OccurredAt: m.OccurredAt,
-		}
-	}
-	return &autosync.PullMutationsResponse{
-		Mutations: mutations,
-		HasMore:   resp.HasMore,
-		LatestSeq: resp.LatestSeq,
-	}, nil
-}
-
-type storeSyncStatusProvider struct {
-	store          *store.Store
-	defaultProject string
-	cfg            store.Config
-}
-
-func (p storeSyncStatusProvider) Status(project string) server.SyncStatus {
-	resolvedProject, _ := store.NormalizeProject(project)
-	resolvedProject = strings.TrimSpace(resolvedProject)
-	if resolvedProject == "" {
-		resolvedProject, _ = store.NormalizeProject(p.defaultProject)
-		resolvedProject = strings.TrimSpace(resolvedProject)
-	}
-	upgradeStage, upgradeCode, upgradeMessage := p.upgradeStatus(resolvedProject)
-	enabled, disabledCode, disabledMessage := p.cloudSyncEnabled(resolvedProject)
-	targetKey := cloudTargetKeyForProject(resolvedProject)
-	if !enabled {
-		if disabledCode == "cloud_not_configured" && resolvedProject != "" {
-			enrolled, err := p.store.IsProjectEnrolled(resolvedProject)
-			if err != nil {
-				return server.SyncStatus{
-					Enabled:              false,
-					Phase:                store.SyncLifecycleIdle,
-					ReasonCode:           "status_unavailable",
-					ReasonMessage:        fmt.Sprintf("cloud enrollment status is unavailable: %v", err),
-					UpgradeStage:         upgradeStage,
-					UpgradeReasonCode:    upgradeCode,
-					UpgradeReasonMessage: upgradeMessage,
-				}
-			}
-			if !enrolled {
-				return server.SyncStatus{
-					Enabled:              false,
-					Phase:                store.SyncLifecycleIdle,
-					ReasonCode:           constants.ReasonBlockedUnenrolled,
-					ReasonMessage:        fmt.Sprintf("project %q is not enrolled for cloud sync", resolvedProject),
-					UpgradeStage:         upgradeStage,
-					UpgradeReasonCode:    upgradeCode,
-					UpgradeReasonMessage: upgradeMessage,
-				}
-			}
-			state, err := p.store.GetSyncState(targetKey)
-			if err == nil && hasMeaningfulSyncState(state) {
-				status := syncStatusFromState(state)
-				status.Enabled = true
-				status.UpgradeStage = upgradeStage
-				status.UpgradeReasonCode = upgradeCode
-				status.UpgradeReasonMessage = upgradeMessage
-				return status
-			}
-		}
-		return server.SyncStatus{
-			Enabled:              false,
-			Phase:                store.SyncLifecycleIdle,
-			ReasonCode:           disabledCode,
-			ReasonMessage:        disabledMessage,
-			UpgradeStage:         upgradeStage,
-			UpgradeReasonCode:    upgradeCode,
-			UpgradeReasonMessage: upgradeMessage,
-		}
-	}
-	state, err := p.store.GetSyncState(targetKey)
-	if err != nil {
-		reason := "sync state is unavailable"
-		lastErr := fmt.Sprintf("read sync state: %v", err)
-		return server.SyncStatus{
-			Enabled:              true,
-			Phase:                store.SyncLifecycleDegraded,
-			ReasonCode:           "status_unavailable",
-			ReasonMessage:        reason,
-			LastError:            lastErr,
-			UpgradeStage:         upgradeStage,
-			UpgradeReasonCode:    upgradeCode,
-			UpgradeReasonMessage: upgradeMessage,
-		}
-	}
-	status := syncStatusFromState(state)
-	status.Enabled = true
-	status.UpgradeStage = upgradeStage
-	status.UpgradeReasonCode = upgradeCode
-	status.UpgradeReasonMessage = upgradeMessage
-	return status
-}
-
-func (p storeSyncStatusProvider) upgradeStatus(project string) (string, string, string) {
-	project = strings.TrimSpace(project)
-	if project == "" {
-		return "", "", ""
-	}
-	state, err := p.store.GetCloudUpgradeState(project)
-	if err != nil {
-		return "", "upgrade_status_unavailable", fmt.Sprintf("cloud upgrade status is unavailable: %v", err)
-	}
-	if state == nil {
-		return "", "", ""
-	}
-	return state.Stage, strings.TrimSpace(state.LastErrorCode), strings.TrimSpace(state.LastErrorMessage)
-}
-
-func (p storeSyncStatusProvider) cloudSyncEnabled(project string) (bool, string, string) {
-	cc, err := resolveCloudRuntimeConfig(p.cfg)
-	if err != nil {
-		return false, "cloud_config_error", fmt.Sprintf("cloud config error: %v", err)
-	}
-	if cc == nil || strings.TrimSpace(cc.ServerURL) == "" {
-		return false, "cloud_not_configured", "cloud sync is not configured"
-	}
-	if _, err := cloudconfig.ValidateServerURL(cc.ServerURL); err != nil {
-		return false, "cloud_config_error", fmt.Sprintf("cloud config error: invalid cloud runtime server URL: %v", err)
-	}
-	if strings.TrimSpace(project) == "" {
-		return false, "project_required", "cloud sync status requires an explicit project scope"
-	}
-	enrolled, err := p.store.IsProjectEnrolled(project)
-	if err != nil {
-		return false, "status_unavailable", fmt.Sprintf("cloud enrollment status is unavailable: %v", err)
-	}
-	if !enrolled {
-		return false, constants.ReasonBlockedUnenrolled, fmt.Sprintf("project %q is not enrolled for cloud sync", project)
-	}
-	return true, "", ""
-}
-
-func syncStatusFromState(state *store.SyncState) server.SyncStatus {
-	var lastSyncAt *time.Time
-	if state != nil {
-		lastSyncAt = parseSyncStateTimestamp(derefString(state.LastSuccessAt))
-	}
-	return server.SyncStatus{
-		Phase:               state.Lifecycle,
-		LastError:           derefString(state.LastError),
-		ConsecutiveFailures: state.ConsecutiveFailures,
-		BackoffUntil:        parseRFC3339Ptr(state.BackoffUntil),
-		LastSyncAt:          lastSyncAt,
-		ReasonCode:          derefString(state.ReasonCode),
-		ReasonMessage:       derefString(state.ReasonMessage),
-	}
-}
-
-func hasMeaningfulSyncState(state *store.SyncState) bool {
-	if state == nil {
-		return false
-	}
-	if state.Lifecycle != "" && state.Lifecycle != store.SyncLifecycleIdle {
-		return true
-	}
-	if state.LastEnqueuedSeq > 0 || state.LastAckedSeq > 0 || state.LastPulledSeq > 0 {
-		return true
-	}
-	if state.ConsecutiveFailures > 0 {
-		return true
-	}
-	if state.BackoffUntil != nil || state.LeaseOwner != nil || state.LeaseUntil != nil {
-		return true
-	}
-	if state.ReasonCode != nil || state.ReasonMessage != nil || state.LastError != nil {
-		return true
-	}
-	return false
-}
-
-func parseSyncStateTimestamp(value string) *time.Time {
-	trimmed := strings.TrimSpace(value)
-	if trimmed == "" {
-		return nil
-	}
-	if parsed, err := time.Parse(time.RFC3339, trimmed); err == nil {
-		return &parsed
-	}
-	if parsed, err := time.ParseInLocation("2006-01-02 15:04:05", trimmed, time.UTC); err == nil {
-		return &parsed
-	}
-	return nil
-}
-
-func parseRFC3339Ptr(value *string) *time.Time {
-	if value == nil || strings.TrimSpace(*value) == "" {
-		return nil
-	}
-	parsed, err := time.Parse(time.RFC3339, *value)
-	if err != nil {
-		return nil
-	}
-	return &parsed
-}
-
-func derefString(ptr *string) string {
-	if ptr == nil {
-		return ""
-	}
-	return *ptr
-}
-
-func envBool(key string) bool {
-	v := strings.TrimSpace(strings.ToLower(os.Getenv(key)))
-	return v == "1" || v == "true" || v == "yes" || v == "on"
-}
-
-func resolveCloudRuntimeConfig(cfg store.Config) (*cloudconfig.Config, error) {
-	cc, err := cloudconfig.Load(cfg.DataDir)
-	if err != nil {
-		return nil, fmt.Errorf("read cloud config: %w", err)
-	}
-	cc = cloudconfig.ApplyServerOverride(cc)
-	cc.Token, _ = cloudconfig.EffectiveToken(cfg.DataDir)
-	return cc, nil
-}
-
-func preflightCloudSync(s *store.Store, cfg store.Config, project string, mutateState bool) (*cloudconfig.Config, error) {
-	project = strings.TrimSpace(project)
-	if project != "" {
-		project, _ = store.NormalizeProject(project)
-	}
-	targetKey := cloudTargetKeyForProject(project)
-
-	cc, err := resolveCloudRuntimeConfig(cfg)
-	if err != nil {
-		return nil, fmt.Errorf("cloud sync config error: %w", err)
-	}
-	hasServer := strings.TrimSpace(cc.ServerURL) != ""
-	if !hasServer {
-		message := "cloud server is missing: configure server URL with `engram cloud config --server <url>`"
-		if mutateState {
-			_ = s.MarkSyncBlocked(targetKey, constants.ReasonCloudConfigError, message)
-		}
-		return nil, fmt.Errorf("cloud sync %s: %s", constants.ReasonCloudConfigError, message)
-	}
-	if _, err := cloudconfig.ValidateServerURL(cc.ServerURL); err != nil {
-		message := fmt.Sprintf("invalid cloud runtime server URL: %v", err)
-		if mutateState {
-			_ = s.MarkSyncBlocked(targetKey, constants.ReasonCloudConfigError, message)
-		}
-		return nil, fmt.Errorf("cloud sync %s: %s", constants.ReasonCloudConfigError, message)
-	}
-	if project != "" {
-		enrolled, err := s.IsProjectEnrolled(project)
-		if err != nil {
-			return nil, fmt.Errorf("cloud sync enrollment check: %w", err)
-		}
-		if !enrolled {
-			message := fmt.Sprintf("project %q is not enrolled for cloud sync", project)
-			if mutateState {
-				_ = s.MarkSyncBlocked(targetKey, constants.ReasonBlockedUnenrolled, message)
-			}
-			return nil, fmt.Errorf("cloud sync blocked_unenrolled: %s", message)
-		}
-		if err := preflightCloudSyncLegacyMutations(s, project, targetKey, mutateState); err != nil {
-			return nil, err
-		}
-	}
-	return cc, nil
-}
-
-func preflightCloudSyncLegacyMutations(s *store.Store, project, targetKey string, mutateState bool) error {
-	report, err := s.DiagnoseCloudUpgradeLegacyMutations(project)
-	if err != nil {
-		return fmt.Errorf("cloud sync legacy mutation preflight: %w", err)
-	}
-	if report.BlockedCount == 0 && report.RepairableCount == 0 {
-		return nil
-	}
-
-	reasonCode := store.UpgradeReasonRepairableLegacyMutationPayload
-	message := fmt.Sprintf(
-		"legacy mutation payloads require repair before cloud sync for project %q: run `engram cloud upgrade doctor --project %s` then `engram cloud upgrade repair --project %s --apply`",
-		project, project, project,
-	)
-	if report.BlockedCount > 0 {
-		reasonCode = store.UpgradeReasonBlockedLegacyMutationManual
-		first := firstBlockedLegacyMutationFinding(report)
-		message = fmt.Sprintf(
-			"legacy mutation payloads require manual action before cloud sync for project %q (seq=%d entity=%s op=%s): %s; inspect with `engram cloud upgrade doctor --project %s` and run `engram cloud upgrade repair --project %s --apply` for deterministic repairs",
-			project, first.Seq, first.Entity, first.Op, first.Message, project, project,
-		)
-	}
-	if mutateState {
-		_ = s.MarkSyncBlocked(targetKey, reasonCode, message)
-	}
-	return fmt.Errorf("cloud sync %s: %s", reasonCode, message)
-}
-
-func firstBlockedLegacyMutationFinding(report store.CloudUpgradeLegacyMutationReport) store.CloudUpgradeLegacyMutationFinding {
-	for _, finding := range report.Findings {
-		if !finding.Repairable {
-			return finding
-		}
-	}
-	if len(report.Findings) > 0 {
-		return report.Findings[0]
-	}
-	return store.CloudUpgradeLegacyMutationFinding{}
-}
-
-func cloudTargetKeyForProject(project string) string {
-	project = strings.TrimSpace(project)
-	if project == "" {
-		return constants.TargetKeyCloud
-	}
-	project, _ = store.NormalizeProject(project)
-	if strings.TrimSpace(project) == "" {
-		return constants.TargetKeyCloud
-	}
-	return fmt.Sprintf("%s:%s", constants.TargetKeyCloud, project)
-}
-
-func markCloudSyncFailure(s *store.Store, targetKey string, syncErr error) {
-	if syncErr == nil {
-		return
-	}
-	message := cloudSyncFailureMessage(syncguidance.ProjectFromTargetKey(targetKey), syncErr)
-	var statusErr *remote.HTTPStatusError
-	if errors.As(syncErr, &statusErr) {
-		switch {
-		case statusErr.IsAuthFailure():
-			_ = s.MarkSyncAuthRequired(targetKey, message)
-			return
-		case statusErr.IsPolicyFailure():
-			_ = s.MarkSyncBlocked(targetKey, constants.ReasonPolicyForbidden, message)
-			return
-		}
-	}
-	_ = s.MarkSyncFailure(targetKey, message, time.Now().UTC().Add(30*time.Second))
-}
-
-func cloudSyncFailureMessage(project string, syncErr error) string {
-	if syncErr == nil {
-		return ""
-	}
-	return syncguidance.AppendGuidance(syncErr.Error(), project, syncErr)
-}
-
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == "migrate-copy" {
 		if code := runMigrateCopy(os.Args[2:], os.Stdout, os.Stderr); code != 0 {
@@ -730,8 +250,8 @@ func main() {
 		printUsage()
 		exitFunc(1)
 	}
-	// Self-tests must run before update checks, configuration resolution, orphan
-	// migration, and autosync setup so released binaries cannot touch user data.
+	// Self-tests must run before configuration resolution, and orphan
+	// migration so released binaries cannot touch user data.
 	if strings.EqualFold(strings.TrimSpace(os.Args[1]), "test") {
 		if code := cmdTest(os.Args[2:]); code != testExitSuccess {
 			exitFunc(code)
@@ -761,9 +281,9 @@ func main() {
 		return
 	}
 
-	// Reject Git-only prompt options before startup can touch local or remote state.
+	// Reject Git-only prompt options before startup can touch local state.
 	if os.Args[1] == "sync" {
-		if err := validateSyncPromptPrivacy(os.Args[2:], envBool("ENGRAM_CLOUD_SYNC")); err != nil {
+		if err := validateSyncPromptPrivacy(os.Args[2:]); err != nil {
 			fatal(err)
 			return
 		}
@@ -784,9 +304,6 @@ func main() {
 		return
 	}
 
-	if shouldCheckForUpdates(os.Args[1:]) {
-		printUpdateCheckResult(checkForUpdates(version))
-	}
 	if handleConfigFreeCommand(os.Args[1:]) {
 		return
 	}
@@ -899,8 +416,6 @@ func main() {
 		cmdImport(cfg)
 	case "sync":
 		cmdSync(cfg)
-	case "cloud":
-		cmdCloud(cfg)
 	case "obsidian-export":
 		cmdObsidianExport(cfg)
 	case "projects":
@@ -920,20 +435,6 @@ func main() {
 	}
 }
 
-func shouldCheckForUpdates(args []string) bool {
-	if len(args) == 0 {
-		return false
-	}
-	command := strings.ToLower(strings.TrimSpace(args[0]))
-	switch command {
-	case "mcp", "serve", "run", "ps", "stop", "logs", "restart", "protocol-mode", "tui", "doctor", "version", "--version", "-v", "help", "--help", "-h", "init", "hook":
-		return false
-	case "cloud":
-		return len(args) < 2 || strings.ToLower(strings.TrimSpace(args[1])) != "serve"
-	}
-	return true
-}
-
 func handleConfigFreeCommand(args []string) bool {
 	if len(args) == 0 {
 		return false
@@ -945,14 +446,6 @@ func handleConfigFreeCommand(args []string) bool {
 	case "help", "--help", "-h":
 		printUsage()
 		return true
-	case "cloud":
-		if len(args) >= 2 {
-			subcommand := strings.ToLower(strings.TrimSpace(args[1]))
-			if subcommand == "--help" || subcommand == "-h" || subcommand == "help" {
-				cmdCloud(store.Config{})
-				return true
-			}
-		}
 	case "init":
 		cmdInit()
 		return true
@@ -961,13 +454,6 @@ func handleConfigFreeCommand(args []string) bool {
 		return true
 	}
 	return false
-}
-
-func printUpdateCheckResult(result versioncheck.CheckResult) {
-	if result.Status != versioncheck.StatusUpToDate && result.Message != "" {
-		fmt.Fprintln(os.Stderr, result.Message)
-		fmt.Fprintln(os.Stderr)
-	}
 }
 
 // ─── Commands ────────────────────────────────────────────────────────────────
@@ -983,7 +469,7 @@ func cmdServe(cfg store.Config) error {
 var localServeTraceEpoch = time.Now()
 
 // serveWith is the shared serving body behind `engram serve` and `engram run`
-// (foreground mode). It owns the store, server, autosync, and signal loop.
+// (foreground mode). It owns the store, server, and signal loop.
 func serveWith(cfg store.Config, options serveOptions) error {
 	var err error
 	var ownedListener net.Listener
@@ -1100,27 +586,9 @@ func serveWith(cfg store.Config, options serveOptions) error {
 		return llmBuildPrompt(a, b)
 	})
 
-	// Try to start autosync (opt-in via ENGRAM_CLOUD_AUTOSYNC=1).
-	// BW7: tryStartAutosync returns (status provider, stop func) so the signal
-	// handler can call mgrStop() before os.Exit, giving the manager time to
-	// release its sync lease.
-	fallback := storeSyncStatusProvider{store: s, defaultProject: resolveServeSyncStatusProject(), cfg: cfg}
-	mgr, mgrStop := tryStartAutosync(ctx, s, cfg)
-	if mgr != nil {
-		srv.SetSyncStatus(&autosyncStatusAdapter{mgr: mgr, fallback: fallback})
-	} else {
-		srv.SetSyncStatus(fallback)
-	}
-
 	// The process owner handles notification, never the request goroutine.
 	// All exit paths stop background work before closing the store.
-	stopBackground := func() {
-		cancel()
-		if mgrStop != nil {
-			mgrStop()
-			mgrStop = nil
-		}
-	}
+	stopBackground := cancel
 	defer func() {
 		stopBackground()
 		_ = srv.Close()
@@ -1222,77 +690,6 @@ func resolveServeOptions(args []string) (serveOptions, error) {
 	return options, nil
 }
 
-func resolveServeSyncStatusProject() string {
-	projectName, ok := project.ProcessOverride("")
-	if !ok {
-		if cwd, err := os.Getwd(); err == nil {
-			projectName = detectProject(cwd)
-		}
-	}
-	projectName, _ = store.NormalizeProject(projectName)
-	return strings.TrimSpace(projectName)
-}
-
-// tryStartAutosync starts the autosync Manager if ENGRAM_CLOUD_AUTOSYNC=1 and
-// both ENGRAM_CLOUD_TOKEN and ENGRAM_CLOUD_SERVER are present.
-// REQ-210: only exact "1" is accepted. REQ-211: missing token/server → log+skip.
-// Never fatal — autosync is optional.
-// BW7: Returns (status provider, stop func) so the caller can invoke stop
-// before os.Exit to ensure the Manager releases its sync lease.
-func tryStartAutosync(ctx context.Context, s *store.Store, cfg store.Config) (autosyncStatusProvider, func()) {
-	// REQ-210: opt-in requires exact "1".
-	if strings.TrimSpace(os.Getenv("ENGRAM_CLOUD_AUTOSYNC")) != "1" {
-		return nil, nil
-	}
-
-	cc, err := resolveCloudRuntimeConfig(cfg)
-	if err != nil {
-		log.Printf("[autosync] ERROR: cannot read cloud config: %v", err)
-		return nil, nil
-	}
-
-	token := strings.TrimSpace(cc.Token)
-	serverURL := strings.TrimSpace(cc.ServerURL)
-
-	// REQ-211: token required. The token is resolved from cloud.json first and
-	// overridden by ENGRAM_CLOUD_TOKEN when set, so both sources are tried.
-	// On Windows (Task Scheduler), the env var is often absent — the file path
-	// is the expected source (issue #421).
-	if token == "" {
-		log.Printf("[autosync] ERROR: cloud token is not configured (set ENGRAM_CLOUD_TOKEN or store token in cloud.json via `engram cloud config`); autosync disabled")
-		return nil, nil
-	}
-	// REQ-211: server URL required. Resolved from cloud.json or ENGRAM_CLOUD_SERVER.
-	if serverURL == "" {
-		log.Printf("[autosync] ERROR: cloud server URL is not configured (set ENGRAM_CLOUD_SERVER or run `engram cloud config --server <url>`); autosync disabled")
-		return nil, nil
-	}
-
-	remoteMT, err := remote.NewMutationTransport(serverURL, token)
-	if err != nil {
-		log.Printf("[autosync] ERROR: invalid server URL %q: %v; autosync disabled", serverURL, err)
-		return nil, nil
-	}
-	transport := &mutationTransportAdapter{remote: remoteMT}
-	mgrCfg := autosync.DefaultConfig()
-	// BR2-3: Call newAutosyncManager (injectable) instead of autosync.New directly,
-	// so tests can stub the factory and avoid real goroutine/network side effects.
-	mgr := newAutosyncManager(s, transport, mgrCfg)
-
-	// Startup handshake (CodeRabbit PR #1189): when the manager supports the
-	// Start handshake, launch through it so Stop always waits until the run
-	// loop registered with its wait group — an immediate-EOF shutdown can
-	// otherwise return before the goroutine is even scheduled. Deterministic
-	// test fakes without Start keep the plain goroutine launch.
-	if starter, ok := mgr.(autosyncStartHandshake); ok {
-		starter.Start(ctx)
-	} else {
-		go mgr.Run(ctx)
-	}
-	log.Printf("[autosync] started (server=%s)", serverURL)
-	return mgr, mgr.Stop
-}
-
 func cmdMCP(cfg store.Config) {
 	// On Windows, arrange parent-owned process lifetime before opening any
 	// resources. Setup is best-effort to preserve existing MCP startup behavior
@@ -1334,25 +731,6 @@ func cmdMCP(cfg store.Config) {
 	}
 	defer s.Close()
 
-	// Match `engram serve` autosync startup semantics for stdio MCP agents.
-	// Autosync remains opt-in via ENGRAM_CLOUD_AUTOSYNC=1 and never makes MCP
-	// startup fatal when cloud config is missing or invalid.
-	ctx, cancel := context.WithCancel(context.Background())
-	_, mgrStop := tryStartAutosync(ctx, s, cfg)
-	// stopAutosync is invoked concurrently: cmdMCP's deferred call runs on the
-	// main goroutine while the stdio EOF unwind hook may call it from the
-	// MCP reader goroutine. sync.Once provides the required synchronization.
-	var stopAutosyncOnce sync.Once
-	stopAutosync := func() {
-		stopAutosyncOnce.Do(func() {
-			cancel()
-			if mgrStop != nil {
-				mgrStop()
-			}
-		})
-	}
-	defer stopAutosync()
-
 	mcpCfg := mcp.MCPConfig{DefaultProject: projectOverride, Version: version}
 	// Setup uses agent. A host-wide core selection also covers its plugin hooks.
 	if os.Getenv("ENGRAM_PROFILE") == "core" && (toolsFilter == "" || toolsFilter == "agent") {
@@ -1361,13 +739,7 @@ func cmdMCP(cfg store.Config) {
 	allowlist := resolveMCPTools(toolsFilter)
 	mcpSrv := newMCPServerWithConfig(s, mcpCfg, allowlist)
 
-	// Publish the once-guarded autosync stop to the stdio transport so an
-	// EOF- or signal-initiated unwind (issue #886) releases the sync lease
-	// before Listen returns.
-	mcpStdioStopAutosync = stopAutosync
-
 	if err := serveMCP(mcpSrv); err != nil {
-		stopAutosync()
 		fatal(err)
 	}
 }
@@ -1391,13 +763,9 @@ func runMCPStdio(server *mcpserver.MCPServer, _ ...mcpserver.StdioOption) error 
 	}
 	defer eofCancelTimer.Stop()
 
-	// shutdown is the graceful sequence shared by the signal watcher and the
-	// return path; once-guarded so either trigger runs it exactly once.
-	var stopAutosyncOnce sync.Once
-	stopAutosync := func() {
-		stopAutosyncOnce.Do(mcpStdioStopAutosync)
-	}
-	defer stopAutosync()
+	var onShutdownOnce sync.Once
+	onShutdown := func() { onShutdownOnce.Do(mcpStdioOnShutdown) }
+	defer onShutdown()
 
 	// shutdownTransport is reserved for signal handling. EOF must reach
 	// Listen with ctx still active so its worker queue drains normally.
@@ -1405,7 +773,7 @@ func runMCPStdio(server *mcpserver.MCPServer, _ ...mcpserver.StdioOption) error 
 	shutdownTransport := func() {
 		shutdownTransportOnce.Do(func() {
 			cancel()
-			stopAutosync()
+			onShutdown()
 		})
 	}
 
@@ -2338,363 +1706,10 @@ func cmdImport(cfg store.Config) {
 	fmt.Printf("  Prompts:      %d\n", result.PromptsImported)
 }
 
-const maxCloudImportProgressUpdates = 10
-
-type cloudImportProgressRenderer struct {
-	initialPending int
-	interval       int
-}
-
-func (r *cloudImportProgressRenderer) Render(progress engramsync.ImportProgress) {
-	if r.initialPending == 0 && r.interval == 0 {
-		r.initialPending = progress.PendingChunks
-		r.interval = 1
-		if r.initialPending > maxCloudImportProgressUpdates {
-			r.interval = (r.initialPending + maxCloudImportProgressUpdates - 1) / maxCloudImportProgressUpdates
-		}
-		printCloudImportProgress(progress)
-		return
-	}
-	if progress.PendingChunks == 0 {
-		printCloudImportProgress(progress)
-		return
-	}
-	completed := r.initialPending - progress.PendingChunks
-	if completed > 0 && completed%r.interval == 0 {
-		printCloudImportProgress(progress)
-	}
-}
-
-func printCloudImportProgress(progress engramsync.ImportProgress) {
-	fmt.Printf("Cloud import progress: local=%d remote=%d pending=%d progress=%d%%\n",
-		progress.LocalChunks, progress.RemoteChunks, progress.PendingChunks, progress.Percentage)
-}
-
-// validateSyncPromptPrivacy is a read-only preflight shared by main and cmdSync.
-// Leave help and existing project-parse errors to their established handlers.
-func validateSyncPromptPrivacy(args []string, cloudEnabled bool) error {
-	includePrompts, incompatible := false, cloudEnabled
-	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "--help", "-h", "help":
-			return nil
-		case "--project":
-			if _, err := requiredProjectValue(args, i); err != nil {
-				return nil
-			}
-			i++ // A project value is not a mode or help flag.
-		case "--include-prompts":
-			includePrompts = true
-		case "--import", "--status", "--cloud":
-			incompatible = true
-		}
-	}
-	if includePrompts && incompatible {
-		return fmt.Errorf("--include-prompts is only supported for local Git sync export; cannot combine with --import, --status, or cloud sync")
-	}
-	return nil
-}
-
-func cmdSync(cfg store.Config) {
-	if err := validateSyncPromptPrivacy(os.Args[2:], envBool("ENGRAM_CLOUD_SYNC")); err != nil {
-		fatal(err)
-		return
-	}
-	// Parse flags
-	doImport := false
-	doStatus := false
-	doAll := false
-	doCloud := false
-	includePrompts := false
-	literalProject := false
-	project := ""
-	projectProvided := false
-	for i := 2; i < len(os.Args); i++ {
-		switch os.Args[i] {
-		case "--help", "-h", "help":
-			printSyncUsage()
-			return
-		case "--import":
-			doImport = true
-		case "--status":
-			doStatus = true
-		case "--all":
-			doAll = true
-		case "--cloud":
-			doCloud = true
-		case "--include-prompts":
-			includePrompts = true
-		case "--literal-project":
-			literalProject = true
-		case "--project":
-			value, err := requiredProjectValue(os.Args, i)
-			if err != nil {
-				fatal(err)
-				return
-			}
-			project, projectProvided = value, true
-			i++
-		default:
-			if strings.HasPrefix(os.Args[i], "--project=") {
-				project = strings.TrimPrefix(os.Args[i], "--project=")
-				if strings.TrimSpace(project) == "" {
-					fatal(fmt.Errorf("--project requires a non-empty value"))
-					return
-				}
-				projectProvided = true
-			}
-		}
-	}
-	if doAll && projectProvided {
-		fatal(fmt.Errorf("--all and --project cannot be used together"))
-		return
-	}
-	cloudEnabled := doCloud || envBool("ENGRAM_CLOUD_SYNC")
-	if literalProject && (!cloudEnabled || doAll || !projectProvided || strings.TrimSpace(project) == "") {
-		fatal(fmt.Errorf("--literal-project requires cloud sync with an explicit non-empty --project and cannot use --all"))
-		return
-	}
-	if cloudEnabled && projectProvided {
-		decodedProject, warning, decodeErr := normalizeCloudCLIProjectInput(project, literalProject)
-		if decodeErr != nil {
-			fatal(fmt.Errorf("cloud sync project: %w", decodeErr))
-			return
-		}
-		project = decodedProject
-		if warning != "" {
-			fmt.Fprintln(os.Stderr, warning)
-		}
-	}
-
-	syncDir := ".engram"
-
-	s, err := storeNew(cfg)
-	if err != nil {
-		fatal(err)
-	}
-	defer s.Close()
-	// Sync is project-scoped unless --all is explicit. Route its omitted project
-	// through the same process-override-before-cwd resolver as other CLI paths.
-	if !doAll {
-		resolved, resolveErr := resolveCLIProject(s, project, false)
-		if resolveErr != nil {
-			fatal(resolveErr)
-			return
-		}
-		project = resolved
-	}
-
-	if cloudEnabled {
-		if doAll {
-			fatal(fmt.Errorf("cloud sync requires a single explicit --project scope; --all is not supported"))
-		}
-		if !projectProvided || strings.TrimSpace(project) == "" {
-			fatal(fmt.Errorf("cloud sync requires an explicit non-empty --project value"))
-		}
-	}
-	cloudTargetKey := cloudTargetKeyForProject(project)
-	var sy *engramsync.Syncer
-
-	markCloudHealthy := func() {
-		if !cloudEnabled {
-			return
-		}
-		if err := s.MarkSyncHealthy(cloudTargetKey); err != nil {
-			fatal(fmt.Errorf("cloud sync health update: %w", err))
-		}
-	}
-
-	markCloudSyncOutcome := func() {
-		if !cloudEnabled {
-			return
-		}
-		hasPending, err := s.HasPendingSyncMutationsForProject(project)
-		if err != nil {
-			fatal(fmt.Errorf("cloud sync state update: %w", err))
-		}
-		pendingImports := 0
-		remoteStatusVerified := false
-		if _, _, pending, statusErr := syncStatus(sy); statusErr == nil {
-			pendingImports = pending
-			remoteStatusVerified = true
-		}
-		if hasPending || (remoteStatusVerified && pendingImports > 0) {
-			if err := s.MarkSyncPending(cloudTargetKey); err != nil {
-				fatal(fmt.Errorf("cloud sync pending-state update: %w", err))
-			}
-			return
-		}
-		if !remoteStatusVerified {
-			return
-		}
-		markCloudHealthy()
-	}
-
-	sy = engramsync.NewLocalWithProject(s, syncDir, project)
-	if cloudEnabled {
-		cc, err := preflightCloudSync(s, cfg, project, !doStatus)
-		if err != nil {
-			fatal(err)
-		}
-		transport, err := remote.NewRemoteTransport(cc.ServerURL, cc.Token, project)
-		if err != nil {
-			if !doStatus {
-				markCloudSyncFailure(s, cloudTargetKey, err)
-			}
-			fatal(errors.New(cloudSyncFailureMessage(project, err)))
-		}
-		sy = engramsync.NewCloudWithTransport(s, transport, project)
-	}
-
-	if doStatus {
-		local, remote, pending, err := syncStatus(sy)
-		if err != nil {
-			if cloudEnabled {
-				fatal(errors.New(cloudSyncFailureMessage(project, err)))
-			}
-			fatal(err)
-		}
-		if cloudEnabled {
-			fmt.Printf("Cloud sync status (project=%q):\n", project)
-			fmt.Printf("  Local chunks:    %d\n", local)
-			fmt.Printf("  Remote chunks:   %d\n", remote)
-			fmt.Printf("  Pending import:  %d\n", pending)
-			return
-		}
-		fmt.Printf("Sync status:\n")
-		fmt.Printf("  Local chunks:    %d\n", local)
-		fmt.Printf("  Remote chunks:   %d\n", remote)
-		fmt.Printf("  Pending import:  %d\n", pending)
-		return
-	}
-
-	if doImport {
-		var result *engramsync.ImportResult
-		if cloudEnabled {
-			renderer := &cloudImportProgressRenderer{}
-			result, err = syncImportWithProgress(sy, renderer.Render)
-		} else {
-			result, err = syncImport(sy)
-		}
-		if err != nil {
-			if cloudEnabled {
-				markCloudSyncFailure(s, cloudTargetKey, err)
-			}
-			if cloudEnabled {
-				fatal(errors.New(cloudSyncFailureMessage(project, err)))
-			}
-			fatal(err)
-		}
-		markCloudSyncOutcome()
-
-		if result.ChunksImported == 0 {
-			fmt.Println("No new chunks to import.")
-			if result.ChunksSkipped > 0 {
-				fmt.Printf("  (%d chunks already imported)\n", result.ChunksSkipped)
-			}
-			printImportRelationCounts(result)
-			printSkippedRelationWarnings(result)
-			return
-		}
-
-		if cloudEnabled {
-			fmt.Printf("Imported %d new remote chunk(s) for project %q\n", result.ChunksImported, project)
-		} else {
-			fmt.Printf("Imported %d new chunk(s) from .engram/\n", result.ChunksImported)
-		}
-		fmt.Printf("  Sessions:     %d\n", result.SessionsImported)
-		fmt.Printf("  Observations: %d\n", result.ObservationsImported)
-		fmt.Printf("  Prompts:      %d\n", result.PromptsImported)
-		if result.ChunksSkipped > 0 {
-			fmt.Printf("  Skipped:      %d (already imported)\n", result.ChunksSkipped)
-		}
-		printImportRelationCounts(result)
-		printSkippedRelationWarnings(result)
-		return
-	}
-
-	// Export: DB → new chunk
-	username := engramsync.GetUsername()
-	if doAll {
-		fmt.Println("Exporting ALL memories (all projects)...")
-	} else {
-		if cloudEnabled {
-			fmt.Printf("Exporting memories for project %q to cloud...\n", project)
-		} else {
-			fmt.Printf("Exporting memories for project %q...\n", project)
-		}
-	}
-	if !cloudEnabled && !includePrompts {
-		fmt.Println("Prompts excluded from Git sync (use --include-prompts to intentionally share them).")
-	}
-	var result *engramsync.SyncResult
-	if includePrompts {
-		result, err = syncExportWithPrompts(sy, username, project)
-	} else {
-		result, err = syncExport(sy, username, project)
-	}
-	if err != nil {
-		if cloudEnabled {
-			markCloudSyncFailure(s, cloudTargetKey, err)
-			fatal(errors.New(cloudSyncFailureMessage(project, err)))
-		}
-		fatal(err)
-	}
-	markCloudSyncOutcome()
-
-	if result.IsEmpty {
-		if doAll {
-			fmt.Println("Nothing new to sync — all memories already exported.")
-		} else {
-			fmt.Printf("Nothing new to sync for project %q — all memories already exported.\n", project)
-		}
-		return
-	}
-
-	if result.ChunksExported > 1 {
-		fmt.Printf("Created %d chunks (last %s)\n", result.ChunksExported, result.ChunkID)
-	} else {
-		fmt.Printf("Created chunk %s\n", result.ChunkID)
-	}
-	fmt.Printf("  Sessions:     %d\n", result.SessionsExported)
-	fmt.Printf("  Observations: %d\n", result.ObservationsExported)
-	fmt.Printf("  Prompts:      %d\n", result.PromptsExported)
-	if result.MutationsExported > 0 {
-		fmt.Printf("  Mutations:    %d\n", result.MutationsExported)
-	}
-	if cloudEnabled {
-		fmt.Printf("Cloud sync complete for project %q.\n", project)
-		return
-	}
-	fmt.Println()
-	fmt.Println("Warning: sessions, observations, and any included prompts may contain sensitive content.")
-	fmt.Println("Review .engram/ before sharing; committed content can remain permanently in Git history.")
-	fmt.Println("Excluding prompts later does not erase existing chunks or Git history.")
-	fmt.Println("Add to git:")
-	fmt.Printf("  git add .engram/ && git commit -m \"sync engram memories\"\n")
-}
-
 func printImportRelationCounts(result *engramsync.ImportResult) {
 	fmt.Printf("  Relations replayed: %d\n", result.RelationsReplayed)
 	fmt.Printf("  Relations deferred: %d\n", result.RelationsDeferred)
 	fmt.Printf("  Relations dead:     %d\n", result.RelationsDead)
-}
-
-// printSkippedRelationWarnings surfaces relation upserts that were skipped
-// because their referenced observations are permanently missing (issue #1135),
-// so a stale edge is visible instead of silently dying in the deferred queue.
-func printSkippedRelationWarnings(result *engramsync.ImportResult) {
-	for _, warning := range result.SkippedRelations {
-		fmt.Printf("  WARNING skipped %s\n", warning)
-	}
-}
-
-func printSyncUsage() {
-	fmt.Println("usage: engram sync [--import | --status] [--all] [--include-prompts] [--cloud --project PROJECT [--literal-project]]")
-	fmt.Println("--literal-project skips URL decoding of an explicit cloud project; normalization still applies.")
-	fmt.Println("Local sync exports project-scoped chunks to .engram/; prompts are excluded by default, including with --all.")
-	fmt.Println("--include-prompts intentionally shares prompts in local Git export only; incompatible with --import, --status, and cloud (including ENGRAM_CLOUD_SYNC).")
-	fmt.Println("Cloud sync requires an explicit --project and never runs from --help.")
 }
 
 // storeAdapter wraps *store.Store to satisfy obsidian.StoreReader.
@@ -3108,7 +2123,7 @@ func cmdProjectsRescueOwnership(cfg store.Config) {
 		}
 	}
 	if result.Journaled {
-		fmt.Println("Local sync journal updated; autosync reports reconciliation state.")
+		fmt.Println("Local sync journal updated.")
 	}
 }
 
@@ -4080,10 +3095,6 @@ func printPostInstallWithMemoryWrites(result *setup.Result, memoryWritesAllowed 
 		if result.TUIPluginEnabled {
 			fmt.Println("\nAlso enabled: opencode-subagent-statusline in tui.json — sub-agent activity in the sidebar/footer.")
 		}
-	case "pi":
-		fmt.Println("\nNext steps:")
-		fmt.Println("  1. Restart Pi so packages and MCP config are reloaded")
-		fmt.Println("  2. Verify with: pi list")
 	case "claude-code":
 		if memoryWritesAllowed {
 			fmt.Println("  Claude Code memory-write permissions added for both Engram MCP prefixes.")
@@ -4219,7 +3230,7 @@ Commands:
                      Remove projects with no observations
                        --dry-run     Preview projects without removing data
                        --paths-only  Limit pruning to project names containing / or \
-  setup [agent]      Install/setup agent integration (opencode, pi, claude-code,
+  setup [agent]      Install/setup agent integration (opencode, claude-code,
                      gemini-cli, codex, antigravity-cli, windsurf, qwen, kiro,
                      cursor, vscode-copilot, kilocode, kimi, commandcode)
   sync               Export new memories as compressed chunk to .engram/
@@ -4227,13 +3238,6 @@ Commands:
                          --status   Show sync status
                          --project  Filter export to a specific project
                          --all      Export ALL projects (ignore directory-based filter)
-		                 --cloud    Run sync against configured cloud endpoint (requires explicit --project)
-                          --literal-project Skip URL decoding of explicit cloud project names
-	  cloud <subcommand> Cloud integration commands (opt-in)
-	                        status     Show cloud config status
-	                        enroll     Enroll a project for cloud sync
-	                        config     Set cloud server URL
-	                        serve      Run cloud backend + dashboard
   obsidian-export [--project PROJECT|--all]
                      Export memories to an Obsidian-compatible markdown vault
                        --vault         Path to Obsidian vault root (required)
@@ -4259,7 +3263,6 @@ Environment:
                      an MCP tool project argument) > process override (engram mcp --project,
                      then ENGRAM_PROJECT) > cwd detection.
                      For "engram save": owns the observation when --project is omitted.
-                     For "engram serve": fallback for GET /sync/status with no project param.
                      For "engram mcp": sets DefaultProject, overriding cwd detection for all tools.
   ENGRAM_HTTP_TOKEN  Optional Bearer auth for local HTTP server (engram serve).
                      When set, the following routes require Authorization: Bearer <token>:
@@ -4269,7 +3272,7 @@ Environment:
                        always require a configured token and matching Bearer credential; unset returns 503.
                      Comparison is constant-time. Token is read per-request (no restart needed).
                      Other routes remain open when unset (zero-config default).
-  ENGRAM_TIMEZONE    Timezone for timestamp display in TUI and cloud dashboard.
+  ENGRAM_TIMEZONE    Timezone for timestamp display in the TUI.
                      Accepts any IANA zone name (e.g. America/New_York, Europe/Berlin).
                      Falls back to system local time when unset or invalid.
   ENGRAM_URL         Explicit nonblank URL selects client-local project inspection in native
@@ -4282,34 +3285,7 @@ Environment:
                      invalid, or nonpositive values use 4s. Increase the host hook timeout
                      too, leaving time for process startup and verdict output.
                      Does not change Codex prompt capture or bypass session confirmation.
-                     Mitigates slow confirmation; does not fix autosync latency.
   ENGRAM_AGENT_CLI   LLM runner for conflicts scan --semantic (claude or opencode)
-  ENGRAM_NO_UPDATE_CHECK
-                     Set to 1 to disable GitHub release update checks for every caller,
-                     including the TUI; true, yes, and on are also accepted.
-  ENGRAM_CLOUD_AUTOSYNC
-                     Set to 1 to enable background autosync; also requires
-                     ENGRAM_CLOUD_TOKEN and ENGRAM_CLOUD_SERVER
-  ENGRAM_CLOUD_SERVER
-                     Cloud server URL used by autosync and engram sync --cloud
-  ENGRAM_DATABASE_URL
-                     Postgres DSN for engram cloud serve
-  ENGRAM_CLOUD_HOST  Bind host for engram cloud serve (default: 127.0.0.1)
-  ENGRAM_CLOUD_MAX_PUSH_BYTES
-                     Max cloud push payload bytes (default: 8388608)
-  ENGRAM_CLOUD_TOKEN Bearer token required in authenticated cloud serve mode
-  ENGRAM_CLOUD_INSECURE_NO_AUTH
-                     Set to 1 ONLY for local insecure cloud serve mode (no auth)
-                     Cannot be combined with ENGRAM_CLOUD_TOKEN
-                     Cannot be combined with ENGRAM_CLOUD_ADMIN
-  ENGRAM_CLOUD_ALLOWED_PROJECTS
-                     Comma-separated project allowlist enforced by cloud server.
-                     Required for cloud serve in BOTH token auth and insecure no-auth mode.
-                     Use * to allow all projects (dev/internal deploys).
-  ENGRAM_JWT_SECRET  Required in authenticated cloud serve mode (ENGRAM_CLOUD_TOKEN set);
-                     must be explicitly set to a non-default value
-  ENGRAM_CLOUD_ADMIN Optional admin-only dashboard token in authenticated mode
-                     Ignored/rejected in insecure mode (ENGRAM_CLOUD_INSECURE_NO_AUTH=1)
 
 MCP Configuration (add to your agent's config):
   {
@@ -4431,4 +3407,189 @@ func truncate(s string, max int) string {
 		return s
 	}
 	return string(runes[:max]) + "..."
+}
+
+// validateSyncPromptPrivacy is a read-only preflight shared by main and cmdSync.
+// Leave help and existing project-parse errors to their established handlers.
+func validateSyncPromptPrivacy(args []string) error {
+	includePrompts, incompatible := false, false
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--help", "-h", "help":
+			return nil
+		case "--project":
+			if _, err := requiredProjectValue(args, i); err != nil {
+				return nil
+			}
+			i++ // A project value is not a mode or help flag.
+		case "--include-prompts":
+			includePrompts = true
+		case "--import", "--status":
+			incompatible = true
+		}
+	}
+	if includePrompts && incompatible {
+		return fmt.Errorf("--include-prompts is only supported for local Git sync export; cannot combine with --import or --status")
+	}
+	return nil
+}
+
+func cmdSync(cfg store.Config) {
+	if err := validateSyncPromptPrivacy(os.Args[2:]); err != nil {
+		fatal(err)
+		return
+	}
+	// Parse flags
+	doImport := false
+	doStatus := false
+	doAll := false
+	includePrompts := false
+	project := ""
+	projectProvided := false
+	for i := 2; i < len(os.Args); i++ {
+		switch os.Args[i] {
+		case "--help", "-h", "help":
+			printSyncUsage()
+			return
+		case "--import":
+			doImport = true
+		case "--status":
+			doStatus = true
+		case "--all":
+			doAll = true
+		case "--include-prompts":
+			includePrompts = true
+		case "--project":
+			value, err := requiredProjectValue(os.Args, i)
+			if err != nil {
+				fatal(err)
+				return
+			}
+			project, projectProvided = value, true
+			i++
+		default:
+			if strings.HasPrefix(os.Args[i], "--project=") {
+				project = strings.TrimPrefix(os.Args[i], "--project=")
+				if strings.TrimSpace(project) == "" {
+					fatal(fmt.Errorf("--project requires a non-empty value"))
+					return
+				}
+				projectProvided = true
+			}
+		}
+	}
+	if doAll && projectProvided {
+		fatal(fmt.Errorf("--all and --project cannot be used together"))
+		return
+	}
+
+	syncDir := ".engram"
+
+	s, err := storeNew(cfg)
+	if err != nil {
+		fatal(err)
+	}
+	defer s.Close()
+	// Sync is project-scoped unless --all is explicit. Route its omitted project
+	// through the same process-override-before-cwd resolver as other CLI paths.
+	if !doAll {
+		resolved, resolveErr := resolveCLIProject(s, project, false)
+		if resolveErr != nil {
+			fatal(resolveErr)
+			return
+		}
+		project = resolved
+	}
+	sy := engramsync.NewLocalWithProject(s, syncDir, project)
+
+	if doStatus {
+		local, remote, pending, err := syncStatus(sy)
+		if err != nil {
+			fatal(err)
+		}
+		fmt.Printf("Sync status:\n")
+		fmt.Printf("  Local chunks:    %d\n", local)
+		fmt.Printf("  Remote chunks:   %d\n", remote)
+		fmt.Printf("  Pending import:  %d\n", pending)
+		return
+	}
+
+	if doImport {
+		result, err := syncImport(sy)
+		if err != nil {
+			fatal(err)
+		}
+
+		if result.ChunksImported == 0 {
+			fmt.Println("No new chunks to import.")
+			if result.ChunksSkipped > 0 {
+				fmt.Printf("  (%d chunks already imported)\n", result.ChunksSkipped)
+			}
+			printImportRelationCounts(result)
+			return
+		}
+
+		fmt.Printf("Imported %d new chunk(s) from .engram/\n", result.ChunksImported)
+		fmt.Printf("  Sessions:     %d\n", result.SessionsImported)
+		fmt.Printf("  Observations: %d\n", result.ObservationsImported)
+		fmt.Printf("  Prompts:      %d\n", result.PromptsImported)
+		if result.ChunksSkipped > 0 {
+			fmt.Printf("  Skipped:      %d (already imported)\n", result.ChunksSkipped)
+		}
+		printImportRelationCounts(result)
+		return
+	}
+
+	// Export: DB → new chunk
+	username := engramsync.GetUsername()
+	if doAll {
+		fmt.Println("Exporting ALL memories (all projects)...")
+	} else {
+		fmt.Printf("Exporting memories for project %q...\n", project)
+	}
+	if !includePrompts {
+		fmt.Println("Prompts excluded from Git sync (use --include-prompts to intentionally share them).")
+	}
+	var result *engramsync.SyncResult
+	if includePrompts {
+		result, err = syncExportWithPrompts(sy, username, project)
+	} else {
+		result, err = syncExport(sy, username, project)
+	}
+	if err != nil {
+		fatal(err)
+	}
+
+	if result.IsEmpty {
+		if doAll {
+			fmt.Println("Nothing new to sync — all memories already exported.")
+		} else {
+			fmt.Printf("Nothing new to sync for project %q — all memories already exported.\n", project)
+		}
+		return
+	}
+
+	if result.ChunksExported > 1 {
+		fmt.Printf("Created %d chunks (last %s)\n", result.ChunksExported, result.ChunkID)
+	} else {
+		fmt.Printf("Created chunk %s\n", result.ChunkID)
+	}
+	fmt.Printf("  Sessions:     %d\n", result.SessionsExported)
+	fmt.Printf("  Observations: %d\n", result.ObservationsExported)
+	fmt.Printf("  Prompts:      %d\n", result.PromptsExported)
+	if result.MutationsExported > 0 {
+		fmt.Printf("  Mutations:    %d\n", result.MutationsExported)
+	}
+	fmt.Println()
+	fmt.Println("Warning: sessions, observations, and any included prompts may contain sensitive content.")
+	fmt.Println("Review .engram/ before sharing; committed content can remain permanently in Git history.")
+	fmt.Println("Excluding prompts later does not erase existing chunks or Git history.")
+	fmt.Println("Add to git:")
+	fmt.Printf("  git add .engram/ && git commit -m \"sync engram memories\"\n")
+}
+
+func printSyncUsage() {
+	fmt.Println("usage: engram sync [--import | --status] [--all] [--include-prompts] [--project PROJECT]")
+	fmt.Println("Local sync exports project-scoped chunks to .engram/; prompts are excluded by default, including with --all.")
+	fmt.Println("--include-prompts intentionally shares prompts in local Git export only; incompatible with --import and --status.")
 }

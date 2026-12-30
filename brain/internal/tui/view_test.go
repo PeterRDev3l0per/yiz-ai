@@ -6,7 +6,6 @@ import (
 
 	"github.com/Gentleman-Programming/engram/v3/internal/setup"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	"github.com/Gentleman-Programming/engram/v3/internal/version"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -154,80 +153,6 @@ func TestViewSetupBranches(t *testing.T) {
 	}
 }
 
-func TestViewDashboardSearchAndRecent(t *testing.T) {
-	m := New(nil, "")
-	m.Cursor = 1
-	m.Stats = &store.Stats{
-		TotalSessions:     3,
-		TotalObservations: 7,
-		TotalPrompts:      2,
-		Projects:          []string{"a", "b", "c", "d", "e", "f"},
-	}
-
-	out := m.viewDashboard()
-	if !strings.Contains(out, "engram") || !strings.Contains(out, "Actions") {
-		t.Fatal("dashboard should include header and actions")
-	}
-	if !strings.Contains(out, "...and 1 more projects") {
-		t.Fatal("dashboard should show overflow projects indicator")
-	}
-
-	m.UpdateStatus = version.StatusUpdateAvailable
-	m.UpdateMsg = "Update available: 1.10.7 -> 1.10.8"
-	out = m.viewDashboard()
-	if !strings.Contains(out, "Update available") {
-		t.Fatal("dashboard should render update banner")
-	}
-
-	m.UpdateStatus = version.StatusCheckFailed
-	m.UpdateMsg = "Could not check for updates: GitHub took too long to respond."
-	out = m.viewDashboard()
-	if !strings.Contains(out, "Could not check for updates") {
-		t.Fatal("dashboard should render update failure banner")
-	}
-
-	m.Stats = nil
-	out = m.viewDashboard()
-	if !strings.Contains(out, "Loading stats") {
-		t.Fatal("dashboard should render loading state when stats are nil")
-	}
-
-	m.Screen = ScreenSearch
-	out = m.viewSearch()
-	if !strings.Contains(out, "Search Memories") {
-		t.Fatal("search view should render title")
-	}
-
-	m.Height = 14
-	m.RecentObservations = []store.Observation{
-		{ID: 1, Type: "bugfix", Title: "one", Content: "a", CreatedAt: "2026-01-01"},
-		{ID: 2, Type: "bugfix", Title: "two", Content: "b", CreatedAt: "2026-01-01"},
-		{ID: 3, Type: "bugfix", Title: "three", Content: "c", CreatedAt: "2026-01-01"},
-		{ID: 4, Type: "bugfix", Title: "four", Content: "d", CreatedAt: "2026-01-01"},
-	}
-	out = m.viewRecent()
-	if !strings.Contains(out, "Recent Observations") {
-		t.Fatal("recent view should render title")
-	}
-	if !strings.Contains(out, "showing 1-3 of 4") {
-		t.Fatal("recent view should render scroll indicator when needed")
-	}
-
-	m.RecentObservations = nil
-	out = m.viewRecent()
-	if !strings.Contains(out, "No observations yet") {
-		t.Fatal("recent view should render empty state")
-	}
-
-	// Force minimum visible items branch
-	m.Height = 8
-	m.RecentObservations = []store.Observation{{ID: 1, Type: "bugfix", Title: "one", Content: "a", CreatedAt: "2026-01-01"}}
-	out = m.viewRecent()
-	if !strings.Contains(out, "Recent Observations") {
-		t.Fatal("recent view should still render when height is very small")
-	}
-}
-
 func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 	m := New(nil, "")
 	m.Height = 40
@@ -362,45 +287,6 @@ func TestViewSessionsDeletePrompt(t *testing.T) {
 	out = m.viewSessions()
 	if !strings.Contains(out, "Deleting Session") || !strings.Contains(out, "session-1") {
 		t.Fatal("deleting state should render selected session context")
-	}
-}
-
-func TestViewRouterCoversAllScreens(t *testing.T) {
-	m := New(nil, "")
-	m.Stats = &store.Stats{}
-	m.SearchResults = []store.SearchResult{{Observation: store.Observation{ID: 1, Type: "bugfix", Title: "t", Content: "c", CreatedAt: "now"}}}
-	m.SearchQuery = "q"
-	m.RecentObservations = []store.Observation{{ID: 1, Type: "bugfix", Title: "t", Content: "c", CreatedAt: "now"}}
-	m.SelectedObservation = &store.Observation{ID: 1, Type: "bugfix", Title: "t", Content: "c", CreatedAt: "now", SessionID: "s1"}
-	m.Timeline = &store.TimelineResult{Focus: store.Observation{ID: 1, Type: "bugfix", Title: "t", Content: "c"}, TotalInRange: 1}
-	m.Sessions = []store.SessionSummary{{ID: "s1", Project: "engram", StartedAt: "now", ObservationCount: 1}}
-	m.SelectedSessionIdx = 0
-	m.SessionObservations = []store.Observation{{ID: 1, Type: "bugfix", Title: "t", Content: "c", CreatedAt: "now"}}
-	m.SetupAgents = []setup.Agent{{Name: "opencode", Description: "OpenCode", InstallDir: "/tmp"}}
-	m.Height = 20
-
-	tests := []struct {
-		screen Screen
-		want   string
-	}{
-		{screen: ScreenDashboard, want: "Actions"},
-		{screen: ScreenSearch, want: "Search Memories"},
-		{screen: ScreenSearchResults, want: "Search:"},
-		{screen: ScreenRecent, want: "Recent Observations"},
-		{screen: ScreenObservationDetail, want: "Observation #"},
-		{screen: ScreenTimeline, want: "Timeline"},
-		{screen: ScreenSessions, want: "Sessions"},
-		{screen: ScreenSessionDetail, want: "Session:"},
-		{screen: ScreenSetup, want: "Setup"},
-		{screen: ScreenCloudSettings, want: "Cloud sync settings"},
-	}
-
-	for _, tt := range tests {
-		m.Screen = tt.screen
-		out := m.View()
-		if !strings.Contains(out, tt.want) {
-			t.Fatalf("screen %v output missing %q", tt.screen, tt.want)
-		}
 	}
 }
 

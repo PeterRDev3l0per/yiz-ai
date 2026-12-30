@@ -8,7 +8,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/constants"
 	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
 )
@@ -384,18 +383,6 @@ func knownSessionProjects(scope Scope) (map[string]bool, error) {
 	return known, nil
 }
 
-// cloudSyncInUse reports whether this device opted into cloud sync. Enrollment
-// is the store level signal the cloud paths already use to decide whether a
-// project may be delivered, so at least one enrolled project is the evidence
-// that the operator asked for cloud sync at all.
-func cloudSyncInUse(scope Scope) (bool, error) {
-	enrolled, err := scope.Store.ListEnrolledProjects()
-	if err != nil {
-		return false, err
-	}
-	return len(enrolled) > 0, nil
-}
-
 func (c SyncMutationRequiredFieldsCheck) Run(ctx context.Context, scope Scope) (CheckResult, error) {
 	_ = ctx
 	sourceObservations, err := scope.Store.ListDiagnosticObservationRequiredFields(scope.Project)
@@ -406,11 +393,6 @@ func (c SyncMutationRequiredFieldsCheck) Run(ctx context.Context, scope Scope) (
 	if err != nil {
 		return CheckResult{}, err
 	}
-	usesCloudSync, err := cloudSyncInUse(scope)
-	if err != nil {
-		return CheckResult{}, err
-	}
-	invalidProjects := make(map[string]bool)
 	blocking := make([]Finding, 0)
 	terminal := make([]Finding, 0)
 	locallyAcknowledged := 0
@@ -420,7 +402,7 @@ func (c SyncMutationRequiredFieldsCheck) Run(ctx context.Context, scope Scope) (
 			Severity:             SeverityBlocking,
 			ReasonCode:           "observation_source_missing_required_fields",
 			Message:              fmt.Sprintf("Observation source row %d is missing required fields: %s", observation.ID, strings.Join(observation.MissingFields, ", ")),
-			Why:                  "A corrupt local observation source can produce rejected cloud payloads even when no pending mutation remains to diagnose.",
+			Why:                  "A corrupt local observation source can produce rejected sync payloads even when no pending mutation remains to diagnose.",
 			Evidence:             mustJSON(observation),
 			SafeNextStep:         observationSourceRepairHint(scope.Project, observation.MissingFields),
 			RequiresConfirmation: true,
@@ -429,7 +411,7 @@ func (c SyncMutationRequiredFieldsCheck) Run(ctx context.Context, scope Scope) (
 	for _, mutation := range mutations {
 		switch strings.TrimSpace(mutation.Disposition) {
 		case "acked_local_no_pipeline":
-			// Legacy local acknowledgements have no cloud ack timestamp,
+			// Legacy local acknowledgements have no ack timestamp,
 			// but the row is no longer awaiting delivery.
 			locallyAcknowledged++
 			continue
@@ -446,31 +428,17 @@ func (c SyncMutationRequiredFieldsCheck) Run(ctx context.Context, scope Scope) (
 			continue
 		}
 		validation := store.ValidateSyncMutationPayload(mutation.Entity, mutation.Op, mutation.Payload, mutation.EntityKey)
-		// Journaling is unconditional, so global rows on local-only installs are
-		// legitimate. Once Cloud is in use, match pushPage's project-column guard.
-		if usesCloudSync && (mutation.Project == "" || strings.TrimSpace(mutation.Project) != mutation.Project) {
-			invalidProjects[mutation.Project] = true
-			if validation.ReasonCode == "" {
-				validation.ReasonCode = "sync_mutation_project_invalid"
-				validation.Message = "Pending cloud mutation has an empty or padded project column."
-				validation.MissingFields = []string{"mutation.project"}
-			}
-		}
 		if validation.ReasonCode == "" {
 			continue
-		}
-		repairProject := scope.Project
-		if invalidProjects[mutation.Project] {
-			repairProject = "" // Raw padded owners require an unscoped repair.
 		}
 		blocking = append(blocking, Finding{
 			CheckID:              c.Code(),
 			Severity:             SeverityBlocking,
 			ReasonCode:           validation.ReasonCode,
 			Message:              validation.Message,
-			Why:                  "A pending sync mutation with missing required fields can block safe cloud replication and must fail loudly instead of being silently dropped.",
+			Why:                  "A pending sync mutation with missing required fields can block safe sync export and must fail loudly instead of being silently dropped.",
 			Evidence:             mustJSON(map[string]any{"seq": mutation.Seq, "target_key": mutation.TargetKey, "project": mutation.Project, "entity": mutation.Entity, "op": mutation.Op, "entity_key": mutation.EntityKey, "missing_fields": validation.MissingFields}),
-			SafeNextStep:         syncMutationRequiredFieldsRepairHint(repairProject),
+			SafeNextStep:         syncMutationRequiredFieldsRepairHint(scope.Project),
 			RequiresConfirmation: true,
 		})
 	}
@@ -482,45 +450,6 @@ func (c SyncMutationRequiredFieldsCheck) Run(ctx context.Context, scope Scope) (
 	// work that still needs a decision rather than already-dispositioned evidence.
 	rollUp := func() []Finding { return append(append([]Finding{}, blocking...), terminal...) }
 
-	// A non-enrolled backlog is only a fault on a device that actually uses
-	// cloud sync. The store journals sync mutations unconditionally, so on a
-	// local-only install every pending mutation belongs to a non-enrolled
-	// project by definition — the normal steady state, not something doctor
-	// should block on and answer with `engram cloud enroll`. This mirrors the
-	// autosync manager, which owns the same reason code and only evaluates it
-	// while cloud sync is configured and running. The gate is deliberately
-	// placed after the payload/quarantine pass so a local-only install still
-	// gets its quarantined evidence reported instead of silently dropped.
-	if !usesCloudSync {
-		return resultFromFindings(c.Code(), evidence, rollUp()), nil
-	}
-	// CountPendingNonEnrolledSyncMutations only counts rows whose disposition is
-	// still `pending`, so a quarantined row can never resurrect this blocking
-	// finding: the backlog it reports is genuinely undeliverable work.
-	nonEnrolledCounts, err := scope.Store.CountPendingNonEnrolledSyncMutations(store.DefaultSyncTargetKey)
-	if err != nil {
-		return CheckResult{}, err
-	}
-	scopedProject := normalizeProjectName(scope.Project)
-	for _, projectCount := range nonEnrolledCounts {
-		if invalidProjects[projectCount.Project] {
-			continue // Already reported as metadata corruption, not missing enrollment.
-		}
-		project := normalizeProjectName(projectCount.Project)
-		if scopedProject != "" && project != scopedProject {
-			continue
-		}
-		blocking = append(blocking, Finding{
-			CheckID:              c.Code(),
-			Severity:             SeverityBlocking,
-			ReasonCode:           constants.ReasonNonEnrolledPendingMutations,
-			Message:              fmt.Sprintf("Pending cloud sync mutations for project %q are blocked because it is not enrolled.", project),
-			Why:                  "Cloud delivery cannot continue while pending mutations belong to a project that is not enrolled.",
-			Evidence:             mustJSON(map[string]any{"project": project, "pending_mutations": projectCount.Count}),
-			SafeNextStep:         "Run `engram cloud enroll <project>` for each intended project or review enrollment, then rerun `engram doctor`.",
-			RequiresConfirmation: true,
-		})
-	}
 	return resultFromFindings(c.Code(), evidence, rollUp()), nil
 }
 
@@ -539,7 +468,7 @@ func syncMutationRequiredFieldsRepairHint(project string) string {
 	if project = strings.TrimSpace(project); project != "" {
 		command = "engram doctor repair --project " + project + " --check sync_mutation_required_fields --dry-run"
 	}
-	return "Run `" + command + "` to inspect local repairs; cloud-upgrade tooling requires configured cloud sync."
+	return "Run `" + command + "` to inspect local repairs."
 }
 
 func supersededEvidenceMissingFields(mutation store.SyncMutation) []string {
@@ -574,7 +503,7 @@ func (c SyncMutationRequiredFieldsCheck) supersededFinding(mutation store.SyncMu
 		CheckID:    c.Code(),
 		Severity:   SeverityInfo,
 		ReasonCode: "sync_mutation_superseded",
-		Message:    "Sync mutation is superseded by current local lifecycle evidence and no longer blocks cloud replication.",
+		Message:    "Sync mutation is superseded by current local lifecycle evidence and no longer blocks replication.",
 		Why:        "Supersession preserves the obsolete local journal row and its reason without acknowledging or transporting it, so doctor keeps audit evidence without treating it as active work.",
 		Evidence: mustJSON(map[string]any{
 			"seq":                  mutation.Seq,
@@ -598,7 +527,7 @@ func (c SyncMutationRequiredFieldsCheck) quarantinedFinding(mutation store.SyncM
 		CheckID:    c.Code(),
 		Severity:   SeverityInfo,
 		ReasonCode: "sync_mutation_quarantined",
-		Message:    "Sync mutation is quarantined and no longer blocks cloud replication.",
+		Message:    "Sync mutation is quarantined and no longer blocks replication.",
 		Why:        "Quarantine keeps the irreparable journal row as durable local evidence while removing it from transport, so doctor reports it instead of staying blocked forever.",
 		Evidence: mustJSON(map[string]any{
 			"seq":                  mutation.Seq,
@@ -612,7 +541,7 @@ func (c SyncMutationRequiredFieldsCheck) quarantinedFinding(mutation store.SyncM
 			"disposition_evidence": mutation.DispositionEvidence,
 			"disposition_at":       mutation.DispositionAt,
 		}),
-		SafeNextStep:         "No action required. Inspect the recorded disposition evidence if you need to know what was dropped from cloud sync.",
+		SafeNextStep:         "No action required. Inspect the recorded disposition evidence if you need to know what was dropped from sync.",
 		RequiresConfirmation: false,
 	}
 }
@@ -675,9 +604,9 @@ func (c SyncTargetClosedSpaceCheck) Run(ctx context.Context, scope Scope) (Check
 // explicit review decision before the row is discarded.
 func safeNextStepForForeignSyncTarget(state store.SyncTargetState) string {
 	if state.UnackedMutations == 0 {
-		return "If the target belongs to a project you want synced, run `engram cloud enroll <project>`. Otherwise no action is required: the row is inert drift left by the removed derivation fallback, it cannot advance and no data is at risk, and a later cloud-inbox slice removes these legacy rows automatically."
+		return "The row is inert drift left by the removed derivation fallback; no action is required: it cannot advance and no data is at risk."
 	}
-	return fmt.Sprintf("Review the %d unacknowledged mutation(s) recorded for this target before removing the row: they record writes that no configured pipeline will deliver. If the target belongs to a project you want synced, run `engram cloud enroll <project>` so delivery can resume; otherwise clear or re-ack the pending mutations through a supported repair workflow first.", state.UnackedMutations)
+	return fmt.Sprintf("Review the %d unacknowledged mutation(s) recorded for this target before removing the row: they record writes that no configured pipeline will deliver. Clear or re-ack the pending mutations through a supported repair workflow first.", state.UnackedMutations)
 }
 
 func syncTargetKeyForClosedSpace(project string) string {
@@ -707,7 +636,7 @@ func (c InvalidSessionIdentityCheck) Run(ctx context.Context, scope Scope) (Chec
 			Severity:             SeverityBlocking,
 			ReasonCode:           CheckInvalidSessionIdentity,
 			Message:              "Session source ID is blank; affected references and journal entries cannot be repaired without an explicit canonical session ID.",
-			Why:                  "A blank session ID is not accepted by cloud replication and re-emitting it would preserve corrupt identity data.",
+			Why:                  "A blank session ID is not accepted by replication and re-emitting it would preserve corrupt identity data.",
 			Evidence:             mustJSON(item),
 			SafeNextStep:         "Provide an explicit canonical session ID through a supported repair workflow; automatic ID generation is intentionally unavailable.",
 			RequiresConfirmation: true,

@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/constants"
 	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
 	_ "modernc.org/sqlite"
@@ -631,43 +630,6 @@ func TestSessionProjectDirectoryMismatchDefersToKnownManualTarget(t *testing.T) 
 	}
 }
 
-// TestSyncMutationRequiredFieldsSurfacesNonEnrolledCountFailure proves the
-// check fails loudly instead of reporting a clean bill of health when the
-// enrollment evidence cannot be read. The enrollment table is dropped after
-// migrations so payload validation still succeeds and only the cloud sync
-// enrollment lookup fails.
-func TestSyncMutationRequiredFieldsSurfacesNonEnrolledCountFailure(t *testing.T) {
-	s, cfg := newDiagnosticTestStoreWithConfig(t)
-
-	db, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
-	if err != nil {
-		t.Fatalf("sql.Open: %v", err)
-	}
-	if _, err := db.Exec(`DROP TABLE sync_enrolled_projects`); err != nil {
-		db.Close()
-		t.Fatalf("drop sync_enrolled_projects: %v", err)
-	}
-	if err := db.Close(); err != nil {
-		t.Fatalf("close probe db: %v", err)
-	}
-
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckSyncMutationRequiredFields)
-	if err == nil {
-		t.Fatalf("expected non-enrolled count failure, got report=%+v", report)
-	}
-	if !strings.Contains(err.Error(), "sync_enrolled_projects") {
-		t.Fatalf("expected error naming the enrollment table, got %v", err)
-	}
-
-	errReport := ErrorReport("engram", err)
-	if errReport.Status != StatusError || errReport.Summary.Errors != 1 {
-		t.Fatalf("expected error report, got %+v", errReport)
-	}
-	if errReport.Checks[0].ReasonCode != "diagnostic_error" || !strings.Contains(errReport.Checks[0].Message, "sync_enrolled_projects") {
-		t.Fatalf("expected surfaced query failure, got %+v", errReport.Checks[0])
-	}
-}
-
 // TestSyncMutationRequiredFieldsIgnoresBacklogWithoutCloudEnrollment proves a
 // local-only install is never reported as blocked for a legacy non-enrolled
 // backlog. Normal writes no longer create those rows, so the fixture seeds the
@@ -751,40 +713,8 @@ func TestSyncMutationRequiredFieldsCheckSuggestsLocalRepair(t *testing.T) {
 		t.Fatalf("report=%+v", report)
 	}
 	next := report.Checks[0].Findings[0].SafeNextStep
-	if !strings.Contains(next, "engram doctor repair --project engram --check sync_mutation_required_fields --dry-run") || !strings.Contains(next, "cloud-upgrade tooling requires configured cloud sync") {
+	if !strings.Contains(next, "engram doctor repair --project engram --check sync_mutation_required_fields --dry-run") {
 		t.Fatalf("local repair guidance=%q", next)
-	}
-}
-
-func TestSyncMutationRequiredFieldsBlocksNonEnrolledBacklogWhenCloudSyncInUse(t *testing.T) {
-	s, cfg := newDiagnosticTestStoreWithConfig(t)
-	if err := s.CreateSession("manual-save-enrolled", "enrolled", "/work/enrolled"); err != nil {
-		t.Fatalf("CreateSession enrolled: %v", err)
-	}
-	if err := s.EnrollProject("enrolled"); err != nil {
-		t.Fatalf("EnrollProject: %v", err)
-	}
-	if err := s.CreateSession("manual-save-local", "local", "/work/local"); err != nil {
-		t.Fatalf("CreateSession local: %v", err)
-	}
-	seedDiagnosticPendingMutation(t, cfg.DataDir, "local", store.SyncEntitySession, "manual-save-local", store.SyncOpUpsert, `{"id":"manual-save-local","project":"local","directory":"/work/local"}`)
-
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s}, CheckSyncMutationRequiredFields)
-	if err != nil {
-		t.Fatalf("RunOne: %v", err)
-	}
-	if report.Status != StatusBlocked || len(report.Checks[0].Findings) != 1 {
-		t.Fatalf("expected one blocking finding, got %+v", report)
-	}
-	finding := report.Checks[0].Findings[0]
-	if finding.Severity != SeverityBlocking || finding.ReasonCode != constants.ReasonNonEnrolledPendingMutations {
-		t.Fatalf("unexpected finding: %+v", finding)
-	}
-	if !strings.Contains(string(finding.Evidence), `"project":"local"`) {
-		t.Fatalf("expected the non-enrolled project in evidence, got %s", finding.Evidence)
-	}
-	if !strings.Contains(finding.SafeNextStep, "engram cloud enroll <project>") {
-		t.Fatalf("expected enrollment guidance, got %q", finding.SafeNextStep)
 	}
 }
 

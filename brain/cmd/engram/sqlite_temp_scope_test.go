@@ -21,35 +21,19 @@ func TestSQLiteTempCommandScope(t *testing.T) {
 	cases := []commandCase{
 		{"protocol mode", []string{"protocol-mode"}, false},
 		{"setup", []string{"setup"}, false},
-		{"cloud serve", []string{"cloud", "serve"}, false},
-		{"cloud config", []string{"cloud", "config"}, false},
-		{"cloud repair", []string{"cloud", "repair"}, false},
-		{"cloud bootstrap", []string{"cloud", "bootstrap"}, false},
-		{"cloud unknown", []string{"cloud", "unknown"}, false},
-		{"cloud missing", []string{"cloud"}, false},
 		{"unknown", []string{"unknown"}, false},
 		{"case sensitive dispatch", []string{"STATS"}, false},
 		{"doctor", []string{"doctor"}, true},
 		{"serve", []string{"serve"}, true},
 		{"mcp", []string{"mcp"}, true},
-		{"cloud status", []string{"cloud", "status"}, true},
-		{"cloud enroll", []string{"cloud", "enroll"}, true},
-		{"cloud unenroll", []string{"cloud", "unenroll"}, true},
-		{"cloud attest", []string{"cloud", "attest-prompt-source"}, true},
 	}
 	for _, command := range []string{"tui", "search", "save", "delete", "timeline", "conflicts", "context", "stats", "export", "import", "sync", "obsidian-export", "projects"} {
 		cases = append(cases, commandCase{command, []string{command}, true})
 	}
-	for _, args := range [][]string{nil, {}, {""}, {"cloud", "UPGRADE", "doctor"}, {"cloud", "upgrade"}} {
+	for _, args := range [][]string{nil, {}, {""}} {
 		if usesLocalSQLite(args) {
 			t.Errorf("non-dispatchable args classified as local SQLite: %q", args)
 		}
-	}
-	for _, sub := range []string{"doctor", "repair", "bootstrap", "remirror", "status", "rollback", " DOCTOR "} {
-		cases = append(cases, commandCase{"cloud upgrade " + sub, []string{"cloud", "upgrade", sub}, true})
-	}
-	for _, sub := range []string{"help", "unknown", ""} {
-		cases = append(cases, commandCase{"cloud upgrade excluded " + sub, []string{"cloud", "upgrade", sub}, false})
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {

@@ -135,10 +135,9 @@ func recoverHookLocalServer(ctx context.Context, client *http.Client, base strin
 	if err = ctx.Err(); err != nil {
 		return err
 	}
-	// SessionStart enables automatic sync for shared serve. Pass this intent to
-	// the child only; never mutate the hook's environment or cloud configuration.
+	// Pass the data directory to the child only; never mutate the hook's environment.
 	env := os.Environ()
-	env = append(env, "ENGRAM_DATA_DIR="+dir, "ENGRAM_CLOUD_AUTOSYNC=1")
+	env = append(env, "ENGRAM_DATA_DIR="+dir)
 	if err = hookLocalServerLaunch(ctx, executable, filepath.Join(dir, "serve.err.log"), env); err != nil {
 		return err
 	}

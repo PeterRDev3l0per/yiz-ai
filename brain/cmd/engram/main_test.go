@@ -24,7 +24,6 @@ import (
 	"github.com/Gentleman-Programming/engram/v3/internal/setup"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
 	engramsync "github.com/Gentleman-Programming/engram/v3/internal/sync"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 	mcpserver "github.com/mark3labs/mcp-go/server"
 )
 
@@ -233,13 +232,6 @@ func withCwd(t *testing.T, dir string) {
 	t.Cleanup(func() {
 		_ = os.Chdir(old)
 	})
-}
-
-func stubCheckForUpdates(t *testing.T, result versioncheck.CheckResult) {
-	t.Helper()
-	old := checkForUpdates
-	checkForUpdates = func(string) versioncheck.CheckResult { return result }
-	t.Cleanup(func() { checkForUpdates = old })
 }
 
 func captureOutput(t *testing.T, fn func()) (stdout string, stderr string) {
@@ -468,71 +460,6 @@ func TestTruncate(t *testing.T) {
 	}
 }
 
-func TestPrintUsage(t *testing.T) {
-	oldVersion := version
-	version = "test-version"
-	t.Cleanup(func() {
-		version = oldVersion
-	})
-
-	stdout, stderr := captureOutput(t, func() { printUsage() })
-	if stderr != "" {
-		t.Fatalf("expected no stderr, got: %q", stderr)
-	}
-	if !strings.Contains(stdout, "engram vtest-version") {
-		t.Fatalf("usage missing version: %q", stdout)
-	}
-	if !strings.Contains(stdout, "search <query>") || !strings.Contains(stdout, "[--match all|any]") || !strings.Contains(stdout, "setup [agent]") {
-		t.Fatalf("usage missing expected commands: %q", stdout)
-	}
-	for _, agent := range []string{"opencode", "pi", "claude-code", "gemini-cli", "codex", "antigravity-cli", "windsurf", "qwen", "kiro", "cursor", "vscode-copilot", "kilocode", "kimi", "commandcode"} {
-		if !strings.Contains(stdout, agent) {
-			t.Fatalf("usage missing setup agent %q: %q", agent, stdout)
-		}
-	}
-	if !strings.Contains(stdout, "cloud <subcommand>") {
-		t.Fatalf("usage missing cloud command tree: %q", stdout)
-	}
-	if !strings.Contains(stdout, "serve      Run cloud backend + dashboard") {
-		t.Fatalf("usage missing cloud serve command: %q", stdout)
-	}
-	if !strings.Contains(stdout, "Required for cloud serve in BOTH token auth and insecure no-auth mode") {
-		t.Fatalf("usage missing updated ENGRAM_CLOUD_ALLOWED_PROJECTS contract: %q", stdout)
-	}
-	for _, token := range []string{
-		"ENGRAM_DATABASE_URL",
-		"ENGRAM_CLOUD_HOST",
-		"ENGRAM_CLOUD_MAX_PUSH_BYTES",
-		"ENGRAM_CLOUD_TOKEN",
-		"ENGRAM_CLOUD_INSECURE_NO_AUTH",
-		"Cannot be combined with ENGRAM_CLOUD_TOKEN",
-		"Cannot be combined with ENGRAM_CLOUD_ADMIN",
-		"ENGRAM_CLOUD_ADMIN",
-	} {
-		if !strings.Contains(stdout, token) {
-			t.Fatalf("usage missing cloud serve env/runtime rule %q: %q", token, stdout)
-		}
-	}
-}
-
-func TestHelpDocumentsUpdateCheckOptOut(t *testing.T) {
-	stdout, stderr := captureOutput(t, func() { printUsage() })
-	if stderr != "" {
-		t.Fatalf("unexpected stderr: %q", stderr)
-	}
-	environment := stdout[strings.Index(stdout, "Environment:"):]
-	for _, want := range []string{
-		"ENGRAM_NO_UPDATE_CHECK",
-		"Set to 1 to disable GitHub release update checks for every caller",
-		"including the TUI",
-		"true, yes, and on are also accepted",
-	} {
-		if !strings.Contains(environment, want) {
-			t.Errorf("help missing %q in the Environment block", want)
-		}
-	}
-}
-
 func TestPrintPostInstall(t *testing.T) {
 	const (
 		mcpConfiguredMessage = "Configuration written: the OpenCode plugin and Engram MCP registration."
@@ -569,12 +496,6 @@ func TestPrintPostInstall(t *testing.T) {
 			result:     &setup.Result{Agent: "opencode", MCPConfigured: false, TUIPluginEnabled: false},
 			expects:    []string{mcpManualMessage, "opencode mcp list", toolGuidance, "cannot verify tool exposure", "auto-starts"},
 			notExpects: []string{mcpConfiguredMessage, "opencode-subagent-statusline", "engram serve &"},
-		},
-		{
-			name:       "pi",
-			result:     &setup.Result{Agent: "pi"},
-			expects:    []string{"Restart Pi", "pi list"},
-			notExpects: []string{"ENGRAM_BIN"},
 		},
 		{
 			name:    "gemini-cli",
@@ -786,73 +707,6 @@ func TestPrintPostInstallClaudeCodeAllowlist(t *testing.T) {
 			t.Fatalf("expected warning in stderr, got: %q", stderr)
 		}
 	})
-}
-
-func TestCmdSyncCloudRegressionPreservesLegacyBehaviorWithUpgradeStatePresent(t *testing.T) {
-	stubExitWithPanic(t)
-	stubRuntimeHooks(t)
-
-	originalSyncExport := syncExport
-	originalSyncStatus := syncStatus
-	t.Cleanup(func() {
-		syncExport = originalSyncExport
-		syncStatus = originalSyncStatus
-	})
-
-	cfg := testConfig(t)
-	t.Setenv("ENGRAM_CLOUD_SERVER", "https://cloud.example.test")
-	t.Setenv("ENGRAM_CLOUD_TOKEN", "token-abc")
-
-	s, err := store.New(cfg)
-	if err != nil {
-		t.Fatalf("store.New: %v", err)
-	}
-	if err := s.EnrollProject("proj-a"); err != nil {
-		_ = s.Close()
-		t.Fatalf("enroll project: %v", err)
-	}
-	if err := s.SaveCloudUpgradeState(store.CloudUpgradeState{
-		Project:          "proj-a",
-		Stage:            store.UpgradeStageDoctorBlocked,
-		RepairClass:      store.UpgradeRepairClassRepairable,
-		LastErrorCode:    "upgrade_repairable_unenrolled",
-		LastErrorMessage: "legacy metadata drift",
-	}); err != nil {
-		_ = s.Close()
-		t.Fatalf("seed upgrade state: %v", err)
-	}
-	if err := s.Close(); err != nil {
-		t.Fatalf("close store: %v", err)
-	}
-
-	syncExport = func(*engramsync.Syncer, string, string) (*engramsync.SyncResult, error) {
-		return &engramsync.SyncResult{ChunkID: "chunk-regression", SessionsExported: 1}, nil
-	}
-	syncStatus = func(*engramsync.Syncer) (int, int, int, error) {
-		return 1, 1, 0, nil
-	}
-
-	withArgs(t, "engram", "sync", "--cloud", "--project", "proj-a")
-	stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdSync(cfg) })
-	if recovered != nil || stderr != "" {
-		t.Fatalf("cloud sync regression path should stay successful, panic=%v stderr=%q", recovered, stderr)
-	}
-	if !strings.Contains(stdout, "Cloud sync complete for project \"proj-a\".") {
-		t.Fatalf("expected unchanged cloud sync success messaging, got %q", stdout)
-	}
-
-	s, err = store.New(cfg)
-	if err != nil {
-		t.Fatalf("store.New (verify): %v", err)
-	}
-	defer s.Close()
-	state, err := s.GetCloudUpgradeState("proj-a")
-	if err != nil {
-		t.Fatalf("load upgrade state: %v", err)
-	}
-	if state == nil || state.Stage != store.UpgradeStageDoctorBlocked {
-		t.Fatalf("sync --cloud must not mutate upgrade stage; got %+v", state)
-	}
 }
 
 func TestParseSaveArgs(t *testing.T) {
@@ -1672,11 +1526,7 @@ func TestMainExportImportHelp(t *testing.T) {
 				}
 			}
 			var calls []string
-			oldUpdate, oldConfig, oldMigration, oldStore, oldExit := checkForUpdates, storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc
-			checkForUpdates = func(string) versioncheck.CheckResult {
-				calls = append(calls, "update")
-				return versioncheck.CheckResult{}
-			}
+			oldConfig, oldMigration, oldStore, oldExit := storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc
 			storeDefaultConfig = func() (store.Config, error) {
 				calls = append(calls, "config")
 				return store.Config{DataDir: dir}, nil
@@ -1692,7 +1542,7 @@ func TestMainExportImportHelp(t *testing.T) {
 				calls = append(calls, fmt.Sprintf("exit:%d", code))
 			}
 			t.Cleanup(func() {
-				checkForUpdates, storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc = oldUpdate, oldConfig, oldMigration, oldStore, oldExit
+				storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc = oldConfig, oldMigration, oldStore, oldExit
 			})
 			args := []string{"engram", tc.command, "--help"}
 			if tc.trailing {
@@ -1761,12 +1611,6 @@ func TestMainVersionAndHelpAliases(t *testing.T) {
 	t.Cleanup(func() { version = oldVersion })
 
 	checks := 0
-	oldCheckForUpdates := checkForUpdates
-	checkForUpdates = func(string) versioncheck.CheckResult {
-		checks++
-		return versioncheck.CheckResult{Status: versioncheck.StatusUpToDate}
-	}
-	t.Cleanup(func() { checkForUpdates = oldCheckForUpdates })
 
 	tests := []struct {
 		name      string
@@ -1800,41 +1644,6 @@ func TestMainVersionAndHelpAliases(t *testing.T) {
 	}
 }
 
-func TestMainPrintsUpdateFailuresAndUpdates(t *testing.T) {
-	t.Run("prints check failure", func(t *testing.T) {
-		_, stderr := captureOutput(t, func() {
-			printUpdateCheckResult(versioncheck.CheckResult{
-				Status:  versioncheck.StatusCheckFailed,
-				Message: "Could not check for updates: GitHub took too long to respond.",
-			})
-		})
-		if !strings.Contains(stderr, "Could not check for updates") {
-			t.Fatalf("stderr = %q", stderr)
-		}
-	})
-
-	t.Run("prints available update", func(t *testing.T) {
-		_, stderr := captureOutput(t, func() {
-			printUpdateCheckResult(versioncheck.CheckResult{
-				Status:  versioncheck.StatusUpdateAvailable,
-				Message: "Update available: 1.10.7 -> 1.10.8",
-			})
-		})
-		if !strings.Contains(stderr, "Update available") {
-			t.Fatalf("stderr = %q", stderr)
-		}
-	})
-
-	t.Run("prints nothing when up to date", func(t *testing.T) {
-		_, stderr := captureOutput(t, func() {
-			printUpdateCheckResult(versioncheck.CheckResult{Status: versioncheck.StatusUpToDate})
-		})
-		if stderr != "" {
-			t.Fatalf("stderr = %q, want empty", stderr)
-		}
-	})
-}
-
 func TestMainExitPaths(t *testing.T) {
 	tests := []struct {
 		name            string
@@ -1845,9 +1654,6 @@ func TestMainExitPaths(t *testing.T) {
 	}{
 		{name: "no args", helperCase: "no-args", expectedOutput: "Usage:", expectedExitOne: true},
 		{name: "unknown command", helperCase: "unknown", expectedOutput: "Usage:", expectedStderr: "unknown command:", expectedExitOne: true},
-		{name: "cloud missing subcommand", helperCase: "cloud-missing", expectedOutput: "usage: engram cloud", expectedExitOne: true},
-		{name: "cloud unknown subcommand", helperCase: "cloud-unknown", expectedOutput: "supported subcommands", expectedStderr: "unknown cloud command", expectedExitOne: true},
-		{name: "cloud enroll missing project", helperCase: "cloud-enroll-missing", expectedOutput: "usage: engram cloud enroll <project>", expectedExitOne: true},
 	}
 
 	for _, tc := range tests {
@@ -1889,12 +1695,6 @@ func TestMainExitHelper(t *testing.T) {
 		os.Args = []string{"engram"}
 	case "unknown":
 		os.Args = []string{"engram", "definitely-unknown-command"}
-	case "cloud-missing":
-		os.Args = []string{"engram", "cloud"}
-	case "cloud-unknown":
-		os.Args = []string{"engram", "cloud", "nope"}
-	case "cloud-enroll-missing":
-		os.Args = []string{"engram", "cloud", "enroll"}
 	default:
 		os.Args = []string{"engram", "--help"}
 	}

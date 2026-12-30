@@ -51,8 +51,6 @@ func TestPluginAssetsDoNotLeakSpanishTriggers(t *testing.T) {
 		{filepath.Join(root, "plugin", "claude-code", "skills", "*", "SKILL.md")},
 		// opencode: TypeScript plugin adapter
 		{filepath.Join(root, "plugin", "opencode", "*.ts")},
-		// pi: TypeScript plugin adapter
-		{filepath.Join(root, "plugin", "pi", "*.ts")},
 	}
 
 	for _, target := range targets {

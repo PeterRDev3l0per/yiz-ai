@@ -1,7 +1,6 @@
 package mcp
 
 import (
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -113,20 +112,6 @@ func TestMCPToolInventoryMatchesDocumentation(t *testing.T) {
 	for _, name := range []string{"mem_judge_many", "mem_session_finalize", "mem_consolidate"} {
 		if tools[name] == nil {
 			t.Errorf("missing integrated tool %s", name)
-		}
-	}
-	docs, err := os.ReadFile("../../DOCS.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, text := range []string{
-		"## MCP Tools (27 tools)",
-		`<a id="mcp-tools-23-tools"></a>`,
-		`<a id="mcp-tools-25-tools"></a>`,
-		"### mem_consolidate",
-	} {
-		if !strings.Contains(string(docs), text) {
-			t.Errorf("MCP documentation missing %q", text)
 		}
 	}
 }

@@ -36,8 +36,7 @@ const (
 var stdoutPrinter = fmt.Printf
 
 // daemonStatusProbe is the health-probe seam behind the daemon verbs: a var
-// so tests can stub the probe without a live daemon, mirroring the
-// cloudDaemonProbe seam shape. Default wraps internal/daemon.Probe with the
+// so tests can stub the probe without a live daemon. Default wraps internal/daemon.Probe with the
 // shared probe timeout.
 var daemonStatusProbe = defaultDaemonStatusProbe
 

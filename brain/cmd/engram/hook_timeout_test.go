@@ -38,7 +38,6 @@ func TestHookSessionConfirmationConfiguredTimeout(t *testing.T) {
 					synctest.Test(t, func(t *testing.T) {
 						t.Setenv("ENGRAM_HOOK_SESSION_CONFIRMATION_TIMEOUT", tc.value)
 						useLegacyLocalHookEndpoint(t, "http://127.0.0.1:7437")
-						t.Setenv("PI_CODING_AGENT", "")
 						oldTransport, oldStdin, oldOutput, oldExit := http.DefaultTransport, os.Stdin, claudeHookOutput, exitFunc
 						t.Cleanup(func() {
 							http.DefaultTransport, os.Stdin, claudeHookOutput, exitFunc = oldTransport, oldStdin, oldOutput, oldExit
@@ -166,7 +165,6 @@ func TestHookSessionConfirmationTimeoutHelp(t *testing.T) {
 		"invalid, or nonpositive values use 4s",
 		"Increase the host hook timeout",
 		"Does not change Codex prompt capture or bypass session confirmation",
-		"Mitigates slow confirmation; does not fix autosync latency",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help missing %q", want)

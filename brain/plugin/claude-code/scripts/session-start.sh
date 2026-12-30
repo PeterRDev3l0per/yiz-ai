@@ -33,7 +33,7 @@ if ! engram_health_matches_instance "$ENGRAM_INSTANCE_ID"; then
   else
     ENGRAM_SERVE_ERR_LOG="${TMPDIR:-/tmp}/engram-serve.err.log"
   fi
-  ENGRAM_CLOUD_AUTOSYNC=1 engram serve > /dev/null 2>> "$ENGRAM_SERVE_ERR_LOG" &
+  engram serve > /dev/null 2>> "$ENGRAM_SERVE_ERR_LOG" &
   sleep 0.5
 fi
 if ! engram_health_matches_instance "$ENGRAM_INSTANCE_ID"; then

@@ -58,8 +58,7 @@ func TestHandleSearchReportsRelevanceUnlessStrict(t *testing.T) {
 }
 
 func TestSearchToolAsksForDistinctiveKeywords(t *testing.T) {
-	document, _ := readAgentContract(t)
-	query := document["operations"].(map[string]any)["mem_search"].(map[string]any)["input_schema"].(map[string]any)["properties"].(map[string]any)["query"].(map[string]any)["description"]
+	query := NewServer(newMCPTestStore(t)).ListTools()["mem_search"].Tool.InputSchema.Properties["query"].(map[string]any)["description"]
 	const want = "2-3 distinctive keywords, not a full sentence, in the language the memories are stored in. Translate the user's question into that language first if it differs."
 	if query != want {
 		t.Fatalf("mem_search query description = %q, want %q", query, want)

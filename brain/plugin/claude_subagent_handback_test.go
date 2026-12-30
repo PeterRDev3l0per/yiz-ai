@@ -72,7 +72,7 @@ func TestSubagentHandbackPersistsAndDeduplicatesThroughCore(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv), "PI_CODING_AGENT": ""})
+		runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
 		rows, err := db.AllObservations("handback-project", "", 10)
 		if err != nil {
 			t.Fatal(err)
@@ -112,7 +112,7 @@ func TestSubagentHandbackPayloadHandling(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv), "PI_CODING_AGENT": ""})
+			runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
 			got := captured()
 			if tc.want == "" {
 				if len(got) != 0 {

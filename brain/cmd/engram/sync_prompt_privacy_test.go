@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,20 +12,16 @@ import (
 
 func TestCmdSyncPromptPrivacyMainEntrypoint(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		args  []string
-		cloud string
+		name string
+		args []string
 	}{
-		{"import", []string{"--import"}, "false"},
-		{"status", []string{"--status"}, "false"},
-		{"cloud", []string{"--cloud"}, "false"},
-		{"environment", nil, "true"},
+		{"import", []string{"--import"}},
+		{"status", []string{"--status"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			withCwd(t, dir)
 			t.Setenv("ENGRAM_DATA_DIR", dir)
-			t.Setenv("ENGRAM_CLOUD_SYNC", tc.cloud)
 			files := []string{"engram.db", "engram.db-wal", "engram.db-shm", "manifest.json"}
 			for _, name := range files {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte("unchanged "+name), 0600); err != nil {
@@ -34,16 +29,12 @@ func TestCmdSyncPromptPrivacyMainEntrypoint(t *testing.T) {
 				}
 			}
 			var calls []string
-			oldUpdate, oldConfig, oldMigration, oldStore := checkForUpdates, storeDefaultConfig, migrateOrphanedDatabase, storeNew
-			checkForUpdates = func(string) versioncheck.CheckResult {
-				calls = append(calls, "update")
-				return versioncheck.CheckResult{}
-			}
+			oldConfig, oldMigration, oldStore := storeDefaultConfig, migrateOrphanedDatabase, storeNew
 			storeDefaultConfig = func() (store.Config, error) { calls = append(calls, "config"); return store.Config{DataDir: dir}, nil }
 			migrateOrphanedDatabase = func(string) { calls = append(calls, "migration") }
 			storeNew = func(store.Config) (*store.Store, error) { calls = append(calls, "store"); panic("prohibited store") }
 			t.Cleanup(func() {
-				checkForUpdates, storeDefaultConfig, migrateOrphanedDatabase, storeNew = oldUpdate, oldConfig, oldMigration, oldStore
+				storeDefaultConfig, migrateOrphanedDatabase, storeNew = oldConfig, oldMigration, oldStore
 			})
 			stubExitWithPanic(t)
 			withArgs(t, append([]string{"engram", "sync", "--include-prompts"}, tc.args...)...)
@@ -86,10 +77,9 @@ func TestCmdSyncPromptPrivacyMainValidPrecedence(t *testing.T) {
 			withCwd(t, dir)
 			t.Setenv("ENGRAM_DATA_DIR", dir)
 			t.Setenv("ENGRAM_CLOUD_SYNC", "false")
-			oldConfig, oldUpdate := storeDefaultConfig, checkForUpdates
-			checkForUpdates = func(string) versioncheck.CheckResult { return versioncheck.CheckResult{} }
+			oldConfig := storeDefaultConfig
 			storeDefaultConfig = func() (store.Config, error) { panic("configuration reached") }
-			t.Cleanup(func() { storeDefaultConfig, checkForUpdates = oldConfig, oldUpdate })
+			t.Cleanup(func() { storeDefaultConfig = oldConfig })
 			withArgs(t, append([]string{"engram", "sync"}, tc.args...)...)
 			stdout, stderr, recovered := captureOutputAndRecover(t, main)
 			if stderr != "" {
@@ -110,7 +100,7 @@ func TestCmdSyncPromptPrivacyMainValidPrecedence(t *testing.T) {
 	}
 }
 
-const promptPrivacyError = "engram: --include-prompts is only supported for local Git sync export; cannot combine with --import, --status, or cloud sync\n"
+const promptPrivacyError = "engram: --include-prompts is only supported for local Git sync export; cannot combine with --import or --status\n"
 
 func TestCmdSyncPromptPrivacyDefaultNotice(t *testing.T) {
 	for _, args := range [][]string{{"engram", "sync"}, {"engram", "sync", "--all"}, {"engram", "sync", "--project", "privacy"}} {
@@ -129,20 +119,16 @@ func TestCmdSyncPromptPrivacyDefaultNotice(t *testing.T) {
 
 func TestCmdSyncPromptPrivacyRejectBeforeStore(t *testing.T) {
 	for _, tc := range []struct {
-		name  string
-		args  []string
-		cloud string
+		name string
+		args []string
 	}{
-		{"import", []string{"--import"}, "false"},
-		{"status", []string{"--status"}, "false"},
-		{"cloud", []string{"--cloud", "--project", "privacy"}, "false"},
-		{"environment cloud", []string{"--project", "privacy"}, "true"},
+		{"import", []string{"--import"}},
+		{"status", []string{"--status"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			withCwd(t, dir)
 			cfg := testConfig(t)
-			t.Setenv("ENGRAM_CLOUD_SYNC", tc.cloud)
 			withArgs(t, append([]string{"engram", "sync", "--include-prompts"}, tc.args...)...)
 			old := storeNew
 			storeNew = func(store.Config) (*store.Store, error) { t.Fatal("rejection opened store"); return nil, nil }
@@ -166,7 +152,7 @@ func TestCmdSyncPromptPrivacyRejectBeforeStore(t *testing.T) {
 func TestCmdSyncPromptPrivacyHelp(t *testing.T) {
 	withArgs(t, "engram", "sync", "--help")
 	stdout, stderr := captureOutput(t, printSyncUsage)
-	for _, want := range []string{"--include-prompts", "excluded", "cloud"} {
+	for _, want := range []string{"--include-prompts", "excluded"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help missing %q: %s", want, stdout)
 		}

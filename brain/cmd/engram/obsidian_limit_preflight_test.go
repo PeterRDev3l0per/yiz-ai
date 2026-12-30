@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 )
 
 func TestObsidianLimitPreflightBeforeStartup(t *testing.T) {
@@ -35,11 +34,7 @@ func TestObsidianLimitPreflightBeforeStartup(t *testing.T) {
 			before := compatibilityTreeHash(t, root)
 			t.Setenv("ENGRAM_DATA_DIR", data)
 			var calls []string
-			oldUpdate, oldConfig, oldMigration, oldStore, oldExit := checkForUpdates, storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc
-			checkForUpdates = func(string) versioncheck.CheckResult {
-				calls = append(calls, "update")
-				return versioncheck.CheckResult{}
-			}
+			oldConfig, oldMigration, oldStore, oldExit := storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc
 			storeDefaultConfig = func() (store.Config, error) { calls = append(calls, "config"); return store.Config{DataDir: data}, nil }
 			// Never call the real fixed-root migrator, even in the RED run.
 			migrateOrphanedDatabase = func(string) {
@@ -59,7 +54,7 @@ func TestObsidianLimitPreflightBeforeStartup(t *testing.T) {
 			}
 			exitFunc = func(code int) { calls = append(calls, fmt.Sprintf("exit:%d", code)) }
 			t.Cleanup(func() {
-				checkForUpdates, storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc = oldUpdate, oldConfig, oldMigration, oldStore, oldExit
+				storeDefaultConfig, migrateOrphanedDatabase, storeNew, exitFunc = oldConfig, oldMigration, oldStore, oldExit
 			})
 			withArgs(t, append([]string{"engram", "obsidian-export", "--vault", filepath.Join(root, "vault")}, tc.flags...)...)
 			stdout, stderr := captureOutput(t, main)

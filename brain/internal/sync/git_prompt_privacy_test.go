@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/cloud/chunkcodec"
+	"github.com/Gentleman-Programming/engram/v3/internal/chunkcodec"
 	"github.com/Gentleman-Programming/engram/v3/internal/store"
 )
 
@@ -185,40 +185,5 @@ func TestGitPromptPrivacyHistorical(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestGitPromptPrivacyCloud(t *testing.T) {
-	s := newTestStore(t)
-	seedStoreForSync(t, s)
-	if err := s.EnrollProject("proj-a"); err != nil {
-		t.Fatal(err)
-	}
-	transport := NewFileTransport(t.TempDir())
-	sy := NewCloudWithTransport(s, transport, "proj-a")
-	before, err := s.Export()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := sy.ExportWithOptions("test", "proj-a", GitExportOptions{IncludePrompts: true}); err == nil {
-		t.Fatal("cloud accepted Git option")
-	}
-	manifest, err := transport.ReadManifest()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(manifest.Chunks) != 0 {
-		t.Fatal("rejection wrote artifacts")
-	}
-	after, err := s.Export()
-	if err != nil || !reflect.DeepEqual(before.Prompts, after.Prompts) {
-		t.Fatal("rejection changed prompts")
-	}
-	result, err := sy.Export("test", "proj-a")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.PromptsExported != 1 {
-		t.Fatalf("cloud prompts changed: %+v", result)
 	}
 }

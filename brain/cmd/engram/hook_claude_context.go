@@ -18,9 +18,6 @@ const claudeLifecycleContextBudget = 500 * time.Millisecond
 // shorter, fixed budget inside the lifecycle hook's ten-second host allowance.
 // Failures omit the hint; PreToolUse still independently confirms every write.
 func cmdClaudeSessionContext() {
-	if runningUnderPi() {
-		return
-	}
 	input, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		return
@@ -44,9 +41,6 @@ func cmdClaudeSessionContext() {
 // The hook uses its existing transport to register. The response to that POST
 // follows the compact registration line on stdin, with curl's status last.
 func cmdClaudeRegistrationReceipt() {
-	if runningUnderPi() {
-		return
-	}
 	const wireLimit = 2*hookDenialBodyLimit + len("\n\n201")
 	input, err := io.ReadAll(io.LimitReader(os.Stdin, int64(wireLimit+1)))
 	request, response, ok := bytes.Cut(input, []byte("\n"))

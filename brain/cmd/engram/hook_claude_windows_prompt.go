@@ -29,9 +29,6 @@ func cmdClaudeWindowsUserPromptSubmit(check bool) {
 		}
 		return
 	}
-	if runningUnderPi() {
-		return
-	}
 	stateDir := os.Getenv("TMPDIR")
 	if !filepath.IsAbs(stateDir) {
 		stateDir = os.TempDir()

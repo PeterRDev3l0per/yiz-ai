@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/Gentleman-Programming/engram/v3/internal/selftest"
-	versioncheck "github.com/Gentleman-Programming/engram/v3/internal/version"
 )
 
 func TestParseTestArgs(t *testing.T) {
@@ -144,19 +143,15 @@ func TestMainTestDispatchDoesNotTouchConfiguredDataOrCheckUpdates(t *testing.T) 
 	t.Setenv("ENGRAM_DATA_DIR", dataDir)
 	withArgs(t, "engram", "test", "--quick")
 
-	oldRunSelfTest, oldCheckForUpdates := runSelfTest, checkForUpdates
+	oldRunSelfTest := runSelfTest
 	runSelfTest = func(options selftest.Options) selftest.Report {
 		if !options.Quick {
 			t.Fatal("quick option was not forwarded")
 		}
 		return selftest.Report{Suite: selftest.SuiteAll, Quick: true, Passed: true}
 	}
-	checkForUpdates = func(string) versioncheck.CheckResult {
-		t.Fatal("update check must not run before self-test dispatch")
-		return versioncheck.CheckResult{}
-	}
 	t.Cleanup(func() {
-		runSelfTest, checkForUpdates = oldRunSelfTest, oldCheckForUpdates
+		runSelfTest = oldRunSelfTest
 	})
 
 	_, stderr := captureOutput(t, main)
