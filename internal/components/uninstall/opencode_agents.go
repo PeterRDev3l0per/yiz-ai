@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeagents"
 )
 
 // removeOpenCodeGentleman is scoped to the persona component, independently
@@ -88,7 +88,7 @@ func removeOpenCodeFamilyAgents(path string) operation {
 				changed = true
 			}
 		}
-		orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
+		orchestrator, _ := agents["yiz-orchestrator"].(map[string]any)
 		if orchestrator != nil {
 			permission, _ := orchestrator["permission"].(map[string]any)
 			questionOwned := installedQuestionShape(permission)
@@ -115,7 +115,7 @@ func removeOpenCodeFamilyAgents(path string) operation {
 				delete(permission, "question")
 				changed = true
 			} else if permission["question"] == "allow" {
-				notes = append(notes, fmt.Sprintf("Kept agent.gentle-orchestrator.permission.question \"allow\" in %s: gentle-ai cannot prove it wrote it. Remove it if you did not set it.", path))
+				notes = append(notes, fmt.Sprintf("Kept agent.yiz-orchestrator.permission.question \"allow\" in %s: yiz-ai cannot prove it wrote it. Remove it if you did not set it.", path))
 			}
 			if len(permission) == 0 && permission != nil {
 				delete(orchestrator, "permission")
@@ -127,7 +127,7 @@ func removeOpenCodeFamilyAgents(path string) operation {
 					changed = true
 				}
 				if stripped && strings.TrimSpace(clean) == "" && managedOrchestratorSkeleton(orchestrator) {
-					delete(agents, "gentle-orchestrator")
+					delete(agents, "yiz-orchestrator")
 				}
 			}
 		}
@@ -143,9 +143,9 @@ func removeOpenCodeFamilyAgents(path string) operation {
 	}}
 }
 
-// installedQuestionShape proves question "allow" is Gentle AI's only inside
+// installedQuestionShape proves question "allow" is yiz-ai's only inside
 // the permission object install writes: question plus a task map of
-// Gentle AI delegation grants, with no rule of the user's beside them.
+// yiz-ai delegation grants, with no rule of the user's beside them.
 func installedQuestionShape(permission map[string]any) bool {
 	task, ok := permission["task"].(map[string]any)
 	if permission["question"] != "allow" || !ok || len(task) == 0 || len(permission) != 2 {

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/capabilitymanifest"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/capabilitymanifest"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestRoutingIncludesApplicableTestFirstPolicy(t *testing.T) {
@@ -97,7 +97,7 @@ var retiredRemoteControlPlaneVocabulary = []string{
 	"work-verification-decide",
 	"workrun",
 	"connector",
-	"GENTLE_AI_PRODUCTIVE_RUNTIME",
+	"YIZ_AI_PRODUCTIVE_RUNTIME",
 	"dormant",
 	"advertised",
 	"exposure",

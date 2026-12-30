@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 const (
@@ -135,7 +135,7 @@ const engramCoreTagPattern = `^v[0-9]+\.[0-9]+\.[0-9]+$`
 //
 // When isBeta is true, engram is installed from source via `go install @main`
 // instead of downloading a release archive. This mirrors the install-time beta
-// path used by the CLI and ensures the upgrade executor honors GENTLE_AI_CHANNEL.
+// path used by the CLI and ensures the upgrade executor honors YIZ_AI_CHANNEL.
 //
 // Checksum verification is mandatory for the stable (release) path: the install
 // fails if checksums.txt is unavailable, if the archive is not listed, or if
@@ -180,7 +180,7 @@ func DownloadLatestBinary(profile system.PlatformProfile, isBeta bool) (string, 
 	}
 	outPath := filepath.Join(installDir, binaryName)
 
-	tmpDir, err := os.MkdirTemp("", "gentle-ai-engram-*")
+	tmpDir, err := os.MkdirTemp("", "yiz-ai-engram-*")
 	if err != nil {
 		return "", fmt.Errorf("create temp dir: %w", err)
 	}
@@ -664,7 +664,7 @@ func stopEngramProcessesWith(runner system.PowerShellRunner) error {
 	msg := strings.TrimSpace(string(out))
 	if strings.HasPrefix(msg, "WARNING:") {
 		// Non-fatal: log to stderr so operators can diagnose, but return nil.
-		fmt.Fprintf(os.Stderr, "gentle-ai: engram stop: %s\n", msg)
+		fmt.Fprintf(os.Stderr, "yiz-ai: engram stop: %s\n", msg)
 	}
 	return nil
 }

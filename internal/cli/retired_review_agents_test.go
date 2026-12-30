@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 func reviewAgentFileNames(t *testing.T, dir string) []string {
@@ -91,7 +91,7 @@ func TestFreshInstallShipsOpenCodeJudgmentDayAgentsOnly(t *testing.T) {
 
 // TestUpgradeRemovesOwnedReviewAgents seeds review agents an
 // earlier release installed and recorded in the ownership ledger, plus a user's
-// own review agent, and proves install and sync remove only Gentle AI's files.
+// own review agent, and proves install and sync remove only yiz-ai's files.
 func TestUpgradeRemovesOwnedReviewAgents(t *testing.T) {
 	for _, flow := range []string{"install", "sync"} {
 		for _, agent := range []model.AgentID{model.AgentClaudeCode} {

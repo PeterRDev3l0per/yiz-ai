@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // claudeCommandSkillCollisions lists command names shadowed by skill directories.

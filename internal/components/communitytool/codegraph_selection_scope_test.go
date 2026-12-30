@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // Regression coverage: the CodeGraph injectors discovered
@@ -16,14 +16,14 @@ import (
 // machine was enough to have their prompt files rewritten on every sync.
 
 // selectOnlyOpenCodeWithCodexAndGeminiPresent builds the reported environment:
-// three agents installed on disk, only OpenCode selected in Gentle AI.
+// three agents installed on disk, only OpenCode selected in yiz-ai.
 func selectOnlyOpenCodeWithCodexAndGeminiPresent(t *testing.T) (home, opencodeDir, codexPrompt, geminiPrompt string) {
 	t.Helper()
 	home = t.TempDir()
 
 	opencodeDir = filepath.Join(home, ".config", "opencode")
 	codexPrompt = filepath.Join(home, ".codex", "AGENTS.md")
-	geminiPrompt = filepath.Join(home, ".gemini", "gentle-ai", "guidance.md")
+	geminiPrompt = filepath.Join(home, ".gemini", "yiz-ai", "guidance.md")
 
 	mustWrite(t, filepath.Join(opencodeDir, "opencode.json"), "{}\n")
 	mustWrite(t, codexPrompt, "user codex instructions\n")

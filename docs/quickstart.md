@@ -6,7 +6,7 @@
 
 - Homebrew installed and available in PATH.
 - `git` available.
-- If Homebrew requires trust, run `brew trust --formula gentleman-programming/tap/gentle-ai` once for Gentle AI™ only.
+- If Homebrew requires trust, run `brew trust --formula gentleman-programming/tap/yiz-ai` once for yiz-ai™ only.
   - To install several tools from this tap, use `brew trust gentleman-programming/tap` instead. It trusts all current and future formulas, casks, and external commands published in the tap.
 
 ### Ubuntu/Debian (and derivatives like Linux Mint, Pop!\_OS)
@@ -14,7 +14,7 @@
 - `apt-get` available (standard on these distros).
 - `sudo` access for package installs.
 - `git` available.
-- If Node.js is missing, `gentle-ai install` prints this install hint: NodeSource LTS setup + `apt-get install -y nodejs` (npm comes bundled).
+- If Node.js is missing, `yiz-ai install` prints this install hint: NodeSource LTS setup + `apt-get install -y nodejs` (npm comes bundled).
 - If using Homebrew on Linux, Bubblewrap may require unprivileged user namespaces; see `docs/usage.md#homebrew-upgrade-troubleshooting`.
 
 ### Arch Linux (and derivatives like Manjaro, EndeavourOS)
@@ -22,18 +22,18 @@
 - `pacman` available (standard on these distros).
 - `sudo` access for package installs.
 - `git` available.
-- If Node.js is missing, `gentle-ai install` prints this install hint: `pacman -S --noconfirm nodejs npm`.
+- If Node.js is missing, `yiz-ai install` prints this install hint: `pacman -S --noconfirm nodejs npm`.
 
 ### Fedora / RHEL family (Fedora, CentOS Stream, Rocky Linux, AlmaLinux)
 
 - `dnf` available (standard on these distros).
 - `sudo` access for package installs.
 - `git` available.
-- If Node.js is missing, `gentle-ai install` prints this install hint: NodeSource LTS setup + `dnf install -y nodejs` (npm comes bundled).
+- If Node.js is missing, `yiz-ai install` prints this install hint: NodeSource LTS setup + `dnf install -y nodejs` (npm comes bundled).
 
 ### Homebrew component installs
 
-When you select Engram or GGA, Gentle AI taps the repository and, if
+When you select Engram or GGA, yiz-ai taps the repository and, if
 `brew help trust` succeeds, runs `brew trust --formula` for only the selected
 component before installing it. This applies to macOS and Homebrew on Linux;
 it does not trust the entire tap. Older Homebrew versions without `trust`
@@ -46,7 +46,7 @@ when Homebrew is outside PATH.
 
 - Git.
 - Go 1.25.10+ (for building from source).
-- Node.js 18+ and npm: `gentle-ai install` checks these as required prerequisites on every platform and prints a warning with an install hint if either is missing (the Node.js hints for the distros above are listed there; npm's hint asks you to install Node.js first) — regardless of which agents/components you select. It does not install them for you, and it does not install agent runtimes either: most selected agents are configured even when their runtime isn't detected, so install those yourself. OpenCode is the exception: `gentle-ai install` stops until `opencode --version` succeeds. Node.js/npm are strictly required if you select the CodeGraph community tool, which gentle-ai does install via `npm install -g`.
+- Node.js 18+ and npm: `yiz-ai install` checks these as required prerequisites on every platform and prints a warning with an install hint if either is missing (the Node.js hints for the distros above are listed there; npm's hint asks you to install Node.js first) — regardless of which agents/components you select. It does not install them for you, and it does not install agent runtimes either: most selected agents are configured even when their runtime isn't detected, so install those yourself. OpenCode is the exception: `yiz-ai install` stops until `opencode --version` succeeds. Node.js/npm are strictly required if you select the CodeGraph community tool, which yiz-ai does install via `npm install -g`.
 
 ### Windows
 
@@ -62,17 +62,17 @@ scripts/install.sh
 ## Run
 
 ```bash
-gentle-ai install --dry-run
+yiz-ai install --dry-run
 ```
 
 Use `--dry-run` first to validate selections and execution plan without applying changes. The dry-run output includes a `Platform decision` line showing the detected OS, distro, package manager, and support status.
 
-From a source clone, run `go run ./cmd/gentle-ai install` (with or without `--dry-run`) instead.
+From a source clone, run `go run ./cmd/yiz-ai install` (with or without `--dry-run`) instead.
 
 ## First real install
 
 ```bash
-gentle-ai install
+yiz-ai install
 ```
 
 The installer detects your platform automatically — no flags needed to select macOS vs Linux. On Linux, it uses the first supported package manager it finds on `PATH`; see [Supported Platforms](platforms.md) for the full list and detection order.
@@ -83,16 +83,16 @@ Stable Engram installs and beta plans without Engram do not gain a Go requiremen
 
 After completion, verify that agent configs and selected components were installed to their expected paths.
 
-The agents you select during install become the default scope for future `gentle-ai sync` runs. Gentle AI records that selection in `~/.gentle-ai/state.json` and does not automatically sync every agent config directory that exists on your machine. To check what will be updated after an upgrade, run:
+The agents you select during install become the default scope for future `yiz-ai sync` runs. yiz-ai records that selection in `~/.yiz-ai/state.json` and does not automatically sync every agent config directory that exists on your machine. To check what will be updated after an upgrade, run:
 
 ```bash
-gentle-ai sync --dry-run
+yiz-ai sync --dry-run
 ```
 
 To update a different set explicitly, pass every target agent:
 
 ```bash
-gentle-ai sync --agent claude-code --agent opencode
+yiz-ai sync --agent claude-code --agent opencode
 ```
 
 ## Verification outcome
@@ -101,9 +101,9 @@ When checks pass, the installer prints a ready message that names the agent comm
 
 ``You're ready. Run `claude` or `opencode` and start building.``
 
-If something looks wrong after install, run `gentle-ai doctor` for a read-only health check. It verifies tool binaries, `state.json` validity, Engram™ MCP reachability, and disk space — each check reports pass/warn/fail with a remedy hint.
+If something looks wrong after install, run `yiz-ai doctor` for a read-only health check. It verifies tool binaries, `state.json` validity, Engram™ MCP reachability, and disk space — each check reports pass/warn/fail with a remedy hint.
 
-For `state.json` read errors, inspect the file and parent directory; check permissions and ownership when access is denied, and keep the existing state. For invalid JSON, restore a valid backup or repair the content while preserving your installation settings. Re-run `gentle-ai doctor` afterward; it never changes the file or its permissions.
+For `state.json` read errors, inspect the file and parent directory; check permissions and ownership when access is denied, and keep the existing state. For invalid JSON, restore a valid backup or repair the content while preserving your installation settings. Re-run `yiz-ai doctor` afterward; it never changes the file or its permissions.
 
 
 ## Start working with ODD
@@ -112,7 +112,7 @@ Open your agent in the project and describe an outcome, for example: "Add CSV ex
 
 ## Hardening recommendations for users
 
-Gentle AI pins versions and disables postinstall scripts on every npm install it generates. When you install the `permissions` component, a sensitive-paths deny list is applied to Claude Code and OpenCode blocking access to `~/.ssh/*`, `**/*.pem`, `**/*.key`, `**/.env*`, `~/.aws/credentials`, and other credential paths. See [Components](../docs/components.md) for the full list.
+yiz-ai pins versions and disables postinstall scripts on every npm install it generates. When you install the `permissions` component, a sensitive-paths deny list is applied to Claude Code and OpenCode blocking access to `~/.ssh/*`, `**/*.pem`, `**/*.key`, `**/.env*`, `~/.aws/credentials`, and other credential paths. See [Components](../docs/components.md) for the full list.
 
 For broader protection across npm packages you install yourself, set these once on your machine:
 

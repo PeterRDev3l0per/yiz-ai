@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/screens"
 )
 
 // The welcome menu dispatches by cursor index, so every option is walked to

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/capabilitymanifest"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/capabilitymanifest"
 )
 
 var (

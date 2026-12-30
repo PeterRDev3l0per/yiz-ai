@@ -18,13 +18,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
 )
 
 func TestMain(m *testing.M) {
 	testenv.RunBrewProbeFixture()
-	if os.Getenv("GENTLE_AI_FAKE_GO") == "1" {
+	if os.Getenv("YIZ_AI_FAKE_GO") == "1" {
 		data := fmt.Sprintf("GONOSUMDB=%s\nGOPRIVATE=%s\nGONOPROXY=%s\n", os.Getenv("GONOSUMDB"), os.Getenv("GOPRIVATE"), os.Getenv("GONOPROXY"))
 		_ = os.WriteFile(os.Getenv("GO_ENV_RECORD"), []byte(data), 0o600)
 		os.Exit(0)
@@ -1304,7 +1304,7 @@ func TestEngramGoInstallFromMain_BypassesPublicGoProxy(t *testing.T) {
 		if err := os.WriteFile(fakeGo, data, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		t.Setenv("GENTLE_AI_FAKE_GO", "1")
+		t.Setenv("YIZ_AI_FAKE_GO", "1")
 	} else {
 		script := "#!/usr/bin/env bash\n" +
 			"printf 'GONOSUMDB=%s\\nGOPRIVATE=%s\\nGONOPROXY=%s\\n' \"${GONOSUMDB:-}\" \"${GOPRIVATE:-}\" \"${GONOPROXY:-}\" > \"$GO_ENV_RECORD\"\n"
@@ -1418,7 +1418,7 @@ func TestStopEngramProcessesUsesPowerShellResolver(t *testing.T) {
 // Related: PR #937 (PowerShell 5.1 fallback for SHA256 checksum verification)
 func TestSHA256ChecksumContract(t *testing.T) {
 	// Test data: arbitrary content to hash
-	testData := []byte("Gentle AI SHA256 contract test")
+	testData := []byte("yiz-ai SHA256 contract test")
 
 	// Calculate hash using Go's crypto/sha256 (same as engramDownloadToFile)
 	h := sha256.Sum256(testData)

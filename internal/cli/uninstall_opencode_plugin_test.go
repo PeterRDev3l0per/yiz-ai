@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeplugin"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeplugin"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // ─── ParseUninstallOpenCodePluginFlags ──────────────────────────────────────
@@ -116,7 +116,7 @@ func TestRenderUninstallOpenCodePluginReportSurfacesLayers(t *testing.T) {
 		ChangedNodeModules: true,
 		CacheEntryRemoved:  "/home/me/.cache/opencode/packages/opencode-subagent-statusline@latest",
 		NodeModulesPath:    "/home/me/.config/opencode/node_modules/opencode-subagent-statusline",
-		CleanupPending:     []string{"/home/me/.cache/opencode/packages/.gentle-ai-uninstall-pending"},
+		CleanupPending:     []string{"/home/me/.cache/opencode/packages/.yiz-ai-uninstall-pending"},
 	})
 	for _, want := range []string{
 		"Sub-agent Statusline",

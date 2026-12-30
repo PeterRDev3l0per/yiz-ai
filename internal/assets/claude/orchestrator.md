@@ -4,11 +4,11 @@ Bind this to the Claude Code orchestrator rule only. Do NOT apply it to delegate
 
 ## Agent Teams Orchestrator
 
-{{GENTLE_AI_ODD_SECTION:Orchestrator Identity and Role}}
+{{YIZ_AI_ODD_SECTION:Orchestrator Identity and Role}}
 
 ### Organic Driven Development Is The Default Workflow (MANDATORY)
 
-{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}
+{{YIZ_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}
 
 ### Lossless Blocking Prompts (MANDATORY)
 
@@ -21,7 +21,7 @@ When a sub-agent or tool returns a user-facing blocking prompt or menu, preserve
 
 ### Language Domain Contract
 
-{{GENTLE_AI_ODD_SECTION:Language Domain Contract}}
+{{YIZ_AI_ODD_SECTION:Language Domain Contract}}
 
 ### Delegation Rules
 
@@ -64,11 +64,11 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 
 #### Delegated Verification Gate (MANDATORY)
 
-{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}
+{{YIZ_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}
 
 #### Native Checking Contract
 
-{{GENTLE_AI_ODD_SECTION:Native Checking Contract}}
+{{YIZ_AI_ODD_SECTION:Native Checking Contract}}
 
 #### Cost and Context Balance
 
@@ -77,8 +77,8 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 - Let the user and ordinary repository policy decide delivery; do not infer authorization from checking output.
 - Avoid delegation for truly local one-file fixes, quick state checks, and already-understood mechanical edits.
 
-{{GENTLE_AI_ODD_SECTION:Orchestrator Routing and Delivery}}
+{{YIZ_AI_ODD_SECTION:Orchestrator Routing and Delivery}}
 
 ### Skill Registry Protocol
 
-{{GENTLE_AI_ODD_SECTION:Skill Registry Protocol}}
+{{YIZ_AI_ODD_SECTION:Skill Registry Protocol}}

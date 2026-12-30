@@ -26,11 +26,11 @@ type InstallFlags struct {
 	ClaudeOrchestratorModules bool
 }
 
-const installChannelHelp = "Gentle AI channel: stable (default), beta, or nightly (alias for beta) — env: GENTLE_AI_CHANNEL"
+const installChannelHelp = "yiz-ai channel: stable (default), beta, or nightly (alias for beta) — env: YIZ_AI_CHANNEL"
 
 func PrintInstallHelp(w io.Writer) {
 	fmt.Fprint(w, `USAGE
-  gentle-ai install [flags]
+  yiz-ai install [flags]
 
 FLAGS
   --agent, --agents <list>           Agents to install
@@ -38,10 +38,10 @@ FLAGS
   --skill, --skills <list>           Skills to install (requires skills in the resolved plan)
   --persona <name>                   Persona to apply (requires persona in the resolved plan, except custom)
   --preset <name>                    Preset to apply
-  --scope global|workspace           Install scope (env: GENTLE_AI_INSTALL_SCOPE)
-  --channel stable|beta|nightly      Release channel; nightly is an alias for beta (env: GENTLE_AI_CHANNEL)
+  --scope global|workspace           Install scope (env: YIZ_AI_INSTALL_SCOPE)
+  --channel stable|beta|nightly      Release channel; nightly is an alias for beta (env: YIZ_AI_CHANNEL)
   --opencode-background-subagents=auto|on|off
-                                     Resolve OpenCode capability and manage a launcher when eligible; env: GENTLE_AI_OPENCODE_BACKGROUND_SUBAGENTS
+                                     Resolve OpenCode capability and manage a launcher when eligible; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS
                                      auto inherits managed on/off, unsupported/unknown stays foreground, off removes only owned launchers
   --force-community-tools            Reinstall the selected community tools at @latest and re-run their reconcile
                                      even when the installed CLI is already current and reconciled; nothing is uninstalled first
@@ -51,12 +51,12 @@ FLAGS
   --help, -h                         Show this help
 
 ISOLATED INSTALLS (absolute paths; all unset by default)
-  GENTLE_AI_HOME=<dir>               Gentle AI state and backups instead of ~/.gentle-ai
-  GENTLE_AI_ENGRAM_BIN=<file>        Use this Engram executable: no brew, download, go install or PATH change,
+  YIZ_AI_HOME=<dir>               yiz-ai state and backups instead of ~/.yiz-ai
+  YIZ_AI_ENGRAM_BIN=<file>        Use this Engram executable: no brew, download, go install or PATH change,
                                      and dependency detection runs no git, curl, node, npm, brew or go command
 
 ORPHAN MODIFIERS
-  Rerun gentle-ai install with the required consumer added to your existing
+  Rerun yiz-ai install with the required consumer added to your existing
   component list, or remove the modifier. Components are not added automatically.
 `)
 }
@@ -74,9 +74,9 @@ func ParseInstallFlags(args []string) (InstallFlags, error) {
 	registerListFlag(fs, "skills", &opts.Skills)
 	fs.StringVar(&opts.Persona, "persona", "", "persona to apply")
 	fs.StringVar(&opts.Preset, "preset", "", "preset to apply")
-	fs.StringVar(&opts.Scope, "scope", "", "install scope: global (default) or workspace — env: GENTLE_AI_INSTALL_SCOPE")
+	fs.StringVar(&opts.Scope, "scope", "", "install scope: global (default) or workspace — env: YIZ_AI_INSTALL_SCOPE")
 	fs.StringVar(&opts.Channel, "channel", "", installChannelHelp)
-	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: GENTLE_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
+	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
 	fs.BoolVar(&opts.ClaudeOrchestratorModules, "claude-orchestrator-modules", false, "no effect, kept for existing scripts: global Claude already loads the review lifecycle on demand by default")
 	fs.BoolVar(&opts.ForceCommunityTools, "force-community-tools", false, "reinstall the selected community tools at @latest and re-run their reconcile even when the installed CLI is current")
 	fs.BoolVar(&opts.DryRun, "dry-run", false, "preview plan without executing")

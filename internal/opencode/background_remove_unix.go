@@ -187,7 +187,7 @@ func createLauncherQuarantine(parentFD int) (string, error) {
 		if _, err := cryptorand.Read(suffix[:]); err != nil {
 			return "", err
 		}
-		name := ".gentle-ai-remove-" + hex.EncodeToString(suffix[:])
+		name := ".yiz-ai-remove-" + hex.EncodeToString(suffix[:])
 		fd, err := unix.Openat(
 			parentFD,
 			name,

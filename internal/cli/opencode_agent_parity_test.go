@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // openCodeAgentConfigAllowedKeys is the explicit allowlist of OpenCode
@@ -29,7 +29,7 @@ var openCodeAgentConfigAllowedKeys = map[string]bool{
 
 // openCodeParityAgentNames is the parity set from #4471 that still ships.
 var openCodeParityAgentNames = []string{
-	"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker",
+	"yiz-ai-explore", "yiz-ai-verify", "yiz-ai-worker",
 	"jd-judge-a", "jd-judge-b", "jd-fix-agent",
 }
 
@@ -60,7 +60,7 @@ func TestOpenCodeInstallWritesParityAgentsWithoutManagedByMarker(t *testing.T) {
 		if !ok {
 			t.Fatalf("opencode.json missing parity agent %q; got agents: %v", name, config.Agent)
 		}
-		wantHidden := !strings.HasPrefix(name, "gentle-ai-")
+		wantHidden := !strings.HasPrefix(name, "yiz-ai-")
 		if entry["mode"] != "subagent" || entry["hidden"] != wantHidden {
 			t.Fatalf("parity agent %q mode/hidden = (%#v, %#v), want (\"subagent\", %v): %#v", name, entry["mode"], entry["hidden"], wantHidden, entry)
 		}
@@ -80,18 +80,18 @@ func TestOpenCodeInstallWritesParityAgentsWithoutManagedByMarker(t *testing.T) {
 		}
 	}
 
-	orchestrator, ok := config.Agent["gentle-orchestrator"]
+	orchestrator, ok := config.Agent["yiz-orchestrator"]
 	if !ok {
-		t.Fatal("opencode.json missing gentle-orchestrator")
+		t.Fatal("opencode.json missing yiz-orchestrator")
 	}
 	permission, _ := orchestrator["permission"].(map[string]any)
 	task, _ := permission["task"].(map[string]any)
 	for _, name := range []string{
-		"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker",
+		"yiz-ai-explore", "yiz-ai-verify", "yiz-ai-worker",
 		"jd-judge-a", "jd-judge-b", "jd-fix-agent",
 	} {
 		if task[name] != "allow" {
-			t.Fatalf("gentle-orchestrator does not allow delegating to parity agent %q: %#v", name, task)
+			t.Fatalf("yiz-orchestrator does not allow delegating to parity agent %q: %#v", name, task)
 		}
 	}
 }
@@ -127,7 +127,7 @@ func TestOpenCodeInstallParityAgentsAreIdempotent(t *testing.T) {
 }
 
 func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) {
-	const worker = "gentle-ai-worker"
+	const worker = "yiz-ai-worker"
 	const judge = "jd-judge-a"
 	makeEntry := func(name string) map[string]any {
 		t.Helper()

@@ -14,20 +14,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/statecoord"
 )
 
 func TestUninstallOpenCodeFamilyManagedAgents(t *testing.T) {
@@ -50,10 +50,10 @@ func TestUninstallOpenCodeFamilyManagedAgents(t *testing.T) {
 				t.Fatal(err)
 			}
 			agents := map[string]any{
-				"jd-judge-b":          map[string]any{"mode": "subagent", "hidden": true, "description": "Judgment Day blind adversarial reviewer B. Read-only; independently reports findings and does not fix code.", "prompt": prompt, "permission": map[string]any{"write": "deny", "edit": "deny", "task": "deny"}, "model": "custom"},
-				"jd-judge-a":          map[string]any{"prompt": "user modified"},
-				"my-agent":            map[string]any{"prompt": "mine"},
-				"gentle-orchestrator": map[string]any{"prompt": "<!-- gentle-ai:orchestrator -->\nmanaged\n<!-- /gentle-ai:orchestrator -->\n", "permission": map[string]any{"task": map[string]any{"jd-judge-b": "allow", "jd-judge-a": "allow", "my-agent": "allow"}}},
+				"jd-judge-b":       map[string]any{"mode": "subagent", "hidden": true, "description": "Judgment Day blind adversarial reviewer B. Read-only; independently reports findings and does not fix code.", "prompt": prompt, "permission": map[string]any{"write": "deny", "edit": "deny", "task": "deny"}, "model": "custom"},
+				"jd-judge-a":       map[string]any{"prompt": "user modified"},
+				"my-agent":         map[string]any{"prompt": "mine"},
+				"yiz-orchestrator": map[string]any{"prompt": "<!-- yiz-ai:orchestrator -->\nmanaged\n<!-- /yiz-ai:orchestrator -->\n", "permission": map[string]any{"task": map[string]any{"jd-judge-b": "allow", "jd-judge-a": "allow", "my-agent": "allow"}}},
 			}
 			raw, err := json.Marshal(map[string]any{"agent": agents, "other": true})
 			if err != nil {
@@ -81,7 +81,7 @@ func TestUninstallOpenCodeFamilyManagedAgents(t *testing.T) {
 				if remaining["jd-judge-a"] == nil || remaining["my-agent"] == nil {
 					t.Fatalf("user agents lost: %s", body)
 				}
-				if orchestrator, ok := remaining["gentle-orchestrator"].(map[string]any); ok {
+				if orchestrator, ok := remaining["yiz-orchestrator"].(map[string]any); ok {
 					task := orchestrator["permission"].(map[string]any)["task"].(map[string]any)
 					if _, ok := task["jd-judge-b"]; ok {
 						t.Fatalf("managed task retained: %s", body)
@@ -121,7 +121,7 @@ func TestCompleteUninstallLegacyOpenCodeDefaultOwnership(t *testing.T) {
 				t.Fatal(err)
 			}
 			record := opencodedefault.OwnershipPath(settings)
-			metadata := `{"schema":"gentle-ai.opencode-default-agent","version":1,"state":"managed","previous_state":"value","previous_default":"build"}`
+			metadata := `{"schema":"yiz-ai.opencode-default-agent","version":1,"state":"managed","previous_state":"value","previous_default":"build"}`
 			if err := os.WriteFile(record, []byte(metadata), 0600); err != nil {
 				t.Fatal(err)
 			}
@@ -400,7 +400,7 @@ func TestUninstallRemovesOnlyManagedOpenCodeProfileBlock(t *testing.T) {
 	}
 	homeDir := t.TempDir()
 	binDir := opencodeactivation.BinDir(homeDir)
-	block := "# >>> gentle-ai managed OpenCode launcher >>>\n" + opencodeactivation.ProfileExportLine(binDir) + "\n# <<< gentle-ai managed OpenCode launcher <<<\n"
+	block := "# >>> yiz-ai managed OpenCode launcher >>>\n" + opencodeactivation.ProfileExportLine(binDir) + "\n# <<< yiz-ai managed OpenCode launcher <<<\n"
 	managed := filepath.Join(homeDir, ".zprofile")
 	if err := os.WriteFile(managed, []byte("export BEFORE=1\n"+block+"export AFTER=1\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -453,7 +453,7 @@ func TestUninstallRemovesOnlyManagedOpenCodeProfileBlock(t *testing.T) {
 	}
 }
 
-// ownedOpenCodeLauncher returns the exact bytes Gentle AI generates for the
+// ownedOpenCodeLauncher returns the exact bytes yiz-ai generates for the
 // launcher at path, targeting a fixed historical OpenCode location.
 func ownedOpenCodeLauncher(path string) []byte {
 	switch filepath.Ext(path) {
@@ -731,7 +731,7 @@ func TestCompleteUninstallKeepsExecutableRemovalAction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "To completely remove gentle-ai from your system, delete the executable (e.g., rm -f $(which gentle-ai))"
+	want := "To completely remove yiz-ai from your system, delete the executable (e.g., rm -f $(which yiz-ai))"
 	if !slices.Contains(result.ManualActions, want) {
 		t.Fatalf("ManualActions = %v, want %q", result.ManualActions, want)
 	}
@@ -931,7 +931,7 @@ func TestExecutePlanReportsManualCleanupForNonEmptyDirectory(t *testing.T) {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 
-	statePath := filepath.Join(homeDir, ".gentle-ai", "state.json")
+	statePath := filepath.Join(homeDir, ".yiz-ai", "state.json")
 	if err := os.MkdirAll(filepath.Dir(statePath), 0o755); err != nil {
 		t.Fatalf("MkdirAll(state dir) error = %v", err)
 	}
@@ -1430,7 +1430,7 @@ func TestPartialUninstallOpenCodePluginsAndModelVariantsWithoutSDD(t *testing.T)
 		t.Fatalf("WriteFile(%q) error = %v", thirdPartyPluginPath, err)
 	}
 
-	cacheDir := filepath.Join(homeDir, ".gentle-ai", "cache")
+	cacheDir := filepath.Join(homeDir, ".yiz-ai", "cache")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(cacheDir) error = %v", err)
 	}
@@ -1729,7 +1729,7 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
       {
         "matcher": "",
         "hooks": [
-          {"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"${CLAUDE_PROJECT_DIR:-$PWD}\" || true"},
+          {"type": "command", "command": "yiz-ai skill-registry refresh --quiet --no-gitignore --cwd \"${CLAUDE_PROJECT_DIR:-$PWD}\" || true"},
           {"type": "command", "command": "echo keep"}
         ]
       }
@@ -1743,7 +1743,7 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
     "SubagentStop": [
       {
         "hooks": [
-          {"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true},
+          {"type": "command", "command": "yiz-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true},
           {"type": "command", "command": "echo subagent keep"}
         ]
       }
@@ -1751,7 +1751,7 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
     "Stop": [
       {
         "hooks": [
-          {"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true},
+          {"type": "command", "command": "yiz-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true},
           {"type": "command", "command": "echo stop keep"}
         ]
       }
@@ -1779,7 +1779,7 @@ func TestFullAgentClaudeRemovesSkillRegistryHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(raw)
-	if strings.Contains(text, "gentle-ai skill-registry refresh") {
+	if strings.Contains(text, "yiz-ai skill-registry refresh") {
 		t.Fatalf("managed hook should be removed:\n%s", text)
 	}
 	if !strings.Contains(text, "echo keep") || !strings.Contains(text, "echo pre") || !strings.Contains(text, "echo subagent keep") || !strings.Contains(text, "echo stop keep") {
@@ -1809,7 +1809,7 @@ func TestFullAgentCodexRemovesSkillRegistryHook(t *testing.T) {
       {
         "matcher": "startup|resume|clear|compact",
         "hooks": [
-          {"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true"},
+          {"type": "command", "command": "yiz-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true"},
           {"type": "command", "command": "echo keep"}
         ]
       }
@@ -1843,7 +1843,7 @@ func TestFullAgentCodexRemovesSkillRegistryHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(raw)
-	if strings.Contains(text, "gentle-ai skill-registry refresh") {
+	if strings.Contains(text, "yiz-ai skill-registry refresh") {
 		t.Fatalf("managed hook should be removed:\n%s", text)
 	}
 	if !strings.Contains(text, "echo keep") || !strings.Contains(text, "echo pre") {
@@ -1897,7 +1897,7 @@ func TestRetainedHooksOutsideFullAgentRemoval(t *testing.T) {
 	}
 }
 
-// Uninstall owns every plugin byte sequence a Gentle AI release shipped under
+// Uninstall owns every plugin byte sequence a yiz-ai release shipped under
 // that name, including retired plugins, and preserves all other bytes.
 func TestFullAgentOpenCodeUninstallRemovesRecordedPluginBytes(t *testing.T) {
 	homeDir := t.TempDir()

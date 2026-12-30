@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // --claude-orchestrator-modules was the opt-in for the global Claude modules
@@ -96,11 +96,11 @@ func TestClaudeModuleOptInRejectsWorkspaceAndNonClaudeBeforeWriting(t *testing.T
 			if err == nil || !strings.Contains(err.Error(), claudeModulesFlag) || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("RunInstall(%q) error = %v, want a %s rejection naming %q", tt.args, err, claudeModulesFlag, tt.want)
 			}
-			wantCommand := "gentle-ai install --agent " + tt.agents + " --scope global --claude-orchestrator-modules"
+			wantCommand := "yiz-ai install --agent " + tt.agents + " --scope global --claude-orchestrator-modules"
 			if !strings.Contains(err.Error(), wantCommand) {
 				t.Errorf("rejection must preserve selected installation targets in %q: %v", wantCommand, err)
 			}
-			flags, parseErr := ParseInstallFlags(strings.Fields(strings.TrimPrefix(wantCommand, "gentle-ai install ")))
+			flags, parseErr := ParseInstallFlags(strings.Fields(strings.TrimPrefix(wantCommand, "yiz-ai install ")))
 			if parseErr != nil {
 				t.Fatalf("parse corrected install command: %v", parseErr)
 			}
@@ -128,7 +128,7 @@ func TestClaudeInstallCreatesNoModulesAndDryRunWritesNothing(t *testing.T) {
 		if _, err := RunInstall(args, system.DetectionResult{}); err != nil {
 			t.Fatalf("RunInstall() error = %v", err)
 		}
-		if _, err := os.Lstat(filepath.Join(home, ".claude", "gentle-ai", "orchestrator")); !os.IsNotExist(err) {
+		if _, err := os.Lstat(filepath.Join(home, ".claude", "yiz-ai", "orchestrator")); !os.IsNotExist(err) {
 			t.Errorf("RunInstall(%q) created module storage: %v", args, err)
 		}
 	}
@@ -159,7 +159,7 @@ func TestClaudeInstallRetiresEarlierPilotAndSnapshotsIt(t *testing.T) {
 
 	// The pre-install snapshot planned all nine paths, so a restore brings the
 	// earlier pilot back.
-	manifests, err := filepath.Glob(filepath.Join(home, ".gentle-ai", "backups", "*", backup.ManifestFilename))
+	manifests, err := filepath.Glob(filepath.Join(home, ".yiz-ai", "backups", "*", backup.ManifestFilename))
 	if err != nil || len(manifests) != 1 {
 		t.Fatalf("install snapshots = %v, %v; want exactly one", manifests, err)
 	}

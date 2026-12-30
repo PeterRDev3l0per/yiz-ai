@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 )
 
 // RuntimeLibDir returns the runtime lib path used by gga.

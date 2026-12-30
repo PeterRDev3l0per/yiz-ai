@@ -22,7 +22,7 @@ import (
 // t.TempDir removes the helper image is what keeps the Windows cleanup from
 // failing with "Access is denied" on an executable that is still running
 // (#4843).
-const catalogDescendantPIDEnv = "GENTLE_AI_CATALOG_DESCENDANT_PID_FILE"
+const catalogDescendantPIDEnv = "YIZ_AI_CATALOG_DESCENDANT_PID_FILE"
 
 // reapDescendantProcess registers a cleanup that terminates and reaps the
 // grandchild whose PID the helper records in pidPath. On Windows an escaping
@@ -125,7 +125,7 @@ func main() {
 	grandchild.Stdout = os.Stdout
 	grandchild.Stderr = os.Stderr
 	_ = grandchild.Start()
-	if path := os.Getenv("GENTLE_AI_CATALOG_DESCENDANT_PID_FILE"); path != "" && grandchild.Process != nil {
+	if path := os.Getenv("YIZ_AI_CATALOG_DESCENDANT_PID_FILE"); path != "" && grandchild.Process != nil {
 		_ = os.WriteFile(path, []byte(strconv.Itoa(grandchild.Process.Pid)), 0o600)
 	}
 	fmt.Println("custom/model")
@@ -191,7 +191,7 @@ func main() {
 	grandchild.Stdout = os.Stdout
 	grandchild.Stderr = os.Stderr
 	_ = grandchild.Start()
-	if path := os.Getenv("GENTLE_AI_CATALOG_DESCENDANT_PID_FILE"); path != "" && grandchild.Process != nil {
+	if path := os.Getenv("YIZ_AI_CATALOG_DESCENDANT_PID_FILE"); path != "" && grandchild.Process != nil {
 		_ = os.WriteFile(path, []byte(strconv.Itoa(grandchild.Process.Pid)), 0o600)
 	}
 	fmt.Println("custom/model")
@@ -257,7 +257,7 @@ func main() {
 	grandchild.Stdout = os.Stdout
 	grandchild.Stderr = os.Stderr
 	_ = grandchild.Start()
-	if path := os.Getenv("GENTLE_AI_CATALOG_DESCENDANT_PID_FILE"); path != "" && grandchild.Process != nil {
+	if path := os.Getenv("YIZ_AI_CATALOG_DESCENDANT_PID_FILE"); path != "" && grandchild.Process != nil {
 		_ = os.WriteFile(path, []byte(strconv.Itoa(grandchild.Process.Pid)), 0o600)
 	}
 	fmt.Println("custom/model")

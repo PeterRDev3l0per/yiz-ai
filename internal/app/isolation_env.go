@@ -3,14 +3,14 @@ package app
 import (
 	"os"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
-// validateIsolationEnv rejects an invalid GENTLE_AI_HOME or
-// GENTLE_AI_ENGRAM_BIN before detection or any write, then
-// applies GENTLE_AI_HOME to backup checks.
+// validateIsolationEnv rejects an invalid YIZ_AI_HOME or
+// YIZ_AI_ENGRAM_BIN before detection or any write, then
+// applies YIZ_AI_HOME to backup checks.
 func validateIsolationEnv() error {
 	for _, validate := range []func() error{state.ValidateHomeEnv, engram.ValidateCallerBinary} {
 		if err := validate(); err != nil {
@@ -21,7 +21,7 @@ func validateIsolationEnv() error {
 	return nil
 }
 
-// applyStateHome points backup deletion checks at GENTLE_AI_HOME/backups,
+// applyStateHome points backup deletion checks at YIZ_AI_HOME/backups,
 // where install and sync write backups when that variable is set.
 func applyStateHome() {
 	if os.Getenv(state.HomeEnv) == "" {

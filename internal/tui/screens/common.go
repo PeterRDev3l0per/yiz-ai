@@ -1,7 +1,7 @@
 package screens
 
 import (
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 )
 
 func renderOptions(options []string, cursor int) string {

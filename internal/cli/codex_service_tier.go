@@ -4,13 +4,13 @@ import (
 	"errors"
 	"os"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // restoreCodexServiceTier selects the tier state recorded as written, which is
-// also the tier Gentle AI manages. Invalid persisted values are dropped and
+// also the tier yiz-ai manages. Invalid persisted values are dropped and
 // never used to edit config.toml.
 func restoreCodexServiceTier(selection *model.Selection, persisted state.InstallState) {
 	tier := persisted.CodexServiceTier

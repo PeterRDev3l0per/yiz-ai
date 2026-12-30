@@ -3,9 +3,9 @@ package cli
 import (
 	"fmt"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
 )
 
 // geminiModulesSteps runs after every prompt writer when Gemini CLI is

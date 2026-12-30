@@ -3,9 +3,9 @@ package screens
 import (
 	"strings"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
 	"github.com/rivo/uniseg"
 )
 

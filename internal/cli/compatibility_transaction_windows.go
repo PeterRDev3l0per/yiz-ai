@@ -16,10 +16,10 @@ import (
 	"strings"
 	"unsafe"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"golang.org/x/sys/windows"
 )
 
@@ -505,7 +505,7 @@ func createWindowsCompatibilityTempFile(parent windows.Handle, perm fs.FileMode)
 		if _, err := rand.Read(token[:]); err != nil {
 			return "", nil, fmt.Errorf("generate compatibility temp file name: %w", err)
 		}
-		name := ".gentle-ai-" + hex.EncodeToString(token[:]) + ".tmp"
+		name := ".yiz-ai-" + hex.EncodeToString(token[:]) + ".tmp"
 		handle, err := openWindowsCompatibilityFileAt(parent, name, windows.FILE_GENERIC_READ|windows.FILE_GENERIC_WRITE|windows.DELETE, windows.FILE_CREATE)
 		if windowsCompatibilityAlreadyExists(err) {
 			continue

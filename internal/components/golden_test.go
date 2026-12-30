@@ -7,16 +7,16 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	codexagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mcp"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	codexagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 var update = flag.Bool("update", false, "update golden files")

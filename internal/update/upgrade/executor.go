@@ -3,9 +3,9 @@
 // isolated from install, pipeline, planner, and config-sync code paths.
 //
 // Import boundary: this package MUST NOT import:
-//   - github.com/gentleman-programming/gentle-ai/v5/internal/pipeline
-//   - github.com/gentleman-programming/gentle-ai/v5/internal/planner
-//   - github.com/gentleman-programming/gentle-ai/v5/internal/cli
+//   - github.com/PeterRDev3l0per/yiz-ai/internal/pipeline
+//   - github.com/PeterRDev3l0per/yiz-ai/internal/planner
+//   - github.com/PeterRDev3l0per/yiz-ai/internal/cli
 package upgrade
 
 import (
@@ -20,22 +20,22 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 )
 
 // Package-level vars for testability — same pattern as internal/update/detect.go.
@@ -50,7 +50,7 @@ var snapshotCreator = func(snapshotDir string, paths []string) (backup.Manifest,
 	return backup.NewSnapshotter().Create(snapshotDir, paths)
 }
 
-// AppVersion is the gentle-ai version written into backup manifests created by
+// AppVersion is the yiz-ai version written into backup manifests created by
 // the upgrade executor. Set by app.go before calling Execute so that upgrade
 // backups record the version that created them.
 // Default "dev" matches the ldflags default in app.Version.
@@ -121,11 +121,11 @@ var backupExcludeSubdirs = map[string]bool{
 	"tmp":                         true, // Antigravity temporary runtime artifacts
 }
 
-// configPathsForBackup returns the explicit Gentle AI-managed file paths that
+// configPathsForBackup returns the explicit yiz-ai-managed file paths that
 // the backup snapshot must include before any upgrade execution.
 //
 // This is intentionally NOT a recursive backup of agent config directories.
-// Upgrade backups are rollback artifacts for files Gentle AI may create or
+// Upgrade backups are rollback artifacts for files yiz-ai may create or
 // modify, not general-purpose backups of conversations, sessions, caches,
 // sockets, package installs, or other runtime state.
 //
@@ -133,7 +133,7 @@ var backupExcludeSubdirs = map[string]bool{
 // deliberately configured empty selection. Filesystem detection is used only for
 // missing or incidental pre-install state; unreadable state contributes no agent
 // paths. This prevents snapshot bloat from agent config dirs that the user never
-// actually installed via gentle-ai (issue #354: snapshots could reach ~25 GiB
+// actually installed via yiz-ai (issue #354: snapshots could reach ~25 GiB
 // from unmanaged config dirs).
 func configPathsForBackup(homeDir string, diagnostics ...io.Writer) []string {
 	dw := firstWriter(diagnostics...)
@@ -505,7 +505,7 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 	backupWarning := ""
 	if !dryRun && len(executable) > 0 && !options.SkipBackup {
 		sp := NewSpinner(pw, "Creating pre-upgrade backup")
-		snapshotDir := filepath.Join(homeDir, ".gentle-ai", "backups",
+		snapshotDir := filepath.Join(homeDir, ".yiz-ai", "backups",
 			fmt.Sprintf("upgrade-%s", time.Now().UTC().Format("20060102T150405Z")))
 		manifest, err := snapshotCreator(snapshotDir, configPathsForBackup(homeDir, options.BackupDiagnostics))
 		if err != nil {
@@ -531,7 +531,7 @@ func ExecuteWithOptions(ctx context.Context, results []update.UpdateResult, prof
 		// snapshot fails due to disk pressure caused by prior accumulated
 		// backups, pruning is the recovery path. Non-fatal: a prune failure
 		// must not prevent the upgrade from completing.
-		backupRoot := filepath.Join(homeDir, ".gentle-ai", "backups")
+		backupRoot := filepath.Join(homeDir, ".yiz-ai", "backups")
 		if _, pruneErr := backup.Prune(backupRoot, backup.DefaultRetentionCount); pruneErr != nil {
 			log.Printf("backup: prune: %v", pruneErr)
 		}

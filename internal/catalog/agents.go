@@ -1,6 +1,6 @@
 package catalog
 
-import "github.com/gentleman-programming/gentle-ai/v5/internal/model"
+import "github.com/PeterRDev3l0per/yiz-ai/internal/model"
 
 type Agent struct {
 	ID         model.AgentID

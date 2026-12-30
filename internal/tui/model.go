@@ -14,25 +14,25 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agentbuilder"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	componentuninstall "github.com/PeterRDev3l0per/yiz-ai/internal/components/uninstall"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agentbuilder"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/cli"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	componentuninstall "github.com/gentleman-programming/gentle-ai/v5/internal/components/uninstall"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/screens"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update/upgrade"
 )
 
 // tuiNowFn returns the current time for the update-check cooldown gate.
@@ -110,7 +110,7 @@ var readCurrentAssignmentsFn = func(settingsPath string) (map[string]model.Model
 			continue
 		}
 		if name == "sdd-orchestrator" {
-			name = "gentle-orchestrator" // Read legacy settings without modifying them.
+			name = "yiz-orchestrator" // Read legacy settings without modifying them.
 			if _, exists := agents[name]; exists {
 				continue
 			}
@@ -196,7 +196,7 @@ func validCodexServiceTier(tier string) string {
 }
 
 // readPersistedCodexServiceTier returns the Codex service tier state recorded
-// as written by Gentle AI, or nil when state cannot be read.
+// as written by yiz-ai, or nil when state cannot be read.
 var readPersistedCodexServiceTier = func() *string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -257,7 +257,7 @@ func containsString(values []string, target string) bool {
 // TickMsg drives the spinner animation on the installing screen.
 type TickMsg time.Time
 
-const noAnimationEnv = "GENTLE_AI_NO_ANIMATION"
+const noAnimationEnv = "YIZ_AI_NO_ANIMATION"
 
 func tuiAnimationsDisabled() bool {
 	return os.Getenv(noAnimationEnv) == "1"
@@ -2865,7 +2865,7 @@ func (m Model) startUninstall() tea.Cmd {
 			}
 			if isHomebrewManagedBinary(execPath) {
 				result.ManualActions = append(result.ManualActions,
-					"Homebrew-managed install detected. Run 'brew uninstall gentle-ai' to remove the executable cleanly.")
+					"Homebrew-managed install detected. Run 'brew uninstall yiz-ai' to remove the executable cleanly.")
 			} else if removeErr := osRemoveFn(execPath); removeErr != nil {
 				return UninstallDoneMsg{Result: result, Err: fmt.Errorf("uninstall succeeded but failed to remove binary at %q: %w", execPath, removeErr)}
 			}
@@ -3649,7 +3649,7 @@ func (m *Model) buildDependencyPlan() {
 	m.DependencyPlan = resolved
 }
 
-// agentsToManage returns the canonical list of agents gentle-ai should manage.
+// agentsToManage returns the canonical list of agents yiz-ai should manage.
 // A persisted selection is authoritative, including a deliberately configured
 // empty selection. Only state without an install selection falls back to detected
 // agents, then to the first-install catalog default.
@@ -4007,7 +4007,7 @@ func homeDir() string {
 
 // customAgentsRegistryPath resolves the user custom-agent registry file.
 func customAgentsRegistryPath() string {
-	return filepath.Join(homeDir(), ".config", "gentle-ai", "custom-agents.json")
+	return filepath.Join(homeDir(), ".config", "yiz-ai", "custom-agents.json")
 }
 
 // loadCustomAgents populates CustomAgentsList from the custom-agents.json registry.
@@ -4146,7 +4146,7 @@ func (m Model) startInstallation() (tea.Model, tea.Cmd) {
 		}
 
 		// Persist entry to registry.
-		registryPath := filepath.Join(homeDir(), ".config", "gentle-ai", "custom-agents.json")
+		registryPath := filepath.Join(homeDir(), ".config", "yiz-ai", "custom-agents.json")
 		_ = os.MkdirAll(filepath.Dir(registryPath), 0755)
 		if reg, loadErr := agentbuilder.LoadRegistry(registryPath); loadErr == nil {
 			// Collect IDs of agents that were successfully installed.

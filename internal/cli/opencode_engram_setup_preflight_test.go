@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // stubEngramSetupRunner resolves engram to a fake binary with setup enabled and
 // records every `engram setup` invocation instead of executing it.
 func stubEngramSetupRunner(t *testing.T, home string) *[][]string {
 	t.Helper()
-	t.Setenv("GENTLE_AI_ENGRAM_SETUP_MODE", "supported")
-	t.Setenv("GENTLE_AI_ENGRAM_SETUP_STRICT", "")
+	t.Setenv("YIZ_AI_ENGRAM_SETUP_MODE", "supported")
+	t.Setenv("YIZ_AI_ENGRAM_SETUP_STRICT", "")
 	enginePath := filepath.Join(home, "test-engram-not-executed")
 	originalLookPath, originalRun := cmdLookPath, runCommand
 	originalVersion, originalProbe := verifyEngramVersionCommand, probeEngramProtocolFlagCommand

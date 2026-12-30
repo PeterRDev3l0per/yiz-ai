@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 )
 
 // harness-continuity S5: the worker never authorizes itself. A necessary route
@@ -234,7 +234,7 @@ func TestInstalledAllowedEditSurfacesKeepDerivationFirst(t *testing.T) {
 func TestWorkerNeverAuthorizesItsOwnSurfaces(t *testing.T) {
 	t.Parallel()
 
-	worker := assets.MustRead("opencode/agents/gentle-ai-worker.md")
+	worker := assets.MustRead("opencode/agents/yiz-ai-worker.md")
 	context := workerSection(t, worker, "## Context contract")
 	interaction := workerSection(t, worker, "## Interaction contract")
 	rules := workerSection(t, worker, "## Implementation rules")

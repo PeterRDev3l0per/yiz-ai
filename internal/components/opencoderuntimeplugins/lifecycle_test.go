@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	agent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	agent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 func TestInstallRefusesNonregularPluginBeforeWrites(t *testing.T) {

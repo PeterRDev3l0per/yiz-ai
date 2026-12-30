@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 func geminiUninstallService(t *testing.T, files map[string]string) (*Service, string) {
@@ -37,7 +37,7 @@ func geminiUninstallService(t *testing.T, files map[string]string) (*Service, st
 
 func TestPartialUninstallGeminiRemovesModulesAndImportBlock(t *testing.T) {
 	staging := filemerge.InjectMarkdownSection(assets.MustRead("generic/persona-gentleman.md"), "engram-protocol", "engram\n")
-	svc, home := geminiUninstallService(t, map[string]string{".gemini/gentle-ai/guidance.md": staging, ".gemini/GEMINI.md": geminiUserContent})
+	svc, home := geminiUninstallService(t, map[string]string{".gemini/yiz-ai/guidance.md": staging, ".gemini/GEMINI.md": geminiUserContent})
 	if _, err := geminimodules.Publish(home); err != nil {
 		t.Fatal(err)
 	}

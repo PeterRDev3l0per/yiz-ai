@@ -6,9 +6,9 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/capabilitymanifest"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/capabilitymanifest"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 var LookPathOverride = exec.LookPath
@@ -66,7 +66,7 @@ func (a *Adapter) CapabilityManifest() capabilitymanifest.AgentCapabilityManifes
 }
 
 // InstallCommand returns the display-only command shown when Gemini CLI is
-// not detected — gentle-ai never executes this (see agentInstallStep in
+// not detected — yiz-ai never executes this (see agentInstallStep in
 // internal/cli/run.go). Gemini CLI installs via npm on all platforms;
 // postinstall scripts are blocked to mitigate supply-chain risk. The version
 // advises "latest" rather than a pin: a human reads and runs this, and a
@@ -89,12 +89,12 @@ func (a *Adapter) SystemPromptDir(homeDir string) string {
 	return filepath.Join(homeDir, ".gemini")
 }
 
-// SystemPromptFile is a gentle-ai-owned staging file Gemini CLI does not
+// SystemPromptFile is a yiz-ai-owned staging file Gemini CLI does not
 // load. Every prompt writer appends its section here, and geminimodules
 // publishes the sections as modules that ~/.gemini/GEMINI.md imports, keeping
 // that file small for Antigravity, which loads it too (#1989).
 func (a *Adapter) SystemPromptFile(homeDir string) string {
-	return filepath.Join(homeDir, ".gemini", "gentle-ai", "guidance.md")
+	return filepath.Join(homeDir, ".gemini", "yiz-ai", "guidance.md")
 }
 
 func (a *Adapter) SkillsDir(homeDir string) string {

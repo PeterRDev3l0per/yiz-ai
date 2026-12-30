@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // Support assets are the non-skill files that installed skills depend on:
@@ -99,7 +99,7 @@ func SupportFilePaths(homeDir string, adapter agents.Adapter, skillIDs []model.S
 	return append(paths, commands...), nil
 }
 
-// AllSkillCommandPaths returns every skill command gentle-ai may own for the
+// AllSkillCommandPaths returns every skill command yiz-ai may own for the
 // adapter, independent of the current selection. Uninstall and upgrade
 // snapshots use it so a deselected skill's command is still accounted for.
 func AllSkillCommandPaths(homeDir string, adapter agents.Adapter) ([]string, error) {

@@ -21,28 +21,28 @@
 | Linux (Gentoo) | emerge | Supported (install prerequisites manually) |
 | Windows 10/11 | `go install` (Go toolchain) | Supported (binary distribution held) |
 
-On Linux, support depends on which package manager is on `PATH`, not on the distribution name, so derivatives (Linux Mint, Pop!_OS, Manjaro, Rocky Linux, etc.) work too. Gentle AI checks `brew`, `apt`, `dnf`, `rpm-ostree`, `pacman`, `apk`, `zypper`, `nix`, `emerge` in that order and uses the first one it finds. `rpm-ostree` is considered only on OSTree-booted systems, where it wins over `dnf` (see [Precedence](#fedora-silverblue-rpm-ostree-notes)). "Install prerequisites manually" means that when Git, curl, or Node.js is missing, `gentle-ai install` prints a download link instead of a package-manager command. For a missing npm, it asks you to install Node.js first on every platform.
+On Linux, support depends on which package manager is on `PATH`, not on the distribution name, so derivatives (Linux Mint, Pop!_OS, Manjaro, Rocky Linux, etc.) work too. yiz-ai checks `brew`, `apt`, `dnf`, `rpm-ostree`, `pacman`, `apk`, `zypper`, `nix`, `emerge` in that order and uses the first one it finds. `rpm-ostree` is considered only on OSTree-booted systems, where it wins over `dnf` (see [Precedence](#fedora-silverblue-rpm-ostree-notes)). "Install prerequisites manually" means that when Git, curl, or Node.js is missing, `yiz-ai install` prints a download link instead of a package-manager command. For a missing npm, it asks you to install Node.js first on every platform.
 
 Release archives are currently produced for macOS and Linux only. Windows source compatibility remains supported, but official Windows executable/archive assets and Scoop publication are temporarily unavailable pending the [Authenticode restoration gate].
 
 ## OpenCode Managed Launcher
 
-When OpenCode background subagents are enabled through `gentle-ai install` or `gentle-ai sync`, Gentle AI™ writes only its own launcher files under `~/.gentle-ai/bin/`. POSIX systems use `~/.gentle-ai/bin/opencode`; Windows uses `opencode.cmd` and `opencode.ps1`. The launcher sets `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true` only when the variable is not already defined, so an explicit `false` always selects foreground execution.
+When OpenCode background subagents are enabled through `yiz-ai install` or `yiz-ai sync`, yiz-ai™ writes only its own launcher files under `~/.yiz-ai/bin/`. POSIX systems use `~/.yiz-ai/bin/opencode`; Windows uses `opencode.cmd` and `opencode.ps1`. The launcher sets `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true` only when the variable is not already defined, so an explicit `false` always selects foreground execution.
 
-On POSIX systems, including WSL, Gentle AI also persists `~/.gentle-ai/bin/` in the login profile your `SHELL` reads, inside a marked block (`# >>> gentle-ai managed OpenCode launcher >>>` … `<<<`). zsh uses `~/.zprofile`; bash uses the first existing of `~/.bash_profile`, `~/.bash_login`, or `~/.profile`, and creates `~/.profile` when none exists; `sh`, `dash`, and `ksh` use `~/.profile`. Gentle AI never modifies a profile that is a symlink, read-only, or carries an edited or duplicated block, and it does not manage other shells (such as fish) or a zsh `ZDOTDIR` outside your home. In those cases the activation report shows the `export PATH=...` line to add yourself, and `gentle-ai doctor` warns until the directory is persisted.
+On POSIX systems, including WSL, yiz-ai also persists `~/.yiz-ai/bin/` in the login profile your `SHELL` reads, inside a marked block (`# >>> yiz-ai managed OpenCode launcher >>>` … `<<<`). zsh uses `~/.zprofile`; bash uses the first existing of `~/.bash_profile`, `~/.bash_login`, or `~/.profile`, and creates `~/.profile` when none exists; `sh`, `dash`, and `ksh` use `~/.profile`. yiz-ai never modifies a profile that is a symlink, read-only, or carries an edited or duplicated block, and it does not manage other shells (such as fish) or a zsh `ZDOTDIR` outside your home. In those cases the activation report shows the `export PATH=...` line to add yourself, and `yiz-ai doctor` warns until the directory is persisted.
 
-The activation report and `gentle-ai doctor` state whether activation is effective, not only whether your OpenCode version supports it. Gentle AI replays the `PATH` edits of your startup files (zsh: `~/.zshenv`, `~/.zprofile`, `~/.zshrc`, `~/.zlogin`; bash: the login profile, plus `~/.bashrc` outside macOS; files they source are followed) and checks which `opencode` a new login shell runs:
+The activation report and `yiz-ai doctor` state whether activation is effective, not only whether your OpenCode version supports it. yiz-ai replays the `PATH` edits of your startup files (zsh: `~/.zshenv`, `~/.zprofile`, `~/.zshrc`, `~/.zlogin`; bash: the login profile, plus `~/.bashrc` outside macOS; files they source are followed) and checks which `opencode` a new login shell runs:
 
 | Status | Meaning |
 |--------|---------|
 | `ready` | New login shells run the managed launcher. |
-| `pending` | Activation is not applied yet, or no startup file puts `~/.gentle-ai/bin/` on `PATH`. |
+| `pending` | Activation is not applied yet, or no startup file puts `~/.yiz-ai/bin/` on `PATH`. |
 | `shadowed` | A startup file adds another OpenCode directory ahead of the launcher. The OpenCode installer does this when it appends `export PATH=~/.opencode/bin:$PATH` to `~/.zshrc` or `~/.bashrc`, which run after the login profile. The report names the file; remove that line or add the `export PATH=...` line after it. The OpenCode launcher activation never edits rc files. |
-| `unknown` | Gentle AI cannot verify which `opencode` new shells run. This is informational: either the OpenCode runtime could not be probed (execution stays in the foreground), the shell's startup cannot be modeled (fish, unset `SHELL`), or a startup file read after the managed block contains something that may change `PATH` but cannot be replayed statically — `eval` (for example `brew shellenv` or `mise activate`), command substitution in a `PATH` value, `PATH` changes inside a function, `case`, loop, or `else` body (pnpm, nvm), or a sourced file that cannot be resolved or read. The reason names the file; run `command -v opencode` in a new login shell to check it prints the managed launcher. |
+| `unknown` | yiz-ai cannot verify which `opencode` new shells run. This is informational: either the OpenCode runtime could not be probed (execution stays in the foreground), the shell's startup cannot be modeled (fish, unset `SHELL`), or a startup file read after the managed block contains something that may change `PATH` but cannot be replayed statically — `eval` (for example `brew shellenv` or `mise activate`), command substitution in a `PATH` value, `PATH` changes inside a function, `case`, loop, or `else` body (pnpm, nvm), or a sourced file that cannot be resolved or read. The reason names the file; run `command -v opencode` in a new login shell to check it prints the managed launcher. |
 | `unsupported` | The OpenCode version is too old, or (on Windows) its path cannot be used safely; execution stays in the foreground. |
 | `off` | Background subagents are turned off. |
 
-On Windows, `ready` means the `PATH` that new terminals inherit (machine entries, then user entries) resolves `opencode` to the managed launcher. Gentle AI refuses activation when the resolved OpenCode path contains `%`, `!`, `"`, or control characters, because `cmd.exe` would expand or split them inside `opencode.cmd`.
+On Windows, `ready` means the `PATH` that new terminals inherit (machine entries, then user entries) resolves `opencode` to the managed launcher. yiz-ai refuses activation when the resolved OpenCode path contains `%`, `!`, `"`, or control characters, because `cmd.exe` would expand or split them inside `opencode.cmd`.
 
 Deactivation and uninstall remove managed launcher files and only the unedited managed profile block; every other profile line is preserved.
 
@@ -68,7 +68,7 @@ Restart OpenCode after enabling managed activation. Start a new login shell so t
 
 ## Gentle Shell installer
 
-`gentle-ai shell install` has its own platform contract, separate from the table above:
+`yiz-ai shell install` has its own platform contract, separate from the table above:
 
 | Platform | Guide |
 | --- | --- |
@@ -81,7 +81,7 @@ Restart OpenCode after enabling managed activation. Start a new login shell so t
 - **npm global installs** do not require `sudo` on Windows (user-writable by default).
 - **curl** is pre-installed on Windows 10+ and does not require separate installation.
 - **PowerShell** is the default shell when `$SHELL` is not set.
-- **GGA on Windows** works from both Git Bash and PowerShell. gentle-ai installs a `gga.ps1` shim that automatically delegates to Git Bash, so no manual shell switching is required.
+- **GGA on Windows** works from both Git Bash and PowerShell. yiz-ai installs a `gga.ps1` shim that automatically delegates to Git Bash, so no manual shell switching is required.
 - **PowerShell source-installer output** is forced to UTF-8 and installs through Go's configured `GOBIN`/`GOPATH`.
 - **Fresh install detection** falls back to known Engram™/GGA install locations when the running process has a stale `PATH`.
 

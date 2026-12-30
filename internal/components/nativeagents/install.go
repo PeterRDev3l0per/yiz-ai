@@ -9,12 +9,12 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mutationjournal"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mutationjournal"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // NativeAgentManifest is an explicit allowlist: never enumerate the embedded agents directory.
@@ -23,7 +23,7 @@ var NativeAgentManifest = map[model.AgentID][]string{
 }
 
 // RetiredNativeAgentManifest lists the review agents earlier releases
-// installed. The installer removes a retired file only when Gentle AI owns it:
+// installed. The installer removes a retired file only when yiz-ai owns it:
 // the ownership ledger records its exact bytes. Anything else, including a
 // user's own agent under the same name, is preserved.
 var RetiredNativeAgentManifest = map[model.AgentID][]string{
@@ -64,7 +64,7 @@ type claudeModelResolver interface {
 
 // InstallNativeAgents installs only the Judgment Day native agents.
 // It never removes legacy SDD files or user-owned agents; it removes only the
-// retired review agents Gentle AI owns (see RetiredNativeAgentManifest).
+// retired review agents yiz-ai owns (see RetiredNativeAgentManifest).
 func InstallNativeAgents(home string, adapter agents.Adapter, opts InstallOptions) (InstallResult, error) {
 	if !NativeAgentsSupported(adapter.Agent()) {
 		return InstallResult{}, fmt.Errorf("unsupported native agent runtime: %s", adapter.Agent())
@@ -229,7 +229,7 @@ func renderNativeAgent(adapter agents.Adapter, name string, opts InstallOptions)
 	return content, nil
 }
 
-// removeRetiredNativeAgent removes one retired agent file when Gentle AI owns
+// removeRetiredNativeAgent removes one retired agent file when yiz-ai owns
 // it and drops its ledger entry either way, since the runtime no longer
 // manages that name. It returns the removed path and whether the ledger
 // changed. A symlink or other non-regular file is never ours to delete.

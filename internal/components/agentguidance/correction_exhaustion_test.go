@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 )
 
 // orchestrator-owns-correction-exhaustion (S1–S4) shipped-policy checks through
@@ -47,7 +47,7 @@ func TestRenderedGateGivesTheParentTheExhaustedWorkerLoop(t *testing.T) {
 		}
 		for _, mode := range []string{"full delegation", "organic", "Organic", "delegation mode", "relaunch"} {
 			if strings.Contains(bounds, mode) {
-				t.Errorf("%s Correction bounds names %q (no delegation modes in Gentle AI; launch, never relaunch)", name, mode)
+				t.Errorf("%s Correction bounds names %q (no delegation modes in yiz-ai; launch, never relaunch)", name, mode)
 			}
 		}
 	}
@@ -58,18 +58,18 @@ func TestRenderedGateGivesTheParentTheExhaustedWorkerLoop(t *testing.T) {
 func TestWorkerReturnsExhaustionWithACauseAndSeparatesREDConstruction(t *testing.T) {
 	t.Parallel()
 
-	worker, err := assets.Read("opencode/agents/gentle-ai-worker.md")
+	worker, err := assets.Read("opencode/agents/yiz-ai-worker.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{workerProgress, workerStop, workerHandoff} {
 		if count := strings.Count(worker, want); count != 1 {
-			t.Errorf("gentle-ai-worker carries %q %d times, want 1", want, count)
+			t.Errorf("yiz-ai-worker carries %q %d times, want 1", want, count)
 		}
 	}
 	for _, banned := range []string{"explicit human authorization", "human-controlled", "fix it inline", "one correction attempt per failing check"} {
 		if strings.Contains(worker, banned) {
-			t.Errorf("gentle-ai-worker still says %q", banned)
+			t.Errorf("yiz-ai-worker still says %q", banned)
 		}
 	}
 }

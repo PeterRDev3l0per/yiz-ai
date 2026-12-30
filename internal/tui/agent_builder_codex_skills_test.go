@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // TestAgentBuilderSkillsDir_CodexHonorsCodexHome pins issue #5031 for the

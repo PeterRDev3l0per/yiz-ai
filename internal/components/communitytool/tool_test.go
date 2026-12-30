@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
 )
 
 // TestMain neutralizes ambient agent runtime-dir overrides (PI_CODING_AGENT_DIR,
@@ -25,7 +25,7 @@ import (
 // subprocess re-exec path below runs before any such t.Setenv takes effect.
 func TestMain(m *testing.M) {
 	testenv.Isolate()
-	if mode := os.Getenv("GENTLE_AI_CODEGRAPH_TEST_HELPER"); mode != "" {
+	if mode := os.Getenv("YIZ_AI_CODEGRAPH_TEST_HELPER"); mode != "" {
 		runCodeGraphTestHelper(mode)
 		os.Exit(0)
 	}
@@ -49,7 +49,7 @@ func runCodeGraphTestHelper(mode string) {
 		if mode == "stall-initialize" || mode == "stall-tools-list" && strings.Contains(request, `"id":2`) {
 			time.Sleep(24 * time.Hour)
 		}
-		response := os.Getenv("GENTLE_AI_CODEGRAPH_TEST_RESPONSE")
+		response := os.Getenv("YIZ_AI_CODEGRAPH_TEST_RESPONSE")
 		if response == "" && strings.Contains(request, `"id":1`) {
 			response = `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26","capabilities":{},"serverInfo":{"name":"fake","version":"1"}}}`
 		} else if response == "" && strings.Contains(request, `"id":2`) {
@@ -205,8 +205,8 @@ func TestCodeGraphGuidanceContainsLazyInitAndUsageRules(t *testing.T) {
 		"Do not initialize CodeGraph in `$HOME`, temporary directories, or non-project folders",
 		"<project-root>/.codegraph/",
 		"before any broad Read/Glob/Grep filesystem exploration",
-		"immediately run `gentle-ai codegraph init --cwd <project-root>`",
-		"gentle-ai codegraph init --cwd <project-root>",
+		"immediately run `yiz-ai codegraph init --cwd <project-root>`",
+		"yiz-ai codegraph init --cwd <project-root>",
 		"codegraph_explore",
 		"call paths, and blast-radius context",
 		"invoke the upstream CLI directly",
@@ -219,7 +219,7 @@ func TestCodeGraphGuidanceContainsLazyInitAndUsageRules(t *testing.T) {
 		"`codegraph callees`",
 		"`codegraph impact`",
 		"`codegraph affected`",
-		"Do not use `gentle-ai codegraph` as a general proxy",
+		"Do not use `yiz-ai codegraph` as a general proxy",
 		"Never run or recommend destructive or administrative lifecycle commands",
 		"`codegraph uninit`",
 		"`codegraph install`",
@@ -338,7 +338,7 @@ func TestCodeGraphGuidanceInjectsForRepresentativeAgents(t *testing.T) {
 			t.Fatalf("ReadFile(%q) error = %v", path, err)
 		}
 		text := string(content)
-		if !strings.Contains(text, "<!-- gentle-ai:codegraph-guidance -->") || !strings.Contains(text, "gentle-ai codegraph init --cwd <project-root>") {
+		if !strings.Contains(text, "<!-- yiz-ai:codegraph-guidance -->") || !strings.Contains(text, "yiz-ai codegraph init --cwd <project-root>") {
 			t.Fatalf("%q missing CodeGraph guidance:\n%s", path, text)
 		}
 	}
@@ -380,7 +380,7 @@ func TestCodeGraphGuidanceInjectRemovesLegacySkipBlock(t *testing.T) {
 			t.Fatalf("legacy CodeGraph guidance %q was not removed:\n%s", stale, text)
 		}
 	}
-	for _, want := range []string{"custom notes", "more notes", "<!-- gentle-ai:codegraph-guidance -->", "gentle-ai codegraph init --cwd <project-root>"} {
+	for _, want := range []string{"custom notes", "more notes", "<!-- yiz-ai:codegraph-guidance -->", "yiz-ai codegraph init --cwd <project-root>"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("updated guidance missing %q:\n%s", want, text)
 		}
@@ -427,7 +427,7 @@ func TestCodeGraphGuidanceInjectRemovesUnmarkedUpstreamDuplicateBlock(t *testing
 			t.Fatalf("unmarked upstream CodeGraph guidance %q was not removed:\n%s", stale, text)
 		}
 	}
-	for _, want := range []string{"custom notes", "## CodeGraph manual notes", "This manual section is unrelated and must stay.", "more notes", "<!-- gentle-ai:codegraph-guidance -->", "gentle-ai codegraph init --cwd <project-root>"} {
+	for _, want := range []string{"custom notes", "## CodeGraph manual notes", "This manual section is unrelated and must stay.", "more notes", "<!-- yiz-ai:codegraph-guidance -->", "yiz-ai codegraph init --cwd <project-root>"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("updated guidance missing %q:\n%s", want, text)
 		}
@@ -474,7 +474,7 @@ func TestCodeGraphGuidanceInjectPreservesManualNotesInsideUnmarkedCodeGraphSecti
 			t.Fatalf("unmarked upstream CodeGraph guidance %q was not removed:\n%s", stale, text)
 		}
 	}
-	for _, want := range []string{"custom notes", "Manual note: keep CodeGraph indexes outside throwaway directories.", "Manual note: rerun `codegraph sync` after large refactors.", "more notes", "<!-- gentle-ai:codegraph-guidance -->", "gentle-ai codegraph init --cwd <project-root>"} {
+	for _, want := range []string{"custom notes", "Manual note: keep CodeGraph indexes outside throwaway directories.", "Manual note: rerun `codegraph sync` after large refactors.", "more notes", "<!-- yiz-ai:codegraph-guidance -->", "yiz-ai codegraph init --cwd <project-root>"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("updated guidance missing %q:\n%s", want, text)
 		}
@@ -528,7 +528,7 @@ func TestCodeGraphGuidanceInjectPreservesManualNoteBoundaryBeforeNextHeading(t *
 			t.Fatalf("manual note boundary contains invalid separator %q:\n%s", broken, text)
 		}
 	}
-	for _, want := range []string{"custom notes", "This section must remain separate.", "<!-- gentle-ai:codegraph-guidance -->", "gentle-ai codegraph init --cwd <project-root>"} {
+	for _, want := range []string{"custom notes", "This section must remain separate.", "<!-- yiz-ai:codegraph-guidance -->", "yiz-ai codegraph init --cwd <project-root>"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("updated guidance missing %q:\n%s", want, text)
 		}
@@ -575,7 +575,7 @@ func TestCodeGraphGuidanceInjectPreservesManualNotesBeforeUnmarkedUpstreamDuplic
 			t.Fatalf("unmarked upstream CodeGraph guidance %q was not removed:\n%s", stale, text)
 		}
 	}
-	for _, want := range []string{"custom notes", "Manual note: always inspect the project root before using generated indexes.", "Manual note: never initialize CodeGraph in scratch directories.", "more notes", "<!-- gentle-ai:codegraph-guidance -->", "gentle-ai codegraph init --cwd <project-root>"} {
+	for _, want := range []string{"custom notes", "Manual note: always inspect the project root before using generated indexes.", "Manual note: never initialize CodeGraph in scratch directories.", "more notes", "<!-- yiz-ai:codegraph-guidance -->", "yiz-ai codegraph init --cwd <project-root>"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("updated guidance missing %q:\n%s", want, text)
 		}
@@ -621,7 +621,7 @@ func TestCodeGraphGuidanceInjectPreservesManualNotesInterleavedWithUnmarkedUpstr
 			t.Fatalf("unmarked upstream CodeGraph guidance %q was not removed:\n%s", stale, text)
 		}
 	}
-	for _, want := range []string{"custom notes", "Manual note: prefer the MCP tool when it returns exact source.", "Manual note: shell fallback is okay after CodeGraph initialization fails.", "more notes", "<!-- gentle-ai:codegraph-guidance -->", "gentle-ai codegraph init --cwd <project-root>"} {
+	for _, want := range []string{"custom notes", "Manual note: prefer the MCP tool when it returns exact source.", "Manual note: shell fallback is okay after CodeGraph initialization fails.", "more notes", "<!-- yiz-ai:codegraph-guidance -->", "yiz-ai codegraph init --cwd <project-root>"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("updated guidance missing %q:\n%s", want, text)
 		}
@@ -682,12 +682,12 @@ func TestDetectStatusReportsCLIAndPerAgentWiring(t *testing.T) {
 	mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
 	mustWrite(t, filepath.Join(home, ".claude", "CLAUDE.md"), strings.Join([]string{
 		"existing Claude guidance",
-		"<!-- gentle-ai:codegraph-guidance -->",
-		"CodeGraph guidance with `gentle-ai codegraph init --cwd <project-root>`",
-		"<!-- /gentle-ai:codegraph-guidance -->",
+		"<!-- yiz-ai:codegraph-guidance -->",
+		"CodeGraph guidance with `yiz-ai codegraph init --cwd <project-root>`",
+		"<!-- /yiz-ai:codegraph-guidance -->",
 	}, "\n"))
 	mustWrite(t, filepath.Join(home, ".config", "opencode", "opencode.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), "<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n")
+	mustWrite(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), "<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n")
 
 	status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(name string) (string, error) {
 		if name != "codegraph" {
@@ -718,7 +718,7 @@ func TestDetectStatusRecognizesOpenCodeJSONCWiring(t *testing.T) {
   // user comment
   "mcp": {"codegraph": {"type": "local", "command": ["codegraph", "serve", "--mcp"], "enabled": true,},},
 }`)
-	mustWrite(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), "<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n")
+	mustWrite(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), "<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n")
 
 	status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(string) (string, error) {
 		return "/bin/codegraph", nil
@@ -732,7 +732,7 @@ func TestDetectStatusRecognizesOpenCodeJSONCWiring(t *testing.T) {
 func TestDetectStatusRejectsDisabledOpenCodeWiring(t *testing.T) {
 	home := t.TempDir()
 	mustWrite(t, filepath.Join(home, ".config", "opencode", "opencode.json"), `{"mcp":{"codegraph":{"type":"local","command":["codegraph","serve","--mcp"],"enabled":false}}}`)
-	mustWrite(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), "<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n")
+	mustWrite(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), "<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n")
 
 	status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(string) (string, error) {
 		return "/bin/codegraph", nil
@@ -846,7 +846,7 @@ func TestInstallRecordsTargetedOpenCodeReconciliation(t *testing.T) {
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	mustWrite(t, settingsPath, `{}`)
 	mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-	mustWrite(t, filepath.Join(home, ".claude", "CLAUDE.md"), "<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n")
+	mustWrite(t, filepath.Join(home, ".claude", "CLAUDE.md"), "<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n")
 
 	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
 		mustWrite(t, settingsPath, `{"mcp":{"codegraph":{"type":"local","command":["codegraph","serve","--mcp"],"enabled":true}}}`)
@@ -1020,9 +1020,9 @@ func TestInstallRefreshesOldCodeGraphGuidanceMarker(t *testing.T) {
 	mustWrite(t, filepath.Join(home, ".config", "opencode", "opencode.json"), `{}`)
 	mustWrite(t, agentsPath, strings.Join([]string{
 		"user content",
-		"<!-- gentle-ai:codegraph-guidance -->",
+		"<!-- yiz-ai:codegraph-guidance -->",
 		"old CodeGraph prompt",
-		"<!-- /gentle-ai:codegraph-guidance -->",
+		"<!-- /yiz-ai:codegraph-guidance -->",
 	}, "\n"))
 
 	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
@@ -1046,7 +1046,7 @@ func TestInstallRefreshesOldCodeGraphGuidanceMarker(t *testing.T) {
 	if strings.Contains(text, "old CodeGraph prompt") {
 		t.Fatalf("old guidance was not replaced:\n%s", text)
 	}
-	if !strings.Contains(text, "immediately run `gentle-ai codegraph init --cwd <project-root>`") || !strings.Contains(text, "user content") {
+	if !strings.Contains(text, "immediately run `yiz-ai codegraph init --cwd <project-root>`") || !strings.Contains(text, "user content") {
 		t.Fatalf("latest guidance/user content missing after refresh:\n%s", text)
 	}
 }
@@ -1340,7 +1340,7 @@ func TestInstallSuccessfulStaleUpgradeDoesNotAskForTheUpgradeAgain(t *testing.T)
 	if !hasManualActionContaining(result.ManualActions, "CodeGraph was upgraded from 0.9.3") {
 		t.Fatalf("ManualActions = %#v, want the completed upgrade named", result.ManualActions)
 	}
-	if !hasManualActionContaining(result.ManualActions, "rerun Gentle AI to restore explicit target selection") {
+	if !hasManualActionContaining(result.ManualActions, "rerun yiz-ai to restore explicit target selection") {
 		t.Fatalf("ManualActions = %#v, want the rerun guidance", result.ManualActions)
 	}
 }

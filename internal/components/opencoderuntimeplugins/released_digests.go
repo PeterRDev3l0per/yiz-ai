@@ -6,11 +6,11 @@ package opencoderuntimeplugins
 // earlier ones.
 var releasedPluginDigests = map[string][]string{
 	"model-variants.ts": {
-		"47bad2b6a0ebc13cb921174b8b2d61628767b312edd2373a426b6979e5df170d", // plugins/
-		"6c894d141b97b67f2689b41afc79579ce3be2f3aa57aa2de9586645fbf0b18f4", // plugins-v2/
+		"eba140aeca9465fa64464c829b308c5e4b1ae062bc846f6aebf22f9104be7ee3", // plugins/
+		"a1dd4d2b57a711696a950c4778dee744de048e62e5e2fd4b12ad0d4c78caab6d", // plugins-v2/
 	},
 	"skill-registry.ts": {
-		"1164d2b0221e31e9ad1fdb6b88d1ae0fcd7071bd872fc17c49aa9b18d6d0551d", // plugins/
-		"edee3cede7b8f1a847e1e52fc11e82d0a89d36e84248aefc0329f1cabaf616d3", // plugins-v2/
+		"418b0a59a5e33c0bd8ca685c84f29be3bc17b4be447239a520682593da3225d7", // plugins/
+		"302e90e639f1afee027a1a785b9b7fc7643081dac5dbed43337047c1a3eecfe1", // plugins-v2/
 	},
 }

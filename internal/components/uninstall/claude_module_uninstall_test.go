@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // #5256 U2c: a complete Claude uninstall retires the user-global module pilot
@@ -123,7 +123,7 @@ func requireFullRemovalKeepsEditedModule(t *testing.T, edited string) {
 		t.Fatal(err)
 	}
 	routing := readTestFile(t, corePath)
-	routing = routing[strings.Index(routing, "<!-- gentle-ai:agent-routing -->"):]
+	routing = routing[strings.Index(routing, "<!-- yiz-ai:agent-routing -->"):]
 
 	result, err := svc.PartialUninstall([]model.AgentID{model.AgentClaudeCode}, nil)
 	if err != nil {
@@ -176,8 +176,8 @@ func requireFullRemovalKeepsEditedModule(t *testing.T, edited string) {
 func seedEarlierClaudeModules(t *testing.T, home string) {
 	t.Helper()
 	_, err := agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, agentguidance.RoutingOptions{CodexGlobalModules: true})
-	owned := filepath.Join(home, ".claude", "gentle-ai")
-	if err := errors.Join(err, os.Rename(filepath.Join(home, ".codex", "gentle-ai"), owned)); err != nil {
+	owned := filepath.Join(home, ".claude", "yiz-ai")
+	if err := errors.Join(err, os.Rename(filepath.Join(home, ".codex", "yiz-ai"), owned)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -190,14 +190,14 @@ func TestClaudeUninstallLeavesMonolithicInstallUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path := range snapshots.existed {
-		if strings.Contains(path, filepath.Join(".claude", "gentle-ai")) {
+		if strings.Contains(path, filepath.Join(".claude", "yiz-ai")) {
 			t.Fatalf("monolithic uninstall planned module path %s", path)
 		}
 	}
 	if readTestFile(t, corePath) != before {
 		t.Fatal("monolithic orchestrator guidance changed")
 	}
-	if _, err := os.Lstat(filepath.Join(home, ".claude", "gentle-ai")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(home, ".claude", "yiz-ai")); !os.IsNotExist(err) {
 		t.Fatalf("monolithic uninstall created module storage: %v", err)
 	}
 }

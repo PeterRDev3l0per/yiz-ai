@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/versions"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/versions"
 )
 
 // cmdLookPath, osStat, osGetenv, and cmdGoVersion are package-level vars for testability.
@@ -56,15 +56,15 @@ func (profileResolver) ResolveAgentInstall(profile system.PlatformProfile, agent
 	}
 }
 
-// resolveClaudeCodeInstall returns the npm install command sequence gentle-ai
-// shows for Claude Code — display text only, never executed by gentle-ai
+// resolveClaudeCodeInstall returns the npm install command sequence yiz-ai
+// shows for Claude Code — display text only, never executed by yiz-ai
 // (see agentInstallStep in internal/cli/run.go). On Linux with system npm,
 // sudo is required. With nvm/fnm/volta, it is not. On Windows and macOS,
 // sudo is never needed.
 //
 // --ignore-scripts blocks postinstall hooks, the primary supply-chain attack
 // vector for npm packages. The version advises "latest" rather than a pin:
-// a pin only guarded against a tampered "latest" tag when gentle-ai itself
+// a pin only guarded against a tampered "latest" tag when yiz-ai itself
 // ran the command unattended. Now a human reads and runs it, and a stale
 // hardcoded version goes wrong the moment a newer release ships (the same
 // drift this shape fixed for Codex's GPT-5.6 update advice).

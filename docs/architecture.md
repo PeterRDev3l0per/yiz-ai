@@ -10,7 +10,7 @@
 ## Architecture
 
 ```
-cmd/gentle-ai/             CLI entrypoint
+cmd/yiz-ai/             CLI entrypoint
 internal/
   app/                     Command dispatch + runtime wiring
   model/                   Domain types (agents, components, skills, presets, personas)
@@ -29,7 +29,7 @@ internal/
     geminimodules/         Gemini CLI guidance published as modules GEMINI.md imports
     nativeagents/          Judgment Day native agents and their ownership ledger
     communitytool/         Community tool install/guidance/config orchestration
-    opencodeagents/        OpenCode-compatible agents owned by gentle-ai
+    opencodeagents/        OpenCode-compatible agents owned by yiz-ai
     opencodedefault/       OpenCode default_agent ownership and custom agent discovery
     opencodeplugin/        OpenCode TUI plugin registration/local plugin helpers
     opencoderuntimeplugins/  Names and eligibility of managed OpenCode runtime plugins
@@ -63,10 +63,10 @@ go test ./...
 RUN_FULL_E2E=1 RUN_BACKUP_TESTS=1 ./e2e/docker-test.sh
 
 # Dry-run smoke test (macOS/Linux)
-gentle-ai install --dry-run --agent claude-code --preset minimal
+yiz-ai install --dry-run --agent claude-code --preset minimal
 
 # Dry-run smoke test (Windows PowerShell)
-gentle-ai.exe install --dry-run --agent claude-code --preset minimal
+yiz-ai.exe install --dry-run --agent claude-code --preset minimal
 ```
 
 Test coverage is broad and changes frequently. Keep this section qualitative unless counts are generated automatically:

@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mutationjournal"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mutationjournal"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // UninstallResult summarizes what the 4-layer engine touched.
@@ -232,7 +232,7 @@ func stageDirectoryRemoval(journal *mutationjournal.Journal, path string) (*stag
 	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
 		return nil, fmt.Errorf("refuse non-directory removal target %q", path)
 	}
-	temp, err := os.CreateTemp(filepath.Dir(path), ".gentle-ai-uninstall-*")
+	temp, err := os.CreateTemp(filepath.Dir(path), ".yiz-ai-uninstall-*")
 	if err != nil {
 		return nil, fmt.Errorf("reserve staging path for %q: %w", path, err)
 	}

@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // ConfigSnapshot is the file-backed OpenCode configuration view shared by UI,
@@ -350,7 +350,7 @@ func legacyConfiguredAssignments(root map[string]any) map[string]AssignmentPrese
 	for name, raw := range agentRaw {
 		key := name
 		if name == "sdd-orchestrator" {
-			key = "gentle-orchestrator"
+			key = "yiz-orchestrator"
 		}
 		def, ok := raw.(map[string]any)
 		if !ok {
@@ -381,7 +381,7 @@ func legacyConfiguredAssignments(root map[string]any) map[string]AssignmentPrese
 
 func looksLikeManagedOpenCodeAgent(name string, def map[string]any) bool {
 	hidden, ok := def["hidden"].(bool)
-	if !ok || (!hidden && !strings.HasPrefix(name, "gentle-ai-")) {
+	if !ok || (!hidden && !strings.HasPrefix(name, "yiz-ai-")) {
 		return false
 	}
 	if _, ok := def["prompt"].(string); !ok {
@@ -414,8 +414,8 @@ func managedConfigPriority(path string) int {
 
 func managedOpenCodeAgentKeys() []string {
 	keys := []string{
-		"gentle-orchestrator", "sdd-orchestrator",
-		"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker",
+		"yiz-orchestrator", "sdd-orchestrator",
+		"yiz-ai-explore", "yiz-ai-verify", "yiz-ai-worker",
 	}
 	keys = append(keys, SDDPhases()...)
 	keys = append(keys, JDPhases()...)

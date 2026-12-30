@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 )
 
 // redirectedAppDataFixture models a Windows profile whose %APPDATA% and

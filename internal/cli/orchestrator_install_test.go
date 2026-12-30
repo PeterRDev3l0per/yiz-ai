@@ -7,16 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 const (
-	orchestratorOpenMarker       = "<!-- gentle-ai:orchestrator -->"
-	legacyOrchestratorOpenMarker = "<!-- gentle-ai:sdd-orchestrator -->"
+	orchestratorOpenMarker       = "<!-- yiz-ai:orchestrator -->"
+	legacyOrchestratorOpenMarker = "<!-- yiz-ai:sdd-orchestrator -->"
 )
 
 // orchestratorRuntimesForInstall lists every runtime whose installed prompt
@@ -175,7 +175,7 @@ func TestInstallAndSyncDeliverOrchestratorOnceForEveryRuntime(t *testing.T) {
 			if !strings.Contains(prompt, "Use at most one scoped independent read-only assumption challenge") {
 				t.Fatal("installed prompt lost the ODD assumption challenge")
 			}
-			for _, forbidden := range []string{"gentle-ai review", "RDD", "receipt", "refuter", "native review"} {
+			for _, forbidden := range []string{"yiz-ai review", "RDD", "receipt", "refuter", "native review"} {
 				if strings.Contains(prompt, forbidden) {
 					t.Errorf("installed prompt carries %q", forbidden)
 				}

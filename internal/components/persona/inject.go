@@ -7,11 +7,11 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 type InjectionResult struct {
@@ -26,13 +26,13 @@ func outputStyleOverlayJSON(name string) []byte {
 }
 
 // openCodeAgentOverlayJSON defines the Tab-switchable persona agent for OpenCode.
-// SDD is installed separately by the SDD component as "gentle-orchestrator";
+// SDD is installed separately by the SDD component as "yiz-orchestrator";
 // persona injection must not create legacy SDD conductor keys.
 var openCodeAgentOverlayJSON = []byte("{\n  \"agent\": {\n    \"gentleman\": {\n      \"mode\": \"primary\",\n      \"description\": \"Senior Architect mentor - helpful first, challenging when it matters\",\n      \"prompt\": \"{file:./AGENTS.md}\"\n    }\n  }\n}\n")
 
 // Inject performs a full persona injection: the marker-bound markdown block,
 // the OpenCode `gentleman` agent definition in settings JSON, AND
-// the Claude Code output-style overlay. Used by `gentle-ai install`.
+// the Claude Code output-style overlay. Used by `yiz-ai install`.
 func Inject(homeDir string, adapter agents.Adapter, persona model.PersonaID) (InjectionResult, error) {
 	return injectInternal(homeDir, adapter, persona, false, "")
 }
@@ -43,7 +43,7 @@ func InjectAtSettingsPath(homeDir string, adapter agents.Adapter, persona model.
 	return injectInternal(homeDir, adapter, persona, false, settingsPath)
 }
 
-// InjectForSync regenerates the persona assets that `gentle-ai sync` is
+// InjectForSync regenerates the persona assets that `yiz-ai sync` is
 // allowed to touch. It writes:
 //   - The marker-bound persona block in the agent's prompt file (markdown).
 //   - The Gentleman output-style file + outputStyle settings overlay (Claude
@@ -51,7 +51,7 @@ func InjectAtSettingsPath(homeDir string, adapter agents.Adapter, persona model.
 //
 // It deliberately skips the OpenCode `gentleman` agent definition in
 // opencode.json: that JSON merge shares the "agent" key with
-// SDD's gentle-orchestrator overlay, so running both in the same sync clobbers
+// SDD's yiz-orchestrator overlay, so running both in the same sync clobbers
 // each other's entries and breaks idempotency. That overlay remains an
 // install-only concern.
 func InjectForSync(homeDir string, adapter agents.Adapter, persona model.PersonaID) (InjectionResult, error) {
@@ -153,7 +153,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 
 		// Codex shares ~/.codex/AGENTS.md with user-authored content and with
 		// other managed sections (engram, SDD) that are appended after persona.
-		// The persona must therefore live inside a <!-- gentle-ai:persona -->
+		// The persona must therefore live inside a <!-- yiz-ai:persona -->
 		// marker section instead of owning the whole file, so install, sync and
 		// uninstall can replace or remove exactly the managed persona content
 		// (issue #981). This mirrors the OpenCode handling above.
@@ -209,7 +209,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 
 	// 2. OpenCode agent definitions — Tab-switchable agents in settings.
 	// Gentleman overlay creation remains install-only because this overlay shares
-	// the "agent" key in opencode.json with SDD's gentle-orchestrator overlay.
+	// the "agent" key in opencode.json with SDD's yiz-orchestrator overlay.
 	// Sync only performs narrow cleanup: OpenCode removes stale gentleman tools,
 	// while non-gentleman personas remove agent.gentleman entirely.
 	if adapter.Agent() == model.AgentOpenCode && persona != model.PersonaCustom {
@@ -307,11 +307,11 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 }
 
 func injectPersonaBeforeManagedSections(existing, content string) string {
-	if strings.Contains(existing, "<!-- gentle-ai:persona -->") {
+	if strings.Contains(existing, "<!-- yiz-ai:persona -->") {
 		return filemerge.InjectMarkdownSection(existing, "persona", content)
 	}
 
-	firstMarkerIdx := strings.Index(existing, "<!-- gentle-ai:")
+	firstMarkerIdx := strings.Index(existing, "<!-- yiz-ai:")
 	if firstMarkerIdx < 0 {
 		return filemerge.InjectMarkdownSection(existing, "persona", content)
 	}
@@ -544,7 +544,7 @@ var osReadFile = func(path string) ([]byte, error) {
 }
 
 // preserveManagedSections checks whether the existing file content has
-// gentle-ai managed sections (SDD orchestrator, engram protocol, etc.) and
+// yiz-ai managed sections (SDD orchestrator, engram protocol, etc.) and
 // returns new content that preserves those sections while replacing only the
 // persona text before them. Returns ("", false) when no preservation is needed
 // (empty file, Gentleman persona, or no managed markers found).
@@ -553,7 +553,7 @@ func preserveManagedSections(existing, newPersona string, persona model.PersonaI
 		return "", false
 	}
 
-	idx := strings.Index(existing, "<!-- gentle-ai:")
+	idx := strings.Index(existing, "<!-- yiz-ai:")
 	if idx < 0 {
 		return "", false
 	}
@@ -562,7 +562,7 @@ func preserveManagedSections(existing, newPersona string, persona model.PersonaI
 	// section in the preserved tail is a second copy. Older releases that
 	// appended sections to the shared ~/.gemini/GEMINI.md left one (#5608).
 	managedSuffix := existing[idx:]
-	if strings.Contains(managedSuffix, "<!-- /gentle-ai:persona -->") {
+	if strings.Contains(managedSuffix, "<!-- /yiz-ai:persona -->") {
 		managedSuffix = strings.TrimLeft(filemerge.InjectMarkdownSection(managedSuffix, "persona", ""), "\n")
 		if managedSuffix == "" {
 			return newPersona, true

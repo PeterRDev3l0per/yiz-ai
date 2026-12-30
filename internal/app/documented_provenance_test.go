@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // Provenance rule (#2524, root 4 of #2440): a runtime's rendered surface must
@@ -104,7 +104,7 @@ func TestRenderedSurfaceNamesOnlyItsOwnRuntime(t *testing.T) {
 		}
 
 		if raw := len(rawAgentBindingRegexp.FindAllString(string(content), -1)); raw != found {
-			t.Errorf("golden:%s carries %d --agent bindings but only %d sit inside extractable gentle-ai invocations; the difference is invisible to this rule and must be moved into a documented invocation or removed", name, raw, found)
+			t.Errorf("golden:%s carries %d --agent bindings but only %d sit inside extractable yiz-ai invocations; the difference is invisible to this rule and must be moved into a documented invocation or removed", name, raw, found)
 		}
 	}
 }

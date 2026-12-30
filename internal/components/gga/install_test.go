@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/versions"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/versions"
 )
 
 // resolveGitBashForTest derives the Git Bash path the same way the installcmd

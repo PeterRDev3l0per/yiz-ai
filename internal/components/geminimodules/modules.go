@@ -1,10 +1,10 @@
-// Package geminimodules delivers the Gentle AI guidance staged for Gemini CLI
+// Package geminimodules delivers the yiz-ai guidance staged for Gemini CLI
 // as module files that ~/.gemini/GEMINI.md imports.
 //
-// Every Gentle AI prompt writer targets the adapter's SystemPromptFile, a
+// Every yiz-ai prompt writer targets the adapter's SystemPromptFile, a
 // staging file nothing loads. Publish splits it, in order, into
-// ~/.gemini/gentle-ai/NN-<section-id>.md and keeps one managed block of
-// `@./gentle-ai/...` import lines in GEMINI.md, which Gemini CLI expands.
+// ~/.gemini/yiz-ai/NN-<section-id>.md and keeps one managed block of
+// `@./yiz-ai/...` import lines in GEMINI.md, which Gemini CLI expands.
 package geminimodules
 
 import (
@@ -16,11 +16,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/managedownership"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/managedownership"
 )
 
-// ImportSectionID marks the only Gentle AI block GEMINI.md keeps.
+// ImportSectionID marks the only yiz-ai block GEMINI.md keeps.
 const ImportSectionID = "gemini-cli-imports"
 
 // ownedModulePattern is the only name shape Publish writes inside ModulesDir
@@ -47,8 +47,8 @@ func (r *Result) add(path string) {
 // RootPath is the GEMINI.md Gemini CLI loads globally.
 func RootPath(baseDir string) string { return filepath.Join(baseDir, ".gemini", "GEMINI.md") }
 
-// ModulesDir is the Gentle AI-owned directory holding the modules.
-func ModulesDir(baseDir string) string { return filepath.Join(baseDir, ".gemini", "gentle-ai") }
+// ModulesDir is the yiz-ai-owned directory holding the modules.
+func ModulesDir(baseDir string) string { return filepath.Join(baseDir, ".gemini", "yiz-ai") }
 
 // StagingPath is the Gemini CLI adapter's SystemPromptFile, inside ModulesDir
 // but outside the owned module names.
@@ -86,7 +86,7 @@ func Render(staging string) []Module {
 	return modules
 }
 
-// stripSections removes every complete gentle-ai marker section, preserving
+// stripSections removes every complete yiz-ai marker section, preserving
 // every byte outside them.
 func stripSections(content string) string {
 	for _, section := range Sections(content) {
@@ -97,9 +97,9 @@ func stripSections(content string) string {
 
 // Publish renders the staging file into ModulesDir, removes the owned modules
 // it no longer produces, and rewrites GEMINI.md as one import block followed
-// by the content outside Gentle AI marker sections. Before any write it
+// by the content outside yiz-ai marker sections. Before any write it
 // refuses a module path holding other bytes the manifest does not prove
-// Gentle AI wrote. A missing or emptied staging file retires every owned
+// yiz-ai wrote. A missing or emptied staging file retires every owned
 // module and the import block; a GEMINI.md without one is left to migration.
 func Publish(baseDir string) (Result, error) {
 	staging, err := os.ReadFile(StagingPath(baseDir))
@@ -118,7 +118,7 @@ func Publish(baseDir string) (Result, error) {
 			return Result{}, err
 		}
 		if exists && !owned && string(data) != module.Content {
-			return Result{}, fmt.Errorf("refuse to overwrite %q: Gentle AI did not write it or it was edited; move it out of %s and rerun", filepath.Join(dir, module.Name), dir)
+			return Result{}, fmt.Errorf("refuse to overwrite %q: yiz-ai did not write it or it was edited; move it out of %s and rerun", filepath.Join(dir, module.Name), dir)
 		}
 	}
 	result := Result{}
@@ -127,7 +127,7 @@ func Publish(baseDir string) (Result, error) {
 	for _, module := range modules {
 		path := filepath.Join(dir, module.Name)
 		files[module.Name] = managedownership.Hash([]byte(module.Content))
-		imports += "@./gentle-ai/" + module.Name + "\n"
+		imports += "@./yiz-ai/" + module.Name + "\n"
 		write, err := filemerge.WriteFileAtomic(path, []byte(module.Content), 0o644)
 		if err != nil {
 			return result, fmt.Errorf("write Gemini CLI module %q: %w", path, err)
@@ -155,7 +155,7 @@ func Publish(baseDir string) (Result, error) {
 		result.add(manifestPath(baseDir))
 	}
 	if len(modules) == 0 {
-		// Only an emptied directory goes; it is Gentle AI's own, and the
+		// Only an emptied directory goes; it is yiz-ai's own, and the
 		// files it held are already reported.
 		_ = os.Remove(dir)
 	}
@@ -165,7 +165,7 @@ func Publish(baseDir string) (Result, error) {
 	if err != nil && !os.IsNotExist(err) {
 		return result, fmt.Errorf("read %q: %w", root, err)
 	}
-	if imports == "" && !strings.Contains(string(raw), "<!-- gentle-ai:"+ImportSectionID+" -->") {
+	if imports == "" && !strings.Contains(string(raw), "<!-- yiz-ai:"+ImportSectionID+" -->") {
 		return result, nil
 	}
 	updated := stripSections(string(raw))
@@ -197,7 +197,7 @@ func Retire(baseDir string) (Result, error) {
 	return result, err
 }
 
-// OwnedModulePaths lists the module files the manifest proves Gentle AI
+// OwnedModulePaths lists the module files the manifest proves yiz-ai
 // wrote, unchanged since.
 func OwnedModulePaths(baseDir string) ([]string, error) {
 	ledger, err := readManifest(baseDir)

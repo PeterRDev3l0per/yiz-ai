@@ -12,12 +12,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencoderuntime "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencoderuntime "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 func TestCodexODDRoutingInjectionPreservesUserTextAndResync(t *testing.T) {
@@ -47,7 +47,7 @@ func TestCodexODDRoutingInjectionPreservesUserTextAndResync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{personal, "<!-- gentle-ai:agent-routing -->", "| `odd-worker` | `gpt-custom-worker` | `xhigh` |", "| `odd-explorer` | `gpt-custom-cheap` |", "| `odd-verify` | `gpt-custom-strong` |"} {
+	for _, want := range []string{personal, "<!-- yiz-ai:agent-routing -->", "| `odd-worker` | `gpt-custom-worker` | `xhigh` |", "| `odd-explorer` | `gpt-custom-cheap` |", "| `odd-verify` | `gpt-custom-strong` |"} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("installed guidance missing %q", want)
 		}
@@ -125,7 +125,7 @@ func TestRoutingSyncDropsLegacyTopLevelRemoteAuthorizationSection(t *testing.T) 
 				t.Fatal(err)
 			}
 			const personal = "# Personal instructions\nNever deploy.\n"
-			seed := personal + "\n<!-- gentle-ai:remote-authorization -->\n" + legacy + "\n<!-- /gentle-ai:remote-authorization -->\n"
+			seed := personal + "\n<!-- yiz-ai:remote-authorization -->\n" + legacy + "\n<!-- /yiz-ai:remote-authorization -->\n"
 			if err := os.WriteFile(paths[0], []byte(seed), 0o644); err != nil {
 				t.Fatal(err)
 			}
@@ -133,7 +133,7 @@ func TestRoutingSyncDropsLegacyTopLevelRemoteAuthorizationSection(t *testing.T) 
 				t.Fatal(err)
 			}
 			body := readFile(t, paths[0])
-			if count := strings.Count(body, "<!-- gentle-ai:remote-authorization -->"); count != 1 {
+			if count := strings.Count(body, "<!-- yiz-ai:remote-authorization -->"); count != 1 {
 				t.Fatalf("boundary appears %d times after sync, want 1", count)
 			}
 			if strings.Contains(body, legacy) {
@@ -149,7 +149,7 @@ func TestRoutingSyncDropsLegacyTopLevelRemoteAuthorizationSection(t *testing.T) 
 // This compares against the pre-existing merger, NOT native last-match semantics.
 // That merger sorts maps; this slice must not claim to fix custom rule ordering.
 func TestRemoteAuthorizationRetainsExistingPermissionMergeBehavior(t *testing.T) {
-	const seed = `{"permission":{"bash":{"ssh *":"allow","*":"deny"}},"agent":{"gentle-orchestrator":{"prompt":"Personal instructions","permission":{"bash":"deny","task":"deny"}}}}`
+	const seed = `{"permission":{"bash":{"ssh *":"allow","*":"deny"}},"agent":{"yiz-orchestrator":{"prompt":"Personal instructions","permission":{"bash":"deny","task":"deny"}}}}`
 	baseline, err := filemerge.MergeJSONObjects([]byte(seed), []byte(`{}`))
 	if err != nil {
 		t.Fatal(err)
@@ -163,7 +163,7 @@ func TestRemoteAuthorizationRetainsExistingPermissionMergeBehavior(t *testing.T)
 		if err := json.Unmarshal(root["agent"], &agents); err != nil {
 			t.Fatal(err)
 		}
-		return string(root["permission"]) + string(agents["gentle-orchestrator"]["permission"])
+		return string(root["permission"]) + string(agents["yiz-orchestrator"]["permission"])
 	}
 	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		t.Run(string(agent), func(t *testing.T) {
@@ -204,7 +204,7 @@ func TestRemoteAuthorizationPrimaryCarriers(t *testing.T) {
 			}
 			prompt := deliveredGuidance(t, first.Files[0])
 			for _, required := range []string{
-				"<!-- gentle-ai:remote-authorization -->",
+				"<!-- yiz-ai:remote-authorization -->",
 				"destination", "operation", "credential/session",
 				"SSH agents", "ControlMaster", "not a sandbox",
 			} {
@@ -283,10 +283,10 @@ func TestInjectRoutingInstallsGuidanceForEverySupportedAgent(t *testing.T) {
 			if !strings.Contains(written, rendered) {
 				t.Fatalf("InjectRouting(%q) did not write the rendered guidance:\n%s", agent.ID, written)
 			}
-			if !strings.Contains(written, "<!-- gentle-ai:"+RoutingSectionID+" -->") {
+			if !strings.Contains(written, "<!-- yiz-ai:"+RoutingSectionID+" -->") {
 				t.Fatalf("InjectRouting(%q) did not open the managed section:\n%s", agent.ID, written)
 			}
-			if !strings.Contains(written, "<!-- /gentle-ai:"+RoutingSectionID+" -->") {
+			if !strings.Contains(written, "<!-- /yiz-ai:"+RoutingSectionID+" -->") {
 				t.Fatalf("InjectRouting(%q) did not close the managed section:\n%s", agent.ID, written)
 			}
 			if !strings.Contains(written, "First establish whether the requested outcome explicitly authorizes a change.") {
@@ -511,8 +511,8 @@ func TestInjectRoutingUsesAlwaysLoadedOrchestratorScope(t *testing.T) {
 			if !strings.Contains(prompt, rendered) {
 				t.Fatalf("orchestrator prompt for %q carries no routing guidance:\n%s", agent, prompt)
 			}
-			if !strings.Contains(prompt, "<!-- gentle-ai:"+RoutingSectionID+" -->") ||
-				!strings.Contains(prompt, "<!-- /gentle-ai:"+RoutingSectionID+" -->") {
+			if !strings.Contains(prompt, "<!-- yiz-ai:"+RoutingSectionID+" -->") ||
+				!strings.Contains(prompt, "<!-- /yiz-ai:"+RoutingSectionID+" -->") {
 				t.Fatalf("orchestrator prompt for %q carries no managed section:\n%s", agent, prompt)
 			}
 
@@ -885,11 +885,11 @@ func orchestratorPrompt(t *testing.T, path string) string {
 	return settings.Agent[opencodedefault.ManagedAgent].Prompt
 }
 
-// managedRoutingBlock returns only the content Gentle AI owns, so assertions
+// managedRoutingBlock returns only the content yiz-ai owns, so assertions
 // about the block never accidentally inspect surrounding user content.
 func managedRoutingBlock(content string) string {
-	open := "<!-- gentle-ai:" + RoutingSectionID + " -->"
-	closing := "<!-- /gentle-ai:" + RoutingSectionID + " -->"
+	open := "<!-- yiz-ai:" + RoutingSectionID + " -->"
+	closing := "<!-- /yiz-ai:" + RoutingSectionID + " -->"
 
 	start := strings.Index(content, open)
 	end := strings.Index(content, closing)
@@ -956,7 +956,7 @@ func TestInjectRoutingPreservesJSONCCommentsAndTrailingCommas(t *testing.T) {
   },
   "theme": "default",
   "agent": {
-    "gentle-orchestrator": {
+    "yiz-orchestrator": {
       "prompt": "# Existing orchestrator policy\n\nHand-written rules that must survive.\n"
     },
   },
@@ -998,7 +998,7 @@ func TestInjectRoutingPreservesJSONCCommentsAndTrailingCommas(t *testing.T) {
 		t.Fatalf("agent member was dropped: %#v", settings)
 	}
 	prompt := agentsMap[opencodedefault.ManagedAgent].(map[string]any)["prompt"].(string)
-	if !strings.Contains(prompt, "<!-- gentle-ai:"+RoutingSectionID+" -->") {
+	if !strings.Contains(prompt, "<!-- yiz-ai:"+RoutingSectionID+" -->") {
 		t.Fatalf("routing guidance was not injected into the managed prompt:\n%s", prompt)
 	}
 	if provider, ok := settings["provider"].(map[string]any); !ok || provider["local"] == nil {
@@ -1029,9 +1029,9 @@ func TestInjectRoutingFailsClosedOnUnsafeJSONCSettings(t *testing.T) {
 		name, content string
 	}{
 		{"malformed document", "// interrupted user edit\n{\n  \"mcp\": {\n"},
-		{"escaped touched key", `{"\u0061gent": {"gentle-orchestrator": ` + string(seeded) + `}}`},
-		{"comment inside touched value", `{"agent": {/* user note */ "gentle-orchestrator": ` + string(seeded) + `}}`},
-		{"duplicate top-level keys", `{"agent": {"gentle-orchestrator": ` + string(seeded) + `}, "theme": 1, "theme": 2}`},
+		{"escaped touched key", `{"\u0061gent": {"yiz-orchestrator": ` + string(seeded) + `}}`},
+		{"comment inside touched value", `{"agent": {/* user note */ "yiz-orchestrator": ` + string(seeded) + `}}`},
+		{"duplicate top-level keys", `{"agent": {"yiz-orchestrator": ` + string(seeded) + `}, "theme": 1, "theme": 2}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

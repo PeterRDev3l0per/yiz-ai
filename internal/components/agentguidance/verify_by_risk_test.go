@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 )
 
 // TestVerifierRunsOnlyForANamedHighRiskItem is pain-point-iteration S9 C1:
@@ -53,7 +53,7 @@ func TestVerifierRunsOnlyForANamedHighRiskItem(t *testing.T) {
 func TestOpenCodeWorkerReportIsNeverTheVerificationOfRecord(t *testing.T) {
 	t.Parallel()
 
-	worker := assets.MustRead("opencode/agents/gentle-ai-worker.md")
+	worker := assets.MustRead("opencode/agents/yiz-ai-worker.md")
 	if strings.Contains(worker, "verification of record") {
 		t.Fatal("OpenCode worker still calls its report the verification of record when RDD is on")
 	}

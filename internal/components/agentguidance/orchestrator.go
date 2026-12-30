@@ -5,10 +5,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/capabilitymanifest"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/capabilitymanifest"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // OrchestratorSectionID is the managed marker section that owns the
@@ -24,8 +24,8 @@ const (
 	sharedOrchestratorSectionsAsset = "skills/_shared/odd-orchestrator-sections.md"
 )
 
-// sharedOrchestratorSectionPlaceholder matches one {{GENTLE_AI_ODD_SECTION:<name>}}.
-var sharedOrchestratorSectionPlaceholder = regexp.MustCompile(`\{\{GENTLE_AI_ODD_SECTION:([^}]*)\}\}`)
+// sharedOrchestratorSectionPlaceholder matches one {{YIZ_AI_ODD_SECTION:<name>}}.
+var sharedOrchestratorSectionPlaceholder = regexp.MustCompile(`\{\{YIZ_AI_ODD_SECTION:([^}]*)\}\}`)
 
 // orchestratorAsset selects the embedded orchestrator for one runtime.
 func orchestratorAsset(agent model.AgentID) string {
@@ -69,7 +69,7 @@ func renderOrchestrator(agent model.AgentID, annotate bool) (string, error) {
 		return "", fmt.Errorf("render orchestrator for %q: %w", agent, err)
 	}
 
-	if strings.Contains(content, "{{GENTLE_AI_") {
+	if strings.Contains(content, "{{YIZ_AI_") {
 		return "", fmt.Errorf("render orchestrator for %q: unresolved template placeholder in %s", agent, path)
 	}
 	if !annotate && strings.Contains(content, orchestratorFragmentMarkerToken) {
@@ -146,8 +146,8 @@ func injectOrchestratorSection(existing, orchestrator string) string {
 	return existing[:routing] + block + existing[routing:]
 }
 
-func managedOpenMarker(sectionID string) string  { return "<!-- gentle-ai:" + sectionID + " -->" }
-func managedCloseMarker(sectionID string) string { return "<!-- /gentle-ai:" + sectionID + " -->" }
+func managedOpenMarker(sectionID string) string  { return "<!-- yiz-ai:" + sectionID + " -->" }
+func managedCloseMarker(sectionID string) string { return "<!-- /yiz-ai:" + sectionID + " -->" }
 
 // lineStartIndex returns the first index of needle that starts a line.
 func lineStartIndex(content, needle string) int {

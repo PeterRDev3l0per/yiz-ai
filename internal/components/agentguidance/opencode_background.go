@@ -6,14 +6,14 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 )
 
 const (
-	backgroundStart = "<!-- gentle-ai:opencode-background-subagents -->"
-	backgroundEnd   = "<!-- /gentle-ai:opencode-background-subagents -->"
+	backgroundStart = "<!-- yiz-ai:opencode-background-subagents -->"
+	backgroundEnd   = "<!-- /yiz-ai:opencode-background-subagents -->"
 )
 
 // ApplyOpenCodeBackgroundPolicy updates only the managed orchestrator prompt.

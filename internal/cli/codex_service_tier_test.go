@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // TestEngramStepsForwardCodexServiceTier covers both install and sync engram
 // steps: a new selection is written, and choosing standard retires exactly
-// the tier Gentle AI previously wrote.
+// the tier yiz-ai previously wrote.
 func TestEngramStepsForwardCodexServiceTier(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 	restoreCommand, restoreLookPath := runCommand, cmdLookPath

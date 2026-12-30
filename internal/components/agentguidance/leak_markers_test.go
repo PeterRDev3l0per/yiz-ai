@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
 )
 
 // leakMarkers are phrases of the removed receipt-driven review protocol. No
@@ -16,7 +16,7 @@ var leakMarkers = []string{
 	"Review Execution Contract",
 	"Provider Defect Handoff",
 	"receipt",
-	"gentle-ai review",
+	"yiz-ai review",
 	"review assess",
 	"review_due",
 	"review-integration",

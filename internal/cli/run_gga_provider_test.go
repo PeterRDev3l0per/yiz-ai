@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 func ggaNoticeSharedPlan(t *testing.T, rt *installRuntime) pipeline.StagePlan {
@@ -86,7 +86,7 @@ func TestTUIInstallGGAProviderNotices(t *testing.T) {
 					if result.Err != nil {
 						t.Fatalf("TUI install: %v", result.Err)
 					}
-					if len(result.ManualActions) != 1 || !strings.Contains(result.ManualActions[0], "GGA config unchanged:") || !strings.Contains(result.ManualActions[0], path) || !strings.Contains(result.ManualActions[0], "rerun gentle-ai sync") {
+					if len(result.ManualActions) != 1 || !strings.Contains(result.ManualActions[0], "GGA config unchanged:") || !strings.Contains(result.ManualActions[0], path) || !strings.Contains(result.ManualActions[0], "rerun yiz-ai sync") {
 						t.Errorf("TUI lost/duplicated GGA notice on run %d: %v", i, result.ManualActions)
 					}
 				}()
@@ -171,7 +171,7 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 			if readErr != nil {
 				t.Fatal(readErr)
 			}
-			if strings.Count(string(stderr), "WARNING: GGA config unchanged:") != 1 || !strings.Contains(string(stderr), gga.ConfigPath(home)) || !strings.Contains(string(stderr), "rerun gentle-ai sync") {
+			if strings.Count(string(stderr), "WARNING: GGA config unchanged:") != 1 || !strings.Contains(string(stderr), gga.ConfigPath(home)) || !strings.Contains(string(stderr), "rerun yiz-ai sync") {
 				t.Fatalf("CLI wrapper lost/duplicated GGA notice: %q", stderr)
 			}
 		})

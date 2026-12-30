@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 )
 
 func TestSkillPickerCanonicalRowsAndActions(t *testing.T) {

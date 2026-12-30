@@ -16,27 +16,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	opencodeagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/verify"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	opencodeagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/verify"
 )
 
 // markerMigrationFailureStep fails only once the migration's settings write is visible.
@@ -115,7 +115,7 @@ func TestSyncOpenCodeGuidanceRejectsSymlinkBeforeAssignmentStep(t *testing.T) {
 	setOpenCodeTestHome(t, home)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, ModelAssignments: map[string]model.ModelAssignment{
-		"gentle-orchestrator": {ProviderID: "provider", ModelID: "model"},
+		"yiz-orchestrator": {ProviderID: "provider", ModelID: "model"},
 	}}
 	// Prime managed guidance before testing the full sync path with a link.
 	runSyncInjectionSteps(t, home, selection)
@@ -171,12 +171,12 @@ func TestSyncOpenCodeAssignmentRejectsNonRegularSettings(t *testing.T) {
 	var changed []string
 	step := openCodeModelAssignmentSyncStep{
 		path: path, assignments: map[string]model.ModelAssignment{
-			"gentle-orchestrator": {ProviderID: "provider", ModelID: "model"},
+			"yiz-orchestrator": {ProviderID: "provider", ModelID: "model"},
 		}, changedFiles: &changed,
 	}
 	if err := step.Run(); err == nil {
 		t.Fatal("sync accepted directory at settings path")
-	} else if !strings.Contains(err.Error(), "regular file") || !strings.Contains(err.Error(), "gentle-ai sync") {
+	} else if !strings.Contains(err.Error(), "regular file") || !strings.Contains(err.Error(), "yiz-ai sync") {
 		t.Fatalf("settings refusal lacks an actionable resolution: %v", err)
 	}
 	if info, err := os.Lstat(path); err != nil || !info.IsDir() || len(changed) != 0 {
@@ -343,7 +343,7 @@ func TestParseSyncFlagsAgentsRepeated(t *testing.T) {
 }
 
 // TestRunSyncRejectsUnsupportedAgent closes install/sync surface audit
-// finding 3: `gentle-ai sync --agent cluade` (a typo) previously printed
+// finding 3: `yiz-ai sync --agent cluade` (a typo) previously printed
 // "All managed assets are already up to date. No files changed." — the user
 // believed they synced, but asAgentIDs silently converted the typo into an
 // AgentID nothing ever matches, so DiscoverAgents-equivalent resolution
@@ -455,7 +455,7 @@ func TestParseSyncFlagsUnknownFlagReturnsError(t *testing.T) {
 // pointer to how to discover the real flags. The fix captures the FlagSet's
 // own canonical usage text (derived from the registered flags themselves,
 // not a hand-written list) instead of discarding it, and names
-// `gentle-ai sync --help`.
+// `yiz-ai sync --help`.
 func TestParseSyncFlagsMistypedFlagNamesTheSupportedFlags(t *testing.T) {
 	_, err := ParseSyncFlags([]string{"-sdd", "single"})
 	if err == nil {
@@ -465,8 +465,8 @@ func TestParseSyncFlagsMistypedFlagNamesTheSupportedFlags(t *testing.T) {
 	if !strings.Contains(msg, "flag provided but not defined: -sdd") {
 		t.Fatalf("error = %q, want it to preserve the original flag package error", msg)
 	}
-	if !strings.Contains(msg, "gentle-ai sync --help") {
-		t.Fatalf("error = %q, want it to point at `gentle-ai sync --help`", msg)
+	if !strings.Contains(msg, "yiz-ai sync --help") {
+		t.Fatalf("error = %q, want it to point at `yiz-ai sync --help`", msg)
 	}
 	if strings.Contains(msg, "-sdd-mode") || strings.Contains(msg, "-sdd-profile-strategy") || strings.Contains(msg, "-profile-phase") {
 		t.Fatalf("usage advertises retired flags: %q", msg)
@@ -476,7 +476,7 @@ func TestParseSyncFlagsMistypedFlagNamesTheSupportedFlags(t *testing.T) {
 	}
 }
 
-// TestParseSyncFlagsHelpFlagRendersUsage proves `gentle-ai sync --help` now
+// TestParseSyncFlagsHelpFlagRendersUsage proves `yiz-ai sync --help` now
 // actually surfaces the supported flags instead of the bare
 // "flag: help requested" text it produced before (the FlagSet's usage output
 // was being discarded via ioDiscard{}).
@@ -494,7 +494,7 @@ func TestParseSyncFlagsHelpFlagRendersUsage(t *testing.T) {
 }
 
 // TestParseSyncFlagsPositionalArgumentNamesTheAgentFlag closes install/sync
-// surface audit finding 5: `gentle-ai sync claude` (a positional agent name
+// surface audit finding 5: `yiz-ai sync claude` (a positional agent name
 // instead of a flag) produced only `unexpected sync argument "claude"` with
 // no pointer to the correct --agent form.
 func TestParseSyncFlagsPositionalArgumentNamesTheAgentFlag(t *testing.T) {
@@ -520,7 +520,7 @@ func TestBuildSyncSelectionDefaultScopeIncludesManagedComponents(t *testing.T) {
 	sel := BuildSyncSelection(flags, agents)
 
 	// Default sync includes managed ODD dependencies, not the legacy SDD component.
-	// Persona is included because the content between <!-- gentle-ai:persona -->
+	// Persona is included because the content between <!-- yiz-ai:persona -->
 	// markers is harness-managed; sync must propagate embedded-asset changes to
 	// users who already have a persona installed. Content outside the markers
 	// is preserved by InjectMarkdownSection.
@@ -800,7 +800,7 @@ func TestComponentSyncStepSkipsEngramBinaryInstall(t *testing.T) {
 // threads the detected engram binary version into engram.InjectOptions.Version
 // (internal/cli/run.go), so a verified Claude Code install renders the SLIM
 // engram-protocol CLAUDE.md section. The sync path built InjectOptions WITHOUT
-// Version, so every `gentle-ai sync` silently re-inflated the slim section
+// Version, so every `yiz-ai sync` silently re-inflated the slim section
 // back to the full (~6.7 KB) one. Sync must detect the version identically
 // (resolveEngramVersion) and keep the installed slim section byte-identical.
 func TestComponentSyncStepPreservesSlimEngramProtocol(t *testing.T) {
@@ -971,7 +971,7 @@ func TestComponentSyncStepRunsPersonaInjectForSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile AGENTS.md: %v", err)
 	}
-	if !strings.Contains(string(body), "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(string(body), "<!-- yiz-ai:persona -->") {
 		t.Errorf("AGENTS.md missing persona open marker after sync; got:\n%s", string(body))
 	}
 
@@ -1134,7 +1134,7 @@ func readOpenCodeAgentMap(t *testing.T, path string) map[string]any {
 func TestSyncRollbackRestoresOpenCodeSettingsAfterManagedToolsCleanup(t *testing.T) {
 	home := t.TempDir()
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
-	before := []byte("// keep this exact JSONC before-image\n{\"agent\":{\"gentle-orchestrator\":{\"tools\":{\"read\":true}},\"user-owned\":{\"tools\":{\"custom\":true}}}}\n")
+	before := []byte("// keep this exact JSONC before-image\n{\"agent\":{\"yiz-orchestrator\":{\"tools\":{\"read\":true}},\"user-owned\":{\"tools\":{\"custom\":true}}}}\n")
 	mustWriteFile(t, settingsPath, before)
 
 	selection := model.Selection{
@@ -1294,11 +1294,11 @@ func TestRunSyncRefreshesPersistedVisualComponents(t *testing.T) {
 		filepath.Join(home, ".claude", "agents", "jd-fix-agent.md"),
 		filepath.Join(home, ".claude", "agents", "jd-judge-a.md"),
 		filepath.Join(home, ".claude", "agents", "jd-judge-b.md"),
-		filepath.Join(home, ".claude", "agents", ".gentle-ai-native-agent-ownership.json"),
+		filepath.Join(home, ".claude", "agents", ".yiz-ai-native-agent-ownership.json"),
 		filepath.Join(home, ".claude", "settings.json"),
 		filepath.Join(home, ".claude", "CLAUDE.md"),
 		filepath.Join(home, ".config", "opencode", "opencode.json"),
-		filepath.Join(home, ".config", "opencode", ".gentle-ai-default-agent.json"),
+		filepath.Join(home, ".config", "opencode", ".yiz-ai-default-agent.json"),
 		filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts"),
 		filepath.Join(home, ".config", "opencode", "plugins", "skill-registry.ts"),
 	}
@@ -1375,7 +1375,7 @@ func TestRunSyncSkipsOpenCodeGentleLogoWhenOpenCodeNotSelected(t *testing.T) {
 // TestRunSyncRefreshesInstalledOpenCodeReviewPluginWithoutSDDComponent
 // reproduces issue #1440: when the persisted selection lacks the SDD component
 // but a previous release's managed OpenCode plugins are installed on disk,
-// `gentle-ai sync` must refresh them to the embedded assets of the running
+// `yiz-ai sync` must refresh them to the embedded assets of the running
 // binary.
 func TestRunSyncRefreshesInstalledOpenCodePluginsWithoutSDDComponent(t *testing.T) {
 	home := t.TempDir()
@@ -1613,7 +1613,7 @@ func TestRunSyncRollbackRestoresClaudeEngramMigrationSource(t *testing.T) {
 			}
 		}
 	}
-	backups, err := os.ReadDir(filepath.Join(home, ".gentle-ai", "backups"))
+	backups, err := os.ReadDir(filepath.Join(home, ".yiz-ai", "backups"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1716,7 +1716,7 @@ func TestCodeGraphGuidanceSyncStepNativePreservation(t *testing.T) {
 			settingsPath := filepath.Join(home, ".config", "opencode", "opencode.jsonc")
 			agentsPath := filepath.Join(home, ".config", "opencode", "AGENTS.md")
 			settingsBefore := "{\n// keep native comment\n\"userMetadata\":\"keep\",\"mcp\":{\"codegraph\":{\"type\":\"local\",\"command\":[\"codegraph\",\"serve\",\"--mcp\"]},\"servers\":{\"codegraph\":" + tt.entry + "}}}\n"
-			guidanceBefore := "custom notes\n<!-- gentle-ai:codegraph-guidance -->\nstale\n<!-- /gentle-ai:codegraph-guidance -->\n"
+			guidanceBefore := "custom notes\n<!-- yiz-ai:codegraph-guidance -->\nstale\n<!-- /yiz-ai:codegraph-guidance -->\n"
 			mustWriteFile(t, settingsPath, []byte(settingsBefore))
 			mustWriteFile(t, agentsPath, []byte(guidanceBefore))
 			restoreLookPath := cmdLookPath
@@ -1816,9 +1816,9 @@ func TestCodeGraphGuidanceSyncStepRefreshesOldMarkerWhenConfigured(t *testing.T)
 	mustWriteFile(t, settingsPath, []byte(`{}`))
 	mustWriteFile(t, agentsPath, []byte(strings.Join([]string{
 		"custom notes",
-		"<!-- gentle-ai:codegraph-guidance -->",
+		"<!-- yiz-ai:codegraph-guidance -->",
 		"stale CodeGraph lifecycle guidance",
-		"<!-- /gentle-ai:codegraph-guidance -->",
+		"<!-- /yiz-ai:codegraph-guidance -->",
 	}, "\n")))
 
 	restoreLookPath := cmdLookPath
@@ -1852,7 +1852,7 @@ func TestCodeGraphGuidanceSyncStepRefreshesOldMarkerWhenConfigured(t *testing.T)
 	if strings.Contains(text, "stale CodeGraph lifecycle guidance") {
 		t.Fatalf("stale guidance was not refreshed:\n%s", text)
 	}
-	if !strings.Contains(text, "immediately run `gentle-ai codegraph init --cwd <project-root>`") || !strings.Contains(text, "custom notes") {
+	if !strings.Contains(text, "immediately run `yiz-ai codegraph init --cwd <project-root>`") || !strings.Contains(text, "custom notes") {
 		t.Fatalf("latest guidance/user content missing after sync refresh:\n%s", text)
 	}
 	if !reflect.DeepEqual(changed, []string{settingsPath, agentsPath}) {
@@ -1865,7 +1865,7 @@ func TestCodeGraphGuidanceSyncStepRestoresPartialInstallerFailure(t *testing.T) 
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	agentsPath := filepath.Join(home, ".config", "opencode", "AGENTS.md")
 	mustWriteFile(t, settingsPath, []byte(`{}`))
-	mustWriteFile(t, agentsPath, []byte("<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, agentsPath, []byte("<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	restoreLookPath := cmdLookPath
 	t.Cleanup(func() { cmdLookPath = restoreLookPath })
@@ -1896,7 +1896,7 @@ func TestCodeGraphGuidanceSyncStepRollbackRestoresSuccessfulReconcile(t *testing
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	agentsPath := filepath.Join(home, ".config", "opencode", "AGENTS.md")
 	mustWriteFile(t, settingsPath, []byte(`{}`))
-	mustWriteFile(t, agentsPath, []byte("<!-- gentle-ai:codegraph-guidance -->\nstale\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, agentsPath, []byte("<!-- yiz-ai:codegraph-guidance -->\nstale\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	restoreLookPath := cmdLookPath
 	t.Cleanup(func() { cmdLookPath = restoreLookPath })
@@ -1939,7 +1939,7 @@ func TestCodeGraphGuidanceSyncStepRestoresSymlinkAfterInstallerFailure(t *testin
 	if err := os.Symlink(innerLinkPath, settingsPath); err != nil {
 		t.Fatal(err)
 	}
-	mustWriteFile(t, agentsPath, []byte("<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, agentsPath, []byte("<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	restoreLookPath := cmdLookPath
 	t.Cleanup(func() { cmdLookPath = restoreLookPath })
@@ -2003,7 +2003,7 @@ func TestCodeGraphGuidanceSyncStepPreservesBrokenSymlinkChain(t *testing.T) {
 	if err := os.Symlink(innerLinkPath, settingsPath); err != nil {
 		t.Fatal(err)
 	}
-	mustWriteFile(t, agentsPath, []byte("<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, agentsPath, []byte("<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	restoreLookPath := cmdLookPath
 	t.Cleanup(func() { cmdLookPath = restoreLookPath })
@@ -2177,7 +2177,7 @@ func TestCodeGraphGuidanceSyncStepRemovesLegacySkipBlockWhenConfigured(t *testin
 			t.Fatalf("legacy CodeGraph guidance %q was not removed during sync:\n%s", stale, text)
 		}
 	}
-	if !strings.Contains(text, "immediately run `gentle-ai codegraph init --cwd <project-root>`") || !strings.Contains(text, "custom notes") {
+	if !strings.Contains(text, "immediately run `yiz-ai codegraph init --cwd <project-root>`") || !strings.Contains(text, "custom notes") {
 		t.Fatalf("latest guidance/user content missing after sync cleanup:\n%s", text)
 	}
 	if !reflect.DeepEqual(changed, []string{settingsPath, agentsPath}) {
@@ -2218,7 +2218,7 @@ func TestCodeGraphGuidanceSyncStepRepairsCodexConfigOnlyGuidance(t *testing.T) {
 		t.Fatalf("ReadFile(%q) error = %v", agentsPath, err)
 	}
 	text := string(body)
-	for _, want := range []string{"<!-- gentle-ai:codegraph-guidance -->", "immediately run `gentle-ai codegraph init --cwd <project-root>`"} {
+	for _, want := range []string{"<!-- yiz-ai:codegraph-guidance -->", "immediately run `yiz-ai codegraph init --cwd <project-root>`"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("Codex AGENTS.md missing managed CodeGraph guidance %q:\n%s", want, text)
 		}
@@ -2258,7 +2258,7 @@ func TestCodeGraphGuidanceSyncStepCleansLegacyBlockWithoutCodeGraphCLI(t *testin
 		t.Fatalf("ReadFile(%q) error = %v", agentsPath, err)
 	}
 	text := string(body)
-	for _, stale := range []string{"<!-- CODEGRAPH_START -->", "<!-- CODEGRAPH_END -->", "old CodeGraph instructions", "<!-- gentle-ai:codegraph-guidance -->"} {
+	for _, stale := range []string{"<!-- CODEGRAPH_START -->", "<!-- CODEGRAPH_END -->", "old CodeGraph instructions", "<!-- yiz-ai:codegraph-guidance -->"} {
 		if strings.Contains(text, stale) {
 			t.Fatalf("unexpected CodeGraph content %q after legacy-only cleanup:\n%s", stale, text)
 		}
@@ -2300,7 +2300,7 @@ func TestCodeGraphGuidanceSyncStepDoesNotInjectWhenNotConfigured(t *testing.T) {
 func TestSyncRuntimeAddsCodeGraphStepsOnlyWhenSelected(t *testing.T) {
 	home := t.TempDir()
 	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "opencode.json"), []byte(`{}`))
-	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), []byte("<!-- gentle-ai:codegraph-guidance -->\nold\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), []byte("<!-- yiz-ai:codegraph-guidance -->\nold\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	restoreLookPath := cmdLookPath
 	t.Cleanup(func() { cmdLookPath = restoreLookPath })
@@ -2375,7 +2375,7 @@ func TestComponentSyncStepInjectsCodeGraphGuidanceWhenCodeGraphSelected(t *testi
 	if err != nil {
 		t.Fatalf("read CodeGraph guidance: %v", err)
 	}
-	if !bytes.Contains(guidance, []byte("gentle-ai:codegraph-guidance")) || !bytes.Contains(guidance, []byte("gentle-ai codegraph init --cwd <project-root>")) {
+	if !bytes.Contains(guidance, []byte("yiz-ai:codegraph-guidance")) || !bytes.Contains(guidance, []byte("yiz-ai codegraph init --cwd <project-root>")) {
 		t.Fatalf("missing retained CodeGraph guidance: %s", guidance)
 	}
 }
@@ -2383,7 +2383,7 @@ func TestComponentSyncStepInjectsCodeGraphGuidanceWhenCodeGraphSelected(t *testi
 func TestRestorePersistedCommunityToolsRequiresInstallerSelection(t *testing.T) {
 	home := t.TempDir()
 	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "opencode.json"), []byte(`{}`))
-	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), []byte("<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), []byte("<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	tests := []struct {
 		name      string
@@ -2426,7 +2426,7 @@ func TestRunSyncMigratesLegacyManagedCodeGraphSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "opencode.json"), []byte(`{"mcp":{"codegraph":{"type":"local","command":["codegraph","serve","--mcp"],"enabled":true}}}`))
-	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), []byte("<!-- gentle-ai:codegraph-guidance -->\nmanaged\n<!-- /gentle-ai:codegraph-guidance -->\n"))
+	mustWriteFile(t, filepath.Join(home, ".config", "opencode", "AGENTS.md"), []byte("<!-- yiz-ai:codegraph-guidance -->\nmanaged\n<!-- /yiz-ai:codegraph-guidance -->\n"))
 
 	restoreLookPath := cmdLookPath
 	t.Cleanup(func() { cmdLookPath = restoreLookPath })
@@ -2450,7 +2450,7 @@ func TestRunSyncMigratesLegacyManagedCodeGraphSelection(t *testing.T) {
 
 func writeManagedPiCodeGraphManifest(t *testing.T, home string) {
 	t.Helper()
-	manifestPath := filepath.Join(home, ".gentle-ai", "pi-codegraph.json")
+	manifestPath := filepath.Join(home, ".yiz-ai", "pi-codegraph.json")
 	mcpPath := filepath.Join(home, ".pi", "agent", "mcp.json")
 	mustWriteFile(t, manifestPath, []byte(`{"mcpPath":`+strconv.Quote(mcpPath)+`,"mcp":{"afterHash":"managed"},"children":{}}`))
 	if err := os.Chmod(manifestPath, 0o600); err != nil {
@@ -2492,7 +2492,7 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 		t.Fatalf("MkdirAll(plugins) error = %v", err)
 	}
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
-	seed := `{"theme":"user-theme","agent":{"user-helper":{"mode":"subagent","description":"preserve me"},"gentle-orchestrator":{"permission":{"task":{"user-helper":"allow"}}}}}`
+	seed := `{"theme":"user-theme","agent":{"user-helper":{"mode":"subagent","description":"preserve me"},"yiz-orchestrator":{"permission":{"task":{"user-helper":"allow"}}}}}`
 	if err := os.WriteFile(settingsPath, []byte(seed), 0o644); err != nil {
 		t.Fatalf("WriteFile(opencode.json) error = %v", err)
 	}
@@ -2544,7 +2544,7 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 	if _, ok := agentsMap["jd-judge-a"].(map[string]any); !ok {
 		t.Fatalf("sync did not add jd-judge-a: %#v", agentsMap)
 	}
-	orchestrator := agentsMap["gentle-orchestrator"].(map[string]any)
+	orchestrator := agentsMap["yiz-orchestrator"].(map[string]any)
 	permission := orchestrator["permission"].(map[string]any)
 	allowlist := permission["task"].(map[string]any)
 	if replacement, ok := allowlist["__replace__"].(map[string]any); ok {
@@ -3005,7 +3005,7 @@ func TestRenderSyncReportIncludesManagedActions(t *testing.T) {
 
 // TestRunSyncExcludesUnmanagedLookalikeFile verifies the spec scenario:
 // "User modified an unmanaged file that resembles a managed target —
-// gentle-ai sync excludes it from the plan and does not adopt it."
+// yiz-ai sync excludes it from the plan and does not adopt it."
 //
 // We create a file with the same NAME as a managed target but in a directory
 // that is NOT part of the managed inventory (simulating an unmanaged lookalike).
@@ -3021,7 +3021,7 @@ func TestRunSyncExcludesUnmanagedLookalikeFile(t *testing.T) {
 		t.Fatalf("MkdirAll() error = %v", err)
 	}
 	lookalikePath := filepath.Join(lookalikeDir, "AGENTS.md")
-	const lookalikeContent = "# My project AGENTS.md — NOT managed by gentle-ai"
+	const lookalikeContent = "# My project AGENTS.md — NOT managed by yiz-ai"
 	if err := os.WriteFile(lookalikePath, []byte(lookalikeContent), 0o644); err != nil {
 		t.Fatalf("WriteFile() lookalike error = %v", err)
 	}
@@ -3239,7 +3239,7 @@ func TestRunSyncPreservesCustomOpenCodeOrchestratorPrompt(t *testing.T) {
 	home := t.TempDir()
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	const customPrompt = "USER_CUSTOM_ORCHESTRATOR_PROMPT"
-	mustWriteFile(t, settingsPath, []byte(`{"agent":{"gentle-orchestrator":{"mode":"primary","prompt":"`+customPrompt+`"}},"default_agent":"user-agent","keep":true}`))
+	mustWriteFile(t, settingsPath, []byte(`{"agent":{"yiz-orchestrator":{"mode":"primary","prompt":"`+customPrompt+`"}},"default_agent":"user-agent","keep":true}`))
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
 	if _, err := RunSyncWithSelection(home, selection); err != nil {
 		t.Fatalf("RunSyncWithSelection: %v", err)
@@ -3253,7 +3253,7 @@ func TestRunSyncPreservesCustomOpenCodeOrchestratorPrompt(t *testing.T) {
 	}
 	// v3.7.0 semantics: sync manages default_agent and records the user's
 	// value so uninstall hands it back.
-	if !bytes.Contains(first, []byte(`"default_agent": "gentle-orchestrator"`)) {
+	if !bytes.Contains(first, []byte(`"default_agent": "yiz-orchestrator"`)) {
 		t.Fatalf("sync did not set the managed default agent: %s", first)
 	}
 	if owner, err := os.ReadFile(opencodedefault.OwnershipPath(settingsPath)); err != nil || !bytes.Contains(owner, []byte(`"previous_default": "user-agent"`)) {
@@ -3355,7 +3355,7 @@ func TestRunSyncWithSelection_WritesExpectedFiles(t *testing.T) {
 	if err := json.Unmarshal(settingsPayload, &settings); err != nil {
 		t.Fatalf("decode synced OpenCode settings: %v", err)
 	}
-	orchestrator := settings.Agent["gentle-orchestrator"].Prompt
+	orchestrator := settings.Agent["yiz-orchestrator"].Prompt
 	if !strings.Contains(orchestrator, "Organic Driven Development") || strings.Contains(orchestrator, "Receipt-driven development") {
 		t.Fatal("synced OpenCode orchestrator lost ODD routing or gained RDD text")
 	}
@@ -3368,7 +3368,7 @@ func TestRunSyncWithSelection_WritesExpectedFiles(t *testing.T) {
 		}
 	}
 	agents := readOpenCodeAgentMap(t, settingsPath)
-	permissions := agents["gentle-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
+	permissions := agents["yiz-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
 	if permissions["jd-judge-a"] != "allow" || permissions["jd-judge-b"] != "allow" {
 		t.Fatalf("orchestrator cannot invoke Judgment Day roles: %v", permissions)
 	}
@@ -3440,7 +3440,7 @@ func TestRunSyncWithSelection_IsIdempotent(t *testing.T) {
 	firstSettings, _ := os.ReadFile(settingsPath)
 	// v3.7.0 semantics: sync overwrites default_agent and records the user's
 	// value in the ownership file so uninstall can restore it.
-	if !bytes.Contains(firstSettings, []byte(`"default_agent": "gentle-orchestrator"`)) {
+	if !bytes.Contains(firstSettings, []byte(`"default_agent": "yiz-orchestrator"`)) {
 		t.Fatalf("CLI sync did not overwrite default_agent: %s", firstSettings)
 	}
 	if owner, err := os.ReadFile(opencodedefault.OwnershipPath(settingsPath)); err != nil || !bytes.Contains(owner, []byte(`"previous_default": "user-agent"`)) {
@@ -3826,7 +3826,7 @@ func TestParseSyncFlagsProfilePhaseUnknownPhaseReturnsError(t *testing.T) {
 // https://github.com/Gentleman-Programming/gentle-ai/issues/3430: a machine
 // that installed without the SDD component (state.json's persisted
 // Components list omits "sdd") never gets its OpenCode SDD profile written
-// by `gentle-ai sync --profile ...`, even though the sync reports success.
+// by `yiz-ai sync --profile ...`, even though the sync reports success.
 //
 // RestorePersistedSelection replaces selection.Components wholesale with the
 // persisted list, dropping ComponentSDD, so the componentSyncStep that writes
@@ -4412,12 +4412,12 @@ func TestRunSyncRegeneratesPersonaBlockBetweenMarkers(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	// Write a stale managed persona block — what an older version of gentle-ai
+	// Write a stale managed persona block — what an older version of yiz-ai
 	// would have emitted. The sync must replace this with the v1.26 directive.
 	stalePersona := "# pre-existing notes by user\n\n" +
-		"<!-- gentle-ai:persona -->\n" +
+		"<!-- yiz-ai:persona -->\n" +
 		"## Skills (Auto-load based on context)\n\nstale 2-row table here.\n" +
-		"<!-- /gentle-ai:persona -->\n"
+		"<!-- /yiz-ai:persona -->\n"
 	claudeMD := filepath.Join(home, ".claude", "CLAUDE.md")
 	if err := os.WriteFile(claudeMD, []byte(stalePersona), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
@@ -4661,7 +4661,7 @@ func TestRunSyncWithSelection_ExplicitEmptyPersistedPersonaFailsClosed(t *testin
 	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	originalPersona := "<!-- gentle-ai:persona -->\nexisting valid persona\n<!-- /gentle-ai:persona -->\n"
+	originalPersona := "<!-- yiz-ai:persona -->\nexisting valid persona\n<!-- /yiz-ai:persona -->\n"
 	personaPath := filepath.Join(home, ".claude", "CLAUDE.md")
 	if err := os.WriteFile(personaPath, []byte(originalPersona), 0o644); err != nil {
 		t.Fatalf("WriteFile persona: %v", err)
@@ -4749,7 +4749,7 @@ func TestRunSyncWithSelection_UnknownPersistedPersonaFailsClosed(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	originalPersona := "<!-- gentle-ai:persona -->\nexisting valid persona\n<!-- /gentle-ai:persona -->\n"
+	originalPersona := "<!-- yiz-ai:persona -->\nexisting valid persona\n<!-- /yiz-ai:persona -->\n"
 	personaPath := filepath.Join(home, ".claude", "CLAUDE.md")
 	if err := os.WriteFile(personaPath, []byte(originalPersona), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
@@ -4790,7 +4790,7 @@ func TestRunSyncWithSelection_WhitespaceOnlyPersistedPersonaFailsClosed(t *testi
 	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	originalPersona := "<!-- gentle-ai:persona -->\nexisting valid persona\n<!-- /gentle-ai:persona -->\n"
+	originalPersona := "<!-- yiz-ai:persona -->\nexisting valid persona\n<!-- /yiz-ai:persona -->\n"
 	personaPath := filepath.Join(home, ".claude", "CLAUDE.md")
 	if err := os.WriteFile(personaPath, []byte(originalPersona), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
@@ -4860,7 +4860,7 @@ func TestRunSyncWithSelection_UnreadablePersistedStateFailsClosed(t *testing.T) 
 			if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
 				t.Fatalf("MkdirAll: %v", err)
 			}
-			originalPersona := "<!-- gentle-ai:persona -->\nexisting valid persona\n<!-- /gentle-ai:persona -->\n"
+			originalPersona := "<!-- yiz-ai:persona -->\nexisting valid persona\n<!-- /yiz-ai:persona -->\n"
 			personaPath := filepath.Join(home, ".claude", "CLAUDE.md")
 			if err := os.WriteFile(personaPath, []byte(originalPersona), 0o644); err != nil {
 				t.Fatalf("WriteFile persona: %v", err)
@@ -4898,7 +4898,7 @@ func TestRunSync_UnsupportedPersistedPersonaFailsClosed(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	originalPersona := "<!-- gentle-ai:persona -->\nexisting valid persona\n<!-- /gentle-ai:persona -->\n"
+	originalPersona := "<!-- yiz-ai:persona -->\nexisting valid persona\n<!-- /yiz-ai:persona -->\n"
 	personaPath := filepath.Join(home, ".claude", "CLAUDE.md")
 	if err := os.WriteFile(personaPath, []byte(originalPersona), 0o644); err != nil {
 		t.Fatalf("WriteFile persona: %v", err)
@@ -4971,7 +4971,7 @@ func TestRenderSyncReportNoOpManualActionWording(t *testing.T) {
 	action := nativeAgentPreservedAction("/managed/jd-judge-a.md")
 	for _, manual := range []bool{false, true} {
 		result := SyncResult{NoOp: true, Agents: []model.AgentID{model.AgentOpenCode}}
-		want := "gentle-ai sync — no managed sync actions needed\nAgents: opencode\n"
+		want := "yiz-ai sync — no managed sync actions needed\nAgents: opencode\n"
 		if manual {
 			result.ManualActions = []string{action}
 			want += "No managed files changed; review the manual actions below.\nManual actions required:\n- " + action
@@ -5192,7 +5192,7 @@ func TestCodexODDAssignmentSyncPropagatesSavedSelections(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, want := range []string{
-			"<!-- gentle-ai:agent-routing -->", personal,
+			"<!-- yiz-ai:agent-routing -->", personal,
 			"| `odd-explorer` | `gpt-cheap` | `high` |",
 			"| `odd-worker` | `gpt-explicit` | `xhigh` |",
 			"| `odd-verify` | `gpt-strong` | `medium` |",
@@ -5709,7 +5709,7 @@ func TestSyncRemoteAuthorizationUpdatesExistingInstallation(t *testing.T) {
 	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}}
 	runSyncInjectionSteps(t, home, selection)
 	first := readTextFile(t, path)
-	if !strings.Contains(first, personal) || !strings.Contains(first, "<!-- gentle-ai:remote-authorization -->") {
+	if !strings.Contains(first, personal) || !strings.Contains(first, "<!-- yiz-ai:remote-authorization -->") {
 		t.Fatal("component-independent sync lost personal text or omitted remote authorization")
 	}
 	runSyncInjectionSteps(t, home, selection)
@@ -5748,7 +5748,7 @@ func TestSyncRoutingGuidanceIsIndependentOfSDDSelection(t *testing.T) {
 			if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, routingCloseMarker) || !strings.Contains(prompt, "Implementation Routing") {
 				t.Fatalf("sync lost routing guidance for %s:\n%s", tc.name, prompt)
 			}
-			if strings.Contains(prompt, "<!-- gentle-ai:sdd-orchestrator -->") {
+			if strings.Contains(prompt, "<!-- yiz-ai:sdd-orchestrator -->") {
 				t.Fatalf("sync reintroduced retired SDD instructions for %s:\n%s", tc.name, prompt)
 			}
 		})
@@ -5761,7 +5761,7 @@ func TestSyncRoutingGuidanceSurvivesOpenCodePluginRefresh(t *testing.T) {
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 	prompt := openCodeOrchestratorPrompt(t, home)
-	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, "<!-- gentle-ai:remote-authorization -->") {
+	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, "<!-- yiz-ai:remote-authorization -->") {
 		t.Fatalf("install omitted OpenCode routing or remote authorization:\n%s", prompt)
 	}
 	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
@@ -5905,7 +5905,7 @@ func TestSyncSkipsOpenCodeWhenRuntimeDetectionFails(t *testing.T) {
 			if !errors.As(err, &partial) {
 				t.Fatalf("sync error = %v, want *PartialSyncError", err)
 			}
-			for _, want := range []string{"OpenCode", "opencode --version", "deselect OpenCode", "gentle-ai sync"} {
+			for _, want := range []string{"OpenCode", "opencode --version", "deselect OpenCode", "yiz-ai sync"} {
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("partial sync error missing %q: %s", want, err)
 				}
@@ -5997,7 +5997,7 @@ func TestInstallStillFailsClosedWhenOpenCodeRuntimeDetectionFails(t *testing.T) 
 
 // TestPartialSyncKeepsOpenCodeInPersistedSelection pins that skipping OpenCode
 // only narrows one run: the persisted selection still lists it, so the next
-// plain `gentle-ai sync` reselects OpenCode and applies it once detection works.
+// plain `yiz-ai sync` reselects OpenCode and applies it once detection works.
 func TestPartialSyncKeepsOpenCodeInPersistedSelection(t *testing.T) {
 	for name, run := range map[string]func(home string) (SyncResult, error){
 		"cli explicit agents": func(string) (SyncResult, error) { return RunSync([]string{"--agents", "claude-code,opencode"}) },
@@ -6051,8 +6051,8 @@ func TestPartialSyncKeepsOpenCodeInPersistedSelection(t *testing.T) {
 
 func TestSyncPrepareRefusesUnsafeOpenCodeSettingsBeforeAnyMutation(t *testing.T) {
 	for _, tc := range []struct{ name, content string }{
-		{"escaped touched key", `{"\u0061gent": {"gentle-orchestrator": {"prompt": "x"}}}`},
-		{"comment inside touched value", `{"agent": {/* user note */ "gentle-orchestrator": {"prompt": "x"}}}`},
+		{"escaped touched key", `{"\u0061gent": {"yiz-orchestrator": {"prompt": "x"}}}`},
+		{"comment inside touched value", `{"agent": {/* user note */ "yiz-orchestrator": {"prompt": "x"}}}`},
 		{"duplicate top-level keys", `{"agent": {}, "theme": 1, "theme": 2}`},
 		{"malformed document", "// interrupted user edit\n{\n  \"agent\": {\n"},
 	} {
@@ -6103,7 +6103,7 @@ func TestWorkspaceSyncPrepareRefusesUnsafeWorkspaceOpenCodeSettings(t *testing.T
 		t.Fatal(err)
 	}
 	t.Chdir(workspace)
-	unsafe := `{"\u0061gent": {"gentle-orchestrator": {"prompt": "x"}}}`
+	unsafe := `{"\u0061gent": {"yiz-orchestrator": {"prompt": "x"}}}`
 	settingsPath := filepath.Join(workspace, "opencode.jsonc")
 	mustWriteFile(t, settingsPath, []byte(unsafe))
 
@@ -6140,7 +6140,7 @@ func TestWorkspaceSyncPrepareIgnoresAgentWithoutAnAgentWriter(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(workspace)
-	content := `{"agent": {/* user note */ "gentle-orchestrator": {"prompt": "x"}}}`
+	content := `{"agent": {/* user note */ "yiz-orchestrator": {"prompt": "x"}}}`
 	mustWriteFile(t, filepath.Join(workspace, "opencode.jsonc"), []byte(content))
 
 	rt, err := newSyncRuntimeWithScope(home, model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}, ScopeWorkspace)
@@ -6169,12 +6169,12 @@ func TestWorkspaceSyncPrepareRefusesAgentWhenModelAssignmentsWriteIt(t *testing.
 		t.Fatal(err)
 	}
 	t.Chdir(workspace)
-	content := `{"agent": {/* user note */ "gentle-orchestrator": {"prompt": "x"}}}`
+	content := `{"agent": {/* user note */ "yiz-orchestrator": {"prompt": "x"}}}`
 	mustWriteFile(t, filepath.Join(workspace, "opencode.jsonc"), []byte(content))
 
 	selection := model.Selection{
 		Agents:           []model.AgentID{model.AgentOpenCode},
-		ModelAssignments: map[string]model.ModelAssignment{"gentle-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-5"}},
+		ModelAssignments: map[string]model.ModelAssignment{"yiz-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-5"}},
 	}
 	rt, err := newSyncRuntimeWithScope(home, selection, ScopeWorkspace)
 	if err != nil {
@@ -6213,7 +6213,7 @@ func TestSyncPrepareValidationFollowsExistingContract(t *testing.T) {
 		t.Setenv("OPENCODE_CONFIG_DIR", "")
 		t.Setenv("DO_NOT_TRACK", "1")
 		settingsPath := filepath.Join(home, "xdg", "opencode", "opencode.jsonc")
-		mustWriteFile(t, settingsPath, []byte("{\n  // user provider note\n  \"provider\": {\"local\": {\"models\": {\"m\": {}}}},\n  \"agent\": {\"gentle-orchestrator\": {\"prompt\": \"x\"}},\n}\n"))
+		mustWriteFile(t, settingsPath, []byte("{\n  // user provider note\n  \"provider\": {\"local\": {\"models\": {\"m\": {}}}},\n  \"agent\": {\"yiz-orchestrator\": {\"prompt\": \"x\"}},\n}\n"))
 
 		if _, err := RunSyncWithSelection(home, model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}); err != nil {
 			t.Fatalf("sync rejected valid OpenCode settings: %v", err)
@@ -6250,7 +6250,7 @@ func TestSyncDriftedOpenCodePluginIsScopedAndTheRestOfSyncRuns(t *testing.T) {
 	if !errors.As(err, &partial) {
 		t.Fatalf("sync error = %v, want *PartialSyncError", err)
 	}
-	for _, want := range []string{"opencode managed plugins were skipped", plugin, "does not match any Gentle AI release", "then re-run `gentle-ai sync`"} {
+	for _, want := range []string{"opencode managed plugins were skipped", plugin, "does not match any yiz-ai release", "then re-run `yiz-ai sync`"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("partial sync error missing %q: %s", want, err)
 		}
@@ -6265,7 +6265,7 @@ func TestSyncDriftedOpenCodePluginIsScopedAndTheRestOfSyncRuns(t *testing.T) {
 		t.Errorf("skipped agents = %#v, want OpenCode managed plugins", result.SkippedAgents)
 	}
 	report := RenderSyncReport(result)
-	for _, want := range []string{"Agents skipped: opencode (managed plugins)", "does not match any Gentle AI release"} {
+	for _, want := range []string{"Agents skipped: opencode (managed plugins)", "does not match any yiz-ai release"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("sync report missing %q:\n%s", want, report)
 		}
@@ -6286,7 +6286,7 @@ func TestRunSyncReportsLegacySelectionMigrationPersistenceFailure(t *testing.T) 
 	}
 	opencodeConfig := filepath.Join(home, ".config", "opencode", "opencode.json")
 	statePath := state.Path(home)
-	stateTarget := filepath.Join(home, ".gentle-ai", "persisted-state.json")
+	stateTarget := filepath.Join(home, ".yiz-ai", "persisted-state.json")
 	if err := os.Rename(statePath, stateTarget); err != nil {
 		t.Fatal(err)
 	}

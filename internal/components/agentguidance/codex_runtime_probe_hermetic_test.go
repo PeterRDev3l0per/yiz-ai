@@ -3,7 +3,7 @@ package agentguidance_test
 import (
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
 )
 
 // TestMainPinsCodexRuntimeVersionProbe locks the TestMain default: rendered

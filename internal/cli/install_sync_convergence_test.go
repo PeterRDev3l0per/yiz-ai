@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/statecoord"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // convergenceTestHome prepares an isolated home where every runtime binary
@@ -36,12 +36,12 @@ func snapshotManagedTree(t *testing.T, root string) map[string]string {
 		}
 		rel, _ := filepath.Rel(root, path)
 		if d.IsDir() {
-			if rel == filepath.Join(".gentle-ai", "backups") {
+			if rel == filepath.Join(".yiz-ai", "backups") {
 				return filepath.SkipDir
 			}
 			return nil
 		}
-		if rel == filepath.Join(".gentle-ai", "state.json") {
+		if rel == filepath.Join(".yiz-ai", "state.json") {
 			return nil
 		}
 		data, readErr := os.ReadFile(path)

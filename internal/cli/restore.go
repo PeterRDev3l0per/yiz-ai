@@ -8,15 +8,15 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // RestoreFunc is the function signature for restoring a backup from its manifest.
 // It matches app.tuiRestore and backup.RestoreService.Restore signatures.
 type RestoreFunc func(manifest backup.Manifest) error
 
-// RunRestore is the top-level entry point for `gentle-ai restore [args]`.
+// RunRestore is the top-level entry point for `yiz-ai restore [args]`.
 // It reads backups from the real home directory and uses the default restore function.
 func RunRestore(args []string, stdout io.Writer) error {
 	restorer := defaultRestorer()
@@ -49,7 +49,7 @@ func newRestoreFlagSet(list, yes *bool) *flag.FlagSet {
 		// before it, so the flag package's duplicated error line is not
 		// reported twice alongside the custom block.
 		fmt.Fprintf(fs.Output(), "Usage of %s:\n", fs.Name())
-		fmt.Fprintln(fs.Output(), "  gentle-ai restore [--list | latest | <id>] [--yes]")
+		fmt.Fprintln(fs.Output(), "  yiz-ai restore [--list | latest | <id>] [--yes]")
 		fmt.Fprintln(fs.Output(), "  -- ends flag parsing; at most one backup target is accepted")
 		fmt.Fprintln(fs.Output(), "  CODEX_HOME may authorize its existing directory for CLI restore, not its parent")
 		fs.PrintDefaults()
@@ -98,7 +98,7 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 
 	// Reject surplus targets before listing, prompting, or restoring anything.
 	if len(positional) > 1 {
-		return fmt.Errorf("usage: gentle-ai restore [--list | latest | <id>] [--yes]")
+		return fmt.Errorf("usage: yiz-ai restore [--list | latest | <id>] [--yes]")
 	}
 
 	// Resolve the home directory only once the request is known to need it.
@@ -117,7 +117,7 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 
 	// If no subcommand argument, show usage.
 	if len(positional) == 0 {
-		return fmt.Errorf("usage: gentle-ai restore [--list | latest | <id>] [--yes]")
+		return fmt.Errorf("usage: yiz-ai restore [--list | latest | <id>] [--yes]")
 	}
 
 	target := positional[0]
@@ -152,7 +152,7 @@ func runRestoreWithHomeDir(args []string, restorer RestoreFunc, stdout io.Writer
 // renderRestoreList writes the backup listing to stdout.
 // Backups are already sorted newest-first by listBackupsFromDir.
 // Each entry shows: index, ID, DisplayLabel (source + timestamp + file count),
-// and the gentle-ai version that created the backup when known.
+// and the yiz-ai version that created the backup when known.
 func renderRestoreList(backups []backup.Manifest, stdout io.Writer) error {
 	if len(backups) == 0 {
 		fmt.Fprintln(stdout, "no backups found")
@@ -189,7 +189,7 @@ func resolveRestoreTarget(target string, backups []backup.Manifest) (backup.Mani
 		}
 	}
 
-	return backup.Manifest{}, fmt.Errorf("backup %q not found — use `gentle-ai restore --list` to see available backups", target)
+	return backup.Manifest{}, fmt.Errorf("backup %q not found — use `yiz-ai restore --list` to see available backups", target)
 }
 
 // promptRestoreConfirm asks the user to confirm a restore operation.
@@ -248,12 +248,12 @@ func listBackupsFromDir(homeDir string) []backup.Manifest {
 }
 
 // backupRootDir returns the path to the backup directory under homeDir, or
-// under GENTLE_AI_HOME when set.
+// under YIZ_AI_HOME when set.
 func backupRootDir(homeDir string) string {
 	if os.Getenv(state.HomeEnv) != "" {
 		return state.BackupsDir(homeDir)
 	}
-	return homeDir + "/.gentle-ai/backups"
+	return homeDir + "/.yiz-ai/backups"
 }
 
 // defaultRestorer authorizes the current validated Codex root for managed backups.

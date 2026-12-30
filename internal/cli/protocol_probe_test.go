@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	runtimeopencode "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	runtimeopencode "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
 )
 
 // TestMain overrides verifyEngramVersion and probeEngramProtocolFlag with
@@ -31,7 +31,7 @@ import (
 // run_integration_test.go).
 //
 // It does the same for claude/opencode/gemini/qwen/kilocode/openclaw's own
-// LookPathOverride: since gentle-ai now refuses instead of installing a
+// LookPathOverride: since yiz-ai now refuses instead of installing a
 // missing agent runtime (agentInstallStep in run.go), the many tests in this
 // package whose real target is protocol forwarding, engram provisioning,
 // workspace resolution, or config injection — not install/detection
@@ -47,7 +47,7 @@ import (
 // TestRunInstallRefusesMissingKimiRegardlessOfUVPresence for that opposite,
 // deliberately-kept case.
 func TestMain(m *testing.M) {
-	if os.Getenv("GENTLE_AI_TEST_BREW_FIXTURE") == "1" {
+	if os.Getenv("YIZ_AI_TEST_BREW_FIXTURE") == "1" {
 		os.Exit(runPortableBrewFixture())
 	}
 	// Neutralize ambient agent runtime-dir overrides (PI_CODING_AGENT_DIR,
@@ -73,8 +73,8 @@ func TestMain(m *testing.M) {
 	// from under the captured environment the continuation was emitted
 	// against. The same LookPath stubs as the harness keep agent discovery
 	// hermetic.
-	if os.Getenv("GENTLE_AI_TEST_CLI_STANDIN") == "1" {
-		if err := os.Unsetenv("GENTLE_AI_CHANNEL"); err != nil {
+	if os.Getenv("YIZ_AI_TEST_CLI_STANDIN") == "1" {
+		if err := os.Unsetenv("YIZ_AI_CHANNEL"); err != nil {
 			panic(err)
 		}
 		agentPresent := func(name string) (string, error) { return "/usr/local/bin/" + name, nil }
@@ -100,14 +100,14 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
-	if err := os.Unsetenv("GENTLE_AI_CHANNEL"); err != nil {
+	if err := os.Unsetenv("YIZ_AI_CHANNEL"); err != nil {
 		panic(err)
 	}
 	// Go derives its module and build caches from HOME. Pin them to the
 	// developer's existing caches before HOME moves, so tests that build the
 	// real CLI (TestCursorJudgmentDayCLISmoke) never need the network.
 	pinGoCachesBeforeHomeIsolation()
-	testHome, err := os.MkdirTemp("", "gentle-ai-cli-test-home-*")
+	testHome, err := os.MkdirTemp("", "yiz-ai-cli-test-home-*")
 	if err != nil {
 		panic(err)
 	}

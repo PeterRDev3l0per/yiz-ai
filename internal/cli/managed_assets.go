@@ -8,7 +8,7 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 )
 
 // managedAssetDigest returns a content digest of the managed assets this
@@ -23,10 +23,10 @@ func managedAssetDigest() (string, error) {
 	return digest, nil
 }
 
-// gentleAIVersionAndCommit resolves the build's own version and commit.
-// AppVersion, stamped by internal/app, is the string `gentle-ai --version`
+// yizAIVersionAndCommit resolves the build's own version and commit.
+// AppVersion, stamped by internal/app, is the string `yiz-ai --version`
 // prints; build info answers when nothing stamped the binary.
-func gentleAIVersionAndCommit() (string, string) {
+func yizAIVersionAndCommit() (string, string) {
 	version, commit := "dev", "unknown"
 	if stamped := strings.TrimSpace(AppVersion); stamped != "" && stamped != "dev" {
 		version = stamped

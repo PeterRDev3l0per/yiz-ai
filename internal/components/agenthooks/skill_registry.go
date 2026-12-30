@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 type Result struct {
@@ -18,11 +18,11 @@ type Result struct {
 	Files   []string
 }
 
-const claudeLegacySkillRegistryCommand = `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true`
+const claudeLegacySkillRegistryCommand = `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true`
 
 func claudeSkillRegistryCommand(platform string) string {
 	if platform == "windows" {
-		return `powershell -NoProfile -Command 'if (Test-Path env:CLAUDE_PROJECT_DIR) { $dir = $env:CLAUDE_PROJECT_DIR } else { $dir = $PWD }; gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "$dir"; exit 0'`
+		return `powershell -NoProfile -Command 'if (Test-Path env:CLAUDE_PROJECT_DIR) { $dir = $env:CLAUDE_PROJECT_DIR } else { $dir = $PWD }; yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$dir"; exit 0'`
 	}
 	return claudeLegacySkillRegistryCommand
 }
@@ -83,7 +83,7 @@ func installSkillRegistry(homeDir string, adapter agents.Adapter, platform strin
 		}
 		path = filepath.Join(adapter.GlobalConfigDir(homeDir), "hooks.json")
 		event = "SessionStart"
-		command = `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
+		command = `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
 	case model.AgentClaudeCode:
 		path = adapter.SettingsPath(homeDir)
 		event = "UserPromptSubmit"

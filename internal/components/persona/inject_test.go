@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func claudeAdapter() agents.Adapter { return claude.NewAdapter() }
@@ -281,10 +281,10 @@ func TestInjectClaudeGentlemanWritesSectionWithRealContent(t *testing.T) {
 	}
 
 	text := string(content)
-	if !strings.Contains(text, "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("CLAUDE.md missing open marker for persona")
 	}
-	if !strings.Contains(text, "<!-- /gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- /yiz-ai:persona -->") {
 		t.Fatal("CLAUDE.md missing close marker for persona")
 	}
 
@@ -616,7 +616,7 @@ func TestInjectOpenCodeGentlemanWritesAgentsFile(t *testing.T) {
 	if !strings.Contains(text, "Senior Architect") {
 		t.Fatal("AGENTS.md missing real persona content")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("AGENTS.md missing persona marker")
 	}
 }
@@ -638,8 +638,8 @@ func TestInjectOpenCodeGentlemanDoesNotCreateSDDConductor(t *testing.T) {
 	if strings.Contains(text, `"sdd-orchestrator"`) {
 		t.Fatal("persona injection must not create legacy sdd-orchestrator conductor")
 	}
-	if strings.Contains(text, `"gentle-orchestrator"`) {
-		t.Fatal("persona injection must not create SDD conductor; SDD component owns gentle-orchestrator")
+	if strings.Contains(text, `"yiz-orchestrator"`) {
+		t.Fatal("persona injection must not create SDD conductor; SDD component owns yiz-orchestrator")
 	}
 	if !strings.Contains(text, `"gentleman"`) {
 		t.Fatal("persona injection should still create the gentleman persona agent")
@@ -752,7 +752,7 @@ func TestInjectOpenCodePreservesUserContentInsteadOfOverwriting(t *testing.T) {
 	if !strings.Contains(text, "Do not overwrite this file.") {
 		t.Fatal("AGENTS.md user content was overwritten")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("AGENTS.md missing managed persona section after inject")
 	}
 }
@@ -783,7 +783,7 @@ func TestInjectOpenCodeDoesNotStripLookalikeUserContent(t *testing.T) {
 	if !strings.Contains(text, "Do not delete this custom preface.") {
 		t.Fatal("OpenCode AGENTS.md lookalike user content was stripped")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("AGENTS.md missing managed persona section after inject")
 	}
 }
@@ -813,9 +813,9 @@ func TestInjectOpenCodeReplacesExactLegacyAssetWithoutDuplication(t *testing.T) 
 
 	text := string(content)
 	// Must have exactly ONE persona marker — no duplication.
-	if strings.Count(text, "<!-- gentle-ai:persona -->") != 1 {
+	if strings.Count(text, "<!-- yiz-ai:persona -->") != 1 {
 		t.Fatalf("expected exactly 1 persona marker, got %d — legacy asset was not replaced cleanly",
-			strings.Count(text, "<!-- gentle-ai:persona -->"))
+			strings.Count(text, "<!-- yiz-ai:persona -->"))
 	}
 	if !strings.Contains(text, "Senior Architect") {
 		t.Fatal("persona content missing after replacing legacy asset")
@@ -833,7 +833,7 @@ func TestInjectOpenCodePreservesUserPrefaceAboveManagedMarkers(t *testing.T) {
 	// existing managed markers. This is the exact scenario where aggressive
 	// legacy stripping would destroy user content.
 	existing := "## Rules\n\n- My team's custom rules.\n\n## Personality\n\nSenior Architect in my org.\n\n" +
-		"<!-- gentle-ai:engram-protocol -->\nEngram protocol here.\n<!-- /gentle-ai:engram-protocol -->\n"
+		"<!-- yiz-ai:engram-protocol -->\nEngram protocol here.\n<!-- /yiz-ai:engram-protocol -->\n"
 	if err := os.WriteFile(path, []byte(existing), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
@@ -852,10 +852,10 @@ func TestInjectOpenCodePreservesUserPrefaceAboveManagedMarkers(t *testing.T) {
 	if !strings.Contains(text, "My team's custom rules.") {
 		t.Fatal("user preface above managed markers was stripped — should be preserved")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("AGENTS.md missing managed persona section after inject")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:engram-protocol -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:engram-protocol -->") {
 		t.Fatal("existing engram section was lost")
 	}
 }
@@ -876,7 +876,7 @@ func TestInjectOpenCodeNeutralPreservesManagedSections(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
-	withSections := string(existing) + "\n\n<!-- gentle-ai:sdd-orchestrator -->\nSDD orchestrator content here\n<!-- /gentle-ai:sdd-orchestrator -->\n\n<!-- gentle-ai:engram-protocol -->\nEngram protocol content here\n<!-- /gentle-ai:engram-protocol -->\n"
+	withSections := string(existing) + "\n\n<!-- yiz-ai:sdd-orchestrator -->\nSDD orchestrator content here\n<!-- /yiz-ai:sdd-orchestrator -->\n\n<!-- yiz-ai:engram-protocol -->\nEngram protocol content here\n<!-- /yiz-ai:engram-protocol -->\n"
 	if err := os.WriteFile(path, []byte(withSections), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
@@ -905,10 +905,10 @@ func TestInjectOpenCodeNeutralPreservesManagedSections(t *testing.T) {
 	}
 
 	// Managed sections MUST be preserved
-	if !strings.Contains(text, "<!-- gentle-ai:sdd-orchestrator -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:sdd-orchestrator -->") {
 		t.Fatal("AGENTS.md lost SDD orchestrator section after switching to neutral persona")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:engram-protocol -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:engram-protocol -->") {
 		t.Fatal("AGENTS.md lost engram protocol section after switching to neutral persona")
 	}
 
@@ -1007,7 +1007,7 @@ func TestInjectNeutralPreservesWhenMarkerAtByteZero(t *testing.T) {
 	}
 
 	// File starts DIRECTLY with a managed marker at byte 0 — no persona preamble.
-	markerOnly := "<!-- gentle-ai:sdd-orchestrator -->\nSDD content\n<!-- /gentle-ai:sdd-orchestrator -->\n"
+	markerOnly := "<!-- yiz-ai:sdd-orchestrator -->\nSDD content\n<!-- /yiz-ai:sdd-orchestrator -->\n"
 	if err := os.WriteFile(promptPath, []byte(markerOnly), 0o644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
@@ -1026,7 +1026,7 @@ func TestInjectNeutralPreservesWhenMarkerAtByteZero(t *testing.T) {
 	if !strings.Contains(text, "Senior Architect") {
 		t.Fatal("missing neutral persona content")
 	}
-	if !strings.Contains(text, "<!-- gentle-ai:sdd-orchestrator -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:sdd-orchestrator -->") {
 		t.Fatal("SDD section destroyed when marker was at byte 0")
 	}
 }
@@ -1184,7 +1184,7 @@ func TestInjectClaudeHealDoesNotTouchNonPersonaContent(t *testing.T) {
 		t.Fatal("user content was erased — heal was too aggressive")
 	}
 	// Persona section must be appended.
-	if !strings.Contains(text, "<!-- gentle-ai:persona -->") {
+	if !strings.Contains(text, "<!-- yiz-ai:persona -->") {
 		t.Fatal("persona section not appended")
 	}
 }
@@ -2550,7 +2550,7 @@ func codexAgentsMDPath(home string) string {
 
 // TestInjectCodexGentlemanFreshInstallWrapsPersonaInMarkers is the #981
 // regression test: a fresh Codex persona install must write the persona
-// inside a managed <!-- gentle-ai:persona --> marker section in
+// inside a managed <!-- yiz-ai:persona --> marker section in
 // ~/.codex/AGENTS.md, not as markerless prose that owns the whole file.
 func TestInjectCodexGentlemanFreshInstallWrapsPersonaInMarkers(t *testing.T) {
 	home := t.TempDir()
@@ -2571,18 +2571,18 @@ func TestInjectCodexGentlemanFreshInstallWrapsPersonaInMarkers(t *testing.T) {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
 	text := string(content)
-	if strings.Count(text, "<!-- gentle-ai:persona -->") != 1 {
-		t.Fatalf("expected exactly 1 persona open marker, got %d", strings.Count(text, "<!-- gentle-ai:persona -->"))
+	if strings.Count(text, "<!-- yiz-ai:persona -->") != 1 {
+		t.Fatalf("expected exactly 1 persona open marker, got %d", strings.Count(text, "<!-- yiz-ai:persona -->"))
 	}
-	if strings.Count(text, "<!-- /gentle-ai:persona -->") != 1 {
-		t.Fatalf("expected exactly 1 persona close marker, got %d", strings.Count(text, "<!-- /gentle-ai:persona -->"))
+	if strings.Count(text, "<!-- /yiz-ai:persona -->") != 1 {
+		t.Fatalf("expected exactly 1 persona close marker, got %d", strings.Count(text, "<!-- /yiz-ai:persona -->"))
 	}
 	if !strings.Contains(text, "Senior Architect") {
 		t.Fatal("AGENTS.md missing real persona content")
 	}
 	// No markerless persona prose may exist outside the managed section:
 	// everything before the open marker must be free of persona fingerprints.
-	beforeMarker := text[:strings.Index(text, "<!-- gentle-ai:persona -->")]
+	beforeMarker := text[:strings.Index(text, "<!-- yiz-ai:persona -->")]
 	if strings.Contains(beforeMarker, "Senior Architect") {
 		t.Fatalf("markerless persona prose found before the managed section:\n%s", beforeMarker)
 	}
@@ -2617,8 +2617,8 @@ func TestInjectCodexPreservesUserPrefaceContent(t *testing.T) {
 	if !strings.Contains(text, "Always answer in Spanish.") || !strings.Contains(text, "Keep PRs small.") {
 		t.Fatal("user-authored rules were stripped")
 	}
-	if strings.Count(text, "<!-- gentle-ai:persona -->") != 1 {
-		t.Fatalf("expected exactly 1 persona marker, got %d", strings.Count(text, "<!-- gentle-ai:persona -->"))
+	if strings.Count(text, "<!-- yiz-ai:persona -->") != 1 {
+		t.Fatalf("expected exactly 1 persona marker, got %d", strings.Count(text, "<!-- yiz-ai:persona -->"))
 	}
 }
 
@@ -2683,8 +2683,8 @@ func TestInjectCodexReplacesExactLegacyAssetWithoutDuplication(t *testing.T) {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
 	text := string(content)
-	if strings.Count(text, "<!-- gentle-ai:persona -->") != 1 {
-		t.Fatalf("expected exactly 1 persona marker after legacy replacement, got %d", strings.Count(text, "<!-- gentle-ai:persona -->"))
+	if strings.Count(text, "<!-- yiz-ai:persona -->") != 1 {
+		t.Fatalf("expected exactly 1 persona marker after legacy replacement, got %d", strings.Count(text, "<!-- yiz-ai:persona -->"))
 	}
 	if !strings.Contains(text, "Senior Architect") {
 		t.Fatal("persona content missing after replacing legacy asset")
@@ -2717,8 +2717,8 @@ func TestInjectCodexIsIdempotent(t *testing.T) {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
 	text := string(content)
-	if strings.Count(text, "<!-- gentle-ai:persona -->") != 1 {
-		t.Fatalf("expected exactly 1 persona marker after re-injection, got %d", strings.Count(text, "<!-- gentle-ai:persona -->"))
+	if strings.Count(text, "<!-- yiz-ai:persona -->") != 1 {
+		t.Fatalf("expected exactly 1 persona marker after re-injection, got %d", strings.Count(text, "<!-- yiz-ai:persona -->"))
 	}
 	if strings.Count(text, "Senior Architect") != 1 {
 		t.Fatalf("expected persona content exactly once after re-injection, got %d occurrences", strings.Count(text, "Senior Architect"))
@@ -2739,8 +2739,8 @@ func TestInjectCodexNeutralFreshInstallWrapsPersonaInMarkers(t *testing.T) {
 		t.Fatalf("ReadFile() error = %v", err)
 	}
 	text := string(content)
-	if strings.Count(text, "<!-- gentle-ai:persona -->") != 1 {
-		t.Fatalf("expected exactly 1 persona marker, got %d", strings.Count(text, "<!-- gentle-ai:persona -->"))
+	if strings.Count(text, "<!-- yiz-ai:persona -->") != 1 {
+		t.Fatalf("expected exactly 1 persona marker, got %d", strings.Count(text, "<!-- yiz-ai:persona -->"))
 	}
 	if !strings.Contains(text, assets.MustRead("generic/persona-neutral.md")) {
 		t.Fatal("neutral persona content missing from managed section")

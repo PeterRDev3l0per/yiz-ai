@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
 )
 
 var geminiImportLine = regexp.MustCompile(`^@\./[A-Za-z0-9_.\-/]+\.md$`)
@@ -69,9 +69,9 @@ func (s geminiTestStep) Run() error { return s.run() }
 func geminiImportTargets(t *testing.T, base string) []string {
 	t.Helper()
 	root := readString(t, geminimodules.RootPath(base))
-	open := "<!-- gentle-ai:" + geminimodules.ImportSectionID + " -->\n"
+	open := "<!-- yiz-ai:" + geminimodules.ImportSectionID + " -->\n"
 	start := strings.Index(root, open)
-	end := strings.Index(root, "<!-- /gentle-ai:"+geminimodules.ImportSectionID+" -->")
+	end := strings.Index(root, "<!-- /yiz-ai:"+geminimodules.ImportSectionID+" -->")
 	if start < 0 || end < start {
 		t.Fatalf("GEMINI.md has no import block:\n%s", root)
 	}

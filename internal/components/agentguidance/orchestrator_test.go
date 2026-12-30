@@ -4,16 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 const (
-	orchestratorOpenMarker       = "<!-- gentle-ai:" + OrchestratorSectionID + " -->"
-	orchestratorCloseMarker      = "<!-- /gentle-ai:" + OrchestratorSectionID + " -->"
-	legacyOrchestratorOpenMarker = "<!-- gentle-ai:sdd-orchestrator -->"
-	routingOpenMarkerForTest     = "<!-- gentle-ai:" + RoutingSectionID + " -->"
+	orchestratorOpenMarker       = "<!-- yiz-ai:" + OrchestratorSectionID + " -->"
+	orchestratorCloseMarker      = "<!-- /yiz-ai:" + OrchestratorSectionID + " -->"
+	legacyOrchestratorOpenMarker = "<!-- yiz-ai:sdd-orchestrator -->"
+	routingOpenMarkerForTest     = "<!-- yiz-ai:" + RoutingSectionID + " -->"
 )
 
 // orchestratorRuntimes lists every agent whose installed prompt carries the
@@ -100,7 +100,7 @@ func TestInjectRoutingInstallsOrchestratorForEveryRuntime(t *testing.T) {
 			if strings.Index(prompt, orchestratorOpenMarker) > strings.Index(prompt, routingOpenMarkerForTest) {
 				t.Fatal("orchestrator block must precede the routing block it points to")
 			}
-			if strings.Contains(prompt, "{{GENTLE_AI_") {
+			if strings.Contains(prompt, "{{YIZ_AI_") {
 				t.Fatalf("installed prompt carries an unresolved placeholder:\n%s", prompt)
 			}
 

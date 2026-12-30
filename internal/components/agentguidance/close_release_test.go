@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/uninstall"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/uninstall"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // The v5.0.0 OpenCode routing digest guards the release fixture independently
@@ -63,8 +63,8 @@ func TestReleasedOpenCodeCloseUpgradesAndUninstalls(t *testing.T) {
 			t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 			path := opencode.NewAdapter().SettingsPath(home)
 			settings, err := json.Marshal(map[string]any{"agent": map[string]any{
-				"gentle-orchestrator": map[string]string{"prompt": prompt},
-				"user-owned":          map[string]string{"prompt": "Do not touch"},
+				"yiz-orchestrator": map[string]string{"prompt": prompt},
+				"user-owned":       map[string]string{"prompt": "Do not touch"},
 			}})
 			if err != nil {
 				t.Fatal(err)
@@ -90,7 +90,7 @@ func TestReleasedOpenCodeCloseUpgradesAndUninstalls(t *testing.T) {
 				if user["prompt"] != "Do not touch" {
 					t.Fatal("user-owned agent changed")
 				}
-				managed, _ := agents["gentle-orchestrator"].(map[string]any)
+				managed, _ := agents["yiz-orchestrator"].(map[string]any)
 				actual, _ := managed["prompt"].(string)
 				return actual
 			}

@@ -9,7 +9,7 @@ The shared skill registry is a project-local **disk** index of skill names, desc
 
 ## When To Use It
 
-Use `gentle-ai skill-registry refresh` after you add, remove, rename, or move skills. Normal installs wire this refresh into startup hooks where the agent supports them, including Codex, Claude Code, and OpenCode.
+Use `yiz-ai skill-registry refresh` after you add, remove, rename, or move skills. Normal installs wire this refresh into startup hooks where the agent supports them, including Codex, Claude Code, and OpenCode.
 
 ## Runtime Flow
 
@@ -35,7 +35,7 @@ Subagent executes with original skill intent preserved
 ## Refresh Flow
 
 ```text
-gentle-ai skill-registry refresh
+yiz-ai skill-registry refresh
    │
    ├─ Scan project skill roots first
    │     skills/, .opencode/skills/, .claude/skills/, ...
@@ -108,7 +108,7 @@ Audits each indexed SKILL.md against docs/skill-style-guide.md
    └─ Apply mode: safely refactor skills and preserve intent
    │
    ▼
-Run gentle-ai skill-registry refresh again
+Run yiz-ai skill-registry refresh again
 ```
 
 ## Why Not Compact Rules?
@@ -135,8 +135,8 @@ prints it instead of writing `.atl/skill-registry.md`, the cache, or
 `.gitignore`.
 
 ```bash
-gentle-ai skill-registry list          # name<TAB>scope<TAB>path
-gentle-ai skill-registry list --json   # machine-readable, includes descriptions
+yiz-ai skill-registry list          # name<TAB>scope<TAB>path
+yiz-ai skill-registry list --json   # machine-readable, includes descriptions
 ```
 
 ## Refresh and compatibility
@@ -148,7 +148,7 @@ The CLI keeps its project-root guard and its `--quiet`, `--no-gitignore`, `--for
 ## Quick Check
 
 ```bash
-gentle-ai skill-registry refresh --force
+yiz-ai skill-registry refresh --force
 ```
 
 Open `.atl/skill-registry.md` and verify each row has a useful description and a real `SKILL.md` path.

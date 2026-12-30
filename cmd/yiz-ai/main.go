@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/app"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/app"
 )
 
 // version is set by GoReleaser via ldflags at build time.

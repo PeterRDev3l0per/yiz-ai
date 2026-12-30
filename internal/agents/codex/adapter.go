@@ -6,9 +6,9 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/capabilitymanifest"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/capabilitymanifest"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 var LookPathOverride = exec.LookPath
@@ -66,7 +66,7 @@ func (a *Adapter) CapabilityManifest() capabilitymanifest.AgentCapabilityManifes
 }
 
 // InstallCommand returns the display-only command shown when Codex is not
-// detected — gentle-ai never executes this (see agentInstallStep in
+// detected — yiz-ai never executes this (see agentInstallStep in
 // internal/cli/run.go). Codex CLI installs via npm on all platforms;
 // postinstall scripts are blocked to mitigate supply-chain risk. The version
 // advises "latest" rather than a pin: a human reads and runs this, and a

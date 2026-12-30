@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // TestNativeAgentRenderStaysStableForExistingRuntimes pins the rendered
@@ -23,7 +23,7 @@ func TestNativeAgentRenderStaysStableForExistingRuntimes(t *testing.T) {
 		dir        string
 		wantDigest string
 	}{
-		{model.AgentClaudeCode, filepath.Join(home, ".claude", "agents"), "sha256:4f00f8a67e673f68b93bce2affa6a421016a7458f7a9e26c81bc210fed979e3a"},
+		{model.AgentClaudeCode, filepath.Join(home, ".claude", "agents"), "sha256:ef575976ea86459d42dc25c6d1a9575a9b1c3ef0f59dd6de18e8f7647b234624"},
 	}
 	for _, tc := range cases {
 		t.Run(string(tc.agent), func(t *testing.T) {

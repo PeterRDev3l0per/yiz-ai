@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 )
 
 // A settings file sync cannot parse may still hold every setting the user has,
@@ -49,7 +49,7 @@ func TestRunSyncRefusesUnparsableSettings(t *testing.T) {
 				seed := map[string]string{
 					filepath.Join(home, ".claude.json"):             `{"mcpServers":{"mine":{"command":"mine"}}}`,
 					filepath.Join(home, ".gemini", "settings.json"): `{"mine":true}`,
-					filepath.Join(home, ".gentle-ai", "state.json"): `{"persona":"` + persona + `"}`,
+					filepath.Join(home, ".yiz-ai", "state.json"):    `{"persona":"` + persona + `"}`,
 				}
 				seed[settingsPath] = tc.content
 				for path, content := range seed {
@@ -79,7 +79,7 @@ func TestRunSyncRefusesUnparsableSettings(t *testing.T) {
 	}
 }
 
-// userFiles maps every file under home to its content, except Gentle AI's own
+// userFiles maps every file under home to its content, except yiz-ai's own
 // state and backups.
 func userFiles(t *testing.T, home string) map[string]string {
 	t.Helper()
@@ -89,7 +89,7 @@ func userFiles(t *testing.T, home string) map[string]string {
 			return err
 		}
 		if entry.IsDir() {
-			if path == filepath.Join(home, ".gentle-ai") {
+			if path == filepath.Join(home, ".yiz-ai") {
 				return filepath.SkipDir
 			}
 			return nil

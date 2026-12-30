@@ -1,4 +1,4 @@
-module github.com/gentleman-programming/gentle-ai/v5
+module github.com/PeterRDev3l0per/yiz-ai
 
 go 1.25.10
 

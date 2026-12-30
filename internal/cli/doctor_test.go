@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/doctor"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/doctor"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // --- checkOneTool ---
@@ -136,7 +136,7 @@ func TestCheckOneTool_OK(t *testing.T) {
 }
 
 // TestCheckOneTool_ShadowedWindowsExt reproduces the Windows bug: binaries on
-// disk carry an executable extension (e.g. gentle-ai.exe / gentle-ai.cmd), so a
+// disk carry an executable extension (e.g. yiz-ai.exe / yiz-ai.cmd), so a
 // bare-name scan misses them and shadowing is reported as [ok]. With PATHEXT
 // extensions the duplicate copies are detected and a warning is produced.
 func TestCheckOneTool_ShadowedWindowsExt(t *testing.T) {
@@ -154,7 +154,7 @@ func TestCheckOneTool_ShadowedWindowsExt(t *testing.T) {
 
 	dir1 := t.TempDir()
 	dir2 := t.TempDir()
-	for _, p := range []string{filepath.Join(dir1, "gentle-ai.exe"), filepath.Join(dir2, "gentle-ai.cmd")} {
+	for _, p := range []string{filepath.Join(dir1, "yiz-ai.exe"), filepath.Join(dir2, "yiz-ai.cmd")} {
 		f, err := os.Create(p)
 		if err != nil {
 			t.Fatal(err)
@@ -162,9 +162,9 @@ func TestCheckOneTool_ShadowedWindowsExt(t *testing.T) {
 		_ = f.Close()
 	}
 
-	lookPathFn = func(string) (string, error) { return filepath.Join(dir1, "gentle-ai.exe"), nil }
+	lookPathFn = func(string) (string, error) { return filepath.Join(dir1, "yiz-ai.exe"), nil }
 
-	got := checkOneTool("gentle-ai", []string{dir1, dir2})
+	got := checkOneTool("yiz-ai", []string{dir1, dir2})
 
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for extensioned shadow, got %s: %s", got.Status, got.Detail)
@@ -318,7 +318,7 @@ func TestCheckStateJSON_Missing(t *testing.T) {
 
 func TestCheckStateJSON_Malformed(t *testing.T) {
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +338,7 @@ func TestCheckStateJSON_Malformed(t *testing.T) {
 
 func TestCheckStateJSON_AgentConfigDirMissing(t *testing.T) {
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +362,7 @@ func TestCheckStateJSON_AgentConfigDirMissing(t *testing.T) {
 
 func TestCheckStateJSON_ManagedConfigPathUnreadable(t *testing.T) {
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +384,7 @@ func TestCheckStateJSON_ManagedConfigPathUnreadable(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for unreadable managed config path, got %s: %s", got.Status, got.Detail)
 	}
-	wants := []string{configPath, "inspect or repair", "gentle-ai doctor"}
+	wants := []string{configPath, "inspect or repair", "yiz-ai doctor"}
 	if runtime.GOOS == "windows" {
 		// Windows reports a file-blocked path as not-exist, so the warn is
 		// produced by the ancestor walk naming the blocking file rather than
@@ -410,7 +410,7 @@ func setupDanglingOpenCodeFixture(t *testing.T, statePayload, symlinkTarget stri
 	if err := os.MkdirAll(filepath.Dir(configDir), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(homeDir, ".gentle-ai"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(homeDir, ".yiz-ai"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if symlinkTarget == "" {
@@ -420,7 +420,7 @@ func setupDanglingOpenCodeFixture(t *testing.T, statePayload, symlinkTarget stri
 	if err := os.Symlink(targetPath, configDir); err != nil {
 		t.Skipf("symlink creation unavailable: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(statePayload), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(homeDir, ".yiz-ai", "state.json"), []byte(statePayload), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return homeDir, configDir, targetPath
@@ -440,10 +440,10 @@ func TestCheckStateJSON_AgentConfigDirDanglingSymlink(t *testing.T) {
 	if !strings.Contains(got.Detail, configDir) {
 		t.Fatalf("detail must identify dangling managed path %q, got %q", configDir, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "inspect") || !strings.Contains(got.Detail, "gentle-ai doctor") {
+	if !strings.Contains(got.Detail, "inspect") || !strings.Contains(got.Detail, "yiz-ai doctor") {
 		t.Fatalf("detail must provide manual inspection and doctor rerun guidance, got %q", got.Detail)
 	}
-	if strings.Contains(got.Detail, "gentle-ai sync") {
+	if strings.Contains(got.Detail, "yiz-ai sync") {
 		t.Fatalf("dangling config symlink must not recommend sync, got %q", got.Detail)
 	}
 	info, err := os.Lstat(configDir)
@@ -473,19 +473,19 @@ func TestCheckStateJSON_DanglingAndAbsentConfigDirsSuppressSync(t *testing.T) {
 	if got.Remedy != nil {
 		t.Fatalf("mixed dangling/absent config dirs must suppress sync, got %+v", got.Remedy)
 	}
-	for _, want := range []string{configDir, "genuinely absent config dirs: claude-code", "inspect or repair", "gentle-ai doctor"} {
+	for _, want := range []string{configDir, "genuinely absent config dirs: claude-code", "inspect or repair", "yiz-ai doctor"} {
 		if !strings.Contains(got.Detail, want) {
 			t.Fatalf("mixed result missing %q: %s", want, got.Detail)
 		}
 	}
-	if strings.Contains(got.Detail, "gentle-ai sync") {
+	if strings.Contains(got.Detail, "yiz-ai sync") {
 		t.Fatalf("mixed dangling/absent result must not recommend sync: %s", got.Detail)
 	}
 }
 
 func TestCheckStateJSON_DanglingAncestorSymlinkSuppressesSync(t *testing.T) {
 	homeDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(homeDir, ".gentle-ai"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(homeDir, ".yiz-ai"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	ancestor := filepath.Join(homeDir, ".config")
@@ -493,7 +493,7 @@ func TestCheckStateJSON_DanglingAncestorSymlinkSuppressesSync(t *testing.T) {
 	if err := os.Symlink(missingTarget, ancestor); err != nil {
 		t.Skipf("symlink creation unavailable: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(homeDir, ".yiz-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	configDir := filepath.Join(ancestor, "opencode")
@@ -509,12 +509,12 @@ func TestCheckStateJSON_DanglingAncestorSymlinkSuppressesSync(t *testing.T) {
 	if got.Remedy != nil && got.Remedy.ID == doctor.RemedySync {
 		t.Fatalf("dangling ancestor symlink must not recommend sync: %+v", got.Remedy)
 	}
-	for _, want := range []string{configDir, "dangling ancestor symlink " + ancestor, "inspect", "gentle-ai doctor"} {
+	for _, want := range []string{configDir, "dangling ancestor symlink " + ancestor, "inspect", "yiz-ai doctor"} {
 		if !strings.Contains(got.Detail, want) {
 			t.Fatalf("dangling ancestor result missing %q: %s", want, got.Detail)
 		}
 	}
-	if strings.Contains(got.Detail, "gentle-ai sync") || strings.Contains(got.Detail, "config dirs are missing") {
+	if strings.Contains(got.Detail, "yiz-ai sync") || strings.Contains(got.Detail, "config dirs are missing") {
 		t.Fatalf("dangling ancestor must not be classified as missing: %s", got.Detail)
 	}
 	info, err := os.Lstat(ancestor)
@@ -531,12 +531,12 @@ func TestCheckStateJSON_DanglingAncestorSymlinkSuppressesSync(t *testing.T) {
 
 func TestCheckStateJSON_AbsentAncestorChainKeepsSyncRemedy(t *testing.T) {
 	homeDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(homeDir, ".gentle-ai"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(homeDir, ".yiz-ai"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// opencode lives two levels below home (~/.config/opencode); neither
 	// level exists, so the path is genuinely missing and sync must stay.
-	if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(homeDir, ".yiz-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -555,7 +555,7 @@ func TestCheckStateJSON_AbsentAncestorChainKeepsSyncRemedy(t *testing.T) {
 
 func TestCheckStateJSON_HealthySymlinkAncestorKeepsSyncRemedy(t *testing.T) {
 	homeDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(homeDir, ".gentle-ai"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(homeDir, ".yiz-ai"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	realConfigRoot := filepath.Join(t.TempDir(), "real-config-root")
@@ -566,7 +566,7 @@ func TestCheckStateJSON_HealthySymlinkAncestorKeepsSyncRemedy(t *testing.T) {
 		t.Skipf("symlink creation unavailable: %v", err)
 	}
 	// ~/.config resolves fine; only the opencode dir underneath is absent.
-	if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(homeDir, ".yiz-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -585,7 +585,7 @@ func TestCheckStateJSON_HealthySymlinkAncestorKeepsSyncRemedy(t *testing.T) {
 
 func TestCheckStateJSON_OK(t *testing.T) {
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -611,7 +611,7 @@ func TestCheckStateJSON_OK(t *testing.T) {
 
 func TestCheckInstalledAssetVersion_MatchingPass(t *testing.T) {
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -628,7 +628,7 @@ func TestCheckInstalledAssetVersion_MatchingPass(t *testing.T) {
 
 func TestCheckInstalledAssetVersion_SkewWarning(t *testing.T) {
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -798,7 +798,7 @@ func TestCheckEngramReachable_MissingRelativeWindowsExecutableWarns(t *testing.T
 }
 
 // TestCheckEngramReachable_StdioDefault_NoHTTPListener is matrix cell (a) of
-// #2078: a default install. gentle-ai only ever configures Engram as a stdio
+// #2078: a default install. yiz-ai only ever configures Engram as a stdio
 // MCP server (engram mcp --tools=agent, written by
 // internal/components/engram/inject.go); it never configures an HTTP
 // transport. With the stdio transport healthy and no HTTP listener anywhere,
@@ -972,7 +972,7 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 	}()
 
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -997,22 +997,22 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 	pathDirsFn = func() []string { pathSnapshots++; return []string{"/usr/local/bin"} }
 	osUserHomeDirDoctor = func() (string, error) { return homeDir, nil }
 	// organic-dx Phase 3f task 3f.5 added an invoked-executable clause to the
-	// gentle-ai tool check; this integration test is about RunDoctor's overall
+	// yiz-ai tool check; this integration test is about RunDoctor's overall
 	// rendering shape, not that feature, so it mocks the invoked executable to
 	// match the PATH-resolved copy exactly (the common case) to keep the
 	// expected output byte-identical to before that feature landed. The new
 	// feature has its own dedicated tests in doctor_invoked_binary_test.go.
-	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/gentle-ai", nil }
+	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/yiz-ai", nil }
 
 	var buf bytes.Buffer
 	if err := RunDoctor(context.Background(), &buf); err != nil {
 		t.Fatalf("RunDoctor returned error: %v", err)
 	}
 
-	want := fmt.Sprintf(`gentle-ai doctor — system health check
+	want := fmt.Sprintf(`yiz-ai doctor — system health check
 =======================================
 
-  [ok]  tool:gentle-ai                 gentle-ai found at /usr/local/bin/gentle-ai; invoked executable: /usr/local/bin/gentle-ai (version dev)
+  [ok]  tool:yiz-ai                    yiz-ai found at /usr/local/bin/yiz-ai; invoked executable: /usr/local/bin/yiz-ai (version dev)
   [ok]  tool:gga                       gga found at /usr/local/bin/gga
   [ok]  tool:engram                    engram found at /usr/local/bin/engram
   [ok]  tool:claude                    claude found at /usr/local/bin/claude
@@ -1023,7 +1023,7 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 
 Summary: 8 passed, 0 failed, 0 warnings
 Status:  healthy
-`, configPath, filepath.Join(homeDir, ".gentle-ai"))
+`, configPath, filepath.Join(homeDir, ".yiz-ai"))
 	if got := buf.String(); got != want {
 		t.Fatalf("RunDoctor output mismatch\ngot:\n%s\nwant:\n%s", got, want)
 	}
@@ -1050,7 +1050,7 @@ func TestRunDoctor_DanglingConfigSymlinkIsReadOnly(t *testing.T) {
 	}()
 
 	homeDir, configDir, missingTarget := setupDanglingOpenCodeFixture(t, `{"installed_agents":["opencode"]}`, "")
-	statePath := filepath.Join(homeDir, ".gentle-ai", "state.json")
+	statePath := filepath.Join(homeDir, ".yiz-ai", "state.json")
 	stateDir := filepath.Dir(statePath)
 	stateBefore, err := os.ReadFile(statePath)
 	if err != nil {
@@ -1066,17 +1066,17 @@ func TestRunDoctor_DanglingConfigSymlinkIsReadOnly(t *testing.T) {
 	httpGetFn = func(string, time.Duration) (int, error) { return 200, nil }
 	pathDirsFn = func() []string { return []string{"/usr/local/bin"} }
 	osUserHomeDirDoctor = func() (string, error) { return homeDir, nil }
-	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/gentle-ai", nil }
+	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/yiz-ai", nil }
 	t.Setenv(engramHealthEnvVar, "https://engram.example.test")
 
 	var output bytes.Buffer
 	if err := RunDoctor(context.Background(), &output); err != nil {
 		t.Fatalf("RunDoctor returned error: %v", err)
 	}
-	if strings.Contains(output.String(), "gentle-ai sync") {
+	if strings.Contains(output.String(), "yiz-ai sync") {
 		t.Fatalf("Doctor must not recommend sync for a dangling config symlink, got:\n%s", output.String())
 	}
-	for _, want := range []string{configDir, "inspect", "gentle-ai doctor"} {
+	for _, want := range []string{configDir, "inspect", "yiz-ai doctor"} {
 		if !strings.Contains(output.String(), want) {
 			t.Fatalf("Doctor output missing %q:\n%s", want, output.String())
 		}
@@ -1106,7 +1106,7 @@ func TestRunDoctor_DanglingConfigSymlinkIsReadOnly(t *testing.T) {
 
 func TestDoctorSyncDisagreement_RealCLIBoundary(t *testing.T) {
 	homeDir, configDir, missingTarget := setupDanglingOpenCodeFixture(t, `{"installed_agents":["opencode"]}`, "")
-	statePath := filepath.Join(homeDir, ".gentle-ai", "state.json")
+	statePath := filepath.Join(homeDir, ".yiz-ai", "state.json")
 	stateBefore, err := os.ReadFile(statePath)
 	if err != nil {
 		t.Fatal(err)
@@ -1204,7 +1204,7 @@ func TestCheckOpenCodeProfileReportsPersistence(t *testing.T) {
 	}
 
 	profile := filepath.Join(home, ".profile")
-	edited := "# >>> gentle-ai managed OpenCode launcher >>>\nexport PATH=/user:\"$PATH\"\n# <<< gentle-ai managed OpenCode launcher <<<\n"
+	edited := "# >>> yiz-ai managed OpenCode launcher >>>\nexport PATH=/user:\"$PATH\"\n# <<< yiz-ai managed OpenCode launcher <<<\n"
 	if err := os.WriteFile(profile, []byte(edited), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1212,7 +1212,7 @@ func TestCheckOpenCodeProfileReportsPersistence(t *testing.T) {
 		t.Fatalf("edited block result = %#v, want warn", got)
 	}
 
-	block := "# >>> gentle-ai managed OpenCode launcher >>>\n" + opencode.ProfileExportLine(binDir) + "\n# <<< gentle-ai managed OpenCode launcher <<<\n"
+	block := "# >>> yiz-ai managed OpenCode launcher >>>\n" + opencode.ProfileExportLine(binDir) + "\n# <<< yiz-ai managed OpenCode launcher <<<\n"
 	if err := os.WriteFile(profile, []byte("export USER=1\n"+block), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1452,7 +1452,7 @@ func TestRunDoctorAddsOpenCodeProfileCheckOnlyWhenBackgroundIsOn(t *testing.T) {
 	t.Setenv(engramHealthEnvVar, "")
 	setStdioProbeForTest(t, nil)
 	pathDirsFn = func() []string { return []string{"/usr/local/bin"} }
-	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/gentle-ai", nil }
+	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/yiz-ai", nil }
 
 	for _, tt := range []struct {
 		name      string
@@ -1467,10 +1467,10 @@ func TestRunDoctorAddsOpenCodeProfileCheckOnlyWhenBackgroundIsOn(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			doctorGOOS = tt.goos
 			homeDir := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(homeDir, ".gentle-ai"), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Join(homeDir, ".yiz-ai"), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(tt.payload), 0o644); err != nil {
+			if err := os.WriteFile(filepath.Join(homeDir, ".yiz-ai", "state.json"), []byte(tt.payload), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			osUserHomeDirDoctor = func() (string, error) { return homeDir, nil }
@@ -1545,19 +1545,19 @@ func TestCheckToolBinaries_AgentNotInState_NotReported(t *testing.T) {
 	}
 
 	// Core tools must still be required.
-	var sawGentleAI, sawEngram, sawGemini bool
+	var sawYizAI, sawEngram, sawGemini bool
 	for _, r := range results {
 		switch r.Name {
-		case "tool:gentle-ai":
-			sawGentleAI = true
+		case "tool:yiz-ai":
+			sawYizAI = true
 		case "tool:engram":
 			sawEngram = true
 		case "tool:gemini":
 			sawGemini = true
 		}
 	}
-	if !sawGentleAI || !sawEngram || !sawGemini {
-		t.Errorf("expected core+gemini checks present; got sawGentleAI=%v sawEngram=%v sawGemini=%v", sawGentleAI, sawEngram, sawGemini)
+	if !sawYizAI || !sawEngram || !sawGemini {
+		t.Errorf("expected core+gemini checks present; got sawYizAI=%v sawEngram=%v sawGemini=%v", sawYizAI, sawEngram, sawGemini)
 	}
 }
 
@@ -1578,7 +1578,7 @@ func TestCheckToolBinaries_StateMissing_ChecksCoreOnly(t *testing.T) {
 	for _, r := range results {
 		required[string(r.Name)] = struct{}{}
 	}
-	for _, core := range []string{"tool:gentle-ai", "tool:gga", "tool:engram"} {
+	for _, core := range []string{"tool:yiz-ai", "tool:gga", "tool:engram"} {
 		if _, ok := required[core]; !ok {
 			t.Errorf("expected %s in core-only output, got %+v", core, required)
 		}
@@ -1592,7 +1592,7 @@ func TestCheckToolBinaries_StateMissing_ChecksCoreOnly(t *testing.T) {
 
 // TestCheckOneTool_DirectoryWithToolName_NotCountedAsDuplicate verifies that
 // a directory whose name happens to match a tool (e.g. an existing
-// $HOME/gentle-ai/ on PATH) is not treated as a duplicate binary copy by
+// $HOME/yiz-ai/ on PATH) is not treated as a duplicate binary copy by
 // the doctor (#709).
 func TestCheckOneTool_DirectoryWithToolName_NotCountedAsDuplicate(t *testing.T) {
 	stubDoctorToolProbe(t)
@@ -1610,18 +1610,18 @@ func TestCheckOneTool_DirectoryWithToolName_NotCountedAsDuplicate(t *testing.T) 
 	dirWithFile := t.TempDir()
 	dirWithDir := t.TempDir()
 
-	if err := os.WriteFile(filepath.Join(dirWithFile, "gentle-ai"), []byte("fake"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dirWithFile, "yiz-ai"), []byte("fake"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir(filepath.Join(dirWithDir, "gentle-ai"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(dirWithDir, "yiz-ai"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	lookPathFn = func(string) (string, error) {
-		return filepath.Join(dirWithFile, "gentle-ai"), nil
+		return filepath.Join(dirWithFile, "yiz-ai"), nil
 	}
 
-	got := checkOneTool("gentle-ai", []string{dirWithFile, dirWithDir})
+	got := checkOneTool("yiz-ai", []string{dirWithFile, dirWithDir})
 
 	if got.Status != CheckStatusPass {
 		t.Fatalf("expected pass when only one real binary exists; got %s: %s", got.Status, got.Detail)
@@ -1656,16 +1656,16 @@ func TestCheckOneTool_FileWithoutExecBit_NotCountedAsDuplicate(t *testing.T) {
 	dir2 := t.TempDir()
 
 	// One executable copy, one non-executable copy.
-	if err := os.WriteFile(filepath.Join(dir1, "gentle-ai"), []byte("#!/bin/sh\nexit 0"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir1, "yiz-ai"), []byte("#!/bin/sh\nexit 0"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir2, "gentle-ai"), []byte("not executable"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir2, "yiz-ai"), []byte("not executable"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	lookPathFn = func(string) (string, error) { return filepath.Join(dir1, "gentle-ai"), nil }
+	lookPathFn = func(string) (string, error) { return filepath.Join(dir1, "yiz-ai"), nil }
 
-	got := checkOneTool("gentle-ai", []string{dir1, dir2})
+	got := checkOneTool("yiz-ai", []string{dir1, dir2})
 
 	if got.Status != CheckStatusPass {
 		t.Fatalf("expected pass when second copy lacks the execute bit; got %s: %s", got.Status, got.Detail)
@@ -1701,7 +1701,7 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 	executableExtsFn = func() []string { return []string{""} }
 
 	homeDir := t.TempDir()
-	stateDir := filepath.Join(homeDir, ".gentle-ai")
+	stateDir := filepath.Join(homeDir, ".yiz-ai")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1755,7 +1755,7 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 func TestRenderDoctorReportDoesNotRenderRemedyMetadata(t *testing.T) {
 	var buf bytes.Buffer
 	renderDoctorReport(&buf, DoctorReport{Checks: []CheckResult{{Name: doctor.CheckDiskSpace, Status: CheckStatusFail, Detail: "cleanup needed", Remedy: doctor.NewRemedy(doctor.RemedyFreeDiskSpace, "Free disk space")}}})
-	want := "gentle-ai doctor — system health check\n=======================================\n\n  [xx]  disk:space                     cleanup needed\n       Remedy: Free disk space\n\nSummary: 0 passed, 1 failed, 0 warnings\nStatus:  unhealthy\n"
+	want := "yiz-ai doctor — system health check\n=======================================\n\n  [xx]  disk:space                     cleanup needed\n       Remedy: Free disk space\n\nSummary: 0 passed, 1 failed, 0 warnings\nStatus:  unhealthy\n"
 	if got := buf.String(); got != want {
 		t.Fatalf("rendered report mismatch\ngot:\n%s\nwant:\n%s", got, want)
 	}

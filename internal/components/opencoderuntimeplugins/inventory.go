@@ -2,7 +2,7 @@
 // OpenCode runtime plugins. Filesystem lifecycle remains with callers.
 package opencoderuntimeplugins
 
-import "github.com/gentleman-programming/gentle-ai/v5/internal/model"
+import "github.com/PeterRDev3l0per/yiz-ai/internal/model"
 
 // ManagedOpenCodePluginNames returns the versioned OpenCode runtime inventory.
 func ManagedOpenCodePluginNames() []string { return ManagedPluginNames(model.AgentOpenCode) }

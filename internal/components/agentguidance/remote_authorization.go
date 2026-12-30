@@ -3,8 +3,8 @@ package agentguidance
 import (
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 )
 
 // RemoteAuthorizationSectionID names the managed section that carries the

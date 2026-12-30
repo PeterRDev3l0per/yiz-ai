@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agentbuilder"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agentbuilder"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui"
 )
 
 func TestCustomAgents_NavigationAndSelection(t *testing.T) {
@@ -19,7 +19,7 @@ func TestCustomAgents_NavigationAndSelection(t *testing.T) {
 	t.Setenv("HOME", tempDir)
 	t.Setenv("USERPROFILE", tempDir) // os.UserHomeDir resolves here on Windows
 
-	regDir := filepath.Join(tempDir, ".config", "gentle-ai")
+	regDir := filepath.Join(tempDir, ".config", "yiz-ai")
 	if err := os.MkdirAll(regDir, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestCustomAgents_DeleteExecution_Success(t *testing.T) {
 	t.Setenv("HOME", tempDir)
 	t.Setenv("USERPROFILE", tempDir) // os.UserHomeDir resolves here on Windows
 
-	regDir := filepath.Join(tempDir, ".config", "gentle-ai")
+	regDir := filepath.Join(tempDir, ".config", "yiz-ai")
 	if err := os.MkdirAll(regDir, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestCustomAgents_DeleteExecution_ErrorPreserved(t *testing.T) {
 	t.Setenv("HOME", tempDir)
 	t.Setenv("USERPROFILE", tempDir) // os.UserHomeDir resolves here on Windows
 
-	regDir := filepath.Join(tempDir, ".config", "gentle-ai")
+	regDir := filepath.Join(tempDir, ".config", "yiz-ai")
 	if err := os.MkdirAll(regDir, 0755); err != nil {
 		t.Fatal(err)
 	}

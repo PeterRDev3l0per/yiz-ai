@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 )
 
 // UpdatePromptOptions returns the display labels for the three update-prompt options.

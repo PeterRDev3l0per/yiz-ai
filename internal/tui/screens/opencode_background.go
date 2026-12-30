@@ -3,7 +3,7 @@ package screens
 import (
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 )
 
 // OpenCodeBackgroundOptions returns the choices shown when the background

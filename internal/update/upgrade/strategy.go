@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/cli"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 )
 
 // engramDownloadFn is the function used to download the engram binary on the stable channel.
@@ -114,7 +114,7 @@ func brewUpgrade(ctx context.Context, r update.UpdateResult, ownership update.Ho
 	// Non-fatal: brew tap is a no-op when already present; if it fails for any other
 	// reason, the subsequent brew upgrade will surface the real error. See issue #455:
 	// without this, a lost tap (untap, machine swap, brew cleanup) makes upgrades fail
-	// with "No available formula" for engram/gga/gentle-ai.
+	// with "No available formula" for engram/gga/yiz-ai.
 	tapCmd := execCommand("brew", "tap", "Gentleman-Programming/homebrew-tap")
 	tapCmd.Stdin = nil
 	_ = tapCmd.Run()
@@ -208,7 +208,7 @@ func homebrewFailureAdvice(toolName string, output string, detected ...update.Ho
 			flag = "--formula"
 			artifact = "formula"
 		}
-		return fmt.Sprintf("Homebrew requires explicit trust for external taps. Trust only this Gentle AI %s, then retry:\n  brew trust %s %s\n  brew upgrade %s %s", artifact, flag, ref, flag, toolName)
+		return fmt.Sprintf("Homebrew requires explicit trust for external taps. Trust only this yiz-ai %s, then retry:\n  brew trust %s %s\n  brew upgrade %s %s", artifact, flag, ref, flag, toolName)
 	}
 
 	if strings.Contains(lower, "bubblewrap is installed but cannot create a rootless sandbox") ||
@@ -242,7 +242,7 @@ func binaryUpgrade(_ context.Context, r update.UpdateResult, profile system.Plat
 }
 
 // engramBinaryUpgrade downloads or installs the latest engram binary.
-// It honors GENTLE_AI_CHANNEL: when the channel is beta, engram is installed
+// It honors YIZ_AI_CHANNEL: when the channel is beta, engram is installed
 // from source via `go install @main`. For stable (the default when the env var
 // is unset or unknown), the pre-built release binary is downloaded via
 // engramDownloadFn. On Windows, PATH changes are persisted to the user registry
@@ -254,7 +254,7 @@ func engramBinaryUpgrade(profile system.PlatformProfile) error {
 	// misrouted).
 	channel, err := cli.ResolveInstallChannel("")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "WARNING: unrecognized GENTLE_AI_CHANNEL value (%v); defaulting to stable\n", err)
+		fmt.Fprintf(os.Stderr, "WARNING: unrecognized YIZ_AI_CHANNEL value (%v); defaulting to stable\n", err)
 		channel = cli.ChannelStable
 	}
 
@@ -366,7 +366,7 @@ func scriptUpgrade(ctx context.Context, r update.UpdateResult, profile system.Pl
 // ggaMkdirTemp is the function used to create a temporary directory for GGA git clone.
 // Package-level var for testability — swapped in tests to control the temp dir path.
 var ggaMkdirTemp = func() (string, error) {
-	return os.MkdirTemp("", "gentle-ai-gga-*")
+	return os.MkdirTemp("", "yiz-ai-gga-*")
 }
 
 // ggaScriptUpgrade upgrades GGA by cloning its repository and running install.sh

@@ -31,7 +31,7 @@ list, including its order and an explicit empty list (`[]`), without appending
 managed defaults. Other permission settings retain their existing merge behavior.
 
 Edit `~/.claude/settings.json` to customize the deny list. Remove the `deny` key
-and rerun `gentle-ai install --agent claude-code --component permissions` to restore
+and rerun `yiz-ai install --agent claude-code --component permissions` to restore
 the current default list. An empty list disables these default deny guardrails;
 it does not request a reset.
 
@@ -46,14 +46,14 @@ Explicit `--persona` and `--skill` / `--skills` options require their consumer
 component in the resolved install plan: `persona` and `skills`, respectively.
 An orphaned modifier is rejected before any install files or state
 are written, including with `--dry-run`. The validated plan is reused for execution.
-The diagnostic names `gentle-ai install` as the continuation. Rerun it with the
+The diagnostic names `yiz-ai install` as the continuation. Rerun it with the
 required `--component` added to your existing component list, or remove the
 modifier. Keep your other agents and flags unchanged; components are not added
 automatically.
 
 ```bash
-gentle-ai install --agent claude-code --component theme,persona --persona neutral --dry-run
-gentle-ai install --agent claude-code --component skills --skill go-testing --dry-run
+yiz-ai install --agent claude-code --component theme,persona --persona neutral --dry-run
+yiz-ai install --agent claude-code --component skills --skill go-testing --dry-run
 ```
 
 Implicit defaults do not require additional components. `--persona custom` remains
@@ -65,7 +65,7 @@ ignoring an explicit modifier now fail with a diagnostic and a nonzero exit code
 
 ## Context7 sync behavior
 
-Install and sync add the agent-specific Context7 default when its server entry is absent. Existing entries are migrated only if the complete parsed entry exactly matches a known default written by a released gentle-ai version, such as the pinned `2.2.5` npx launcher. Key order and whitespace do not matter; extra or changed fields do. Custom commands, arguments, environment, URLs, headers, and different version pins (including `4.2.0` or `@latest`) are preserved untouched. Remove a customized entry explicitly to install the current default again.
+Install and sync add the agent-specific Context7 default when its server entry is absent. Existing entries are migrated only if the complete parsed entry exactly matches a known default written by a released yiz-ai version, such as the pinned `2.2.5` npx launcher. Key order and whitespace do not matter; extra or changed fields do. Custom commands, arguments, environment, URLs, headers, and different version pins (including `4.2.0` or `@latest`) are preserved untouched. Remove a customized entry explicitly to install the current default again.
 
 ## Primary remote-authorization guidance
 
@@ -75,7 +75,7 @@ This first delivery covers the primary instruction carriers, not every executor 
 
 ## GGA Behavior
 
-`gentle-ai install --component gga` installs/provisions the `gga` binary globally on your machine.
+`yiz-ai install --component gga` installs/provisions the `gga` binary globally on your machine.
 
 Install and sync preserve an existing literal `PROVIDER`, including custom/future names such as `ollama:my-model`, regardless of selected agents. Only a missing provider is initialized from known mappings, in priority order: Claude Code → `claude`, OpenCode → `opencode`, Gemini CLI → `gemini`, Codex → `codex`.
 
@@ -83,7 +83,7 @@ With an empty agent selection, an existing literal provider leaves the **entire 
 
 If no provider is configured and no agent is selected, the config stays unchanged or absent; guidance asks you to set a literal provider or select an agent. Runtime assets and the starter `AGENTS.md` can still refresh in either case. GGA notices appear once in CLI output or in the TUI completion screen's manual actions, not as stray TUI stderr.
 
-GGA config is shell-sourced, but Gentle AI never sources or evaluates it. It recognizes simple standalone literal assignments (optionally `export`) and comments. Ambiguous, dynamic, malformed, duplicate, or unsupported syntax preserves the **entire config byte-for-byte**, with guidance even on repeat/no-op syncs. For example, `PROVIDER='ollama:my-model'` is literal; `PROVIDER="$MODEL"` and `PROVIDER=$(choose-provider)` require manual simplification. Unreadable config is an error, not permission to replace it. Other managed config defaults continue to refresh when the config is safe to update.
+GGA config is shell-sourced, but yiz-ai never sources or evaluates it. It recognizes simple standalone literal assignments (optionally `export`) and comments. Ambiguous, dynamic, malformed, duplicate, or unsupported syntax preserves the **entire config byte-for-byte**, with guidance even on repeat/no-op syncs. For example, `PROVIDER='ollama:my-model'` is literal; `PROVIDER="$MODEL"` and `PROVIDER=$(choose-provider)` require manual simplification. Unreadable config is an error, not permission to replace it. Other managed config defaults continue to refresh when the config is safe to update.
 
 It does **not** run project-level hook setup automatically (`gga init` / `gga install`) because that should be an explicit decision per repository.
 
@@ -118,7 +118,7 @@ If a native entry is disabled or has an unsupported type or command, sync stops 
 
 For project initialization, the explicit agent working directory is the target—not an enclosing Git repository. Check its local `.git` (directory or worktree file) and `.codegraph/` first. Ancestor Git-root discovery is only appropriate for an already-selected existing repository.
 
-`gentle-ai codegraph init --cwd <project-root>` requires that target to be a Git root and rejects unsafe locations. For a new nested project without local Git, initialize Git there first (`git -C <project-root> init`) as part of the requested project setup, then retry CodeGraph initialization at the same target. Do not substitute the parent repository or initialize Git merely to answer a codebase question.
+`yiz-ai codegraph init --cwd <project-root>` requires that target to be a Git root and rejects unsafe locations. For a new nested project without local Git, initialize Git there first (`git -C <project-root> init`) as part of the requested project setup, then retry CodeGraph initialization at the same target. Do not substitute the parent repository or initialize Git merely to answer a codebase question.
 
 After each successful initialization, including one over an existing index, the command appends `.codegraph/` once to the worktree's local exclude file (`git rev-parse --git-path info/exclude`, shared by linked worktrees). CodeGraph's own `.codegraph/.gitignore` un-ignores itself, so without this the index directory would show up as untracked and leak into agents' diffs. Tracked files and `.gitignore` are never edited. When Git is unavailable or the target is not a Git work tree, the command prints a warning to stderr and initialization still succeeds.
 
@@ -126,7 +126,7 @@ After each successful initialization, including one over an existing index, the 
 
 ## Skills
 
-### Included Skills (installed by gentle-ai)
+### Included Skills (installed by yiz-ai)
 
 Skill files organized by category, embedded in the binary and injected into your agent's configuration:
 
@@ -151,7 +151,7 @@ Skill files organized by category, embedded in the binary and injected into your
 | Comment Writer | `comment-writer` | Draft warm, direct collaboration comments and review replies |
 | Work Unit Commits | `work-unit-commits` | Split implementation into reviewable work units |
 
-Of these, `go-testing`, `skill-creator`, `skill-improver`, `skill-registry`, `chained-pr`, `cognitive-doc-design` and `work-unit-commits` are installed by default with both the `full-gentleman` (Dev Stack + Polish) and `ecosystem-only` (Dev Stack) presets. `branch-pr`, `issue-creation` and `comment-writer` are opt-in collaboration/workflow skills: they remain selectable with an explicit `--skills <id>`, but no default preset installs them. The portable contribution skills follow the destination repository's policy; installing them does not require an issue before every PR, Gentle AI labels, naming regexes or YAML forms in unrelated projects. Gentle AI's own repository-specific contribution skill still enforces this repository's rules.
+Of these, `go-testing`, `skill-creator`, `skill-improver`, `skill-registry`, `chained-pr`, `cognitive-doc-design` and `work-unit-commits` are installed by default with both the `full-gentleman` (Dev Stack + Polish) and `ecosystem-only` (Dev Stack) presets. `branch-pr`, `issue-creation` and `comment-writer` are opt-in collaboration/workflow skills: they remain selectable with an explicit `--skills <id>`, but no default preset installs them. The portable contribution skills follow the destination repository's policy; installing them does not require an issue before every PR, yiz-ai labels, naming regexes or YAML forms in unrelated projects. yiz-ai's own repository-specific contribution skill still enforces this repository's rules.
 
 ### Coding Skills (separate repository)
 

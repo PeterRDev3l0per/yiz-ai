@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // shellMandatingGuidance stands in for the shared CodeGraph block: every
 // sentence below orders a shell command that an agent without a shell tool
 // cannot run (#6427).
-const shellMandatingGuidance = "Immediately run `gentle-ai codegraph init --cwd <project-root>` once, then `codegraph sync -q <project-root>` before CLI intelligence reads."
+const shellMandatingGuidance = "Immediately run `yiz-ai codegraph init --cwd <project-root>` once, then `codegraph sync -q <project-root>` before CLI intelligence reads."
 
 // TestCodeGraphGuidanceFollowsTheAgentTools pins the guidance against the real installed agents of every runtime that installs Markdown
 // agents. The agent's `tools:` line decides both the CodeGraph MCP grant and
@@ -26,13 +26,13 @@ const shellMandatingGuidance = "Immediately run `gentle-ai codegraph init --cwd 
 // TestInjectCodeGraphWithoutShellGivesOnlyTheMCPPart covers that variant.
 func TestCodeGraphGuidanceFollowsTheAgentTools(t *testing.T) {
 	const (
-		sectionMarker = "<!-- gentle-ai:codegraph-guidance -->"
+		sectionMarker = "<!-- yiz-ai:codegraph-guidance -->"
 		orderingRule  = "use CodeGraph before broad filesystem searches"
 		mcpPreference = "Prefer the `codegraph_explore` MCP tool"
 	)
 	shellSteps := []string{
 		shellMandatingGuidance,
-		"gentle-ai codegraph init",
+		"yiz-ai codegraph init",
 		"codegraph sync -q",
 		"git rev-parse",
 		"`pwd`",

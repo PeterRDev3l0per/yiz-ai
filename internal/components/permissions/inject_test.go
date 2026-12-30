@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestSelectedPermissionsRefuseNestedCommentsAndLockedMode(t *testing.T) {
@@ -892,7 +892,7 @@ func TestInjectGeminiCLIUsesAutoEditMode(t *testing.T) {
 	}
 }
 
-// TestInjectCodexNeverWritesConfig pins the decision that gentle-ai writes
+// TestInjectCodexNeverWritesConfig pins the decision that yiz-ai writes
 // nothing to Codex's permissions configuration — neither a profile nor the
 // legacy migration that used to strip one. Codex refuses to load a config that
 // defines a [permissions.*] profile without default_permissions, so a cleanup

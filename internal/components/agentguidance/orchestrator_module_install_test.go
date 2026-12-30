@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/managedownership"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/managedownership"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // #5256 U1a covers only the private module install helpers against a
@@ -29,7 +29,7 @@ func moduleInstallFixture(t *testing.T) (base, configDir, dir string, modules []
 	}
 	base = t.TempDir()
 	configDir = filepath.Join(base, "claude")
-	return base, configDir, filepath.Join(configDir, "gentle-ai", "orchestrator"), modules
+	return base, configDir, filepath.Join(configDir, "yiz-ai", "orchestrator"), modules
 }
 
 func writeModuleTestFile(t *testing.T, path, content string, mode fs.FileMode) {
@@ -174,7 +174,7 @@ func TestOrchestratorModuleInstallStagesThenFinalizesLedger(t *testing.T) {
 			if err := install.finalize(); err == nil {
 				t.Fatal("finalize before stage succeeded")
 			}
-			if _, err := os.Lstat(filepath.Join(configDir, "gentle-ai")); !os.IsNotExist(err) {
+			if _, err := os.Lstat(filepath.Join(configDir, "yiz-ai")); !os.IsNotExist(err) {
 				t.Fatalf("prepare or early finalize created directories: %v", err)
 			}
 			if err := install.stage(); err != nil {

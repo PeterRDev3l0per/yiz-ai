@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // CheckAll runs update checks for all registered tools concurrently.

@@ -8,7 +8,7 @@ Use non-interactive mode for CI, scripts, or reproducible local setup.
 ## Command
 
 ```bash
-go run ./cmd/gentle-ai install [flags]
+go run ./cmd/yiz-ai install [flags]
 ```
 
 ## Supported flags
@@ -23,15 +23,15 @@ go run ./cmd/gentle-ai install [flags]
 - `--opencode-background-subagents`: `auto`, `on`, or `off`. Without a flag, env var, or saved choice, `auto` resolves to `off` in non-interactive runs.
 - `--dry-run`: render plan without executing.
 
-`gentle-ai sync` accepts the same `--scope` and background-subagent flags and env vars. See [Usage](usage.md#cli-flags-sync).
+`yiz-ai sync` accepts the same `--scope` and background-subagent flags and env vars. See [Usage](usage.md#cli-flags-sync).
 
 ## Environment variables
 
 | Variable | Values | Description |
 |----------|--------|-------------|
-| `GENTLE_AI_INSTALL_SCOPE` | `global` \| `workspace` | Sets the install scope without a flag. Useful in CI. Equivalent to `--scope`. Default: `global`. |
-| `GENTLE_AI_CHANNEL` | `stable` \| `beta` \| `nightly` | Equivalent to `--channel`. Default: `stable`. |
-| `GENTLE_AI_OPENCODE_BACKGROUND_SUBAGENTS` | `auto` \| `on` \| `off` | Equivalent to `--opencode-background-subagents`; the flag wins when both are set. |
+| `YIZ_AI_INSTALL_SCOPE` | `global` \| `workspace` | Sets the install scope without a flag. Useful in CI. Equivalent to `--scope`. Default: `global`. |
+| `YIZ_AI_CHANNEL` | `stable` \| `beta` \| `nightly` | Equivalent to `--channel`. Default: `stable`. |
+| `YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS` | `auto` \| `on` \| `off` | Equivalent to `--opencode-background-subagents`; the flag wins when both are set. |
 
 `workspace` scope is not Claude-only: it applies to the selected agents' agent-scoped files such as system prompts, skills, agent guidance, and persona files. Global-only integrations, like package installs or agent settings that must live in the tool's global config, remain global.
 
@@ -53,7 +53,7 @@ The `--dry-run` output includes a `Platform decision` line showing `os`, `distro
 macOS (or any supported platform — same flags, platform is auto-detected):
 
 ```bash
-go run ./cmd/gentle-ai install \
+go run ./cmd/yiz-ai install \
   --agent claude-code,opencode \
   --component engram,skills \
   --skill go-testing \

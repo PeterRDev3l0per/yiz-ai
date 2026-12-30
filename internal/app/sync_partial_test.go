@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/cli"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // undetectableOpenCodeHome isolates HOME and the workspace for a sync of
@@ -54,7 +54,7 @@ func TestRunArgsSyncPrintsPartialReportAndFails(t *testing.T) {
 	if !errors.As(err, &partial) {
 		t.Fatalf("RunArgs(sync) error = %v, want *cli.PartialSyncError so the exit code is non-zero", err)
 	}
-	for _, want := range []string{"Agents synced: claude-code", "Agents skipped: opencode", "opencode --version", "gentle-ai sync"} {
+	for _, want := range []string{"Agents synced: claude-code", "Agents skipped: opencode", "opencode --version", "yiz-ai sync"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("sync output missing %q:\n%s", want, out.String())
 		}

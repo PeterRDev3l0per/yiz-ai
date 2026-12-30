@@ -274,9 +274,9 @@ class InstalledActivationTests(unittest.TestCase):
         package = config / 'node_modules/@opencode/plugin'
         package.mkdir(parents=True)
         (package / 'package.json').write_text('{"version":"2.0.4"}')
-        (config / 'opencode.json').write_text('{"default_agent":"gentle-orchestrator"}')
+        (config / 'opencode.json').write_text('{"default_agent":"yiz-orchestrator"}')
         for name in host.PLUGIN_IDS:
-            (config / 'plugins' / (name.removeprefix('gentle-ai.') + '.ts')).write_text(name)
+            (config / 'plugins' / (name.removeprefix('yiz-ai.') + '.ts')).write_text(name)
         binary = root / 'host'
         binary.touch()
         return [str(binary), str(config / 'node_modules'), '--host-version', '2.x',
@@ -302,7 +302,7 @@ class InstalledActivationTests(unittest.TestCase):
                     self.assertEqual(host.urllib.parse.parse_qs(path.query), {'location[directory]': [str(root / 'workspace')]})
                     reply = {'location': {'directory': str(root / 'workspace')}, 'data': [
                         {'id': name, 'state': {'status': 'active'}, 'source': {'type': 'local',
-                         'path': str(config / 'plugins' / (name.removeprefix('gentle-ai.') + '.ts'))}}
+                         'path': str(config / 'plugins' / (name.removeprefix('yiz-ai.') + '.ts'))}}
                         for name in host.PLUGIN_IDS]}
                 response = io.StringIO(json.dumps(reply))
                 response.status = 200
@@ -371,7 +371,7 @@ class InstalledActivationTests(unittest.TestCase):
                             return {'source': None}
                         return {'source': {'type': 'package' if failure == 'package-source' else 'local',
                                 'path': '/wrong' if failure == 'source' else str(root / 'config/opencode/plugins' /
-                                         (name.removeprefix('gentle-ai.') + '.ts'))}}
+                                         (name.removeprefix('yiz-ai.') + '.ts'))}}
                     return {'location': {'directory': '/wrong' if failure == 'location' else str(root / 'workspace')},
                             'data': [{'id': name, 'state': {'status': 'active'}, **source(name)}
                                 for name in host.PLUGIN_IDS]}
@@ -521,7 +521,7 @@ class InstalledRestartAndMissingSDKTests(unittest.TestCase):
     fixture = InstalledActivationTests.fixture
 
     def source(self, root, name):
-        return str(Path(root).resolve() / 'config/opencode/plugins' / (name.removeprefix('gentle-ai.') + '.ts'))
+        return str(Path(root).resolve() / 'config/opencode/plugins' / (name.removeprefix('yiz-ai.') + '.ts'))
 
     def run_main(self, args, request, extra_patches=()):
         with patch.object(host, 'network_prefix', return_value=['sandbox']), \
@@ -567,7 +567,7 @@ class InstalledRestartAndMissingSDKTests(unittest.TestCase):
     def test_restart_detects_installed_input_change_between_launches(self):
         with tempfile.TemporaryDirectory() as directory:
             args = self.fixture(directory)
-            plugin = Path(self.source(directory, 'gentle-ai.skill-registry'))
+            plugin = Path(self.source(directory, 'yiz-ai.skill-registry'))
             def replies(n):
                 if n == 2:
                     plugin.write_text('replaced during restart')
@@ -651,7 +651,7 @@ class InstalledRestartAndMissingSDKTests(unittest.TestCase):
 
 
 class MissingSDKRefusalPollTests(unittest.TestCase):
-    expected = {'/fixture/one.ts': 'gentle-ai.one', '/fixture/two.ts': 'gentle-ai.two'}
+    expected = {'/fixture/one.ts': 'yiz-ai.one', '/fixture/two.ts': 'yiz-ai.two'}
 
     def poll(self, replies):
         now = [0]
@@ -673,10 +673,10 @@ class MissingSDKRefusalPollTests(unittest.TestCase):
                  self.entry('/other/plugin.ts', 'failed')]}
         failed = self.poll([cold, done])
         self.assertEqual(set(failed), set(self.expected.values()))
-        self.assertEqual(failed['gentle-ai.one']['ref'], 'err_one')
+        self.assertEqual(failed['yiz-ai.one']['ref'], 'err_one')
 
     def test_active_managed_plugin_is_never_a_refusal(self):
-        for item in (self.entry('/fixture/two.ts', 'active'), {'id': 'gentle-ai.two', 'state': {'status': 'active'}}):
+        for item in (self.entry('/fixture/two.ts', 'active'), {'id': 'yiz-ai.two', 'state': {'status': 'active'}}):
             with self.subTest(item=item), self.assertRaisesRegex(RuntimeError, 'active without the installed SDK'):
                 self.poll([{'data': [self.entry('/fixture/one.ts', 'failed'), item]}])
 
@@ -768,11 +768,11 @@ class LoopbackNetworkTests(unittest.TestCase):
             self.assertEqual(failures, ["unexpected GET target: " + unexpected])
 
 
-HEADER = "GENTLE_AI_REVIEW_PROVIDER_MATERIALIZATION"
+HEADER = "YIZ_AI_REVIEW_PROVIDER_MATERIALIZATION"
 
 
 def review_step(**overrides):
-    step = {"name": "lens", "agent": "review-risk", "prompt": "GENTLE_AI_REVIEW_LENS_CONTEXT {\"lineage\":\"l\"}",
+    step = {"name": "lens", "agent": "review-risk", "prompt": "YIZ_AI_REVIEW_LENS_CONTEXT {\"lineage\":\"l\"}",
             "child": "{\"subject_hash\":\"s\"}", "expect": "admitted", "tool_contains": ["\"state\":\"approved\""]}
     step.update(overrides)
     return step
@@ -952,29 +952,29 @@ class ReviewStepCheckTests(unittest.TestCase):
 class ReviewModeArgumentTests(unittest.TestCase):
     def test_review_mode_requires_existing_absolute_inputs(self):
         with tempfile.TemporaryDirectory() as root:
-            scenario, shim, project = Path(root) / "s.json", Path(root) / "gentle-ai", Path(root) / "host"
+            scenario, shim, project = Path(root) / "s.json", Path(root) / "yiz-ai", Path(root) / "host"
             scenario.write_text("{}")
             shim.write_text("#!/bin/sh\n")
             project.mkdir()
             base = ["host", "deps", "--host-version", "2.x", "--temp-root", root]
-            args = host.parse_args(base + ["--review-scenario", str(scenario), "--gentle-ai", str(shim),
+            args = host.parse_args(base + ["--review-scenario", str(scenario), "--yiz-ai", str(shim),
                                            "--host-project", str(project), "--evidence", str(Path(root) / "e.json")])
             self.assertEqual(args.host_project, project.resolve())
             for extra in (["--review-scenario", str(scenario)],
-                          ["--gentle-ai", str(shim), "--host-project", str(project)],
-                          ["--review-scenario", "relative.json", "--gentle-ai", str(shim), "--host-project", str(project), "--evidence", str(Path(root) / "e.json")],
-                          ["--review-scenario", str(scenario), "--gentle-ai", str(shim), "--host-project", str(project), "--evidence", str(Path(root) / "e.json"), "--generic-task-only"]):
+                          ["--yiz-ai", str(shim), "--host-project", str(project)],
+                          ["--review-scenario", "relative.json", "--yiz-ai", str(shim), "--host-project", str(project), "--evidence", str(Path(root) / "e.json")],
+                          ["--review-scenario", str(scenario), "--yiz-ai", str(shim), "--host-project", str(project), "--evidence", str(Path(root) / "e.json"), "--generic-task-only"]):
                 with self.subTest(extra=extra), patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit):
                     host.parse_args(base + extra)
 
     def test_capability_gate_label_is_review_only_and_defaults_to_stubbed(self):
         with tempfile.TemporaryDirectory() as root:
-            scenario, shim, project = Path(root) / "s.json", Path(root) / "gentle-ai", Path(root) / "host"
+            scenario, shim, project = Path(root) / "s.json", Path(root) / "yiz-ai", Path(root) / "host"
             scenario.write_text("{}")
             shim.write_text("#!/bin/sh\n")
             project.mkdir()
             base = ["host", "deps", "--host-version", "2.x", "--temp-root", root]
-            review = ["--review-scenario", str(scenario), "--gentle-ai", str(shim), "--host-project", str(project),
+            review = ["--review-scenario", str(scenario), "--yiz-ai", str(shim), "--host-project", str(project),
                       "--evidence", str(Path(root) / "e.json")]
             self.assertEqual(host.parse_args(base + review).capability_gate, "stubbed")
             self.assertEqual(host.parse_args(base + review + ["--capability-gate", "real"]).capability_gate, "real")

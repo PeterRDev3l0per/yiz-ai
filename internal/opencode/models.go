@@ -115,14 +115,14 @@ func JDPhases() []string {
 	}
 }
 
-// GentleAIODDPhases returns the ordered list of the generic ODD subagents
+// YizAIODDPhases returns the ordered list of the generic ODD subagents
 // ported from Gentle Shell's global agents (#4471). They support independent
 // model configuration like JD.
-func GentleAIODDPhases() []string {
+func YizAIODDPhases() []string {
 	return []string{
-		"gentle-ai-explore",
-		"gentle-ai-verify",
-		"gentle-ai-worker",
+		"yiz-ai-explore",
+		"yiz-ai-verify",
+		"yiz-ai-worker",
 	}
 }
 

@@ -175,9 +175,9 @@ func persistentUserPathScript(body string) string {
 		`$pathChanged = $false; ` + body +
 		` } finally { $pathKey.Close() }; ` +
 		`if ($pathChanged) { try { ` +
-		`Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class GentleAIPathNotification { [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr result); }'; ` +
+		`Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class YizAIPathNotification { [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr result); }'; ` +
 		`$result = [UIntPtr]::Zero; ` +
-		`[void][GentleAIPathNotification]::SendMessageTimeout([IntPtr]0xffff, 0x1a, [UIntPtr]::Zero, 'Environment', 2, 1000, [ref]$result) } catch { } }`
+		`[void][YizAIPathNotification]::SendMessageTimeout([IntPtr]0xffff, 0x1a, [UIntPtr]::Zero, 'Environment', 2, 1000, [ref]$result) } catch { } }`
 }
 
 // UserPathEntries returns the persistent user-scoped PATH entries for the given

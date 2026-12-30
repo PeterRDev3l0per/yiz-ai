@@ -26,7 +26,7 @@ func TestOpenCodeDelegatedSkillsLoadByName(t *testing.T) {
 			},
 			retired: []string{"pre-resolved skill paths", "Copy matching `SKILL.md` paths", "_shared/skill-resolver.md", "read those exact files", "by its name", "loads installed skills by name"},
 		},
-		"opencode/agents/gentle-ai-worker.md": {
+		"opencode/agents/yiz-ai-worker.md": {
 			want: []string{
 				"Load every skill listed under `## Skills to load before work` in the parent task: a skill identifier with the native `skill` tool, a workspace path with `read`.",
 				"every listed skill was loaded before repository work",

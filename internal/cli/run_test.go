@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
 )
 
 // themeSettingsFixture puts the effective JSONC in the project and a distinct
@@ -159,7 +159,7 @@ func TestInstallOpenCodeSettingsWritersWorkspaceScope(t *testing.T) {
 // engram setup disabled, so the Engram component only merges its settings.
 func stubEngramLookPath(t *testing.T, home string) {
 	t.Helper()
-	t.Setenv("GENTLE_AI_ENGRAM_SETUP_MODE", "off")
+	t.Setenv("YIZ_AI_ENGRAM_SETUP_MODE", "off")
 	originalLookPath := cmdLookPath
 	cmdLookPath = func(name string) (string, error) {
 		if name == "engram" {
@@ -719,7 +719,7 @@ func TestV2SDKProvisionRejectsChangedOwnershipAndUnmaterializedPackage(t *testin
 	if err != nil || proposal == nil {
 		t.Fatalf("refreshed proposal = %+v, %v", proposal, err)
 	}
-	if err := (openCodePluginDependencyPreflightStep{homeDir: home, consent: proposal}).Run(); err == nil || !strings.Contains(err.Error(), "without materializing") || !strings.Contains(err.Error(), "not covered by Gentle AI rollback") {
+	if err := (openCodePluginDependencyPreflightStep{homeDir: home, consent: proposal}).Run(); err == nil || !strings.Contains(err.Error(), "without materializing") || !strings.Contains(err.Error(), "not covered by the installer rollback") {
 		t.Fatalf("successful manager without SDK passed: %v", err)
 	}
 	if _, err := os.Stat(marker); err != nil {

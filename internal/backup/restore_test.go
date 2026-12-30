@@ -916,7 +916,7 @@ func TestWithConfigRootsWindows(t *testing.T) {
 			name:    "temp directory under a redirected LOCALAPPDATA",
 			roots:   []string{home},
 			appData: appData, localAppData: localAppData,
-			targets: []string{filepath.Join(localAppData, "Temp", "outside.json"), filepath.Join(localAppData, "gentle-ai", "state.json")},
+			targets: []string{filepath.Join(localAppData, "Temp", "outside.json"), filepath.Join(localAppData, "yiz-ai", "state.json")},
 			want:    []string{home},
 		},
 		{

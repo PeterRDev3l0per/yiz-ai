@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // retiredReviewAgentNames are the review agents earlier releases installed.
@@ -88,7 +88,7 @@ func TestFreshInstallInstallsNoReviewAgents(t *testing.T) {
 
 // TestUpgradeRemovesOwnedRetiredReviewAgents seeds what an earlier release
 // installed and proves the upgrade removes only what the ownership ledger
-// proves Gentle AI installed.
+// proves yiz-ai installed.
 func TestUpgradeRemovesOwnedRetiredReviewAgents(t *testing.T) {
 	t.Parallel()
 
@@ -123,11 +123,11 @@ func TestUpgradeRemovesOwnedRetiredReviewAgents(t *testing.T) {
 				return content
 			}
 
-			// Recorded in the ledger with the bytes Gentle AI installed.
+			// Recorded in the ledger with the bytes yiz-ai installed.
 			ledgerOwned := write("review-risk.md", "review-risk as an earlier release rendered it\n")
 			// Recorded, then edited by the user.
 			userEdited := write("review-reliability.md", "user edited review-reliability\n")
-			// Never installed by Gentle AI.
+			// Never installed by yiz-ai.
 			userOwned := write("review-readability.md", "my own review-readability agent\n")
 
 			ledger := ownershipLedger{Version: ownershipVersion, Files: map[string]string{

@@ -15,7 +15,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 )
 
 // OwnedFile is the persisted before-image record. It mirrors what an external

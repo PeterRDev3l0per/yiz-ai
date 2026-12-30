@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // RestoreManagedBackup keeps generic restore defaults unchanged. A managed
@@ -48,7 +48,7 @@ func RestoreManagedBackup(manifest backup.Manifest) error {
 // manifest may write under: the home root, plus this process's working
 // directory when a manifest entry actually resolves inside it.
 //
-// Both standalone entries use it — `gentle-ai restore` through
+// Both standalone entries use it — `yiz-ai restore` through
 // RestoreManagedBackup and the TUI restore screen through app.tuiRestore — so a
 // snapshot whose entries live in a workspace outside the home root (the
 // workspace .mcp.json and project settings a workspace-scoped uninstall backs

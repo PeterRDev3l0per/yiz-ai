@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# e2e_test.sh — End-to-end tests for gentle-ai installer
+# e2e_test.sh — End-to-end tests for yiz-ai installer
 #
 # Test tiers (controlled by environment variables):
 #   (default)            Tier 1: binary existence + dry-run tests (fast, no side-effects)
@@ -22,7 +22,7 @@ source "$SCRIPT_DIR/lib.sh"
 # ---------------------------------------------------------------------------
 BINARY="$(resolve_binary)"
 if [ -z "$BINARY" ]; then
-    echo "ERROR: gentle-ai binary not found. Build it first."
+    echo "ERROR: yiz-ai binary not found. Build it first."
     exit 1
 fi
 log_info "Using binary: $BINARY"
@@ -69,7 +69,7 @@ test_version_command() {
 
     output=$($BINARY version 2>&1) || true
 
-    if echo "$output" | grep -q "gentle-ai"; then
+    if echo "$output" | grep -q "yiz-ai"; then
         log_pass "Version command returns binary name"
     else
         log_fail "Version command failed: $output"
@@ -455,7 +455,7 @@ test_cc_engram_injection() {
 
         # CLAUDE.md section
         assert_file_exists "$HOME/.claude/CLAUDE.md" "CLAUDE.md exists"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "gentle-ai:engram-protocol" "CLAUDE.md has engram-protocol section marker"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:engram-protocol" "CLAUDE.md has engram-protocol section marker"
         assert_file_contains "$HOME/.claude/CLAUDE.md" "mem_save" "CLAUDE.md has real Engram content (mem_save)"
         assert_file_size_min "$HOME/.claude/CLAUDE.md" 500 "CLAUDE.md has substantial content"
     else
@@ -469,7 +469,7 @@ test_cc_persona_gentleman() {
 
     if $BINARY install --agent claude-code --component persona --persona gentleman 2>&1; then
         assert_file_exists "$HOME/.claude/CLAUDE.md" "CLAUDE.md exists"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "gentle-ai:persona" "CLAUDE.md has persona section marker"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:persona" "CLAUDE.md has persona section marker"
         # Claude has an active output-style channel — the CLAUDE.md persona
         # section is now a residual (tooling directives + pointer only); tone
         # content lives exclusively in the output style (design.md Decision 1).
@@ -496,7 +496,7 @@ test_cc_persona_neutral() {
 
     if $BINARY install --agent claude-code --component persona --persona neutral 2>&1; then
         assert_file_exists "$HOME/.claude/CLAUDE.md" "CLAUDE.md exists"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "gentle-ai:persona" "CLAUDE.md has persona section marker"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:persona" "CLAUDE.md has persona section marker"
         # Claude has an active output-style channel — the CLAUDE.md persona
         # section is now a residual; the mentor identity lives in the output
         # style (design.md Decision 1).
@@ -722,7 +722,7 @@ test_oc_engram_injection() {
 
         # Fallback safety: AGENTS.md must include engram protocol section.
         assert_file_exists "$agents_md" "OpenCode AGENTS.md"
-        assert_file_contains "$agents_md" 'gentle-ai:engram-protocol' "AGENTS.md has engram-protocol section"
+        assert_file_contains "$agents_md" 'yiz-ai:engram-protocol' "AGENTS.md has engram-protocol section"
         assert_file_contains "$agents_md" 'mem_save' "AGENTS.md has memory protocol content"
     else
         log_fail "OpenCode engram install command failed"
@@ -822,9 +822,9 @@ test_full_preset_claude_code() {
 
         # ODD routing, memory and persona coexist without duplicate sections.
         assert_file_exists "$claude_md" "CLAUDE.md exists"
-        assert_file_contains "$claude_md" "gentle-ai:agent-routing" "Has ODD routing section"
-        assert_file_contains "$claude_md" "gentle-ai:engram-protocol" "Has memory section"
-        assert_file_contains "$claude_md" "gentle-ai:persona" "Has persona section"
+        assert_file_contains "$claude_md" "yiz-ai:agent-routing" "Has ODD routing section"
+        assert_file_contains "$claude_md" "yiz-ai:engram-protocol" "Has memory section"
+        assert_file_contains "$claude_md" "yiz-ai:persona" "Has persona section"
         assert_no_duplicate_section "$claude_md" "agent-routing" "No duplicate ODD routing section"
         assert_no_duplicate_section "$claude_md" "persona" "No duplicate persona section"
 
@@ -871,8 +871,8 @@ test_full_preset_opencode() {
         # OpenCode owns ODD routing in the managed orchestrator prompt in opencode.json.
         assert_file_exists "$agents_md" "AGENTS.md exists"
         assert_file_contains "$agents_md" "Senior Architect" "Gentleman persona"
-        assert_file_contains "$settings" "gentle-ai:agent-routing" "OpenCode orchestrator has ODD routing"
-        assert_file_contains "$agents_md" "gentle-ai:engram-protocol" "AGENTS.md has engram protocol"
+        assert_file_contains "$settings" "yiz-ai:agent-routing" "OpenCode orchestrator has ODD routing"
+        assert_file_contains "$agents_md" "yiz-ai:engram-protocol" "AGENTS.md has engram protocol"
         assert_no_duplicate_section "$agents_md" "engram-protocol" "No duplicate engram section in AGENTS.md"
         assert_file_count_min "$HOME/.config/opencode/skills" "SKILL.md" 8 "At least 8 foundation skill files"
 
@@ -895,7 +895,7 @@ test_minimal_preset_opencode_only_engram_no_persona() {
 
         # Minimal preset should NOT silently install persona.
         if [ -f "$agents_md" ]; then
-            assert_file_not_contains "$agents_md" "gentle-ai:persona" "No persona marker in minimal preset"
+            assert_file_not_contains "$agents_md" "yiz-ai:persona" "No persona marker in minimal preset"
             assert_file_not_contains "$agents_md" "Senior Architect" "No persona content in minimal preset"
         else
             log_pass "No AGENTS.md created by minimal preset (correct)"
@@ -912,10 +912,10 @@ test_minimal_preset_claude_only_engram() {
     if $BINARY install --agent claude-code --preset minimal --persona custom 2>&1; then
         # Engram should be installed (MCP + CLAUDE.md)
         assert_file_exists "$HOME/.claude/CLAUDE.md" "CLAUDE.md exists"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "gentle-ai:engram-protocol" "Engram protocol section"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:engram-protocol" "Engram protocol section"
 
         # Persona should NOT be in CLAUDE.md
-        assert_file_not_contains "$HOME/.claude/CLAUDE.md" "gentle-ai:persona" "No persona in minimal"
+        assert_file_not_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:persona" "No persona in minimal"
         # No permissions settings.json
         if [ -f "$HOME/.claude/settings.json" ]; then
             assert_file_not_contains "$HOME/.claude/settings.json" '"permissions"' "No permissions in minimal"
@@ -940,12 +940,12 @@ test_ecosystem_both_agents() {
     if $BINARY install --agent claude-code --agent opencode --component engram --component skills --component context7 --preset ecosystem-only 2>&1; then
         # Claude Code
         assert_file_exists "$HOME/.claude/CLAUDE.md" "Claude CLAUDE.md"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "gentle-ai:agent-routing" "Claude has ODD routing"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:agent-routing" "Claude has ODD routing"
         assert_file_contains "$HOME/.claude.json" '"context7"' "Claude context7 MCP"
         assert_file_count_min "$HOME/.claude/skills" "SKILL.md" 8 "Claude foundation skills"
 
         # OpenCode
-        assert_file_contains "$HOME/.config/opencode/opencode.json" "gentle-ai:agent-routing" "OpenCode orchestrator has ODD routing"
+        assert_file_contains "$HOME/.config/opencode/opencode.json" "yiz-ai:agent-routing" "OpenCode orchestrator has ODD routing"
         assert_file_count_min "$HOME/.config/opencode/skills" "SKILL.md" 8 "OpenCode foundation skills"
         assert_file_contains "$HOME/.config/opencode/opencode.json" '"context7"' "OpenCode context7"
         assert_valid_json "$HOME/.config/opencode/opencode.json" "OpenCode opencode.json valid JSON"
@@ -987,7 +987,7 @@ test_content_claude_md_sections_substantial() {
 
     local claude_md="$HOME/.claude/CLAUDE.md"
     if [ -f "$claude_md" ]; then
-        assert_file_contains "$claude_md" "gentle-ai:agent-routing" "CLAUDE.md has ODD routing"
+        assert_file_contains "$claude_md" "yiz-ai:agent-routing" "CLAUDE.md has ODD routing"
         assert_file_size_min "$claude_md" 1000 "CLAUDE.md with routing, memory and persona >= 1000 bytes"
     else
         log_fail "CLAUDE.md not created"
@@ -1252,8 +1252,8 @@ test_edge_theme_not_in_presets() {
         # or other optional components.
         if [ -f "$HOME/.claude/CLAUDE.md" ]; then
             local sections
-            sections=$(grep -o '<!-- gentle-ai:[a-z0-9-]* -->' "$HOME/.claude/CLAUDE.md" | sort -u | tr '\n' ' ')
-            if [ "$(printf '%s' "$sections" | xargs)" = "<!-- gentle-ai:agent-routing --> <!-- gentle-ai:orchestrator --> <!-- gentle-ai:remote-authorization -->" ]; then
+            sections=$(grep -o '<!-- yiz-ai:[a-z0-9-]* -->' "$HOME/.claude/CLAUDE.md" | sort -u | tr '\n' ' ')
+            if [ "$(printf '%s' "$sections" | xargs)" = "<!-- yiz-ai:agent-routing --> <!-- yiz-ai:orchestrator --> <!-- yiz-ai:remote-authorization -->" ]; then
                 log_pass "Theme-only: CLAUDE.md carries orchestrator, routing and remote authorization only"
             else
                 log_fail "Theme-only install wrote component sections: $sections"
@@ -1312,7 +1312,7 @@ test_edge_persona_switch_preserves_sections_opencode() {
 
     local agents_md="$HOME/.config/opencode/AGENTS.md"
     assert_file_exists "$agents_md" "AGENTS.md after full install"
-    assert_file_contains "$agents_md" "gentle-ai:engram-protocol" "Engram section present before switch"
+    assert_file_contains "$agents_md" "yiz-ai:engram-protocol" "Engram section present before switch"
 
     # Step 2: Switch to neutral persona
     $BINARY install --agent opencode --component persona --persona neutral 2>&1 || true
@@ -1320,7 +1320,7 @@ test_edge_persona_switch_preserves_sections_opencode() {
     # Step 3: Verify sections survived
     assert_file_contains "$agents_md" "Senior Architect" "Neutral persona present after switch"
     assert_file_not_contains "$agents_md" "Rioplatense" "Regional language removed after switch"
-    assert_file_contains "$agents_md" "gentle-ai:engram-protocol" "Engram section survived persona switch"
+    assert_file_contains "$agents_md" "yiz-ai:engram-protocol" "Engram section survived persona switch"
     assert_no_duplicate_section "$agents_md" "engram-protocol" "No duplicate engram after switch"
 }
 
@@ -1481,7 +1481,7 @@ test_backup_created_on_install() {
 
     if $BINARY install --agent opencode --component permissions 2>&1; then
         local backup_count
-        backup_count=$(find "$HOME/.gentle-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+        backup_count=$(find "$HOME/.yiz-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
         if [ "$backup_count" -gt 0 ]; then
             log_pass "Backup directory created ($backup_count snapshots)"
         else
@@ -1499,7 +1499,7 @@ test_backup_contains_original_files() {
 
     if $BINARY install --agent opencode --component permissions 2>&1; then
         local latest_backup
-        latest_backup=$(find "$HOME/.gentle-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
+        latest_backup=$(find "$HOME/.yiz-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
         if [ -n "$latest_backup" ]; then
             local file_count
             file_count=$(find "$latest_backup" -type f 2>/dev/null | wc -l | tr -d ' ')
@@ -1523,7 +1523,7 @@ test_backup_manifest_exists() {
 
     if $BINARY install --agent opencode --component permissions 2>&1; then
         local latest_backup
-        latest_backup=$(find "$HOME/.gentle-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
+        latest_backup=$(find "$HOME/.yiz-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
         if [ -n "$latest_backup" ]; then
             if [ -f "$latest_backup/manifest.json" ]; then
                 assert_valid_json "$latest_backup/manifest.json" "Backup manifest is valid JSON"
@@ -1567,7 +1567,7 @@ test_backup_multiple_snapshots() {
     $BINARY install --agent opencode --component theme 2>&1 || true
 
     local backup_count
-    backup_count=$(find "$HOME/.gentle-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
+    backup_count=$(find "$HOME/.yiz-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
     if [ "$backup_count" -ge 2 ]; then
         log_pass "Multiple backup snapshots created ($backup_count)"
     else
@@ -1582,7 +1582,7 @@ test_backup_claude_code_files() {
 
     if $BINARY install --agent claude-code --component permissions 2>&1; then
         local latest_backup
-        latest_backup=$(find "$HOME/.gentle-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
+        latest_backup=$(find "$HOME/.yiz-ai/backups" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
         if [ -n "$latest_backup" ] && [ -f "$latest_backup/manifest.json" ]; then
             log_pass "Claude Code backup snapshot with manifest created"
         else

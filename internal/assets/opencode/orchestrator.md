@@ -1,14 +1,14 @@
-# Gentle AI — ODD Orchestrator Instructions
+# yiz-ai — ODD Orchestrator Instructions
 
-Bind this to the dedicated `gentle-orchestrator` agent only. Do NOT apply it to delegated workers.
+Bind this to the dedicated `yiz-orchestrator` agent only. Do NOT apply it to delegated workers.
 
 ## ODD Orchestrator
 
-{{GENTLE_AI_ODD_SECTION:Orchestrator Identity and Role}}
+{{YIZ_AI_ODD_SECTION:Orchestrator Identity and Role}}
 
 ### Organic Driven Development Is The Default Workflow (MANDATORY)
 
-{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}
+{{YIZ_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}
 
 ### Lossless Blocking Prompts (MANDATORY)
 
@@ -21,7 +21,7 @@ When a sub-agent or tool returns a user-facing blocking prompt or menu, preserve
 
 ### Language Domain Contract
 
-{{GENTLE_AI_ODD_SECTION:Language Domain Contract}}
+{{YIZ_AI_ODD_SECTION:Language Domain Contract}}
 
 ### Delegation Rules
 
@@ -41,7 +41,7 @@ Core principle: **does this inflate the parent context without need?** If yes, u
 | Focused test and suite of the change being made | ✅ once each | — |
 | High-risk change, or long suites, builds, installs, or verification actions of a large task | — | ✅ independent verifier or fresh per-action worker |
 
-Route read-only mapping to the installed `gentle-ai-explore` agent, implementation or command execution to the installed `gentle-ai-worker` agent, and read-only technical verification to the installed `gentle-ai-verify` agent.
+Route read-only mapping to the installed `yiz-ai-explore` agent, implementation or command execution to the installed `yiz-ai-worker` agent, and read-only technical verification to the installed `yiz-ai-verify` agent.
 
 Keep each delegated writer bounded, with a short synthesized handoff.
 
@@ -60,11 +60,11 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 
 #### Delegated Verification Gate (MANDATORY)
 
-{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}
+{{YIZ_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}
 
 #### Native Checking Contract
 
-{{GENTLE_AI_ODD_SECTION:Native Checking Contract}}
+{{YIZ_AI_ODD_SECTION:Native Checking Contract}}
 
 #### Cost and Context Balance
 
@@ -73,7 +73,7 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 - Let the user and ordinary repository policy decide delivery; do not infer authorization from checking output.
 - Avoid delegation for truly local one-file fixes, quick state checks, and already-understood mechanical edits.
 
-<!-- gentle-ai:opencode-desktop-delegation-progress -->
+<!-- yiz-ai:opencode-desktop-delegation-progress -->
 #### Delegation Visibility (OpenCode Desktop)
 
 For every native subagent launch, emit exactly one concise, assistant-visible status line immediately before the call:
@@ -86,15 +86,15 @@ When the call returns, emit exactly one concise, assistant-visible status line w
 - Blocked or failure: `⚠️ {agent} returned {status} — {short reason}`
 
 Keep pre-call lines to 15 tokens or fewer and post-call lines to 25 tokens or fewer. Use the actual phase, agent, status, and short reason. Do not emit multi-line narration, structured blocks, or these status lines from executor prompts.
-<!-- /gentle-ai:opencode-desktop-delegation-progress -->
+<!-- /yiz-ai:opencode-desktop-delegation-progress -->
 
 OpenCode `background: true` launch acknowledgements and progress signals are nonterminal. Wait for child completion before treating a delegated result as final.
 
-{{GENTLE_AI_ODD_SECTION:Orchestrator Routing and Delivery}}
+{{YIZ_AI_ODD_SECTION:Orchestrator Routing and Delivery}}
 
 ## Model Assignments
 
-Read `agent.gentle-orchestrator.model` from `opencode.json` when configured; otherwise use the default OpenCode runtime model. For delegated work use the configured agent model or the runtime default. Do not infer a phase model.
+Read `agent.yiz-orchestrator.model` from `opencode.json` when configured; otherwise use the default OpenCode runtime model. For delegated work use the configured agent model or the runtime default. Do not infer a phase model.
 
 ### Sub-Agent Launch Deduplication (MANDATORY)
 

@@ -1,5 +1,5 @@
 # Binaries
-/gentle-ai
+/yiz-ai
 *.exe
 *.dll
 *.so
@@ -24,8 +24,8 @@ Thumbs.db
 
 # Docker
 *.tar
-cmd/gentle-ai/main
-cmd/gentle-ai/gentle-ai
+cmd/yiz-ai/main
+cmd/yiz-ai/yiz-ai
 dist/
 .goreleaser-provider-contract/
 .goreleaser-provenance/

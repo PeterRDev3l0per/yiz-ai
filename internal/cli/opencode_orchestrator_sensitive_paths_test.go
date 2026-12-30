@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // TestOpenCodeAgentPermissionsNeverShadowSensitivePathDenies pins #787.
@@ -39,8 +39,8 @@ func TestOpenCodeAgentPermissionsNeverShadowSensitivePathDenies(t *testing.T) {
 			t.Fatalf("top-level permission.%s[\"**/.env\"] = %#v, want \"deny\"", tool, rules["**/.env"])
 		}
 	}
-	if _, ok := config.Agent["gentle-orchestrator"]; !ok {
-		t.Fatal("opencode.json missing gentle-orchestrator")
+	if _, ok := config.Agent["yiz-orchestrator"]; !ok {
+		t.Fatal("opencode.json missing yiz-orchestrator")
 	}
 
 	for name, entry := range config.Agent {

@@ -5,7 +5,7 @@
 
 <- [Back to README](../README.md)
 
-Ask for the outcome. Gentle AI™ keeps already-understood work inline, delegates only
+Ask for the outcome. yiz-ai™ keeps already-understood work inline, delegates only
 the actions that benefit from fresh context, and uses [Organic Driven Development
 (ODD)](usage.md#organic-driven-development-odd) for every implementation request.
 Ordinary repository policy owns delivery.
@@ -16,7 +16,7 @@ Ordinary repository policy owns delivery.
 ## Quick path
 
 1. Describe the outcome in natural language.
-2. Gentle AI uses the smallest useful implementation route: direct inline or
+2. yiz-ai uses the smallest useful implementation route: direct inline or
    delegated direct.
 3. The normal interaction reports **Working**, **Checking**, and **Ready**.
    Work through failures with a permitted route left; report failures without
@@ -32,7 +32,7 @@ verification cost or external side effects, accepted residual risk, or delivery.
 
 ### Asking for a decision
 
-ODD step 3 routes every decision before Gentle AI asks, so a question exists only
+ODD step 3 routes every decision before yiz-ai asks, so a question exists only
 when the answer belongs to you:
 
 | Situation | What happens |
@@ -87,9 +87,9 @@ artifact handoff.
 | Public state | Meaning |
 |---|---|
 | **Working** | The implementation can still change. |
-| **Checking** | Gentle AI is performing the applicable functional proof. |
+| **Checking** | yiz-ai is performing the applicable functional proof. |
 | **Ready** | The exact candidate has sufficient evidence for the selected delivery route. |
-| **Needs your decision** | A real human decision, the user's explicit stop, a denial, missing consent, or an exhausted limit blocks the affected work; Gentle AI presents the exact blocker, its impact, and the concrete choice the human owns, and independent authorized work continues. |
+| **Needs your decision** | A real human decision, the user's explicit stop, a denial, missing consent, or an exhausted limit blocks the affected work; yiz-ai presents the exact blocker, its impact, and the concrete choice the human owns, and independent authorized work continues. |
 
 The user still asks only for the outcome. Repository identity, route, policy,
 candidate, delivery mechanism, and authority references remain owner-derived.
@@ -97,19 +97,19 @@ Adapters do not reconstruct recovery policy or infer success from prose.
 
 ## Installation and refresh
 
-`gentle-ai install` and `gentle-ai sync` project the same canonical rules into
+`yiz-ai install` and `yiz-ai sync` project the same canonical rules into
 every supported adapter:
 
 - Standard adapters receive the managed `agent-routing` marker in their
   adapter-owned system-prompt file.
 - OpenCode receives it inside
-  `agent.gentle-orchestrator.prompt` in their adapter-owned `opencode.json`.
+  `agent.yiz-orchestrator.prompt` in their adapter-owned `opencode.json`.
 - Jinja-backed adapters receive an `agent-routing.md` module included by their
   managed router template.
 
 ```bash
-gentle-ai install   # full install
-gentle-ai sync      # refresh managed content
+yiz-ai install   # full install
+yiz-ai sync      # refresh managed content
 ```
 
 Refresh is idempotent: the managed projection is replaced without duplication.

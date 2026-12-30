@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 func TestRunSyncAddsClaudeHooksToJSONCSettings(t *testing.T) {
@@ -38,7 +38,7 @@ func TestRunSyncAddsClaudeHooksToJSONCSettings(t *testing.T) {
 	if !strings.HasPrefix(string(data), userText) {
 		t.Fatalf("sync did not preserve the JSONC settings text:\n%s", data)
 	}
-	for _, command := range []string{"gentle-ai skill-registry refresh"} {
+	for _, command := range []string{"yiz-ai skill-registry refresh"} {
 		if !strings.Contains(string(data), command) {
 			t.Fatalf("sync did not install hook %q:\n%s", command, data)
 		}

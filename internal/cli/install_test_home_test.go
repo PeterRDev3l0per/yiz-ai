@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 )
 
 func TestInstallTestHomeIsolatesGGA(t *testing.T) {

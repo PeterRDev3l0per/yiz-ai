@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update/upgrade"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 )
 
 // RenderUpgradeSync handles all states of the combined upgrade+sync screen.
@@ -81,7 +81,7 @@ func renderUpgradeSyncConfirm(results []update.UpdateResult, updateCheckDone boo
 
 	b.WriteString("  " + styles.WarningStyle.Render("1.") + " " + styles.HeadingStyle.Render("Upgrade tools"))
 	b.WriteString("\n")
-	b.WriteString("     " + styles.SubtextStyle.Render("Updates gentle-ai, engram, and gga to latest versions"))
+	b.WriteString("     " + styles.SubtextStyle.Render("Updates yiz-ai, engram, and gga to latest versions"))
 	b.WriteString("\n\n")
 
 	b.WriteString("  " + styles.WarningStyle.Render("2.") + " " + styles.HeadingStyle.Render("Sync configurations"))

@@ -73,7 +73,7 @@ const ctx={location,model:{async list(){if(!subscribed)throw Error("snapshot bef
   }};
 }}};
 const cleanup=await plugin.setup(ctx);const waitFor=async(check,what)=>{const deadline=Date.now()+5000;for(;;){try{const value=await check();if(value)return value;}catch{}if(Date.now()>deadline)throw Error(what+' (timed out after 5000ms)');await new Promise(r=>setTimeout(r,10));}};
-const dir=path.join(root,'.gentle-ai','cache','opencode-v2');// Filter to published entries only: the plugin stages a .tmp file beside the destination before renaming it.
+const dir=path.join(root,'.yiz-ai','cache','opencode-v2');// Filter to published entries only: the plugin stages a .tmp file beside the destination before renaming it.
 const published=async()=>(await fs.readdir(dir)).filter(n=>n.endsWith('.json'));
 const entry=await waitFor(async()=>(await published())[0],'cache entry');
 const readVariant=async()=>JSON.parse(await fs.readFile(path.join(dir,entry),'utf8')).openai.model[0];
@@ -84,7 +84,7 @@ queue.push({type:'model.updated',location},barrier);wake?.();
 // the atomic replacement on Windows. Still assert the published bytes.
 await waitFor(()=>refreshSettled,'refresh completion');
 if(await readVariant()!=='high')throw Error('refreshed catalog did not publish high');
-if(await fs.stat(path.join(root,'.gentle-ai','cache','model-variants.json')).then(()=>true,()=>false))throw Error('legacy cache overwritten');await cleanup();if(!signal.aborted)throw Error('catalog disposal');
+if(await fs.stat(path.join(root,'.yiz-ai','cache','model-variants.json')).then(()=>true,()=>false))throw Error('legacy cache overwritten');await cleanup();if(!signal.aborted)throw Error('catalog disposal');
 const second=await plugin.setup({location:{...location,workspaceID:'two'},model:ctx.model,event:{subscribe(opts){return {[Symbol.asyncIterator]:async function*(){await new Promise(r=>opts.signal.addEventListener('abort',r))}}}}});await waitFor(async()=>(await published()).length>=2,'second cache');
 if((await published()).length!==2)throw Error('workspace caches collide');await second();await fs.rm(root,{recursive:true});
 `)

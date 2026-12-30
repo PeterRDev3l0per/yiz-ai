@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui"
 )
 
 // This exercises the real app/CLI bridge, but deliberately fails Prepare after
@@ -73,7 +73,7 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 				}
 			}
 			assertSDKBridgeMissing(t, log)
-			assertSDKBridgeMissing(t, filepath.Join(home, ".gentle-ai", "backups"))
+			assertSDKBridgeMissing(t, filepath.Join(home, ".yiz-ai", "backups"))
 			if tc.decline {
 				updated, cmd = m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 				m = updated.(tui.Model)
@@ -82,7 +82,7 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 				}
 				assertSDKBridgeMissing(t, log)
 				assertSDKBridgeMissing(t, filepath.Join(config, "node_modules"))
-				assertSDKBridgeMissing(t, filepath.Join(home, ".gentle-ai", "backups"))
+				assertSDKBridgeMissing(t, filepath.Join(home, ".yiz-ai", "backups"))
 				return
 			}
 			if tc.stale {
@@ -277,7 +277,7 @@ func runSDKFullApplyIntegration(t *testing.T, home, config, log string, realSDK 
 	if err := json.Unmarshal(read(filepath.Join(config, "opencode.json")), &settings); err != nil {
 		t.Fatal(err)
 	}
-	if settings.DefaultAgent != "gentle-orchestrator" || !strings.Contains(settings.Agent["gentle-orchestrator"].Prompt, "gentle-ai:agent-routing") {
+	if settings.DefaultAgent != "yiz-orchestrator" || !strings.Contains(settings.Agent["yiz-orchestrator"].Prompt, "yiz-ai:agent-routing") {
 		t.Fatalf("missing generated default agent or routing: %+v", settings)
 	}
 	persisted, err := state.Read(home)
@@ -296,19 +296,19 @@ func runSDKFullApplyIntegration(t *testing.T, home, config, log string, realSDK 
 // behavior. Plugin activation requires a second explicit opt-in. Only an
 // explicitly supplied cache is seeded.
 func TestTUIOpenCodeSDKConsentRealNPMOfflineIntegration(t *testing.T) {
-	if testing.Short() || os.Getenv("GENTLE_AI_REAL_NPM_OFFLINE") != "1" {
-		t.Skip("opt in with GENTLE_AI_REAL_NPM_OFFLINE=1 and exact NPM, NODE, CACHE paths")
+	if testing.Short() || os.Getenv("YIZ_AI_REAL_NPM_OFFLINE") != "1" {
+		t.Skip("opt in with YIZ_AI_REAL_NPM_OFFLINE=1 and exact NPM, NODE, CACHE paths")
 	}
 	npm, node, cache := realSDKOfflineInputs(t)
-	// Capture opt-ins and paths before isolation clears GENTLE_AI_* and PATH.
+	// Capture opt-ins and paths before isolation clears YIZ_AI_* and PATH.
 	approved := approvedSDKTempRoot(t)
-	activate := os.Getenv("GENTLE_AI_INSTALLED_ACTIVATION") == "1"
+	activate := os.Getenv("YIZ_AI_INSTALLED_ACTIVATION") == "1"
 	var host, python, launcher string
 	if activate {
 		if deadline, ok := t.Deadline(); ok && time.Until(deadline) < 150*time.Second {
 			t.Fatal("installed activation requires -timeout=3m or longer to reserve cleanup after Apply")
 		}
-		for key, target := range map[string]*string{"GENTLE_AI_REAL_OPENCODE": &host, "GENTLE_AI_REAL_PYTHON": &python} {
+		for key, target := range map[string]*string{"YIZ_AI_REAL_OPENCODE": &host, "YIZ_AI_REAL_PYTHON": &python} {
 			value := os.Getenv(key)
 			if !filepath.IsAbs(value) {
 				t.Fatalf("%s must be an explicit absolute executable path", key)
@@ -330,7 +330,7 @@ func TestTUIOpenCodeSDKConsentRealNPMOfflineIntegration(t *testing.T) {
 		}
 	}
 	if temporary, err := filepath.EvalSymlinks(os.Getenv("TMPDIR")); err != nil || temporary != approved {
-		t.Fatalf("parent TMPDIR must equal the approved temporary root GENTLE_AI_APPROVED_TMPDIR=%s", approved)
+		t.Fatalf("parent TMPDIR must equal the approved temporary root YIZ_AI_APPROVED_TMPDIR=%s", approved)
 	}
 	root := t.TempDir()
 	home, config, log := isolateSDKBridgeTest(t, root, "")
@@ -342,7 +342,7 @@ func TestTUIOpenCodeSDKConsentRealNPMOfflineIntegration(t *testing.T) {
 	// Keep dependency probes fake; only the affirmative pinned install can reach
 	// the helper. Its clean environment has no ambient tokens or npm settings.
 	script := "#!/bin/sh\nset -eu\nif [ \"$1\" = --version ]; then printf '10.0.0\\n'; exit 0; fi\nexec /usr/bin/env -i "
-	for _, item := range []string{"GENTLE_AI_REAL_NPM_OFFLINE=1", "GENTLE_AI_APPROVED_TMPDIR=" + approved, "GENTLE_AI_REAL_NPM=" + npm, "GENTLE_AI_REAL_NODE=" + node, "GENTLE_AI_REAL_NPM_CACHE=" + cache,
+	for _, item := range []string{"YIZ_AI_REAL_NPM_OFFLINE=1", "YIZ_AI_APPROVED_TMPDIR=" + approved, "YIZ_AI_REAL_NPM=" + npm, "YIZ_AI_REAL_NODE=" + node, "YIZ_AI_REAL_NPM_CACHE=" + cache,
 		"GOMODCACHE=" + os.Getenv("GOMODCACHE"), "GOCACHE=" + os.Getenv("GOCACHE")} {
 		script += quote(item) + " "
 	}
@@ -396,7 +396,7 @@ func realSDKOfflineInputs(t *testing.T) (npm, node, cache string) {
 		t.Fatal(err)
 	}
 	paths := []*string{&npm, &node, &cache}
-	for i, key := range []string{"GENTLE_AI_REAL_NPM", "GENTLE_AI_REAL_NODE", "GENTLE_AI_REAL_NPM_CACHE"} {
+	for i, key := range []string{"YIZ_AI_REAL_NPM", "YIZ_AI_REAL_NODE", "YIZ_AI_REAL_NPM_CACHE"} {
 		value := os.Getenv(key)
 		if !filepath.IsAbs(value) {
 			t.Fatalf("%s must be an explicit absolute path", key)
@@ -415,20 +415,20 @@ func realSDKOfflineInputs(t *testing.T) (npm, node, cache string) {
 }
 
 // approvedSDKTempRoot is the operator-approved temporary root for the private
-// real-npm fixtures, taken from GENTLE_AI_APPROVED_TMPDIR instead of any
+// real-npm fixtures, taken from YIZ_AI_APPROVED_TMPDIR instead of any
 // hard-coded per-user path. An opted-in run without it fails clearly.
 func approvedSDKTempRoot(t *testing.T) string {
 	t.Helper()
-	value := os.Getenv("GENTLE_AI_APPROVED_TMPDIR")
+	value := os.Getenv("YIZ_AI_APPROVED_TMPDIR")
 	if value == "" || !filepath.IsAbs(value) {
-		t.Fatal("opt-in real npm fixtures require GENTLE_AI_APPROVED_TMPDIR set to the approved absolute temporary root (and TMPDIR equal to it)")
+		t.Fatal("opt-in real npm fixtures require YIZ_AI_APPROVED_TMPDIR set to the approved absolute temporary root (and TMPDIR equal to it)")
 	}
 	resolved, err := filepath.EvalSymlinks(value)
 	if err != nil {
-		t.Fatalf("GENTLE_AI_APPROVED_TMPDIR must name an existing directory: %v", err)
+		t.Fatalf("YIZ_AI_APPROVED_TMPDIR must name an existing directory: %v", err)
 	}
 	if info, err := os.Stat(resolved); err != nil || !info.IsDir() {
-		t.Fatalf("GENTLE_AI_APPROVED_TMPDIR must name an existing directory: %v", err)
+		t.Fatalf("YIZ_AI_APPROVED_TMPDIR must name an existing directory: %v", err)
 	}
 	return resolved
 }
@@ -442,7 +442,7 @@ func TestSDKRealNPMOfflineHelper(t *testing.T) {
 			break
 		}
 	}
-	if marker < 0 || os.Getenv("GENTLE_AI_REAL_NPM_OFFLINE") != "1" {
+	if marker < 0 || os.Getenv("YIZ_AI_REAL_NPM_OFFLINE") != "1" {
 		t.Skip("private opt-in npm wrapper helper")
 	}
 	npm, node, source := realSDKOfflineInputs(t)
@@ -454,7 +454,7 @@ func TestSDKRealNPMOfflineHelper(t *testing.T) {
 		t.Fatal(err)
 	}
 	if approved := approvedSDKTempRoot(t); !strings.HasPrefix(root, approved+string(filepath.Separator)) || !sdkOfflineCacheSeparate(root, source) {
-		t.Fatal("fixture must be beneath the GENTLE_AI_APPROVED_TMPDIR root and separate from source cache")
+		t.Fatal("fixture must be beneath the YIZ_AI_APPROVED_TMPDIR root and separate from source cache")
 	}
 	config := filepath.Join(root, "config", "opencode")
 	args := os.Args[marker+2:]
@@ -599,7 +599,7 @@ func TestSDKOfflineHelperStartupWithoutGo(t *testing.T) {
 				"TMPDIR=" + root, "TEMP=" + root, "TMP=" + root,
 				"GOMODCACHE=" + filepath.Join(root, "modules"),
 				"GOCACHE=" + filepath.Join(root, "build"),
-				"GENTLE_AI_REAL_NPM_OFFLINE=" + tc.optIn,
+				"YIZ_AI_REAL_NPM_OFFLINE=" + tc.optIn,
 			}
 			output, err := cmd.CombinedOutput()
 			if err != nil || !strings.Contains(string(output), "--- SKIP: TestSDKRealNPMOfflineHelper") || !strings.Contains(string(output), "private opt-in npm wrapper helper") {
@@ -705,7 +705,7 @@ func isolateSDKBridgeTest(t *testing.T, root, version string) (home, config, log
 	// Do not inherit host-specific config roots or runtime injection settings.
 	for _, env := range os.Environ() {
 		name, _, _ := strings.Cut(env, "=")
-		if strings.HasPrefix(name, "OPENCODE_") || strings.HasPrefix(name, "GENTLE_AI_") || strings.HasPrefix(name, "XDG_") {
+		if strings.HasPrefix(name, "OPENCODE_") || strings.HasPrefix(name, "YIZ_AI_") || strings.HasPrefix(name, "XDG_") {
 			t.Setenv(name, "")
 		}
 	}
@@ -721,7 +721,7 @@ func isolateSDKBridgeTest(t *testing.T, root, version string) (home, config, log
 		}
 		t.Setenv(name, dir)
 	}
-	t.Setenv("GENTLE_AI_NO_ANIMATION", "1")
+	t.Setenv("YIZ_AI_NO_ANIMATION", "1")
 	work := filepath.Join(root, "workspace")
 	if err := os.MkdirAll(work, 0700); err != nil {
 		t.Fatal(err)

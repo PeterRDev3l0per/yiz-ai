@@ -32,7 +32,7 @@ func runOpenCodePluginHarness(t *testing.T, modules map[string]string, harness, 
 		t.Fatal(err)
 	}
 	if relay != "" {
-		if err := os.WriteFile(filepath.Join(bin, "gentle-ai"), []byte(relay), 0o700); err != nil {
+		if err := os.WriteFile(filepath.Join(bin, "yiz-ai"), []byte(relay), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -81,6 +81,6 @@ func overridePATH(parent []string, pathValue, logPath, probePath string) []strin
 		}
 		env = append(env, entry)
 	}
-	env = append(env, "PATH="+pathValue, "GENTLE_AI_RELAY_LOG="+logPath, "GENTLE_AI_PROBE_LOG="+probePath)
+	env = append(env, "PATH="+pathValue, "YIZ_AI_RELAY_LOG="+logPath, "YIZ_AI_PROBE_LOG="+probePath)
 	return env
 }

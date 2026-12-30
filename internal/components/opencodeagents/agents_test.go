@@ -7,7 +7,7 @@ import (
 )
 
 func TestShapeVerifierOwnership(t *testing.T) {
-	cur, err := Entry(parity[1]) // gentle-ai-verify
+	cur, err := Entry(parity[1]) // yiz-ai-verify
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,7 +20,7 @@ func TestShapeVerifierOwnership(t *testing.T) {
 	}{
 		{"current", cur, true}, {"modified", mod, false},
 	} {
-		if got, err := Shape("gentle-ai-verify", tc.e); err != nil || got != tc.want {
+		if got, err := Shape("yiz-ai-verify", tc.e); err != nil || got != tc.want {
 			t.Fatalf("%s: %v, %v", tc.name, got, err)
 		}
 	}
@@ -34,12 +34,12 @@ func TestShapeVerifierOwnership(t *testing.T) {
 	} {
 		e, _ := Entry(parity[1])
 		mutate(e)
-		if got, err := Shape("gentle-ai-verify", e); err != nil || got {
+		if got, err := Shape("yiz-ai-verify", e); err != nil || got {
 			t.Fatalf("%s: %v, %v", name, got, err)
 		}
 	}
 	for _, s := range parity {
-		if s.Name != "gentle-ai-verify" {
+		if s.Name != "yiz-ai-verify" {
 			if e, err := Entry(s); err != nil {
 				t.Fatal(err)
 			} else if got, err := Shape(s.Name, e); err != nil || !got {
@@ -58,7 +58,7 @@ func TestEntryEmitsExpectedVisibility(t *testing.T) {
 		if entry["mode"] != "subagent" {
 			t.Fatalf("%s mode = %#v, want \"subagent\"", spec.Name, entry["mode"])
 		}
-		wantHidden := !strings.HasPrefix(spec.Name, "gentle-ai-")
+		wantHidden := !strings.HasPrefix(spec.Name, "yiz-ai-")
 		if entry["hidden"] != wantHidden {
 			t.Fatalf("%s hidden = %#v, want %v", spec.Name, entry["hidden"], wantHidden)
 		}

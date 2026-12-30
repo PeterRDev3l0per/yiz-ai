@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 )
 
 type jsonPath []string
@@ -35,7 +35,7 @@ func removeMarkdownSections(content string, sectionIDs ...string) (string, bool)
 }
 
 func removeManagedPersonaPreamble(content string) (string, bool) {
-	markerIdx := strings.Index(content, "<!-- gentle-ai:")
+	markerIdx := strings.Index(content, "<!-- yiz-ai:")
 
 	prefix := content
 	suffix := ""
@@ -56,7 +56,7 @@ func removeManagedPersonaPreamble(content string) (string, bool) {
 }
 
 func looksLikeManagedPersonaPrefix(prefix string) bool {
-	if strings.Contains(prefix, "name: Gentle AI Persona") && strings.Contains(prefix, "description: Teaching-oriented persona") {
+	if strings.Contains(prefix, "name: yiz-ai Persona") && strings.Contains(prefix, "description: Teaching-oriented persona") {
 		return true
 	}
 

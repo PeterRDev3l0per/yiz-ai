@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 )
 
 // standaloneRestoreHome isolates both home resolvers a standalone restore uses:
@@ -58,7 +58,7 @@ func TestStandaloneRestoreAuthorizesWorkspaceEntryInsideWorkingDirectory(t *test
 	if err := os.WriteFile(path, []byte("before\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	manifest, err := backup.NewSnapshotter().Create(filepath.Join(home, ".gentle-ai", "backups", "workspace-root"), []string{path})
+	manifest, err := backup.NewSnapshotter().Create(filepath.Join(home, ".yiz-ai", "backups", "workspace-root"), []string{path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestStandaloneRestoreRefusesEntryOutsideWorkspaceAndHome(t *testing.T) {
 	if err := os.WriteFile(path, []byte("before"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := backup.NewSnapshotter().Create(filepath.Join(home, ".gentle-ai", "backups", "outside-root"), []string{path})
+	_, err := backup.NewSnapshotter().Create(filepath.Join(home, ".yiz-ai", "backups", "outside-root"), []string{path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestStandaloneRestoreKeepsHomeOnlyRootsWhenWorkingDirectoryIsHome(t *testin
 	if err := os.WriteFile(path, []byte("before"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := backup.NewSnapshotter().Create(filepath.Join(home, ".gentle-ai", "backups", "home-root"), []string{path})
+	_, err := backup.NewSnapshotter().Create(filepath.Join(home, ".yiz-ai", "backups", "home-root"), []string{path})
 	if err != nil {
 		t.Fatal(err)
 	}

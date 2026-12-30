@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
 )
 
 // Startup project-resolution contract (#1903). These are structural checks on

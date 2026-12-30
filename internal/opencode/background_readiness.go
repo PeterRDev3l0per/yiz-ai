@@ -93,7 +93,7 @@ func (p *ActivationPlan) effectiveStatus() (ActivationStatus, string) {
 	case resolution.Status == ActivationStatusReady && !p.applied:
 		return ActivationStatusPending, "managed OpenCode launcher activation is prepared but not applied; once applied, " + resolution.Reason
 	case resolution.Status == ActivationStatusUnknown && p.profileReason != "":
-		// The launcher works once PATH reaches it; Gentle AI cannot tell.
+		// The launcher works once PATH reaches it; yiz-ai cannot tell.
 		return ActivationStatusUnknown, p.profileReason
 	case resolution.Status == ActivationStatusReady, resolution.Status == ActivationStatusShadowed, resolution.Status == ActivationStatusUnknown:
 		return resolution.Status, resolution.Reason
@@ -201,7 +201,7 @@ func (m *startupPathModel) resolve(launcher, goos string, assumeLauncher bool) L
 				return readyLoginShell(launcher, entry.source)
 			}
 			if _, err := validateManagedLauncherCandidate(m.homeDir, launcher, goos); err != nil {
-				return LoginShellResolution{Status: ActivationStatusPending, Source: entry.source, Reason: fmt.Sprintf("new login shells put %s on PATH, but %v; run gentle-ai sync", binDir, err)}
+				return LoginShellResolution{Status: ActivationStatusPending, Source: entry.source, Reason: fmt.Sprintf("new login shells put %s on PATH, but %v; run yiz-ai sync", binDir, err)}
 			}
 			return readyLoginShell(launcher, entry.source)
 		}

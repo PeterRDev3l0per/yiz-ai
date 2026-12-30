@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 )
 
 var settingsFileReference = regexp.MustCompile(`\{file:([^}]+)\}`)

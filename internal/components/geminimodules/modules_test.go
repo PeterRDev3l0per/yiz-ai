@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
 )
 
 const userContent = "# My own Gemini rules\n\nAlways cite sources.\n"
@@ -48,7 +48,7 @@ func read(t *testing.T, path string) string {
 func importBlock(names ...string) string {
 	lines := ""
 	for _, name := range names {
-		lines += "@./gentle-ai/" + name + "\n"
+		lines += "@./yiz-ai/" + name + "\n"
 	}
 	return lines
 }
@@ -70,10 +70,10 @@ func TestRenderPartitionsStagingIntoOrderedSectionModules(t *testing.T) {
 	if joined != staging {
 		t.Fatalf("concatenated modules differ from the staging content:\n%q\nwant\n%q", joined, staging)
 	}
-	if strings.Contains(modules[0].Content, "<!-- gentle-ai:") || !strings.HasPrefix(modules[0].Content, personaAsset[:40]) {
+	if strings.Contains(modules[0].Content, "<!-- yiz-ai:") || !strings.HasPrefix(modules[0].Content, personaAsset[:40]) {
 		t.Fatalf("persona module = %q, want only the persona body", modules[0].Content)
 	}
-	if !strings.HasPrefix(modules[1].Content, "<!-- gentle-ai:engram-protocol -->\n") || strings.Contains(modules[1].Content, "agent-routing") {
+	if !strings.HasPrefix(modules[1].Content, "<!-- yiz-ai:engram-protocol -->\n") || strings.Contains(modules[1].Content, "agent-routing") {
 		t.Fatalf("engram module = %q, want exactly its marker section", modules[1].Content)
 	}
 }

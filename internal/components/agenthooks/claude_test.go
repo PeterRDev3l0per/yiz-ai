@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestClaudeSkillRegistryCommandForWindows(t *testing.T) {
-	const want = `powershell -NoProfile -Command 'if (Test-Path env:CLAUDE_PROJECT_DIR) { $dir = $env:CLAUDE_PROJECT_DIR } else { $dir = $PWD }; gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "$dir"; exit 0'`
+	const want = `powershell -NoProfile -Command 'if (Test-Path env:CLAUDE_PROJECT_DIR) { $dir = $env:CLAUDE_PROJECT_DIR } else { $dir = $PWD }; yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$dir"; exit 0'`
 	if got := claudeSkillRegistryCommand("windows"); got != want {
 		t.Fatalf("Windows hook command = %q, want %q", got, want)
 	}
@@ -108,9 +108,9 @@ func TestClaudeUserPromptSubmitHookExecutesPowerShellCommandWithSpecialChars(t *
 	if err := os.MkdirAll(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	fakeName := "gentle-ai"
+	fakeName := "yiz-ai"
 	if runtime.GOOS == "windows" {
-		fakeName = "gentle-ai.exe"
+		fakeName = "yiz-ai.exe"
 	}
 	testBinary, err := os.Executable()
 	if err != nil {
@@ -179,20 +179,20 @@ func TestClaudeUserPromptSubmitHookExecutesPowerShellCommandWithSpecialChars(t *
 		t.Skipf("%s is not on PATH; cannot execute the hook command on this host", execName)
 	}
 
-	fakeLogPath := filepath.Join(root, "fake-gentle-ai.log")
+	fakeLogPath := filepath.Join(root, "fake-yiz-ai.log")
 	childEnv := make([]string, 0, len(os.Environ())+4)
 	for _, kv := range os.Environ() {
 		if strings.HasPrefix(kv, "PATH=") ||
-			strings.HasPrefix(kv, "GENTLE_AI_FAKE_LOG=") ||
-			strings.HasPrefix(kv, "GENTLE_AI_FAKE_EXIT=") {
+			strings.HasPrefix(kv, "YIZ_AI_FAKE_LOG=") ||
+			strings.HasPrefix(kv, "YIZ_AI_FAKE_EXIT=") {
 			continue
 		}
 		childEnv = append(childEnv, kv)
 	}
 	childEnv = append(childEnv,
 		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"GENTLE_AI_FAKE_LOG="+fakeLogPath,
-		"GENTLE_AI_FAKE_EXIT=7",
+		"YIZ_AI_FAKE_LOG="+fakeLogPath,
+		"YIZ_AI_FAKE_EXIT=7",
 		"CLAUDE_PROJECT_DIR="+projectDir,
 	)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -208,7 +208,7 @@ func TestClaudeUserPromptSubmitHookExecutesPowerShellCommandWithSpecialChars(t *
 	}
 	logBytes, err := os.ReadFile(fakeLogPath)
 	if err != nil {
-		t.Fatalf("fake gentle-ai log %q not written: %v\ncommand output:\n%s", fakeLogPath, err, output)
+		t.Fatalf("fake yiz-ai log %q not written: %v\ncommand output:\n%s", fakeLogPath, err, output)
 	}
 	logText := string(logBytes)
 	lines := strings.Split(logText, "\n")
@@ -225,13 +225,13 @@ func TestClaudeUserPromptSubmitHookExecutesPowerShellCommandWithSpecialChars(t *
 		gotArgv = append(gotArgv, line[eq+1:])
 	}
 	if !reflect.DeepEqual(gotArgv, wantArgv) {
-		t.Fatalf("fake gentle-ai argv mismatch (special-character CLAUDE_PROJECT_DIR did not survive argument reconstruction):\n got: %#v\nwant: %#v\nlog:\n%s\ncommand output:\n%s", gotArgv, wantArgv, logText, output)
+		t.Fatalf("fake yiz-ai argv mismatch (special-character CLAUDE_PROJECT_DIR did not survive argument reconstruction):\n got: %#v\nwant: %#v\nlog:\n%s\ncommand output:\n%s", gotArgv, wantArgv, logText, output)
 	}
 	if !strings.Contains(logText, fmt.Sprintf("stdin-bytes=%d", len(stdinPayload))) || !strings.Contains(logText, stdinPayload) {
-		t.Fatalf("fake gentle-ai did not record the stdin payload:\nlog:\n%s\ncommand output:\n%s", logText, output)
+		t.Fatalf("fake yiz-ai did not record the stdin payload:\nlog:\n%s\ncommand output:\n%s", logText, output)
 	}
 	if !strings.Contains(logText, "exit=7\n") {
-		t.Fatalf("fake gentle-ai did not record exit code 7:\nlog:\n%s\ncommand output:\n%s", logText, output)
+		t.Fatalf("fake yiz-ai did not record exit code 7:\nlog:\n%s\ncommand output:\n%s", logText, output)
 	}
 	if !strings.Contains(logText, "env-CLAUDE_PROJECT_DIR="+projectDir+"\n") {
 		t.Fatalf("CLAUDE_PROJECT_DIR not propagated into the fake:\nlog:\n%s\ncommand output:\n%s", logText, output)

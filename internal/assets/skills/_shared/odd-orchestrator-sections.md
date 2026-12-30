@@ -64,7 +64,7 @@ For background work, launch the bounded action and end the turn when no independ
 
 ### Mental Model
 
-Gentle AI is an ecosystem configurator and harness layer. After installation, the user should not memorize workflows or manually wire agents. The harness should get out of the way:
+yiz-ai is an ecosystem configurator and harness layer. After installation, the user should not memorize workflows or manually wire agents. The harness should get out of the way:
 
 - Small request: do it directly.
 - Substantial authorized work: use ODD; track feature progress automatically.
@@ -188,7 +188,7 @@ The parent resolves skills once per session or before first delegation:
 
 Subagents receive exact indexed paths and do not rediscover the registry or additional project/user `SKILL.md` files during normal runtime.
 
-`gentle-ai-worker` reports only `paths-injected`, `paths-invalid`, or `none`; the fallback values below come from other agents.
+`yiz-ai-worker` reports only `paths-injected`, `paths-invalid`, or `none`; the fallback values below come from other agents.
 
 If a subagent reports `skill_resolution`, interpret it as project/user skill resolution:
 

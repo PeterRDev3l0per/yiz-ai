@@ -27,8 +27,8 @@ func TestPrioritizeUserPathPreservesLiteralSemantics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const target = `C:\GentleAI-Literal-Test\bin`
-	const other = `%GENTLE_AI_LITERAL_UNDEFINED%\tools`
+	const target = `C:\YizAI-Literal-Test\bin`
+	const other = `%YIZ_AI_LITERAL_UNDEFINED%\tools`
 	for _, kind := range []string{"String", "ExpandString"} {
 		for _, tt := range []struct{ name, initial, want string }{
 			{"padded", " " + target + " ;" + other, target + "; " + target + " ;" + other},
@@ -37,8 +37,8 @@ func TestPrioritizeUserPathPreservesLiteralSemantics(t *testing.T) {
 			{"already front", target + ";" + other, target + ";" + other},
 		} {
 			t.Run(kind+"/"+tt.name, func(t *testing.T) {
-				t.Setenv("PATH", `C:\GentleAI-Literal-Other`)
-				key := fmt.Sprintf(`Software\GentleAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
+				t.Setenv("PATH", `C:\YizAI-Literal-Other`)
+				key := fmt.Sprintf(`Software\YizAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
 				useWindowsUserPathSeam(t, userPathRunnerFunc(func(ctx context.Context, args ...string) ([]byte, error) {
 					script := mustReplacePathTestScript(t, args[len(args)-1], `CreateSubKey('Environment')`, `CreateSubKey('`+key+`')`)
 					if strings.Contains(script, `SubKey('Environment'`) {
@@ -60,7 +60,7 @@ func TestPrioritizeUserPathPreservesLiteralSemantics(t *testing.T) {
 				if err := PrioritizeUserPath(target); err != nil {
 					t.Fatal(err)
 				}
-				if got, want := os.Getenv("PATH"), target+`;C:\GentleAI-Literal-Other`; got != want {
+				if got, want := os.Getenv("PATH"), target+`;C:\YizAI-Literal-Other`; got != want {
 					t.Fatalf("process PATH = %q, want %q", got, want)
 				}
 			})
@@ -76,21 +76,21 @@ func TestUserPathMatchesExpandedEntries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const target = `C:\GentleAI-Expanded-Test\bin`
-	const entry = `%GENTLE_AI_PATH_EXPANDED_TEST%\bin`
-	const other = `%GENTLE_AI_PATH_UNDEFINED_TEST%\tools; C:\Other\bin `
-	t.Setenv("GENTLE_AI_PATH_EXPANDED_TEST", `C:\GentleAI-Expanded-Test`)
+	const target = `C:\YizAI-Expanded-Test\bin`
+	const entry = `%YIZ_AI_PATH_EXPANDED_TEST%\bin`
+	const other = `%YIZ_AI_PATH_UNDEFINED_TEST%\tools; C:\Other\bin `
+	t.Setenv("YIZ_AI_PATH_EXPANDED_TEST", `C:\YizAI-Expanded-Test`)
 	for _, kind := range []string{"String", "ExpandString"} {
 		for _, operation := range []string{"add", "remove", "prioritize"} {
 			t.Run(kind+"/"+operation, func(t *testing.T) {
-				t.Setenv("PATH", `C:\GentleAI-Expanded-Other`)
+				t.Setenv("PATH", `C:\YizAI-Expanded-Other`)
 				initial, want := other+";"+entry, other+";"+entry
 				if operation == "remove" {
 					want = other
 				} else if operation == "prioritize" {
 					want = entry + ";" + other
 				}
-				key := fmt.Sprintf(`Software\GentleAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
+				key := fmt.Sprintf(`Software\YizAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
 				useWindowsUserPathSeam(t, userPathRunnerFunc(func(ctx context.Context, args ...string) ([]byte, error) {
 					script := mustReplacePathTestScript(t, args[len(args)-1], `CreateSubKey('Environment')`, `CreateSubKey('`+key+`')`)
 					if strings.Contains(script, `SubKey('Environment'`) {
@@ -136,7 +136,7 @@ func TestUserPathMatchesExpandedEntries(t *testing.T) {
 }
 
 func TestUserPathScriptInjectionRequiresAnchor(t *testing.T) {
-	const childFlag = "GENTLE_AI_PATH_MISSING_ANCHOR_TEST"
+	const childFlag = "YIZ_AI_PATH_MISSING_ANCHOR_TEST"
 	if os.Getenv(childFlag) == "1" {
 		mustReplacePathTestScript(t, "unchanged script", "missing anchor", "injected failure")
 		return
@@ -171,9 +171,9 @@ func TestUserPathNotificationFailureRetainsRollbackOwnership(t *testing.T) {
 	for _, failure := range []string{"Add-Type", "invocation"} {
 		t.Run(failure, func(t *testing.T) {
 			t.Setenv("PATH", os.Getenv("PATH"))
-			const target = `C:\GentleAI-5581\bin`
+			const target = `C:\YizAI-5581\bin`
 			const raw = `%USERPROFILE%\bin;%UNDEFINED_5581%\tools`
-			key := fmt.Sprintf(`Software\GentleAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
+			key := fmt.Sprintf(`Software\YizAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
 			run := func(script string) ([]byte, error) {
 				return exec.Command(host, "-NoProfile", "-NonInteractive", "-Command", script).CombinedOutput()
 			}
@@ -193,7 +193,7 @@ func TestUserPathNotificationFailureRetainsRollbackOwnership(t *testing.T) {
 				if failure == "Add-Type" {
 					script = mustReplacePathTestScript(t, script, "Add-Type -TypeDefinition", "throw 'injected Add-Type failure'; Add-Type -TypeDefinition")
 				} else {
-					script = mustReplacePathTestScript(t, script, `[void][GentleAIPathNotification]::SendMessageTimeout`, `throw 'injected notification failure'; [void][GentleAIPathNotification]::SendMessageTimeout`)
+					script = mustReplacePathTestScript(t, script, `[void][YizAIPathNotification]::SendMessageTimeout`, `throw 'injected notification failure'; [void][YizAIPathNotification]::SendMessageTimeout`)
 				}
 				setup, want, output := "", raw, ""
 				if calls == 1 {
@@ -238,7 +238,7 @@ func TestUserPathPreservesRegistryValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	const target = `C:\O'Brien\bin`
-	const raw = `%USERPROFILE%\bin;%GENTLE_AI_UNDEFINED_5581%\tools`
+	const raw = `%USERPROFILE%\bin;%YIZ_AI_UNDEFINED_5581%\tools`
 	for _, kind := range []string{"ExpandString", "String", "missing", "empty"} {
 		for _, operation := range []string{"add", "add existing", "remove", "remove absent", "prioritize", "rollback"} {
 			t.Run(kind+"/"+operation, func(t *testing.T) {
@@ -265,7 +265,7 @@ func TestUserPathPreservesRegistryValue(t *testing.T) {
 						want = ""
 					}
 				}
-				key := fmt.Sprintf(`Software\GentleAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
+				key := fmt.Sprintf(`Software\YizAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
 				useWindowsUserPathSeam(t, userPathRunnerFunc(func(ctx context.Context, args ...string) ([]byte, error) {
 					script := args[len(args)-1]
 					// Redirect the old API for the regression's RED run.

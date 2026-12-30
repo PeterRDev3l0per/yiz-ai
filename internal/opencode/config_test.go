@@ -284,7 +284,7 @@ func TestRuntimeConfigPreservesWriteAuthorityAndLayeredReads(t *testing.T) {
 	jsoncPath := filepath.Join(project, "opencode.jsonc")
 	writeOpenCodeConfigFixture(t, jsonPath, true)
 	for _, path := range []string{jsoncPath, filepath.Join(override, "opencode.jsonc")} {
-		if err := os.WriteFile(path, []byte(`{"agent":{"gentle-orchestrator":{"model":"custom/override"}},"provider":{"custom":{"name":"Higher priority","models":{"__replace__":{}}}}}`), 0o600); err != nil {
+		if err := os.WriteFile(path, []byte(`{"agent":{"yiz-orchestrator":{"model":"custom/override"}},"provider":{"custom":{"name":"Higher priority","models":{"__replace__":{}}}}}`), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -295,13 +295,13 @@ func TestRuntimeConfigPreservesWriteAuthorityAndLayeredReads(t *testing.T) {
 	if snapshot.WritePath != jsonPath || snapshot.Path != filepath.Join(override, "opencode.jsonc") {
 		t.Fatalf("read/write paths = %q / %q", snapshot.Path, snapshot.WritePath)
 	}
-	if snapshot.Assignments["gentle-orchestrator"].Assignment.ModelID != "override" || snapshot.Providers["custom"].Name != "Higher priority" || len(snapshot.Providers["custom"].Models) != 1 || len(snapshot.Providers["fixture"].Models) != 1 || len(snapshot.Diagnostics) == 0 {
+	if snapshot.Assignments["yiz-orchestrator"].Assignment.ModelID != "override" || snapshot.Providers["custom"].Name != "Higher priority" || len(snapshot.Providers["custom"].Models) != 1 || len(snapshot.Providers["fixture"].Models) != 1 || len(snapshot.Diagnostics) == 0 {
 		t.Fatalf("missing layered reads or conflict warning: %+v", snapshot)
 	}
 	// The same directory's JSONC wins without the additive config directory.
 	t.Setenv("OPENCODE_CONFIG_DIR", "")
 	snapshot, err = ResolveEffectiveConfig(project)
-	if err != nil || snapshot.Path != jsoncPath || snapshot.WritePath != jsonPath || snapshot.Assignments["gentle-orchestrator"].Assignment.ModelID != "override" {
+	if err != nil || snapshot.Path != jsoncPath || snapshot.WritePath != jsonPath || snapshot.Assignments["yiz-orchestrator"].Assignment.ModelID != "override" {
 		t.Fatalf("JSONC precedence: %+v, %v", snapshot, err)
 	}
 	for _, path := range []string{jsoncPath, jsonPath} {
@@ -323,10 +323,10 @@ func writeOpenCodeConfigFixture(t *testing.T, path string, managed bool) {
 	if managed {
 		content = `{
   "agent": {
-    "gentle-orchestrator": {
+    "yiz-orchestrator": {
       "mode": "primary",
       "hidden": true,
-      "prompt": "managed by Gentle AI",
+      "prompt": "managed by yiz-ai",
       "permission": {}
     }
   }
@@ -458,8 +458,8 @@ func TestValidateSettingsForWritersRefusesUnsafeOpenCodeSettings(t *testing.T) {
 	for _, tc := range []struct {
 		name, content string
 	}{
-		{"escaped spelling of a managed key", `{"\u0061gent": {"gentle-orchestrator": {"prompt": "x"}}}`},
-		{"comment inside a managed key value", `{"agent": {/* user note */ "gentle-orchestrator": {"prompt": "x"}}}`},
+		{"escaped spelling of a managed key", `{"\u0061gent": {"yiz-orchestrator": {"prompt": "x"}}}`},
+		{"comment inside a managed key value", `{"agent": {/* user note */ "yiz-orchestrator": {"prompt": "x"}}}`},
 		{"duplicate keys anywhere", `{"agent": {}, "theme": 1, "theme": 2}`},
 		{"malformed document", "// interrupted user edit\n{\n  \"agent\": {\n"},
 	} {
@@ -517,11 +517,11 @@ func TestValidateSettingsForWritersFollowsExistingContract(t *testing.T) {
 	for _, tc := range []struct {
 		name, ext, content string
 	}{
-		{"valid JSONC with comments around untouched members", ".jsonc", "{\n  // user provider note\n  \"provider\": {\"local\": {\"models\": {\"m\": {},}}},\n  \"theme\": \"default\",\n  \"agent\": {\"gentle-orchestrator\": {\"prompt\": \"x\"}},\n}\n"},
+		{"valid JSONC with comments around untouched members", ".jsonc", "{\n  // user provider note\n  \"provider\": {\"local\": {\"models\": {\"m\": {},}}},\n  \"theme\": \"default\",\n  \"agent\": {\"yiz-orchestrator\": {\"prompt\": \"x\"}},\n}\n"},
 		{"comment inside a non-managed value", ".jsonc", `{"provider": {/* note */ "local": {}}}`},
 		{"escaped spelling of a non-managed key", ".jsonc", `{"\u0070rovider": {"local": {}}}`},
 		{"empty document", ".jsonc", ``},
-		{"strict JSON keeps shared writer contract", ".json", `{"agent": {"gentle-orchestrator": {"prompt": "x"}}, "theme": 1, "theme": 2}`},
+		{"strict JSON keeps shared writer contract", ".json", `{"agent": {"yiz-orchestrator": {"prompt": "x"}}, "theme": 1, "theme": 2}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			settingsPath := filepath.Join(t.TempDir(), "opencode"+tc.ext)

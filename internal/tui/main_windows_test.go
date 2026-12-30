@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testsupport/windowsrunner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testsupport/windowsrunner"
 )
 
 // The test process must look like an ordinary Windows account:
@@ -17,7 +17,7 @@ import (
 //     the runner profile.
 func TestMain(m *testing.M) {
 	windowsrunner.Prepare("tui")
-	local, err := os.MkdirTemp("", "gentle-ai-tui-localappdata-")
+	local, err := os.MkdirTemp("", "yiz-ai-tui-localappdata-")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "tui tests: cannot create a private LOCALAPPDATA: %v\n", err)
 		os.Exit(1)

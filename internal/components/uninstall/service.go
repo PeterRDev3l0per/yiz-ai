@@ -12,25 +12,25 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/statecoord"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 type Manager interface {
@@ -145,7 +145,7 @@ func NewService(homeDir, workspaceDir, appVersion string) (*Service, error) {
 		return nil, fmt.Errorf("create adapter registry: %w", err)
 	}
 
-	backupRoot := filepath.Join(homeDir, ".gentle-ai", "backups")
+	backupRoot := filepath.Join(homeDir, ".yiz-ai", "backups")
 	if err := os.MkdirAll(backupRoot, 0o755); err != nil {
 		return nil, fmt.Errorf("create backup root %q: %w", backupRoot, err)
 	}
@@ -425,7 +425,7 @@ func (s *Service) CompleteUninstall() (Result, error) {
 		return result, err
 	}
 
-	result.ManualActions = append(result.ManualActions, "To completely remove gentle-ai from your system, delete the executable (e.g., rm -f $(which gentle-ai))")
+	result.ManualActions = append(result.ManualActions, "To completely remove yiz-ai from your system, delete the executable (e.g., rm -f $(which yiz-ai))")
 	return result, nil
 }
 
@@ -863,7 +863,7 @@ func reportOrchestratorModuleRetirement(result *Result, agent model.AgentID, pat
 			}
 		case statErr == nil:
 			result.ManualActions = append(result.ManualActions, fmt.Sprintf(
-				"Remove manually if no longer needed: %s (orchestrator module modified or not owned by Gentle AI, kept)", path))
+				"Remove manually if no longer needed: %s (orchestrator module modified or not owned by yiz-ai, kept)", path))
 		}
 	}
 	return nil
@@ -921,9 +921,9 @@ func failureManualActions(failures []operationFailure, batch []model.AgentID, ho
 		if location == "" {
 			location = homeDir
 		}
-		command := "gentle-ai uninstall --all --yes"
+		command := "yiz-ai uninstall --all --yes"
 		if len(retry) > 0 {
-			command = "gentle-ai uninstall " + strings.Join(retry, " ") + " --yes"
+			command = "yiz-ai uninstall " + strings.Join(retry, " ") + " --yes"
 		}
 		actions = append(actions, fmt.Sprintf(
 			"Uninstall did not complete for %s at %s: %v. Those agents are still recorded in %s. Resolve the file, then rerun `%s`.",
@@ -1295,8 +1295,8 @@ func rewriteMarkdownFile(path string, mutate func(content string) (string, bool)
 }
 
 const (
-	codeGraphGuidanceOpen  = "<!-- gentle-ai:codegraph-guidance -->"
-	codeGraphGuidanceClose = "<!-- /gentle-ai:codegraph-guidance -->"
+	codeGraphGuidanceOpen  = "<!-- yiz-ai:codegraph-guidance -->"
+	codeGraphGuidanceClose = "<!-- /yiz-ai:codegraph-guidance -->"
 )
 
 // removeCodeGraphGuidance removes the block only when each marker appears once,
@@ -1465,8 +1465,8 @@ func rewriteSkillRegistryHook(path string) operation {
 
 // Only exact installed commands are removed; arbitrary user commands remain intact.
 func managedRetainedHookCommand(cmd string) bool {
-	return cmd == `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
-		cmd == `gentle-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
+	return cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
+		cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
 }
 
 // removeSkillRegistryHook removes the managed hook commands. Strict JSON is
@@ -1544,7 +1544,7 @@ func removeSkillRegistryHook(raw []byte) ([]byte, bool, error) {
 			return nil, false, err
 		}
 		if len(kept) > 0 {
-			return nil, false, fmt.Errorf("refuse to remove hooks %v spelled with escapes or holding comments; remove the Gentle AI hooks yourself", kept)
+			return nil, false, fmt.Errorf("refuse to remove hooks %v spelled with escapes or holding comments; remove the yiz-ai hooks yourself", kept)
 		}
 		return updated, true, nil
 	}
@@ -1600,7 +1600,7 @@ func rewriteTOMLFile(path string, mutate func(content string) (string, bool)) op
 }
 
 // retainedOpenCodePluginOperations is an agent-removal boundary, independent of
-// legacy SDD and skills. Plugin bytes no Gentle AI release shipped are never
+// legacy SDD and skills. Plugin bytes no yiz-ai release shipped are never
 // removed, and neither is a plugins path that is not a real directory: Install
 // refuses a symlinked plugins directory as user-owned, so uninstall neither
 // removes the link nor deletes through it.
@@ -1620,7 +1620,7 @@ func retainedOpenCodePluginOperations(adapter agents.Adapter, homeDir string) []
 	ops = append(ops, dirOp)
 	// Only an OpenCode removal clears the model-variants cache.
 	if adapter.Agent() == model.AgentOpenCode {
-		for _, path := range modelVariantsCachePaths(filepath.Join(homeDir, ".gentle-ai", "cache")) {
+		for _, path := range modelVariantsCachePaths(filepath.Join(homeDir, ".yiz-ai", "cache")) {
 			ops = append(ops, removeFile(path))
 		}
 	}

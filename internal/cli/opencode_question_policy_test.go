@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // TestOpenCodeFamilyInstallHonorsUserQuestionDeny: install grants the
@@ -42,12 +42,12 @@ func TestOpenCodeFamilyInstallHonorsUserQuestionDeny(t *testing.T) {
 			{"global tools question off", `{"tools":{"question":false}}`, openCodeRuntimeVersions},
 			{"global native wildcard deny", `{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}`, v2Only},
 			{"global native question deny", `{"permissions":[{"action":"question","effect":"deny"}]}`, v2Only},
-			{"agent deny", `{"agent":{"gentle-orchestrator":{"permission":"deny"}}}`, openCodeRuntimeVersions},
-			{"agent wildcard deny", `{"agent":{"gentle-orchestrator":{"permission":{"*":"deny"}}}}`, openCodeRuntimeVersions},
-			{"agent question pattern deny", `{"agent":{"gentle-orchestrator":{"permission":{"question":{"*":"deny"}}}}}`, openCodeRuntimeVersions},
-			{"agent tools question off", `{"agent":{"gentle-orchestrator":{"tools":{"question":false}}}}`, openCodeRuntimeVersions},
-			{"agent native wildcard deny", `{"agent":{"gentle-orchestrator":{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}}}`, v2Only},
-			{"native agent question deny", `{"agents":{"gentle-orchestrator":{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}}}`, v2Only},
+			{"agent deny", `{"agent":{"yiz-orchestrator":{"permission":"deny"}}}`, openCodeRuntimeVersions},
+			{"agent wildcard deny", `{"agent":{"yiz-orchestrator":{"permission":{"*":"deny"}}}}`, openCodeRuntimeVersions},
+			{"agent question pattern deny", `{"agent":{"yiz-orchestrator":{"permission":{"question":{"*":"deny"}}}}}`, openCodeRuntimeVersions},
+			{"agent tools question off", `{"agent":{"yiz-orchestrator":{"tools":{"question":false}}}}`, openCodeRuntimeVersions},
+			{"agent native wildcard deny", `{"agent":{"yiz-orchestrator":{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}}}`, v2Only},
+			{"native agent question deny", `{"agents":{"yiz-orchestrator":{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}}}`, v2Only},
 		} {
 			for _, version := range policy.versions {
 				t.Run(target.agent+"/"+policy.name+"/"+version, func(t *testing.T) {
@@ -72,7 +72,7 @@ func TestOpenCodeFamilyInstallHonorsUserQuestionDeny(t *testing.T) {
 						t.Fatal(err)
 					}
 					agents, _ := root["agent"].(map[string]any)
-					orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
+					orchestrator, _ := agents["yiz-orchestrator"].(map[string]any)
 					if permission, ok := orchestrator["permission"].(map[string]any); ok {
 						if permission["question"] == "allow" {
 							t.Fatalf("question rule written over the user's deny policy: %s", raw)
@@ -158,11 +158,11 @@ func assertUserPolicyKept(t *testing.T, settings []byte, after map[string]any) {
 			kept(key, value, after[key])
 			continue
 		}
-		userEntry, _ := value.(map[string]any)["gentle-orchestrator"].(map[string]any)
+		userEntry, _ := value.(map[string]any)["yiz-orchestrator"].(map[string]any)
 		agents, _ := after[key].(map[string]any)
-		entry, _ := agents["gentle-orchestrator"].(map[string]any)
+		entry, _ := agents["yiz-orchestrator"].(map[string]any)
 		for field, rule := range userEntry {
-			kept(key+".gentle-orchestrator."+field, rule, entry[field])
+			kept(key+".yiz-orchestrator."+field, rule, entry[field])
 		}
 	}
 }

@@ -66,9 +66,9 @@ func TestPOSIXActivationPersistsManagedProfileBlockAndDeactivationRemovesIt(t *t
 // expectedProfileBlock spells out the managed block bytes independently of the
 // production generator so a format drift fails loudly.
 func expectedProfileBlock(binDir string) string {
-	return "# >>> gentle-ai managed OpenCode launcher >>>\n" +
+	return "# >>> yiz-ai managed OpenCode launcher >>>\n" +
 		"export PATH='" + binDir + "':\"$PATH\"\n" +
-		"# <<< gentle-ai managed OpenCode launcher <<<\n"
+		"# <<< yiz-ai managed OpenCode launcher <<<\n"
 }
 
 func assertProfile(t *testing.T, path, want string, mode os.FileMode) {
@@ -172,7 +172,7 @@ func TestActivationRefusesUnsafeLoginProfilesWithManualGuidance(t *testing.T) {
 		setup  func(t *testing.T, home string) (path string, content string)
 		reason string
 		// wantReady marks refused profiles that still put the managed bin
-		// directory on PATH: activation is effective even though Gentle AI
+		// directory on PATH: activation is effective even though yiz-ai
 		// will not rewrite them.
 		wantReady bool
 		// wantUnknown marks shells whose startup files cannot be modeled.
@@ -269,7 +269,7 @@ func TestActivationReplacesStaleBlockAndPreservesCRLF(t *testing.T) {
 	skipProfileTestOnWindows(t)
 	home := t.TempDir()
 	profile := filepath.Join(home, ".zprofile")
-	stale := strings.ReplaceAll(expectedProfileBlock("/old/home/.gentle-ai/bin"), "\n", "\r\n")
+	stale := strings.ReplaceAll(expectedProfileBlock("/old/home/.yiz-ai/bin"), "\n", "\r\n")
 	if err := os.WriteFile(profile, []byte("export A=1\r\n"+stale+"export B=1\r\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -413,7 +413,7 @@ func TestRemoveManagedProfileBlockLeavesUnsafeProfilesUntouched(t *testing.T) {
 }
 
 func TestManagedProfileBlockRoundTripsQuotedBinDir(t *testing.T) {
-	binDir := "/home/o'brien/.gentle-ai/bin"
+	binDir := "/home/o'brien/.yiz-ai/bin"
 	data := []byte("export A=1\n" + profileBlock(binDir, "\n"))
 	block, err := parseManagedProfileBlock(data)
 	if err != nil || block == nil || block.binDir != binDir {
@@ -428,7 +428,7 @@ func TestManagedProfileBlockRoundTripsQuotedBinDir(t *testing.T) {
 // One pasted CRLF line in an LF profile must not make the managed block CRLF:
 // a trailing CR on the export line corrupts the last PATH entry in bash.
 func TestProfileBlockFollowsTheLastLineEnding(t *testing.T) {
-	binDir := "/home/u/.gentle-ai/bin"
+	binDir := "/home/u/.yiz-ai/bin"
 	mixed := []byte("export A=1\r\nexport B=2\n")
 	got, err := rewriteProfileBlock(mixed, binDir, false)
 	if err != nil {

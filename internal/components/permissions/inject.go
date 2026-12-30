@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 type InjectionResult struct {
@@ -18,7 +18,7 @@ type InjectionResult struct {
 
 // TargetPath returns the file path that permission injection creates or updates
 // for the adapter, or an empty string when the agent has no supported
-// permission injection target. Codex has no target: gentle-ai relies on Codex's
+// permission injection target. Codex has no target: yiz-ai relies on Codex's
 // built-in default permissions and does not write its permissions config at all.
 func TargetPath(homeDir string, adapter agents.Adapter) string {
 	if agentOverlay(adapter.Agent()) == nil {
@@ -81,7 +81,7 @@ func agentOverlay(id model.AgentID) []byte {
 	case model.AgentGeminiCLI:
 		return geminiCLIOverlayJSON
 	case model.AgentCodex:
-		// Codex relies on its built-in default permissions. gentle-ai writes
+		// Codex relies on its built-in default permissions. yiz-ai writes
 		// nothing to Codex's permissions config — not a profile, and not the
 		// legacy cleanup that used to strip one. Codex refuses to load a config
 		// that defines a [permissions.*] profile without default_permissions,

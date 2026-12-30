@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // #5256 U2a covers the default-off Claude global module option of the routing
@@ -24,7 +24,7 @@ var claudeModuleOptions = RoutingOptions{ClaudeGlobalModules: true}
 // plannedClaudeModulePaths is the complete backup plan for a Claude config
 // directory: the core, every known module name and the ledger.
 func plannedClaudeModulePaths(configDir string) []string {
-	dir := filepath.Join(configDir, "gentle-ai", "orchestrator")
+	dir := filepath.Join(configDir, "yiz-ai", "orchestrator")
 	paths := []string{filepath.Join(configDir, "CLAUDE.md")}
 	for _, name := range orchestratorModuleNames {
 		paths = append(paths, filepath.Join(dir, orchestratorModuleFile(name)))
@@ -52,7 +52,7 @@ func TestClaudeModuleDeliveryInjectsCoreModulesAndLedger(t *testing.T) {
 	configDir := filepath.Join(home, ".claude")
 	corePath := filepath.Join(configDir, "CLAUDE.md")
 	writeModuleTestFile(t, corePath, coreTransactionUserCore, 0o600)
-	moduleDir := filepath.Join(configDir, "gentle-ai", "orchestrator")
+	moduleDir := filepath.Join(configDir, "yiz-ai", "orchestrator")
 	bundle, err := buildOrchestratorModules(model.AgentClaudeCode, moduleDir)
 	if err != nil {
 		t.Fatal(err)
@@ -78,8 +78,8 @@ func TestClaudeModuleDeliveryInjectsCoreModulesAndLedger(t *testing.T) {
 	core := string(data)
 	for _, want := range []string{
 		strings.TrimSpace(bundle.core),
-		"<!-- gentle-ai:" + RoutingSectionID + " -->",
-		"<!-- gentle-ai:remote-authorization -->",
+		"<!-- yiz-ai:" + RoutingSectionID + " -->",
+		"<!-- yiz-ai:remote-authorization -->",
 	} {
 		if !strings.Contains(core, want) {
 			t.Fatalf("core lacks %.80q", want)
@@ -185,7 +185,7 @@ func TestClaudeModuleDeliveryLeavesDefaultAndOtherAgentsMonolithic(t *testing.T)
 	if data, err := os.ReadFile(corePath); err != nil || !strings.Contains(string(data), strings.TrimSpace(public)) {
 		t.Fatalf("default core lacks the public monolith: %v", err)
 	}
-	if _, err := os.Lstat(filepath.Join(home, ".claude", "gentle-ai")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(home, ".claude", "yiz-ai")); !os.IsNotExist(err) {
 		t.Fatalf("default inject created module storage: %v", err)
 	}
 }
@@ -214,7 +214,7 @@ func TestClaudeModuleDeliveryKeepsFullTextWhenModulesCannotBeInstalled(t *testin
 	} {
 		t.Run(name, func(t *testing.T) {
 			home := t.TempDir()
-			blocked := filepath.Join(home, ".claude", "gentle-ai")
+			blocked := filepath.Join(home, ".claude", "yiz-ai")
 			if seed == nil {
 				home, blocked = filepath.Join(home, "a"+name+"b"), "cannot be quoted on one pointer line"
 				if err := os.Mkdir(home, 0o755); err != nil {
@@ -260,7 +260,7 @@ func TestClaudeModuleDeliveryKeepsFullTextWhenModulesCannotBeInstalled(t *testin
 
 func TestUnquotableHomeIsRefusedForCodexAndWithALedger(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "a`b")
-	writeModuleTestFile(t, filepath.Join(home, ".claude", "gentle-ai", "orchestrator", orchestratorModuleLedgerName), moduleLedgerJSON(nil), 0o644)
+	writeModuleTestFile(t, filepath.Join(home, ".claude", "yiz-ai", "orchestrator", orchestratorModuleLedgerName), moduleLedgerJSON(nil), 0o644)
 	want := snapshotModuleTree(t, home)
 	for agent, options := range map[model.AgentID]RoutingOptions{model.AgentClaudeCode: claudeModuleOptions, model.AgentCodex: codexModuleOptions} {
 		if _, err := InjectRoutingWithOptions(home, agent, options); !errors.Is(err, errInvalidOrchestratorModuleDir) {

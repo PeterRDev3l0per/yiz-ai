@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 )
 
 // TestProductConfigDirsMatchAdapterResolvers pins that the restore candidates

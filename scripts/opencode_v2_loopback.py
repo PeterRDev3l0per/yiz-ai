@@ -8,7 +8,7 @@ import re
 import threading
 import time
 
-MATERIALIZATION_HEADER = "GENTLE_AI_REVIEW_PROVIDER_MATERIALIZATION"
+MATERIALIZATION_HEADER = "YIZ_AI_REVIEW_PROVIDER_MATERIALIZATION"
 RELAY_REFUSED = "opencode_review_transport_relay_refused"
 # Exact parent-visible causes documented in docs/opencode-compatibility.md.
 OUTPUT_REFUSAL_CAUSES = (
@@ -381,7 +381,7 @@ def prove_generic_dispatch(request, observation_log, requests, failures):
 
 def prove_dispatch(request, observation_log, requests, failures):
     # Legacy review conformance is deliberately separate from generic dispatch.
-    shell = request("/api/shell", {"command": "gentle-ai review opencode-transport </dev/null", "timeout": 5000})["data"]
+    shell = request("/api/shell", {"command": "yiz-ai review opencode-transport </dev/null", "timeout": 5000})["data"]
     deadline = time.monotonic() + 10
     while shell["status"] == "running" and time.monotonic() < deadline:
         time.sleep(0.1)

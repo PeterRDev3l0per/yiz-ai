@@ -7,26 +7,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
-func TestBackupRootsHonorGentleAIHome(t *testing.T) {
+func TestBackupRootsHonorYizAIHome(t *testing.T) {
 	for _, tt := range []struct {
 		name     string
 		override bool
 	}{
-		{name: "default stays under ~/.gentle-ai"},
-		{name: "GENTLE_AI_HOME moves backups", override: true},
+		{name: "default stays under ~/.yiz-ai"},
+		{name: "YIZ_AI_HOME moves backups", override: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			home := t.TempDir()
-			want := filepath.Join(home, ".gentle-ai", "backups")
+			want := filepath.Join(home, ".yiz-ai", "backups")
 			t.Setenv(state.HomeEnv, "")
 			if tt.override {
-				override := filepath.Join(t.TempDir(), "gentle-ai")
+				override := filepath.Join(t.TempDir(), "yiz-ai")
 				t.Setenv(state.HomeEnv, override)
 				want = filepath.Join(override, "backups")
 			}
@@ -53,8 +53,8 @@ func TestBackupRootsHonorGentleAIHome(t *testing.T) {
 				t.Fatalf("restore backupRootDir() = %q, want %q", got, want)
 			}
 			if tt.override {
-				if _, err := os.Stat(filepath.Join(home, ".gentle-ai")); !os.IsNotExist(err) {
-					t.Fatalf("~/.gentle-ai created despite %s (stat err = %v)", state.HomeEnv, err)
+				if _, err := os.Stat(filepath.Join(home, ".yiz-ai")); !os.IsNotExist(err) {
+					t.Fatalf("~/.yiz-ai created despite %s (stat err = %v)", state.HomeEnv, err)
 				}
 			}
 		})

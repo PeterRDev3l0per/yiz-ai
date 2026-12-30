@@ -9,18 +9,18 @@ import (
 	"strings"
 	"testing"
 
-	opencodeagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	opencodeagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // TestFreshSyncWritesNoRetiredWorkflowReferences extends the embedded-asset
 // and rendered-guidance ratchets to every byte a sync writes for each agent:
 // skills, MCP and runtime configs, and agent YAML at any nesting level (Kimi
 // agent specs included). The home starts empty, so any match was written by
-// Gentle AI itself. Backup snapshots are excluded because they copy prior
+// yiz-ai itself. Backup snapshots are excluded because they copy prior
 // bytes rather than produce new ones. OpenCode runs against both runtime
 // majors because each writes a different settings shape.
 func TestFreshSyncWritesNoRetiredWorkflowReferences(t *testing.T) {
@@ -69,7 +69,7 @@ func TestFreshSyncWritesNoRetiredWorkflowReferences(t *testing.T) {
 			if _, err := RunSync([]string{"--agents", string(tc.agent)}); err != nil {
 				t.Fatalf("RunSync() error = %v", err)
 			}
-			backups := filepath.Join(home, ".gentle-ai", "backups")
+			backups := filepath.Join(home, ".yiz-ai", "backups")
 			scanned := 0
 			err := filepath.WalkDir(home, func(path string, entry fs.DirEntry, err error) error {
 				if err != nil {

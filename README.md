@@ -3,31 +3,31 @@
 
 <div align="center">
 
-<img width="100%" alt="Gentle-AI neon rose banner: the rose blooms in, the GENTLE-AI wordmark is written on, and the tagline Ecosystem, Framework, Workflows appears" src="docs/assets/brand/gentle-ai-banner.gif" />
+<img width="100%" alt="yiz-ai neon rose banner: the rose blooms in, the GENTLE-AI wordmark is written on, and the tagline Ecosystem, Framework, Workflows appears" src="docs/assets/brand/yiz-ai-banner.gif" />
 
-<h1>Gentle-AI™</h1>
+<h1>yiz-ai™</h1>
 
 <p><strong>The deterministic engineering environment for the AI agent you already use.</strong></p>
 
 <p>
-<a href="https://github.com/Gentleman-Programming/gentle-ai/releases"><img src="https://img.shields.io/github/v/release/Gentleman-Programming/gentle-ai?style=for-the-badge&labelColor=1A1218&color=F095C8" alt="Release"></a>
-<a href="https://github.com/Gentleman-Programming/gentle-ai/stargazers"><img src="https://img.shields.io/github/stars/Gentleman-Programming/gentle-ai?style=for-the-badge&labelColor=1A1218&color=F095C8" alt="Stars"></a>
+<a href="https://github.com/Gentleman-Programming/gentle-ai/releases"><img src="https://img.shields.io/github/v/release/Gentleman-Programming/yiz-ai?style=for-the-badge&labelColor=1A1218&color=F095C8" alt="Release"></a>
+<a href="https://github.com/Gentleman-Programming/gentle-ai/stargazers"><img src="https://img.shields.io/github/stars/Gentleman-Programming/yiz-ai?style=for-the-badge&labelColor=1A1218&color=F095C8" alt="Stars"></a>
 <img src="https://img.shields.io/badge/agents-4-F095C8?style=for-the-badge&labelColor=1A1218" alt="4 agents">
 <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-D7A0B8?style=for-the-badge&labelColor=1A1218" alt="Platform">
 <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-D7A0B8?style=for-the-badge&labelColor=1A1218" alt="License: MIT"></a>
 </p>
 
 <p>
-<a href="https://trendshift.io/repositories/24855?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-24855" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/24855" alt="Gentleman-Programming%2Fgentle-ai | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/24855?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-24855" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/24855/weekly?language=Go" alt="Gentleman-Programming%2Fgentle-ai | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/24855?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-24855" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/24855/monthly?language=Go" alt="Gentleman-Programming%2Fgentle-ai | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/24855?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-24855" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/24855" alt="Gentleman-Programming%2Fyiz-ai | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/24855?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-24855" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/24855/weekly?language=Go" alt="Gentleman-Programming%2Fyiz-ai | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/24855?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-24855" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/24855/monthly?language=Go" alt="Gentleman-Programming%2Fyiz-ai | Trendshift" width="250" height="55"/></a>
 </p>
 
 <p>
 <a href="https://gentlemanprogramming.com/"><strong>Website</strong></a> &bull;
 <a href="docs/quickstart.md"><strong>Quickstart</strong></a> &bull;
 <a href="docs/intended-usage.md"><strong>Docs</strong></a> &bull;
-<a href="https://gentle-ai-wiki.gentlemanprogramming.com/"><strong>Wiki</strong></a>
+<a href="https://yiz-ai-wiki.gentlemanprogramming.com/"><strong>Wiki</strong></a>
 </p>
 
 <br/>
@@ -35,7 +35,7 @@
 <p>
 Your agent writes code, then forgets everything. It has no opinion about your project,
 and no way to prove what it did beyond asking you to read every line.
-<strong>Gentle-AI gives it memory, a workflow, and evidence.</strong>
+<strong>yiz-ai gives it memory, a workflow, and evidence.</strong>
 </p>
 
 <p>
@@ -59,21 +59,21 @@ https://github.com/user-attachments/assets/6d2bc422-a4dd-4ecf-a04b-fcd3bea7fea9
 <br/>
 
 
-<sub><strong>If Gentle-AI made your agent worth trusting, a star helps other people find it.</strong></sub>
+<sub><strong>If yiz-ai made your agent worth trusting, a star helps other people find it.</strong></sub>
 
 <!--
   sealed_token is a GitHub fine-grained token encrypted against Star History's
   public key, so only the encrypted value is published here. It is required
   because GitHub restricted the stargazers API to a repository's admins and
   collaborators on 2026-06-30; without it the chart renders an error placeholder.
-  Regenerate it at https://www.star-history.com/?repos=Gentleman-Programming%2Fgentle-ai&type=date&legend=top-left
+  Regenerate it at https://www.star-history.com/?repos=Gentleman-Programming%2Fyiz-ai&type=date&legend=top-left
 -->
 
-<a href="https://www.star-history.com/?repos=Gentleman-Programming%2Fgentle-ai&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=Gentleman-Programming%2Fyiz-ai&type=date&legend=top-left">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Gentleman-Programming%2Fgentle-ai&type=date&theme=dark&legend=top-left&sealed_token=zwrd_DfwYZeJU7nhGYNtREEheKWYEslW_uzrqORlZ36v-JSMepdqGLkKExp1M-xbNq6t-ebVS5iM3WoPDO26tXbSGkjXC2Jo3kHQ3uNzlRkCrWoqRHkPVQXvosKciY109ObiwGV1z8aajyedcloppmekCGrvVKJb6KWxGLXW_mHcRAVIBZUOa4SzW75D" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Gentleman-Programming%2Fgentle-ai&type=date&legend=top-left&sealed_token=zwrd_DfwYZeJU7nhGYNtREEheKWYEslW_uzrqORlZ36v-JSMepdqGLkKExp1M-xbNq6t-ebVS5iM3WoPDO26tXbSGkjXC2Jo3kHQ3uNzlRkCrWoqRHkPVQXvosKciY109ObiwGV1z8aajyedcloppmekCGrvVKJb6KWxGLXW_mHcRAVIBZUOa4SzW75D" />
-    <img width="620" alt="Star History Chart" src="https://api.star-history.com/chart?repos=Gentleman-Programming%2Fgentle-ai&type=date&legend=top-left&sealed_token=zwrd_DfwYZeJU7nhGYNtREEheKWYEslW_uzrqORlZ36v-JSMepdqGLkKExp1M-xbNq6t-ebVS5iM3WoPDO26tXbSGkjXC2Jo3kHQ3uNzlRkCrWoqRHkPVQXvosKciY109ObiwGV1z8aajyedcloppmekCGrvVKJb6KWxGLXW_mHcRAVIBZUOa4SzW75D" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Gentleman-Programming%2Fyiz-ai&type=date&theme=dark&legend=top-left&sealed_token=zwrd_DfwYZeJU7nhGYNtREEheKWYEslW_uzrqORlZ36v-JSMepdqGLkKExp1M-xbNq6t-ebVS5iM3WoPDO26tXbSGkjXC2Jo3kHQ3uNzlRkCrWoqRHkPVQXvosKciY109ObiwGV1z8aajyedcloppmekCGrvVKJb6KWxGLXW_mHcRAVIBZUOa4SzW75D" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Gentleman-Programming%2Fyiz-ai&type=date&legend=top-left&sealed_token=zwrd_DfwYZeJU7nhGYNtREEheKWYEslW_uzrqORlZ36v-JSMepdqGLkKExp1M-xbNq6t-ebVS5iM3WoPDO26tXbSGkjXC2Jo3kHQ3uNzlRkCrWoqRHkPVQXvosKciY109ObiwGV1z8aajyedcloppmekCGrvVKJb6KWxGLXW_mHcRAVIBZUOa4SzW75D" />
+    <img width="620" alt="Star History Chart" src="https://api.star-history.com/chart?repos=Gentleman-Programming%2Fyiz-ai&type=date&legend=top-left&sealed_token=zwrd_DfwYZeJU7nhGYNtREEheKWYEslW_uzrqORlZ36v-JSMepdqGLkKExp1M-xbNq6t-ebVS5iM3WoPDO26tXbSGkjXC2Jo3kHQ3uNzlRkCrWoqRHkPVQXvosKciY109ObiwGV1z8aajyedcloppmekCGrvVKJb6KWxGLXW_mHcRAVIBZUOa4SzW75D" />
   </picture>
 </a>
 
@@ -96,7 +96,7 @@ https://github.com/user-attachments/assets/6d2bc422-a4dd-4ecf-a04b-fcd3bea7fea9
 
 <div align="center">
 
-<a href="https://github.com/sponsors/Gentleman-Programming"><img width="100%" src="docs/assets/brand/sponsor-banner.svg" alt="Free forever, independent by choice. No investors, no paywalls: Gentle AI, Engram and Gentle Shell are funded by the people who use them. Sponsor on GitHub, monthly or one-time."></a>
+<a href="https://github.com/sponsors/Gentleman-Programming"><img width="100%" src="docs/assets/brand/sponsor-banner.svg" alt="Free forever, independent by choice. No investors, no paywalls: yiz-ai, Engram and Gentle Shell are funded by the people who use them. Sponsor on GitHub, monthly or one-time."></a>
 
 <p>
 We deliberately don't depend on investors: no outside agenda deciding the roadmap and no features locked behind paywalls.<br/>
@@ -183,7 +183,7 @@ ODD applies test-first development by default when a relevant runnable test and 
 
 ### Deterministic by design — Know the next valid step
 
-<img width="100%" src="docs/assets/diagrams/deterministic.svg" alt="A different agent, a different model and a brand-new session all converge on the gentle-ai binary. It reads the change state from files on disk and returns the only valid next transition, so no model votes on what comes next. The answer is always one of four public states: Working, Checking, Ready, or Needs your decision." />
+<img width="100%" src="docs/assets/diagrams/deterministic.svg" alt="A different agent, a different model and a brand-new session all converge on the yiz-ai binary. It reads the change state from files on disk and returns the only valid next transition, so no model votes on what comes next. The answer is always one of four public states: Working, Checking, Ready, or Needs your decision." />
 
 A model that guesses the next step guesses differently tomorrow, and differently again for your teammate. That is the gap between a workflow and a suggestion. ODD guidance keeps ordinary work proportional to the request.
 
@@ -195,7 +195,7 @@ A model that guesses the next step guesses differently tomorrow, and differently
 
 <img width="100%" src="docs/assets/features/agents.png" alt="The installer configuring multiple agents" />
 
-Gentle-AI brings its shared workflow to Claude Code, OpenCode, Gemini CLI, and Codex. Each integration uses that agent's native capabilities, so available features such as delegation can differ.
+yiz-ai brings its shared workflow to Claude Code, OpenCode, Gemini CLI, and Codex. Each integration uses that agent's native capabilities, so available features such as delegation can differ.
 
 **[Docs →](docs/agents.md)**
 
@@ -210,7 +210,7 @@ Gentle-AI brings its shared workflow to Claude Code, OpenCode, Gemini CLI, and C
 | **CodeGraph** | Read-only symbol graph of your codebase |
 | **Security deny-list** | Blocks `~/.ssh`, `.env` and credential files |
 | **Config backups** | Snapshotted before every single write |
-| **Doctor** | `gentle-ai doctor` — read-only health report |
+| **Doctor** | `yiz-ai doctor` — read-only health report |
 | **Personas** | Optional personas; Gentleman is a caring but rigorous mentor who guides you toward your goal |
 | **Themes** | Gentleman and Gentleman-Cute |
 | **Model assignment** | Configure supported agent and role models where available |
@@ -229,13 +229,13 @@ scripts/install.sh
 ```
 
 ```bash
-gentle-ai          # pick your agents, components and persona
-gentle-ai doctor   # verify — read-only, changes nothing
+yiz-ai          # pick your agents, components and persona
+yiz-ai doctor   # verify — read-only, changes nothing
 ```
 
-If `doctor` cannot read `state.json`, inspect the reported file and parent directory's access; for permission errors, check permissions and ownership. Keep the existing state file. For invalid JSON, restore a valid backup or repair the content while preserving your installation settings. Then re-run `gentle-ai doctor`; it never changes the file or its permissions.
+If `doctor` cannot read `state.json`, inspect the reported file and parent directory's access; for permission errors, check permissions and ownership. Keep the existing state file. For invalid JSON, restore a valid backup or repair the content while preserving your installation settings. Then re-run `yiz-ai doctor`; it never changes the file or its permissions.
 
-Then use your agent normally. Your configs are snapshotted before every write, and **Gentle-AI never installs an AI agent for you** — it configures what you already have.
+Then use your agent normally. Your configs are snapshotted before every write, and **yiz-ai never installs an AI agent for you** — it configures what you already have.
 
 > **Per-distro prerequisites: [Quickstart →](docs/quickstart.md)**
 
@@ -268,7 +268,7 @@ Everything labelled [`up-for-grabs`](https://github.com/Gentleman-Programming/ge
 <br/><br/>
 
 <a href="CONTRIBUTORS.md">
-  <img width="100%" src="https://contrib.rocks/image?repo=Gentleman-Programming/gentle-ai&columns=16" alt="Gentle-AI contributors" />
+  <img width="100%" src="https://contrib.rocks/image?repo=Gentleman-Programming/yiz-ai&columns=16" alt="yiz-ai contributors" />
 </a>
 
 <p><sub>This project exists because of these people.</sub></p>
@@ -279,28 +279,28 @@ Everything labelled [`up-for-grabs`](https://github.com/Gentleman-Programming/ge
 
 <div align="center"><img src="docs/assets/brand/rose.png" width="28" alt="" /></div>
 
-## Built with Gentle-AI
+## Built with yiz-ai
 
-Shipped something with Gentle-AI? Wear the rose. Paste this into your README and the badge links back here:
+Shipped something with yiz-ai? Wear the rose. Paste this into your README and the badge links back here:
 
 <div align="center">
 
 <a href="https://github.com/Gentleman-Programming/gentle-ai">
-  <img width="280" src="docs/assets/brand/built-with-gentle-ai.png" alt="Built with Gentle-AI" />
+  <img width="280" src="docs/assets/brand/built-with-yiz-ai.png" alt="Built with yiz-ai" />
 </a>
 
 </div>
 
 ```html
 <a href="https://github.com/Gentleman-Programming/gentle-ai">
-  <img width="220" src="https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/docs/assets/brand/built-with-gentle-ai.png" alt="Built with Gentle-AI" />
+  <img width="220" src="https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/docs/assets/brand/built-with-gentle-ai.png" alt="Built with yiz-ai" />
 </a>
 ```
 
 Prefer plain Markdown?
 
 ```markdown
-[![Built with Gentle-AI](https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/docs/assets/brand/built-with-gentle-ai.png)](https://github.com/Gentleman-Programming/gentle-ai)
+[![Built with yiz-ai](https://raw.githubusercontent.com/Gentleman-Programming/gentle-ai/main/docs/assets/brand/built-with-gentle-ai.png)](https://github.com/Gentleman-Programming/gentle-ai)
 ```
 
 Keep the image URL exactly as shown — it is how I find and feature the projects that carry the badge.
@@ -331,7 +331,7 @@ Built by [Alan Buscaglia](https://github.com/Gentleman-Programming) (Gentleman P
 
 <br/>
 
-<h3>Gentle-AI is crafted with Gentle-AI</h3>
+<h3>yiz-ai is crafted with yiz-ai</h3>
 
 <br/><br/>
 
@@ -339,4 +339,4 @@ Built by [Alan Buscaglia](https://github.com/Gentleman-Programming) (Gentleman P
 
 </div>
 
-> **Trademark notice:** The Gentle AI™ and Engram™ names and logos are trademarks of Alan Buscaglia. Both marks are used throughout this document; the symbol appears on the first prominent mention of each, and this notice covers the rest. The MIT License applies to the code; it does not permit implying endorsement or official affiliation. See [TRADEMARKS.md](TRADEMARKS.md).
+> **Trademark notice:** The yiz-ai™ and Engram™ names and logos are trademarks of Alan Buscaglia. Both marks are used throughout this document; the symbol appears on the first prominent mention of each, and this notice covers the rest. The MIT License applies to the code; it does not permit implying endorsement or official affiliation. See [TRADEMARKS.md](TRADEMARKS.md).

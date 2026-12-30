@@ -3,7 +3,7 @@
 > [!NOTE]
 > These docs track `main`, which may include unreleased changes. For the latest release, see the [v4.0.0 docs](https://github.com/Gentleman-Programming/gentle-ai/tree/v4.0.0/docs).
 
-Gentle AI selects integrations from the detected OpenCode major version. It does
+yiz-ai selects integrations from the detected OpenCode major version. It does
 not silently migrate an existing installation. Unknown, unsupported or ambiguous
 version evidence refuses incompatible writes rather than assuming V2.
 
@@ -39,7 +39,7 @@ The accepted temporary logo omission does not authorize dropping other features.
 
 Install and global sync converge the managed plugins identically on both runtime
 majors: they rewrite them from the running binary and recreate missing ones. A
-plugin path counts as Gentle AI-owned only when it is a regular file whose bytes
+plugin path counts as yiz-ai-owned only when it is a regular file whose bytes
 match a recorded digest (the registry in
 `internal/components/opencoderuntimeplugins/`). Anything else, including a
 `plugins` path that is a symlink or not a directory, stops the operation before
@@ -48,7 +48,7 @@ is followed. Install, sync, and upgrade snapshot every plugin path install can
 write or remove. Uninstall removes only bytes the same registry recognizes and
 leaves a symlinked `plugins` directory and its contents untouched.
 
-The managed `gentle-orchestrator` relays blocking prompts through the native
+The managed `yiz-orchestrator` relays blocking prompts through the native
 `question` tool, which OpenCode 1.x denies to custom agents, so install and sync
 set its `permission.question` to `"allow"` on both majors (OpenCode,
 #4816). They write nothing when the user already set a question rule for it, or
@@ -65,15 +65,15 @@ Agent rules are evaluated after global ones and the last match wins, so an
 agent-level `"allow"` would override that deny. Uninstall removes the `"allow"`
 only when the
 orchestrator's permission object still has the shape install wrote, `question`
-beside a `task` map of Gentle AI delegation grants. Otherwise it keeps the
+beside a `task` map of yiz-ai delegation grants. Otherwise it keeps the
 value and lists it under manual actions.
 
-The orchestrator delegates only to Gentle AI agents. Install and sync write its
-`permission.task` as `"*": "deny"` followed by an `"allow"` for every Gentle AI
+The orchestrator delegates only to yiz-ai agents. Install and sync write its
+`permission.task` as `"*": "deny"` followed by an `"allow"` for every yiz-ai
 agent; the wildcard comes first because the last matching rule wins. Without it,
 OpenCode 2 can route delegation to its built-in `explore` or `general` subagent,
 which has no skill tool. A wildcard task rule the user already set is kept, and
-uninstall removes the wildcard deny once the Gentle AI grants are gone.
+uninstall removes the wildcard deny once the yiz-ai grants are gone.
 
 Every install and sync writer of `opencode.jsonc` rewrites only the top-level
 values it owns (the managed agents, `default_agent`, `share`, `mcp`,
@@ -87,11 +87,11 @@ Stable OpenCode **2.x hosts from 2.0.25 onward**, including 2.3.0, provide
 `@opencode/plugin` through their runtime. Install and sync therefore do not require
 a local SDK or propose installing one on these hosts, even when the configuration
 has Bun ownership markers. A local SDK remains optional for plugin development,
-type-checking and local tests; Gentle AI does not change that package tree.
+type-checking and local tests; yiz-ai does not change that package tree.
 
 Older V2 hosts still require a stable local SDK from **2.0.4 onward within 2.x**.
 A missing SDK, an older release, a prerelease or another SDK major is refused,
-and the refusal names the version it found. `gentle-ai sync --dry-run` reports it
+and the refusal names the version it found. `yiz-ai sync --dry-run` reports it
 as a `Would stop:` line without installing anything. The manual command pins
 `@opencode/plugin@2.0.4` exactly; Bun-owned packages are never provisioned
 automatically. Unknown, unsupported or prerelease host versions retain their
@@ -118,9 +118,9 @@ organic host fixture ran on every supported operating system. The broader runtim
 matrix (other V2 releases, operating systems, and real reviewer models) remains
 unproven.
 
-The opt-in real-host Go tests (`GENTLE_AI_REAL_OPENCODE`, `GENTLE_AI_REAL_PYTHON`,
-`GENTLE_AI_REAL_OPENCODE_SDK`, and the real-npm fixtures) require
-`GENTLE_AI_APPROVED_TMPDIR` to name the approved absolute temporary root, with
+The opt-in real-host Go tests (`YIZ_AI_REAL_OPENCODE`, `YIZ_AI_REAL_PYTHON`,
+`YIZ_AI_REAL_OPENCODE_SDK`, and the real-npm fixtures) require
+`YIZ_AI_APPROVED_TMPDIR` to name the approved absolute temporary root, with
 `TMPDIR` equal to it; they fail with that message when it is absent.
 
 ### Generic-only host check

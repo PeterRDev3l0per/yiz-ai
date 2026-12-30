@@ -12,7 +12,7 @@ working checkout or a distributable binary.
    `return userNativeInstall(ctx, self, args[1:], req, stdin, stdout, stderr)`
    with `return independentTUIOwnerProbe(ctx, self, args, req, stdin, stdout, stderr)`.
    Keep deadline, physical-consent and fresh-selection checks unchanged.
-3. Build the ordinary `cmd/gentle-ai` binary. Mount it at `/probe/gentle-ai`,
+3. Build the ordinary `cmd/yiz-ai` binary. Mount it at `/probe/yiz-ai`,
    the driver as the qualified fixture's entry, and an `actual` text file at
    `/probe/tui-mode`. Use a fresh private host-backed `/fixture/install-parent`
    and `/fixture/home`; do not reuse any real installation destination.

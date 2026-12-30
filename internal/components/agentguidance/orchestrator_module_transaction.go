@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mutationjournal"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mutationjournal"
 )
 
 // #5256 U1b: the private transaction used by global modular routing and module
@@ -120,7 +120,7 @@ func commitPreparedOrchestratorCoreAt(configDir, corePath string, merge guidance
 // module name, used or not, and the ledger. Backups must be planned from this
 // list before the commit, never from its Result.
 func orchestratorCorePathsFor(configDir, coreFile string) []string {
-	dir := filepath.Join(configDir, "gentle-ai", "orchestrator")
+	dir := filepath.Join(configDir, "yiz-ai", "orchestrator")
 	paths := []string{filepath.Join(configDir, coreFile)}
 	for _, name := range orchestratorModuleNames {
 		paths = append(paths, filepath.Join(dir, orchestratorModuleFile(name)))

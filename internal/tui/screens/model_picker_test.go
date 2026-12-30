@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 func pickerTestState(index int) *ModelPickerState {
@@ -36,7 +36,7 @@ func pickerRowIndex(t *testing.T, state ModelPickerState, agent string) int {
 
 func TestModelPickerRowsOfferInstalledAgentsWithoutRetiredSDD(t *testing.T) {
 	rows := ModelPickerRows()
-	want := []string{"gentle-orchestrator", "--- Gentle AI agents ---", "gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker", "--- Judgment Day ---", "jd-judge-a", "jd-judge-b", "jd-fix-agent", "--- OpenCode native agents ---", "general", "explore"}
+	want := []string{"yiz-orchestrator", "--- yiz-ai agents ---", "yiz-ai-explore", "yiz-ai-verify", "yiz-ai-worker", "--- Judgment Day ---", "jd-judge-a", "jd-judge-b", "jd-fix-agent", "--- OpenCode native agents ---", "general", "explore"}
 	if !reflect.DeepEqual(rows, want) {
 		t.Fatalf("active OpenCode rows = %v, want %v", rows, want)
 	}
@@ -45,13 +45,13 @@ func TestModelPickerRowsOfferInstalledAgentsWithoutRetiredSDD(t *testing.T) {
 			t.Errorf("inactive or prompt-only role offered: %q", row)
 		}
 	}
-	if want := 1 + 1 + len(opencode.GentleAIODDPhases()); SeparatorRowIdx() != want {
+	if want := 1 + 1 + len(opencode.YizAIODDPhases()); SeparatorRowIdx() != want {
 		t.Fatalf("Judgment Day separator index = %d, want %d", SeparatorRowIdx(), want)
 	}
 }
 
 func TestModelPickerAssignsOnlySelectedInstalledAgent(t *testing.T) {
-	for _, agent := range []string{"gentle-orchestrator", "jd-judge-a", "jd-fix-agent", "general", "explore"} {
+	for _, agent := range []string{"yiz-orchestrator", "jd-judge-a", "jd-fix-agent", "general", "explore"} {
 		t.Run(agent, func(t *testing.T) {
 			state := pickerTestState(0)
 			state.SelectedPhaseIdx = pickerRowIndex(t, *state, agent)
@@ -230,7 +230,7 @@ func TestRenderModelPickerAssignmentLabelsAndWarning(t *testing.T) {
 	}
 	assignment := model.ModelAssignment{ProviderID: "anthropic", ModelID: "claude", Effort: "high"}
 	output := RenderModelPicker(map[string]model.ModelAssignment{SDDOrchestratorPhase: assignment}, state, 0)
-	for _, fragment := range []string{"invalid opencode.json", "gentle-orchestrator", "Anthropic / Claude [high]"} {
+	for _, fragment := range []string{"invalid opencode.json", "yiz-orchestrator", "Anthropic / Claude [high]"} {
 		if !strings.Contains(output, fragment) {
 			t.Errorf("rendered assignment missing %q: %s", fragment, output)
 		}
@@ -239,7 +239,7 @@ func TestRenderModelPickerAssignmentLabelsAndWarning(t *testing.T) {
 
 func TestRuntimeModelPickerStateDiscoversCustomAgents(t *testing.T) {
 	settings := filepath.Join(t.TempDir(), "opencode.json")
-	if err := os.WriteFile(settings, []byte(`{"agent":{"gentle-orchestrator":{},"custom-coder-v1":{}}}`), 0o644); err != nil {
+	if err := os.WriteFile(settings, []byte(`{"agent":{"yiz-orchestrator":{},"custom-coder-v1":{}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	state := NewRuntimeModelPickerStateWithDiscoverer(settings, nil)
@@ -301,7 +301,7 @@ func TestRuntimeCatalogDiscoveryErrorDiagnostics(t *testing.T) {
 }
 
 func TestModelPickerOrchestratorKeyRemainsStable(t *testing.T) {
-	if SDDOrchestratorPhase != "gentle-orchestrator" {
+	if SDDOrchestratorPhase != "yiz-orchestrator" {
 		t.Fatalf("persisted coordinator key changed: %q", SDDOrchestratorPhase)
 	}
 }

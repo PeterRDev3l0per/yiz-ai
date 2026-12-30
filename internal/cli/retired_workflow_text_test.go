@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // retiredWorkflowText matches SDD and OpenSpec, both retired in v4.0.0.
@@ -47,9 +47,9 @@ var retiredWorkflowLiteralAllowlist = map[string]map[string]string{
 		"sdd-": "legacy Claude model-assignment key prefix",
 	},
 	"internal/tui/screens/codex_model_picker.go": {
-		"sdd-strong": "current Codex preset-matrix key persisted in gentle-ai state; never rendered",
-		"sdd-mid":    "current Codex preset-matrix key persisted in gentle-ai state; never rendered",
-		"sdd-cheap":  "current Codex preset-matrix key persisted in gentle-ai state; never rendered",
+		"sdd-strong": "current Codex preset-matrix key persisted in yiz-ai state; never rendered",
+		"sdd-mid":    "current Codex preset-matrix key persisted in yiz-ai state; never rendered",
+		"sdd-cheap":  "current Codex preset-matrix key persisted in yiz-ai state; never rendered",
 	},
 }
 

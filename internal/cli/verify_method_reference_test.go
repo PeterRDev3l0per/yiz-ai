@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // S2: resolve the method from its installed inline-settings carrier, not the source asset directory.
@@ -38,7 +38,7 @@ func TestPublicOpenCodeMethodReference(t *testing.T) {
 			if err := json.Unmarshal(raw, &config); err != nil {
 				t.Fatal(err)
 			}
-			entry := config.Agent["gentle-ai-verify"]
+			entry := config.Agent["yiz-ai-verify"]
 			if !reflect.DeepEqual(entry["permission"], map[string]any{"write": "deny", "edit": "deny", "task": "deny"}) {
 				t.Fatal("verifier permission boundary changed")
 			}
@@ -52,7 +52,7 @@ func TestPublicOpenCodeMethodReference(t *testing.T) {
 			if strings.Count(prompt, want) != 1 {
 				t.Fatal("inline carrier must contain the exact canonical method once")
 			}
-			if strings.Contains(prompt, "[the shared verification method]") || strings.Contains(prompt, "{{GENTLE_AI_VERIFY_METHOD}}") {
+			if strings.Contains(prompt, "[the shared verification method]") || strings.Contains(prompt, "{{YIZ_AI_VERIFY_METHOD}}") {
 				t.Fatal("unresolved mandatory method reference")
 			}
 			installed := filepath.Join(home, ".config", "opencode", "skills", "_shared", "verify-method.md")

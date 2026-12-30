@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
 )
 
 // TestMain neutralizes ambient agent runtime-dir overrides such as

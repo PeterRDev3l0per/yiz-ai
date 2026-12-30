@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // personaFingerprint appears once in every generic persona asset and nowhere
@@ -54,7 +54,7 @@ func TestInjectGeminiDropsMarkedPersonaLeftByAntigravity(t *testing.T) {
 			if count := strings.Count(got, personaFingerprint); count != 1 {
 				t.Fatalf("GEMINI.md has %d persona copies, want 1:\n%s", count, got)
 			}
-			if strings.Contains(got, "<!-- gentle-ai:persona -->") {
+			if strings.Contains(got, "<!-- yiz-ai:persona -->") {
 				t.Fatalf("GEMINI.md kept the marked persona section:\n%s", got)
 			}
 			if id == model.PersonaNeutral && !strings.Contains(got, engramSection) {

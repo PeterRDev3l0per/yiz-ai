@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // CodeGraph setup writes its guidance into the prompt of every compatible
@@ -31,7 +31,7 @@ func TestUninstallRemovesCodeGraphGuidanceOnlyOnFullRemoval(t *testing.T) {
 				t.Fatal(err)
 			}
 			installed := readTestFile(t, prompt)
-			if !strings.Contains(installed, "<!-- gentle-ai:codegraph-guidance -->") {
+			if !strings.Contains(installed, "<!-- yiz-ai:codegraph-guidance -->") {
 				t.Fatalf("setup did not write the guidance:\n%s", installed)
 			}
 
@@ -55,9 +55,9 @@ func TestUninstallRemovesCodeGraphGuidanceOnlyOnFullRemoval(t *testing.T) {
 // quote the markers, edit the block, and mix line endings (#4138).
 func TestUninstallChangesOnlyManagedPromptBytes(t *testing.T) {
 	const (
-		open    = "<!-- gentle-ai:codegraph-guidance -->"
-		close   = "<!-- /gentle-ai:codegraph-guidance -->"
-		persona = "<!-- gentle-ai:persona -->\nmanaged\n<!-- /gentle-ai:persona -->\n"
+		open    = "<!-- yiz-ai:codegraph-guidance -->"
+		close   = "<!-- /yiz-ai:codegraph-guidance -->"
+		persona = "<!-- yiz-ai:persona -->\nmanaged\n<!-- /yiz-ai:persona -->\n"
 	)
 	guidance := communitytool.CodeGraphGuidanceMarkdown() + "\n"
 	block := open + "\n" + guidance + close + "\n"
@@ -104,12 +104,12 @@ func TestUninstallChangesOnlyManagedPromptBytes(t *testing.T) {
 		"mixed line endings":                  {prompt: "Mine.\n\r\n\n" + block, want: "Mine.\n\r\n"},
 		"persona section, mixed line endings": {prompt: "Mine.\n\r\nmore\r\n" + crlf(persona), want: "Mine.\n\r\nmore\r\n\r\n", components: personaOnly},
 		"persona preamble, mixed line endings": {
-			prompt:     crlf("## Rules\n## Personality\nSenior Architect\n\n<!-- gentle-ai:other -->\nkeep\n<!-- /gentle-ai:other -->\n") + "mine\n",
-			want:       crlf("<!-- gentle-ai:other -->\nkeep\n<!-- /gentle-ai:other -->\n") + "mine\n",
+			prompt:     crlf("## Rules\n## Personality\nSenior Architect\n\n<!-- yiz-ai:other -->\nkeep\n<!-- /yiz-ai:other -->\n") + "mine\n",
+			want:       crlf("<!-- yiz-ai:other -->\nkeep\n<!-- /yiz-ai:other -->\n") + "mine\n",
 			components: personaOnly,
 		},
 		// Each section leaves its separating blank line behind, so a prompt
-		// Gentle AI wrote alone must not survive as a file of blank lines.
+		// yiz-ai wrote alone must not survive as a file of blank lines.
 		"only managed sections": {prompt: persona + "\n" + block, want: "<deleted>"},
 	} {
 		t.Run("removes/"+name, func(t *testing.T) {
@@ -171,7 +171,7 @@ func TestUninstallKeepsCodeGraphGuidanceAnotherAgentStillReads(t *testing.T) {
 				t.Fatal(err)
 			}
 			installed := readTestFile(t, prompt)
-			if !strings.Contains(installed, "<!-- gentle-ai:codegraph-guidance -->") {
+			if !strings.Contains(installed, "<!-- yiz-ai:codegraph-guidance -->") {
 				t.Fatalf("setup did not write the guidance:\n%s", installed)
 			}
 

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
 )
 
 // Issue #5035: every writer of the OpenCode routing step (legacy agent
@@ -38,13 +38,13 @@ func TestOpenCodeRoutingWritersPreserveJSONCThroughInstallAndSync(t *testing.T) 
 
 			// The seeded prompt carries a background policy block, so the writers
 			// rewrite the document.
-			prompt := "# User orchestrator notes\n\n<!-- gentle-ai:opencode-background-subagents -->\nold policy\n<!-- /gentle-ai:opencode-background-subagents -->\n"
+			prompt := "# User orchestrator notes\n\n<!-- yiz-ai:opencode-background-subagents -->\nold policy\n<!-- /yiz-ai:opencode-background-subagents -->\n"
 			promptJSON, err := json.Marshal(prompt)
 			if err != nil {
 				t.Fatal(err)
 			}
 			settingsPath := filepath.Join(configDir, "opencode.jsonc")
-			before := "// user header note\n{\n  // user provider note\n  \"provider\": {\n    \"local\": {\"models\": {\"m\": {},},},\n  },\n  /* user theme note */\n  \"theme\": \"default\",\n  \"agent\": {\n    \"gentle-orchestrator\": {\"prompt\": " + string(promptJSON) + "},\n  },\n  // user trailing note\n}\n"
+			before := "// user header note\n{\n  // user provider note\n  \"provider\": {\n    \"local\": {\"models\": {\"m\": {},},},\n  },\n  /* user theme note */\n  \"theme\": \"default\",\n  \"agent\": {\n    \"yiz-orchestrator\": {\"prompt\": " + string(promptJSON) + "},\n  },\n  // user trailing note\n}\n"
 			mustWriteFile(t, settingsPath, []byte(before))
 
 			rt := newTestInstallRuntime(t, home, model.Selection{Agents: []model.AgentID{model.AgentOpenCode}})
@@ -80,11 +80,11 @@ func assertOpenCodeJSONCSurvived(t *testing.T, settingsPath, phase string) {
 	if err != nil {
 		t.Fatalf("%s left unparseable settings: %v\n%s", phase, err, after)
 	}
-	if settings["default_agent"] != "gentle-orchestrator" || settings["share"] != "disabled" {
+	if settings["default_agent"] != "yiz-orchestrator" || settings["share"] != "disabled" {
 		t.Fatalf("%s skipped default_agent/share: %v %v", phase, settings["default_agent"], settings["share"])
 	}
 	agents := settings["agent"].(map[string]any)
-	orchestrator := agents["gentle-orchestrator"].(map[string]any)
+	orchestrator := agents["yiz-orchestrator"].(map[string]any)
 	gotPrompt, _ := orchestrator["prompt"].(string)
 	if strings.Contains(gotPrompt, "old policy") || !strings.Contains(gotPrompt, "# User orchestrator notes") {
 		t.Fatalf("%s left retired prompt sections or lost user notes:\n%s", phase, gotPrompt)
@@ -150,7 +150,7 @@ func TestWorkspaceSyncWithModelAssignmentsIgnoresUnsafeDefaultAgent(t *testing.T
 
 	selection := model.Selection{
 		Agents:           []model.AgentID{model.AgentOpenCode},
-		ModelAssignments: map[string]model.ModelAssignment{"gentle-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-5"}},
+		ModelAssignments: map[string]model.ModelAssignment{"yiz-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-5"}},
 	}
 	rt, err := newSyncRuntimeWithScope(home, selection, ScopeWorkspace)
 	if err != nil {

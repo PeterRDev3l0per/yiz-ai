@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	opencodeagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
 	tea "github.com/charmbracelet/bubbletea"
-	opencodeagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/screens"
 )
 
 // TestTuiSyncOpenCodeSequentialProfilesPersist drives Configure Models ->
@@ -40,7 +40,7 @@ func TestTuiSyncOpenCodeSequentialProfilesPersist(t *testing.T) {
 	}
 
 	assignments := map[string]model.ModelAssignment{
-		"gentle-orchestrator":         {ProviderID: "openai", ModelID: "gpt-5.6-sol", Effort: "low"},
+		"yiz-orchestrator":            {ProviderID: "openai", ModelID: "gpt-5.6-sol", Effort: "low"},
 		"sdd-orchestrator-claude-low": {ProviderID: "anthropic", ModelID: "claude-opus-5"},
 		"sdd-research-claude-low":     {ProviderID: "anthropic", ModelID: "fable-5-1"},
 		"sdd-orchestrator-mix":        {ProviderID: "anthropic", ModelID: "claude-opus-5"},
@@ -124,7 +124,7 @@ func TestTuiSyncOpenCodeSequentialProfilesPersist(t *testing.T) {
 		{"configure claude-low and principal", map[string]model.ModelAssignment{
 			"sdd-orchestrator-claude-low": {ProviderID: "anthropic", ModelID: "claude-opus-5-5"},
 			"sdd-research-claude-low":     {ProviderID: "anthropic", ModelID: "claude-opus-5-5"},
-			"gentle-orchestrator":         {ProviderID: "openai", ModelID: "gpt-5.6-sol", Effort: "high"},
+			"yiz-orchestrator":            {ProviderID: "openai", ModelID: "gpt-5.6-sol", Effort: "high"},
 		}},
 		{"configure mix and deepseek without reverting claude-low", map[string]model.ModelAssignment{
 			"sdd-orchestrator-mix":      {ProviderID: "anthropic", ModelID: "claude-opus-5-5"},

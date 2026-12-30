@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 )
 
 // OpenCode retains the parent orchestrator, even though phase commands and their subtask topology have been retired.

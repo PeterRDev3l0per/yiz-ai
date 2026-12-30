@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // LockPath returns the canonical install-state lock path for homeDir.

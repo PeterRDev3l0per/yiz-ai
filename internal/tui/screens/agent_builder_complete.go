@@ -3,8 +3,8 @@ package screens
 import (
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agentbuilder"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agentbuilder"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 )
 
 // RenderABComplete renders the agent-builder completion screen.

@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 type Result struct {
@@ -29,7 +29,7 @@ func AssetDirectory(agent model.AgentID) (string, error) {
 	return major.PluginAssetDirectory()
 }
 
-// UserOwnedPathError reports a plugin path whose bytes or type Gentle AI cannot
+// UserOwnedPathError reports a plugin path whose bytes or type yiz-ai cannot
 // prove it wrote. The path is preserved; callers may scope the refusal to the
 // plugin convergence instead of aborting unrelated work (issue #5393).
 type UserOwnedPathError struct {
@@ -44,11 +44,11 @@ func userOwnedPath(path, format string) error {
 }
 
 // ValidateReplacement refuses, before any plugin changes, every path Install
-// would replace unless it is a regular file holding bytes a Gentle AI
+// would replace unless it is a regular file holding bytes a yiz-ai
 // release shipped for that name. Any other bytes are user-owned.
 func ValidateReplacement(dir string, agent model.AgentID) error {
 	if info, err := os.Lstat(dir); err == nil && !info.IsDir() {
-		return userOwnedPath(dir, "OpenCode plugin directory %s is not a directory; user path preserved; move or delete it to let Gentle AI install its managed plugins")
+		return userOwnedPath(dir, "OpenCode plugin directory %s is not a directory; user path preserved; move or delete it to let yiz-ai install its managed plugins")
 	} else if err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -62,14 +62,14 @@ func ValidateReplacement(dir string, agent model.AgentID) error {
 			return err
 		}
 		if !info.Mode().IsRegular() {
-			return userOwnedPath(path, "OpenCode plugin %s is not a regular file; user path preserved; move or delete it to let Gentle AI install its managed plugins")
+			return userOwnedPath(path, "OpenCode plugin %s is not a regular file; user path preserved; move or delete it to let yiz-ai install its managed plugins")
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
 		if !ReleasedPlugin(name, data) {
-			return userOwnedPath(path, "OpenCode plugin %s does not match any Gentle AI release; custom bytes preserved; move or delete it to let Gentle AI install its managed plugins")
+			return userOwnedPath(path, "OpenCode plugin %s does not match any yiz-ai release; custom bytes preserved; move or delete it to let yiz-ai install its managed plugins")
 		}
 	}
 	return nil

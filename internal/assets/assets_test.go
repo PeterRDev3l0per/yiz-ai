@@ -107,9 +107,9 @@ func TestSharedReferenceNegativeControls(t *testing.T) {
 func TestClaudeODDOnlyOrchestrator(t *testing.T) {
 	content := MustRead("claude/orchestrator.md")
 	for _, required := range []string{
-		"{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
-		"{{GENTLE_AI_ODD_SECTION:Language Domain Contract}}",
-		"{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
+		"{{YIZ_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
+		"{{YIZ_AI_ODD_SECTION:Language Domain Contract}}",
+		"{{YIZ_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
 		"Lossless Blocking Prompts",
 		"Native Checking Contract", "#### Delegation Triggers", // S9 C4 renamed the heading
 		"worker classes, not installed named agents", "Claude ODD worker assignments",
@@ -120,9 +120,9 @@ func TestClaudeODDOnlyOrchestrator(t *testing.T) {
 		}
 	}
 	for _, forbidden := range []string{
-		"{{GENTLE_AI_SDD_SECTION:", "SDD Workflow", "SDD Edit-Authority", "sdd-apply",
+		"{{YIZ_AI_SDD_SECTION:", "SDD Workflow", "SDD Edit-Authority", "sdd-apply",
 		"sdd-verify", "sdd-orchestrator-workflow.md", "optional SDD", "Optional SDD rule",
-		"sdd-model-assignments", "SDD phase", "OpenSpec", "{{GENTLE_AI_RESEARCH_LIFECYCLE}}",
+		"sdd-model-assignments", "SDD phase", "OpenSpec", "{{YIZ_AI_RESEARCH_LIFECYCLE}}",
 		"2.1.292", // The routing table owns the effort compatibility rule.
 	} {
 		if strings.Contains(content, forbidden) {
@@ -146,8 +146,8 @@ func TestPrimaryODDOnlyOrchestrator(t *testing.T) {
 		t.Run(runtime, func(t *testing.T) {
 			content := MustRead(runtime + "/orchestrator.md")
 			for _, required := range []string{
-				"{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
-				"{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
+				"{{YIZ_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
+				"{{YIZ_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
 				"Lossless Blocking Prompts",
 				"#### Delegation Triggers", "Native Checking Contract", // S9 C4 renamed the heading
 			} {
@@ -156,7 +156,7 @@ func TestPrimaryODDOnlyOrchestrator(t *testing.T) {
 				}
 			}
 			for _, forbidden := range []string{
-				"{{GENTLE_AI_SDD_SECTION:", "{{GENTLE_AI_RESEARCH_LIFECYCLE}}",
+				"{{YIZ_AI_SDD_SECTION:", "{{YIZ_AI_RESEARCH_LIFECYCLE}}",
 				"SDD Workflow", "SDD Edit-Authority", "SDD Session Preflight", "sdd-apply",
 				"sdd-verify", "sdd-init", "sdd-model-assignments", "optional SDD",
 				"Optional SDD rule", "SDD phase", "OpenSpec", "openspec", "{{CODEX_PHASE_EFFORTS}}",
@@ -166,7 +166,7 @@ func TestPrimaryODDOnlyOrchestrator(t *testing.T) {
 				}
 			}
 			if runtime == "opencode" {
-				for _, required := range []string{"Delegation Visibility (OpenCode Desktop)", "`gentle-ai-explore`", "`gentle-ai-worker`", "`gentle-ai-verify`", "Sub-Agent Launch Deduplication", "Sub-Agent Context Protocol"} {
+				for _, required := range []string{"Delegation Visibility (OpenCode Desktop)", "`yiz-ai-explore`", "`yiz-ai-worker`", "`yiz-ai-verify`", "Sub-Agent Launch Deduplication", "Sub-Agent Context Protocol"} {
 					if !strings.Contains(content, required) {
 						t.Errorf("missing OpenCode contract %q", required)
 					}
@@ -190,9 +190,9 @@ func TestRemainingODDOnlyOrchestrators(t *testing.T) {
 		t.Run(runtime, func(t *testing.T) {
 			content := MustRead(runtime + "/orchestrator.md")
 			for _, required := range []string{
-				"{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
-				"{{GENTLE_AI_ODD_SECTION:Language Domain Contract}}",
-				"{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
+				"{{YIZ_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}",
+				"{{YIZ_AI_ODD_SECTION:Language Domain Contract}}",
+				"{{YIZ_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}",
 				"Lossless Blocking Prompts",
 				"#### Delegation Triggers", "Native Checking Contract", // S9 C4 renamed the heading
 			} {
@@ -201,7 +201,7 @@ func TestRemainingODDOnlyOrchestrators(t *testing.T) {
 				}
 			}
 			for _, forbidden := range []string{
-				"{{GENTLE_AI_SDD_SECTION:", "{{GENTLE_AI_RESEARCH_LIFECYCLE}}",
+				"{{YIZ_AI_SDD_SECTION:", "{{YIZ_AI_RESEARCH_LIFECYCLE}}",
 				"SDD Workflow", "SDD Edit-Authority", "SDD Session Preflight", "sdd-apply",
 				"sdd-verify", "sdd-init", "sdd-model-assignments", "optional SDD",
 				"Optional SDD rule", "SDD phase", "OpenSpec", "openspec",
@@ -231,9 +231,9 @@ var retiredWorkRunCeremonyTokens = []string{
 	"authorizedTransition",
 	"Capability stop rule",
 	"connectorSessionRef",
-	"GENTLE_AI_PRODUCTIVE_RUNTIME",
-	"{{GENTLE_AI_RUNTIME_AGENT_ID}}",
-	"--contract gentle-ai.work-",
+	"YIZ_AI_PRODUCTIVE_RUNTIME",
+	"{{YIZ_AI_RUNTIME_AGENT_ID}}",
+	"--contract yiz-ai.work-",
 }
 
 func TestODDOrchestratorsCarryNoRetiredWorkRunCeremony(t *testing.T) {
@@ -349,7 +349,7 @@ func TestOrchestratorsProjectOrganicRouting(t *testing.T) {
 		}
 		for _, retired := range []string{
 			"#### Review Lens Selection", "run exactly ONE lens", "run the full 4R set",
-			"review/start(target)", "gentle-ai.review-integration/v1 --next-transition",
+			"review/start(target)", "yiz-ai.review-integration/v1 --next-transition",
 		} {
 			if strings.Contains(content, retired) {
 				t.Fatalf("%s retained prompt-owned review ceremony %q", path, retired)
@@ -404,7 +404,7 @@ func TestAllShippedOrchestratorsKeepDeliveryUnmanaged(t *testing.T) {
 		t.Fatal("shared checking contract does not leave delivery to ordinary repository policy")
 	}
 	for _, path := range allSDDOrchestratorAssetPaths(t) {
-		if !strings.Contains(MustRead(path), "{{GENTLE_AI_ODD_SECTION:Native Checking Contract}}") {
+		if !strings.Contains(MustRead(path), "{{YIZ_AI_ODD_SECTION:Native Checking Contract}}") {
 			t.Fatalf("%s does not carry the shared checking contract", path)
 		}
 	}
@@ -573,7 +573,7 @@ func TestOpenCodeEmbeddedAssetLayout(t *testing.T) {
 		t.Fatalf("ReadDir(opencode/agents) error = %v", err)
 	}
 	wantAgents := map[string]bool{
-		"gentle-ai-explore.md": true, "gentle-ai-verify.md": true, "gentle-ai-worker.md": true,
+		"yiz-ai-explore.md": true, "yiz-ai-verify.md": true, "yiz-ai-worker.md": true,
 		"jd-judge-a.md": true, "jd-judge-b.md": true, "jd-fix-agent.md": true,
 	}
 	if len(agentEntries) != len(wantAgents) {
@@ -619,8 +619,8 @@ func TestOpenCodeEmbeddedAssetLayout(t *testing.T) {
 func TestOpenCodeBackgroundPolicyMarkersAreBalanced(t *testing.T) {
 	content := MustRead("opencode/background-subagents.md")
 	const (
-		start = "<!-- gentle-ai:opencode-background-subagents -->"
-		end   = "<!-- /gentle-ai:opencode-background-subagents -->"
+		start = "<!-- yiz-ai:opencode-background-subagents -->"
+		end   = "<!-- /yiz-ai:opencode-background-subagents -->"
 	)
 	trimmed := strings.TrimSpace(content)
 	if strings.Count(trimmed, start) != 1 || strings.Count(trimmed, end) != 1 {
@@ -749,7 +749,7 @@ func TestSkillRegistryPluginContract(t *testing.T) {
 			t.Fatalf("skill-registry.ts missing %q", want)
 		}
 	}
-	// stdout belongs to OpenCode commands whose output gentle-ai parses
+	// stdout belongs to OpenCode commands whose output yiz-ai parses
 	// (`opencode models --verbose`); plugin logging must stay on stderr.
 	for _, forbidden := range []string{"console.info", "console.log"} {
 		if strings.Contains(src, forbidden) {
@@ -862,7 +862,7 @@ func TestOpenCodeODDOrchestratorDelegationVisibility(t *testing.T) {
 	content := MustRead("opencode/orchestrator.md")
 
 	for _, required := range []string{
-		"<!-- gentle-ai:opencode-desktop-delegation-progress -->",
+		"<!-- yiz-ai:opencode-desktop-delegation-progress -->",
 		"#### Delegation Visibility (OpenCode Desktop)",
 		"For every native subagent launch",
 		"assistant-visible status line immediately before the call",
@@ -873,7 +873,7 @@ func TestOpenCodeODDOrchestratorDelegationVisibility(t *testing.T) {
 		"15 tokens or fewer",
 		"25 tokens or fewer",
 		"executor prompts",
-		"<!-- /gentle-ai:opencode-desktop-delegation-progress -->",
+		"<!-- /yiz-ai:opencode-desktop-delegation-progress -->",
 	} {
 		if !strings.Contains(content, required) {
 			t.Fatalf("opencode/sdd-orchestrator.md missing delegation visibility wording %q", required)
@@ -1369,7 +1369,7 @@ func TestOpenCodeGenericAgentsCarryDelegateForReasonDiscipline(t *testing.T) {
 	t.Parallel()
 
 	want := map[string][]string{
-		"opencode/agents/gentle-ai-worker.md": {
+		"opencode/agents/yiz-ai-worker.md": {
 			// S6: RED per requested rule, PRESERVE for touched behavior, no padding, docs.
 			"add behavior-level tests for each requested rule",
 			"covers the cases the rule itself names",
@@ -1390,7 +1390,7 @@ func TestOpenCodeGenericAgentsCarryDelegateForReasonDiscipline(t *testing.T) {
 			"Never repeat the same change or stop because of an attempt count.",
 			"Return the failing command and its output, the remaining implementation work, the missing proof, and your diagnosed cause with evidence.",
 		},
-		"opencode/agents/gentle-ai-verify.md": {
+		"opencode/agents/yiz-ai-verify.md": {
 			// S7: read-only scope, spec-derived probes, first-launch scratch copy.
 			"Read-only means no edits to the repository or its git state",
 			"## Spec-derived probes",
@@ -1424,8 +1424,8 @@ func TestOpenCodeGenericAgentsCarryDelegateForReasonDiscipline(t *testing.T) {
 
 	// S9: Pi/Node-only scratch details and the retired TRIANGULATE step stay out.
 	retired := map[string][]string{
-		"opencode/agents/gentle-ai-worker.md": {"TRIANGULATE"},
-		"opencode/agents/gentle-ai-verify.md": {"NODE_COMPILE_CACHE", "NO_UPDATE_NOTIFIER", "--reflink"},
+		"opencode/agents/yiz-ai-worker.md": {"TRIANGULATE"},
+		"opencode/agents/yiz-ai-verify.md": {"NODE_COMPILE_CACHE", "NO_UPDATE_NOTIFIER", "--reflink"},
 	}
 	for path, phrases := range retired {
 		body := []byte(resolvedAgentContract(t, path))
@@ -1444,7 +1444,7 @@ func TestOpenCodeGenericAgentsCarryDelegateForReasonDiscipline(t *testing.T) {
 func TestOpenCodeWorkerScopeFollowsTheWriterTrigger(t *testing.T) {
 	t.Parallel()
 
-	body, err := FS.ReadFile("opencode/agents/gentle-ai-worker.md")
+	body, err := FS.ReadFile("opencode/agents/yiz-ai-worker.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1454,11 +1454,11 @@ func TestOpenCodeWorkerScopeFollowsTheWriterTrigger(t *testing.T) {
 		"The parent remains the orchestrator and owns user interaction, review, and terminal git actions. Never delegate to another agent.",
 	} {
 		if !strings.Contains(text, clause) {
-			t.Errorf("gentle-ai-worker.md is missing %q", clause)
+			t.Errorf("yiz-ai-worker.md is missing %q", clause)
 		}
 	}
 	if strings.Contains(text, "too large for the parent to execute inline") {
-		t.Error("gentle-ai-worker.md still scopes the worker by size")
+		t.Error("yiz-ai-worker.md still scopes the worker by size")
 	}
 }
 
@@ -1467,7 +1467,7 @@ func TestOpenCodeWorkerScopeFollowsTheWriterTrigger(t *testing.T) {
 func TestOpenCodeWorkerKeepsScratchOutOfTheDiff(t *testing.T) {
 	t.Parallel()
 
-	body, err := FS.ReadFile("opencode/agents/gentle-ai-worker.md")
+	body, err := FS.ReadFile("opencode/agents/yiz-ai-worker.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1477,7 +1477,7 @@ func TestOpenCodeWorkerKeepsScratchOutOfTheDiff(t *testing.T) {
 		"Before returning, run `git status --short` and confirm it lists no tool cache or scratch path",
 	} {
 		if !strings.Contains(string(body), clause) {
-			t.Errorf("gentle-ai-worker.md is missing %q", clause)
+			t.Errorf("yiz-ai-worker.md is missing %q", clause)
 		}
 	}
 }
@@ -1489,8 +1489,8 @@ func TestOpenCodeGenericAgentsRemoveTheirScratchAfterUse(t *testing.T) {
 	t.Parallel()
 
 	want := map[string]string{
-		"opencode/agents/gentle-ai-verify.md": "Before returning, list every scratch directory you created by exact path in your result so the parent removes it; never delete it yourself.",
-		"opencode/agents/gentle-ai-worker.md": "Tests delete the temp directories they create in teardown; name any scratch directory you created outside the worktree in `risks` so the parent removes it.",
+		"opencode/agents/yiz-ai-verify.md": "Before returning, list every scratch directory you created by exact path in your result so the parent removes it; never delete it yourself.",
+		"opencode/agents/yiz-ai-worker.md": "Tests delete the temp directories they create in teardown; name any scratch directory you created outside the worktree in `risks` so the parent removes it.",
 	}
 	for path, clause := range want {
 		body := []byte(resolvedAgentContract(t, path))
@@ -1510,9 +1510,9 @@ func TestOpenCodeGenericAgentsReadTheFeatureSpecByReference(t *testing.T) {
 	t.Parallel()
 
 	want := map[string][]string{
-		"opencode/agents/gentle-ai-worker.md":  {"until `## Log`", "`## Specs` are authoritative over any summary in the handoff", "which `S#` the change covers"},
-		"opencode/agents/gentle-ai-verify.md":  {"execute only exact test, build, lint, or spec example commands explicitly authorized by the parent", "verbatim user entries in `## Log`", "verdict per `S#`", "compare the exact output and error text", "isolated state"},
-		"opencode/agents/gentle-ai-explore.md": {"until `## Log`"},
+		"opencode/agents/yiz-ai-worker.md":  {"until `## Log`", "`## Specs` are authoritative over any summary in the handoff", "which `S#` the change covers"},
+		"opencode/agents/yiz-ai-verify.md":  {"execute only exact test, build, lint, or spec example commands explicitly authorized by the parent", "verbatim user entries in `## Log`", "verdict per `S#`", "compare the exact output and error text", "isolated state"},
+		"opencode/agents/yiz-ai-explore.md": {"until `## Log`"},
 	}
 	for path, clauses := range want {
 		body := []byte(resolvedAgentContract(t, path))
@@ -1581,7 +1581,7 @@ func TestDelegationSkillsDelegateForReasonAndForwardTestDiscipline(t *testing.T)
 func TestVerifierChecksByChangeKind(t *testing.T) {
 	t.Parallel()
 
-	verifier := resolvedAgentContract(t, "opencode/agents/gentle-ai-verify.md")
+	verifier := resolvedAgentContract(t, "opencode/agents/yiz-ai-verify.md")
 	shared := MustRead("skills/_shared/odd-orchestrator-sections.md")
 	gates := map[string]string{}
 	for _, name := range []string{"Delegated Verification Gate (MANDATORY)"} {
@@ -1637,7 +1637,7 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 	for _, rule := range rules {
 		for _, want := range rule.verifier {
 			if !strings.Contains(verifier, want) {
-				t.Errorf("%s: gentle-ai-verify.md is missing %q", rule.name, want)
+				t.Errorf("%s: yiz-ai-verify.md is missing %q", rule.name, want)
 			}
 		}
 	}
@@ -1667,7 +1667,7 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 	if err != nil || len(copies) == 0 {
 		t.Fatalf("orchestrator copies: %v (%d)", err, len(copies))
 	}
-	for _, path := range append([]string{"opencode/agents/gentle-ai-verify.md", "skills/_shared/odd-orchestrator-sections.md"}, copies...) {
+	for _, path := range append([]string{"opencode/agents/yiz-ai-verify.md", "skills/_shared/odd-orchestrator-sections.md"}, copies...) {
 		body := MustRead(path)
 		for _, phrase := range retired {
 			if strings.Contains(body, phrase) {
@@ -1679,7 +1679,7 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 	// Pi and Node scratch details stay out; untouched pinned sentences stay in.
 	for _, phrase := range []string{"NODE_COMPILE_CACHE", "NO_UPDATE_NOTIFIER", "env -i", "Setup pitfalls"} {
 		if strings.Contains(verifier, phrase) {
-			t.Errorf("gentle-ai-verify.md contains Pi/Node scratch detail %q", phrase)
+			t.Errorf("yiz-ai-verify.md contains Pi/Node scratch detail %q", phrase)
 		}
 	}
 	for _, want := range []string{
@@ -1689,7 +1689,7 @@ func TestVerifierChecksByChangeKind(t *testing.T) {
 		"the parent resolves every unmet item before closing, under the gate's **Correction bounds**.",
 	} {
 		if !strings.Contains(verifier, want) {
-			t.Errorf("gentle-ai-verify.md lost pinned sentence %q", want)
+			t.Errorf("yiz-ai-verify.md lost pinned sentence %q", want)
 		}
 	}
 	for name, gate := range gates {
@@ -1721,7 +1721,7 @@ func TestGenericAgentsResumeWithoutRereadsAndReportCompactly(t *testing.T) {
 		retired  []string
 	}{
 		{
-			path: "opencode/agents/gentle-ai-worker.md",
+			path: "opencode/agents/yiz-ai-worker.md",
 			required: []string{
 				resume + ". Do not read persistent memory for context. The parent selects and forwards relevant observations.",
 				"Return one compact handoff using the schema below; cite exact commands with exit codes and test counts, blockers with `path:line`, and scratch paths, and never restate the task, the spec text, or unchanged file contents.",
@@ -1730,7 +1730,7 @@ func TestGenericAgentsResumeWithoutRereadsAndReportCompactly(t *testing.T) {
 			retired: []string{"Return one concise handoff using this schema:", "A clean handoff is more valuable than pretending the task is complete."},
 		},
 		{
-			path: "opencode/agents/gentle-ai-explore.md",
+			path: "opencode/agents/yiz-ai-explore.md",
 			required: []string{
 				"read it until `## Log` for the requirements. " + resume + ".",
 				"Return a compact handoff of at most ~2k tokens: `path:line` or source-URL/passage evidence, observed relationships, and remaining uncertainty; never restate the task, the spec text, or unchanged file contents. Never claim evidence you did not observe.",
@@ -1738,7 +1738,7 @@ func TestGenericAgentsResumeWithoutRereadsAndReportCompactly(t *testing.T) {
 			retired: []string{"Return a compressed handoff with supporting paths, observed evidence and relationships, and remaining uncertainty."},
 		},
 		{
-			path: "opencode/agents/gentle-ai-verify.md",
+			path: "opencode/agents/yiz-ai-verify.md",
 			required: []string{
 				"Passing tests never prove an `S#` whose example was not executed. " + resume + ", including new `## Log` entries.",
 				"Return a compact evidence handoff of at most ~2k tokens: the verdict per spec item, exact commands with exit codes, test counts, and observed results, blockers with `path:line`, anything left unverified, and scratch paths; never restate the task or spec beyond the line a finding contradicts, or unchanged file contents. The probe regression tests follow it. Never claim a command ran or a check passed without observed output.",
@@ -1750,7 +1750,7 @@ func TestGenericAgentsResumeWithoutRereadsAndReportCompactly(t *testing.T) {
 			body: shared,
 			required: []string{
 				"3. Pass only matching `Path` values to subagents under `## Skills to load before work`, matching the delegated task's own files and actions, never a fixed set: a child that will not commit gets no commit skill, and one that writes no docs gets no docs skill.\n",
-				"`gentle-ai-worker` reports only `paths-injected`, `paths-invalid`, or `none`; the fallback values below come from other agents.\n",
+				"`yiz-ai-worker` reports only `paths-injected`, `paths-invalid`, or `none`; the fallback values below come from other agents.\n",
 				"- `fallback-registry`: the subagent self-loaded skill paths from the registry because parent paths were missing; degraded but auditable.",
 			},
 			retired: []string{"3. Pass only matching `Path` values to subagents under `## Skills to load before work`.\n"},
@@ -1782,13 +1782,13 @@ func TestGenericAgentsResumeWithoutRereadsAndReportCompactly(t *testing.T) {
 func resolvedAgentContract(t *testing.T, path string) string {
 	t.Helper()
 	body := MustRead(path)
-	if path != "opencode/agents/gentle-ai-verify.md" {
+	if path != "opencode/agents/yiz-ai-verify.md" {
 		return body
 	}
-	for _, clause := range []string{"{{GENTLE_AI_VERIFY_METHOD}}", "Read-only means no edits to the repository or its git state", "Do not delegate to child agents, commit, or push."} {
+	for _, clause := range []string{"{{YIZ_AI_VERIFY_METHOD}}", "Read-only means no edits to the repository or its git state", "Do not delegate to child agents, commit, or push."} {
 		if !strings.Contains(body, clause) {
 			t.Fatalf("verifier envelope missing %q", clause)
 		}
 	}
-	return strings.ReplaceAll(body, "{{GENTLE_AI_VERIFY_METHOD}}", MustRead("skills/_shared/verify-method.md"))
+	return strings.ReplaceAll(body, "{{YIZ_AI_VERIFY_METHOD}}", MustRead("skills/_shared/verify-method.md"))
 }

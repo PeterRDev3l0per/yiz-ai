@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // TestAsAgentIDsRejectsUnsupportedAgent closes install/sync surface audit
@@ -47,7 +47,7 @@ func TestAsAgentIDsAcceptsEverySupportedAgent(t *testing.T) {
 }
 
 // TestNormalizeInstallFlagsRejectsUnsupportedAgent proves the install path
-// (`gentle-ai install --agent <typo>`) rejects an unknown agent instead of
+// (`yiz-ai install --agent <typo>`) rejects an unknown agent instead of
 // silently resolving to an empty agent list.
 func TestNormalizeInstallFlagsRejectsUnsupportedAgent(t *testing.T) {
 	_, err := NormalizeInstallFlags(InstallFlags{Agents: []string{"cluade"}}, system.DetectionResult{})

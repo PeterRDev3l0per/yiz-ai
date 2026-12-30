@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // #5256 builds an orchestrator core plus on-demand modules from the same
@@ -65,7 +65,7 @@ type orchestratorModuleBundle struct {
 
 // buildOrchestratorModules splits the rendered orchestrator of agent into a
 // core and on-demand modules referenced under moduleDir, a user-global
-// directory reference such as "~/.claude/gentle-ai/orchestrator".
+// directory reference such as "~/.claude/yiz-ai/orchestrator".
 func buildOrchestratorModules(agent model.AgentID, moduleDir string) (orchestratorModuleBundle, error) {
 	if agent != model.AgentClaudeCode && agent != model.AgentCodex {
 		return orchestratorModuleBundle{}, fmt.Errorf("build orchestrator modules for %q: %w", agent, errOrchestratorModulesUnsupported)
@@ -122,7 +122,7 @@ func splitOrchestratorModules(annotated string, specs []orchestratorFragmentSpec
 		}
 		byID[spec.id] = spec
 	}
-	if strings.Contains(annotated, "{{GENTLE_AI_") {
+	if strings.Contains(annotated, "{{YIZ_AI_") {
 		return invalid("unresolved template placeholder")
 	}
 
@@ -166,7 +166,7 @@ func splitOrchestratorModules(annotated string, specs []orchestratorFragmentSpec
 				continue
 			}
 			if content.Len() == 0 {
-				content.WriteString("# Gentle AI Orchestrator — " + strings.ToUpper(name[:1]) + name[1:] + " Module\n\n" + orchestratorModuleIntro)
+				content.WriteString("# yiz-ai Orchestrator — " + strings.ToUpper(name[:1]) + name[1:] + " Module\n\n" + orchestratorModuleIntro)
 			}
 			content.WriteString("\n## " + fragment.title + "\n\n" + fragment.body)
 		}

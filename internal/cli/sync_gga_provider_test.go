@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestSyncGGAProviderNotices(t *testing.T) {
@@ -41,7 +41,7 @@ func TestSyncGGAProviderNotices(t *testing.T) {
 				if i == 1 && (!result.NoOp || len(result.ChangedFiles) != 0 || !strings.Contains(rendered, "No managed files changed; review the manual actions below.\n")) {
 					t.Fatalf("repeat must report a no-op with neutral manual guidance: %+v\n%s", result, rendered)
 				}
-				if strings.Count(rendered, "GGA config unchanged:") != 1 || !strings.Contains(rendered, "rerun gentle-ai sync") || !strings.Contains(rendered, path) {
+				if strings.Count(rendered, "GGA config unchanged:") != 1 || !strings.Contains(rendered, "rerun yiz-ai sync") || !strings.Contains(rendered, path) {
 					t.Fatalf("notice lost on run %d: %s", i, rendered)
 				}
 				for _, changed := range result.ChangedFiles {

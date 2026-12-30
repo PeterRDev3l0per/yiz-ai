@@ -6,7 +6,7 @@ OLDMOD='github.com/gentleman-programming/gentle-ai/v5'; NEWMOD='github.com/Peter
 KEEP_FILES=re.compile(r'^(LICENSE|TRADEMARKS\.md|CONTRIBUTORS\.md|go\.sum|odd/|docs/design/|\.git)|/legacyassets/.*(digest|testdata)|/testdata/.*(legacy|released|v[0-9])|\.(png|jpg|gif|zip|ico|svg)$')
 # spans that keep the original name
 KEEP=re.compile(r'(https?://)?(www\.)?(github\.com|raw\.githubusercontent\.com|api\.github\.com/repos)/[Gg]entleman-[Pp]rogramming/gentle-(ai|pi|shell)(?!/v5)[^\s"\'`)>]*|[Gg]entleman-[Pp]rogramming/gentle-ai#\d+|gentle-ai#\d+|KEEP-ORIGINAL:[^\n]*')
-RULES=[(OLDMOD,NEWMOD),('cmd/gentle-ai','cmd/yiz-ai'),('GENTLE_AI','YIZ_AI'),('GentleAI','YizAI'),('gentleAI','yizAI'),('gentleai','yizai'),('gentle_ai','yiz_ai'),('Gentle AI','yiz-ai'),('Gentle-AI','yiz-ai'),('gentle-ai','yiz-ai'),('Gentle Ai','yiz-ai'),('gentle ai','yiz-ai')]
+RULES=[(OLDMOD,NEWMOD),('gentle-orchestrator','yiz-orchestrator'),('cmd/gentle-ai','cmd/yiz-ai'),('GENTLE_AI','YIZ_AI'),('GentleAI','YizAI'),('gentleAI','yizAI'),('gentleai','yizai'),('gentle_ai','yiz_ai'),('Gentle AI','yiz-ai'),('Gentle-AI','yiz-ai'),('gentle-ai','yiz-ai'),('Gentle Ai','yiz-ai'),('gentle ai','yiz-ai')]
 def sub(t):
     t=t.replace(OLDMOD,NEWMOD); out=[];p=0
     for m in KEEP.finditer(t):

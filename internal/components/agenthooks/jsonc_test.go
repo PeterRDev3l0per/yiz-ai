@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 type hookWriter struct {
@@ -20,8 +20,8 @@ type hookWriter struct {
 
 func hookWriters() []hookWriter {
 	return []hookWriter{
-		{"claude skill registry", model.AgentClaudeCode, "gentle-ai skill-registry refresh", InstallSkillRegistry},
-		{"codex skill registry", model.AgentCodex, "gentle-ai skill-registry refresh", InstallSkillRegistry},
+		{"claude skill registry", model.AgentClaudeCode, "yiz-ai skill-registry refresh", InstallSkillRegistry},
+		{"codex skill registry", model.AgentCodex, "yiz-ai skill-registry refresh", InstallSkillRegistry},
 	}
 }
 

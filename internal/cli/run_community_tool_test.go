@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 func TestInstallRuntimeStagePlanAddsCommunityToolStepsInSelectionOrder(t *testing.T) {
@@ -278,9 +278,9 @@ func TestNativeReviewCodeGraphGuidanceMarkdownOnlyWhenSelected(t *testing.T) {
 			setupHome: func(t *testing.T, home string) {
 				mustWriteFile(t, filepath.Join(home, ".claude", "CLAUDE.md"), []byte(strings.Join([]string{
 					"existing Claude guidance",
-					"<!-- gentle-ai:codegraph-guidance -->",
-					"CodeGraph guidance with `gentle-ai codegraph init --cwd <project-root>`",
-					"<!-- /gentle-ai:codegraph-guidance -->",
+					"<!-- yiz-ai:codegraph-guidance -->",
+					"CodeGraph guidance with `yiz-ai codegraph init --cwd <project-root>`",
+					"<!-- /yiz-ai:codegraph-guidance -->",
 				}, "\n")))
 			},
 			lookPath: func(string) (string, error) { return "/bin/codegraph", nil },
@@ -328,7 +328,7 @@ func TestNativeReviewCodeGraphGuidanceMarkdownOnlyWhenSelected(t *testing.T) {
 				}
 				return
 			}
-			if !strings.Contains(got, "gentle-ai codegraph init --cwd <project-root>") {
+			if !strings.Contains(got, "yiz-ai codegraph init --cwd <project-root>") {
 				t.Fatalf("CodeGraph guidance missing search-order rule:\n%s", got)
 			}
 		})
@@ -485,7 +485,7 @@ func assertOpenCodeSharedPromptCodeGraphGuidance(t *testing.T, home string, want
 	if !strings.Contains(text, "user-owned OpenCode instructions") {
 		t.Fatalf("user-owned OpenCode guidance was overwritten: %s", text)
 	}
-	hasGuidance := strings.Contains(text, "<!-- gentle-ai:codegraph-guidance -->") && strings.Contains(text, "gentle-ai codegraph init --cwd <project-root>")
+	hasGuidance := strings.Contains(text, "<!-- yiz-ai:codegraph-guidance -->") && strings.Contains(text, "yiz-ai codegraph init --cwd <project-root>")
 	if hasGuidance != want {
 		t.Fatalf("CodeGraph guidance present = %v, want %v in %s", hasGuidance, want, promptPath)
 	}
@@ -575,7 +575,7 @@ func TestCommunityToolInstallStepKeepsTheLegacyInstallerWithoutForce(t *testing.
 }
 
 // TestRunInstallForwardsForceCommunityToolsToTheInstallRuntime drives the real
-// CLI entry point: `gentle-ai install --force-community-tools` must reach the
+// CLI entry point: `yiz-ai install --force-community-tools` must reach the
 // install runtime that builds the community-tool step, not a test-only struct
 // field.
 func TestRunInstallForwardsForceCommunityToolsToTheInstallRuntime(t *testing.T) {

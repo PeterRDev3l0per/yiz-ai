@@ -8,16 +8,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // Pinned hashes of the Judgment Day agents. Update one
 // only when that runtime's assets or rendering intentionally change.
 var installedHashes = map[model.AgentID]map[string]string{
 	model.AgentClaudeCode: {
-		"jd-fix-agent.md": "dabc4eec0f53ce13f7ee6849ff324b570c6c9b23cbf07e185b02a5350c2b3054", "jd-judge-a.md": "644f0d90bcaa045c7d5afcfd9b4aeeba08b4236d1548a1e7f9d853370e4a4b17", "jd-judge-b.md": "cd85acf53b43c4260f489908572575b1d9464a325ea20d5ff83a7478318635f9",
+		"jd-fix-agent.md": "6ef4c05809701b3452ca814b2270ef27df13e7e2692105537ff7b2603a278945", "jd-judge-a.md": "59a7085b9e67a1eb2c693134d59362e0b83804680bf7bf532cc6c067a0b682e1", "jd-judge-b.md": "972ed41cf2878b9d3d68ddfda2c6176718124c06d1274b71050027d5f9a610a7",
 	},
 }
 

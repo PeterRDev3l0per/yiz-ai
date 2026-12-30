@@ -1,4 +1,4 @@
-// Package nativeagents installs and owns the native sub-agent files gentle-ai
+// Package nativeagents installs and owns the native sub-agent files yiz-ai
 // ships: the Judgment Day agents.
 package nativeagents
 
@@ -7,11 +7,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/managedownership"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/managedownership"
 )
 
 // OwnershipLedgerFilename identifies the native rendered-agent ownership record.
-const OwnershipLedgerFilename = ".gentle-ai-native-agent-ownership.json"
+const OwnershipLedgerFilename = ".yiz-ai-native-agent-ownership.json"
 
 // The shared managed-ownership ledger reads and validates the native-agent
 // ledger; these wrappers keep the installer reading as it did before the move.

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 const v2SDKManualInstall = "npm install --save-exact --no-audit --no-fund @opencode/plugin@2.0.4"
@@ -127,7 +127,7 @@ func TestV2SDKProposalRefusesVersionManagerShims(t *testing.T) {
 		{name: "mise", dir: ".local/share/mise/shims", script: "#!/bin/sh\ntouch \"$PWD/invoked\"\n", want: "mise"},
 		{name: "nodenv", dir: ".nodenv/shims", script: "#!/bin/sh\ntouch \"$PWD/invoked\"\n", want: "nodenv"},
 		{name: "shell script shim", dir: "tools/bin", script: "#!/usr/bin/env bash\nexec asdf exec \"npm\" \"$@\"\n", want: "asdf", shebang: true},
-		{name: "missing interpreter", dir: "plain/bin", script: "#!/usr/bin/env gentle-ai-missing-interpreter\n", want: "interpreter", shebang: true},
+		{name: "missing interpreter", dir: "plain/bin", script: "#!/usr/bin/env yiz-ai-missing-interpreter\n", want: "interpreter", shebang: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.shebang && runtime.GOOS == "windows" {

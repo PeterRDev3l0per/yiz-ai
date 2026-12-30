@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/statecoord"
 )
 
 func TestPersistSyncManagedAssetStateReReadsLatestStateAfterLockContention(t *testing.T) {
@@ -45,7 +45,7 @@ func TestPersistSyncManagedAssetStateRefusesCorruptLatestState(t *testing.T) {
 	if err := os.WriteFile(state.Path(home), []byte("{not valid json\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := persistSyncManagedAssetStateWithBackground(home, model.Selection{}, "sha256:current-writer", ""); err == nil || !strings.Contains(err.Error(), "run `gentle-ai install`") {
+	if err := persistSyncManagedAssetStateWithBackground(home, model.Selection{}, "sha256:current-writer", ""); err == nil || !strings.Contains(err.Error(), "run `yiz-ai install`") {
 		t.Fatalf("corrupt sync state persistence error = %v", err)
 	}
 }

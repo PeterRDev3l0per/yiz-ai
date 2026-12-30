@@ -13,11 +13,11 @@ import (
 )
 
 func TestIsolateProtectsOpenCodeWithMalformedInheritedEnv(t *testing.T) {
-	const launchEnv = "GENTLE_AI_TESTENV_RAW_ENV_LAUNCH"
+	const launchEnv = "YIZ_AI_TESTENV_RAW_ENV_LAUNCH"
 	if os.Getenv(launchEnv) == "1" {
 		// os/exec normalizes environments. execve preserves this non-empty
 		// entry without '=', as a Linux process can receive at startup.
-		env := append(os.Environ(), "GENTLE_AI_TESTENV_MALFORMED_ENTRY")
+		env := append(os.Environ(), "YIZ_AI_TESTENV_MALFORMED_ENTRY")
 		args := []string{os.Args[0], "-test.run=^TestIsolateProtectsExternalOpenCodeConfig$", "-test.v"}
 		if err := syscall.Exec(os.Args[0], args, env); err != nil {
 			t.Fatalf("raw environment exec: %v", err)

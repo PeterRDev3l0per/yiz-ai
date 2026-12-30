@@ -10,11 +10,11 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
 )
 
 // ModelPickerMode represents the current sub-mode of the model picker screen.
@@ -212,7 +212,7 @@ func (state *ModelPickerState) refreshRuntimeModels() {
 
 // SDDOrchestratorPhase is the persisted key for the OpenCode coordinator.
 // The name is retained for compatibility with existing callers and assignments.
-const SDDOrchestratorPhase = "gentle-orchestrator"
+const SDDOrchestratorPhase = "yiz-orchestrator"
 
 // ModelPickerRows returns the active OpenCode model assignment rows.
 func ModelPickerRows() []string {
@@ -220,11 +220,11 @@ func ModelPickerRows() []string {
 }
 
 func modelPickerRowsWithCustomIdentity(customAgents []string) []ModelPickerRow {
-	rows := make([]ModelPickerRow, 0, 1+1+len(opencode.GentleAIODDPhases())+1+len(opencode.JDPhases())+1+3+len(customAgents)+2)
+	rows := make([]ModelPickerRow, 0, 1+1+len(opencode.YizAIODDPhases())+1+len(opencode.JDPhases())+1+3+len(customAgents)+2)
 	rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: SDDOrchestratorPhase, AgentID: SDDOrchestratorPhase})
-	if len(opencode.GentleAIODDPhases()) > 0 {
-		rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- Gentle AI agents ---"})
-		for _, phase := range opencode.GentleAIODDPhases() {
+	if len(opencode.YizAIODDPhases()) > 0 {
+		rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindSeparator, Label: "--- yiz-ai agents ---"})
+		for _, phase := range opencode.YizAIODDPhases() {
 			rows = append(rows, ModelPickerRow{Kind: ModelPickerRowKindAgent, Label: phase, AgentID: phase})
 		}
 	}
@@ -288,7 +288,7 @@ func SeparatorRowIdx() int {
 		return -1
 	}
 	idx := 1
-	if odd := opencode.GentleAIODDPhases(); len(odd) > 0 {
+	if odd := opencode.YizAIODDPhases(); len(odd) > 0 {
 		idx += 1 + len(odd)
 	}
 	return idx
@@ -806,7 +806,7 @@ func renderPhaseList(
 		var label string
 		switch {
 		case identity.Kind == ModelPickerRowKindAgent && identity.AgentID == SDDOrchestratorPhase:
-			// "gentle-orchestrator" row — coordinator, individual assignment only
+			// "yiz-orchestrator" row — coordinator, individual assignment only
 			assignment, ok := assignments[SDDOrchestratorPhase]
 			if ok && assignment.ProviderID != "" {
 				provName, modelName := resolveNames(assignment, state)

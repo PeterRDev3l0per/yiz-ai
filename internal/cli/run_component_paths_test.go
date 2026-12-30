@@ -10,17 +10,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // Exercise the public post-apply boundaries with a real owned agent and ledger.
@@ -310,9 +310,9 @@ func TestNativeReviewPreservedAction(t *testing.T) {
 				"Keeping it unchanged is valid",
 				"back up this file and verify the backup",
 				"remove only this warned file",
-				"rerun your existing gentle-ai install or gentle-ai sync command",
+				"rerun your existing yiz-ai install or yiz-ai sync command",
 				"same runtime, scope, and model choices",
-				"Gentle AI will not adopt or delete it automatically",
+				"yiz-ai will not adopt or delete it automatically",
 			} {
 				if !strings.Contains(got, want) {
 					t.Errorf("action missing %q: %s", want, got)
@@ -345,7 +345,7 @@ func TestComponentPathsSDDIncludesSystemPromptForPromptFileAdapters(t *testing.T
 }
 
 // TestComponentPathsSDDExcludesSystemPromptForManagedOpenCodeAgents pins issue
-// #3975: the SDD injector scopes the orchestrator to the gentle-orchestrator
+// #3975: the SDD injector scopes the orchestrator to the yiz-orchestrator
 // agent in the settings file for OpenCode and Kilocode in every mode, so SDD
 // must not require, back up, or verify the AGENTS.md it never writes.
 func TestComponentPathsSDDExcludesSystemPromptForManagedOpenCodeAgents(t *testing.T) {
@@ -624,7 +624,7 @@ func TestComponentPathsSDDCodexIncludesHooksJSONOnlyForCodex(t *testing.T) {
 }
 
 // TestComponentPathsPermissionsCodexContributesNoPaths pins that the
-// Permission component claims nothing under ~/.codex. gentle-ai does not write
+// Permission component claims nothing under ~/.codex. yiz-ai does not write
 // Codex's permissions config — not a profile, and not the legacy cleanup that
 // used to strip one — so there is no injection target to verify and nothing to
 // snapshot for rollback. A path reappearing here would mean something started
@@ -682,10 +682,10 @@ func containsPath(paths []string, want string) bool {
 // the optional SDD component must still receive it (issue #1794).
 
 const (
-	routingOpenMarker  = "<!-- gentle-ai:" + agentguidance.RoutingSectionID + " -->"
-	routingCloseMarker = "<!-- /gentle-ai:" + agentguidance.RoutingSectionID + " -->"
+	routingOpenMarker  = "<!-- yiz-ai:" + agentguidance.RoutingSectionID + " -->"
+	routingCloseMarker = "<!-- /yiz-ai:" + agentguidance.RoutingSectionID + " -->"
 
-	legacyTriggerRulesOpenMarker = "<!-- gentle-ai:trigger-rules -->"
+	legacyTriggerRulesOpenMarker = "<!-- yiz-ai:trigger-rules -->"
 )
 
 // newTestInstallRuntime builds an install runtime whose resolved plan mirrors
@@ -784,7 +784,7 @@ func TestInstallRemoteAuthorizationIndependentOfComponents(t *testing.T) {
 			}
 			runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 			prompt := readTextFile(t, systemPromptFileFor(t, home, model.AgentClaudeCode))
-			if !strings.Contains(prompt, "<!-- gentle-ai:remote-authorization -->") {
+			if !strings.Contains(prompt, "<!-- yiz-ai:remote-authorization -->") {
 				t.Fatal("install omitted remote authorization without SDD/default persona")
 			}
 		})
@@ -822,7 +822,7 @@ func TestInstallRetainedAgentsWithoutSDD(t *testing.T) {
 			for _, name := range nativeagents.NativeAgentManifest[agent] {
 				path := filepath.Join(adapter.SubAgentsDir(home), name)
 				body := readTextFile(t, path)
-				if strings.HasPrefix(name, "review-") && name != "review-refuter.md" && strings.HasSuffix(name, ".md") && !strings.Contains(body, "GENTLE_AI_") {
+				if strings.HasPrefix(name, "review-") && name != "review-refuter.md" && strings.HasSuffix(name, ".md") && !strings.Contains(body, "YIZ_AI_") {
 					t.Fatalf("%s missing lens envelope markers", path)
 				}
 				first[path] = body
@@ -843,7 +843,7 @@ func TestInstallCodexSkillRegistryWithoutSDD(t *testing.T) {
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 	path := filepath.Join(home, ".codex", "hooks.json")
 	first := readTextFile(t, path)
-	if want := `gentle-ai skill-registry refresh`; !strings.Contains(first, want) {
+	if want := `yiz-ai skill-registry refresh`; !strings.Contains(first, want) {
 		t.Fatalf("missing %q in %s", want, path)
 	}
 	if strings.Contains(first, "telemetry") {
@@ -870,7 +870,7 @@ func TestInstallRoutingGuidanceIsIndependentOfSDDSelection(t *testing.T) {
 			if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, routingCloseMarker) || !strings.Contains(prompt, "Implementation Routing") {
 				t.Fatalf("routing guidance missing from %s:\n%s", tc.name, prompt)
 			}
-			if strings.Contains(prompt, "<!-- gentle-ai:sdd-orchestrator -->") {
+			if strings.Contains(prompt, "<!-- yiz-ai:sdd-orchestrator -->") {
 				t.Fatalf("retired SDD orchestration appeared in %s:\n%s", tc.name, prompt)
 			}
 		})
@@ -883,7 +883,7 @@ func TestInstallRoutingGuidanceSurvivesOpenCodePluginInstall(t *testing.T) {
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
 	runInstallInjectionSteps(t, newTestInstallRuntime(t, home, selection))
 	prompt := openCodeOrchestratorPrompt(t, home)
-	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, routingCloseMarker) || !strings.Contains(prompt, "<!-- gentle-ai:remote-authorization -->") {
+	if !strings.Contains(prompt, routingOpenMarker) || !strings.Contains(prompt, routingCloseMarker) || !strings.Contains(prompt, "<!-- yiz-ai:remote-authorization -->") {
 		t.Fatalf("OpenCode prompt lost routing or remote authorization:\n%s", prompt)
 	}
 	plugin := filepath.Join(home, ".config", "opencode", "plugins", "model-variants.ts")
@@ -1263,8 +1263,8 @@ func TestInstallPrepareRefusesUnsafeOpenCodeSettingsBeforeAnyMutation(t *testing
 		return "", errNotFound{}
 	}
 	for _, tc := range []struct{ name, content string }{
-		{"escaped touched key", `{"\u0061gent": {"gentle-orchestrator": {"prompt": "x"}}}`},
-		{"comment inside touched value", `{"agent": {/* user note */ "gentle-orchestrator": {"prompt": "x"}}}`},
+		{"escaped touched key", `{"\u0061gent": {"yiz-orchestrator": {"prompt": "x"}}}`},
+		{"comment inside touched value", `{"agent": {/* user note */ "yiz-orchestrator": {"prompt": "x"}}}`},
 		{"duplicate top-level keys", `{"agent": {}, "theme": 1, "theme": 2}`},
 		{"malformed document", "// interrupted user edit\n{\n  \"agent\": {\n"},
 	} {
@@ -1322,7 +1322,7 @@ func TestInstallPrepareValidationFollowsExistingContract(t *testing.T) {
 		t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
 		t.Setenv("OPENCODE_CONFIG_DIR", "")
 		settingsPath := filepath.Join(home, "xdg", "opencode", "opencode.jsonc")
-		before := "{\n  // user provider note\n  \"provider\": {\"local\": {\"models\": {\"m\": {},}}},\n  \"theme\": \"default\",\n  \"agent\": {\"gentle-orchestrator\": {\"prompt\": \"x\"}},\n}\n"
+		before := "{\n  // user provider note\n  \"provider\": {\"local\": {\"models\": {\"m\": {},}}},\n  \"theme\": \"default\",\n  \"agent\": {\"yiz-orchestrator\": {\"prompt\": \"x\"}},\n}\n"
 		mustWriteFile(t, settingsPath, []byte(before))
 
 		selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}}
@@ -1349,7 +1349,7 @@ func TestInstallPrepareValidationFollowsExistingContract(t *testing.T) {
 		setOpenCodeTestHome(t, home)
 		t.Setenv("OPENCODE_CONFIG_DIR", "")
 		projectPath := filepath.Join(workspace, "opencode.jsonc")
-		mustWriteFile(t, projectPath, []byte(`{"agent": {/* user note */ "gentle-orchestrator": {"prompt": "x"}}}`))
+		mustWriteFile(t, projectPath, []byte(`{"agent": {/* user note */ "yiz-orchestrator": {"prompt": "x"}}}`))
 
 		rt := newTestInstallRuntime(t, home, model.Selection{Agents: []model.AgentID{model.AgentOpenCode}})
 		rt.workspaceDir = workspace

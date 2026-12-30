@@ -7,12 +7,12 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 )
 
 // CodexModelPreset represents a named effort-tier preset for Codex per-phase
-// reasoning_effort assignments. Efforts are Gentle AI workload policy, not Codex defaults.
+// reasoning_effort assignments. Efforts are yiz-ai workload policy, not Codex defaults.
 type CodexModelPreset string
 
 const (

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mutationjournal"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mutationjournal"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // ─── Shared fixtures ────────────────────────────────────────────────────────

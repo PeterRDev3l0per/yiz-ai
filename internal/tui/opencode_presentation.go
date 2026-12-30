@@ -2,8 +2,8 @@ package tui
 
 import (
 	"context"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 )
 
 // Presentation evidence never changes runtime selection or installation policy.

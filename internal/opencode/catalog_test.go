@@ -154,7 +154,7 @@ func TestDiscoverCatalogRejectsUnknownVersionWithoutInvokingModels(t *testing.T)
 }
 
 func TestDiscoverCatalogRealV2(t *testing.T) {
-	if testing.Short() || os.Getenv("GENTLE_AI_TEST_OPENCODE_V2") == "" {
+	if testing.Short() || os.Getenv("YIZ_AI_TEST_OPENCODE_V2") == "" {
 		t.Skip("opt-in integration test requires an installed OpenCode V2 binary")
 	}
 	major, err := DetectRuntimeMajor(context.Background())
@@ -575,8 +575,8 @@ func TestMergeConfiguredCatalogMergesAndSortsVariants(t *testing.T) {
 // one model. Specific provider or model IDs vary per machine and must not be
 // asserted here, or the test breaks on every other host and in CI.
 func TestDiscoverCatalogLiveHostIntegration(t *testing.T) {
-	if testing.Short() || os.Getenv("GENTLE_AI_TEST_LIVE_HOST") == "" {
-		t.Skip("skipping live host integration test; set GENTLE_AI_TEST_LIVE_HOST=1 to run")
+	if testing.Short() || os.Getenv("YIZ_AI_TEST_LIVE_HOST") == "" {
+		t.Skip("skipping live host integration test; set YIZ_AI_TEST_LIVE_HOST=1 to run")
 	}
 	if _, err := exec.LookPath("opencode"); err != nil {
 		t.Skip("opencode binary not in PATH")
@@ -852,7 +852,7 @@ func main() {
 	} else {
 		t.Fatal("runCatalogCommand reader does not implement io.Closer")
 	}
-	matches, _ := filepath.Glob(filepath.Join(os.TempDir(), "gentle-ai-opencode-catalog-*"))
+	matches, _ := filepath.Glob(filepath.Join(os.TempDir(), "yiz-ai-opencode-catalog-*"))
 	if len(matches) != 0 {
 		t.Fatalf("catalog capture files left behind: %v", matches)
 	}

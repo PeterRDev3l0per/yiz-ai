@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 )
 
 // harness-continuity Delivery B (S6, S7, S8) shipped-policy checks through the
@@ -65,9 +65,9 @@ func TestRenderedOrchestratorsCarryNoKeyLearningsRitual(t *testing.T) {
 		}
 	}
 	for _, path := range []string{
-		"opencode/agents/gentle-ai-explore.md",
-		"opencode/agents/gentle-ai-worker.md",
-		"opencode/agents/gentle-ai-verify.md",
+		"opencode/agents/yiz-ai-explore.md",
+		"opencode/agents/yiz-ai-worker.md",
+		"opencode/agents/yiz-ai-verify.md",
 	} {
 		content, err := assets.Read(path)
 		if err != nil {
@@ -78,12 +78,12 @@ func TestRenderedOrchestratorsCarryNoKeyLearningsRitual(t *testing.T) {
 		}
 	}
 	// PRESERVE: the worker keeps its memory-owned learning rule.
-	worker, err := assets.Read("opencode/agents/gentle-ai-worker.md")
+	worker, err := assets.Read("opencode/agents/yiz-ai-worker.md")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(worker, "Use `mem_save` only when the parent supplies a validated project name") {
-		t.Error("gentle-ai-worker lost its memory-owned learning rule")
+		t.Error("yiz-ai-worker lost its memory-owned learning rule")
 	}
 }
 

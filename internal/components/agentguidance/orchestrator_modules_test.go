@@ -8,15 +8,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // #5256 T2a proves only the lossless construction of a Claude core plus
 // on-demand modules. Separate tests cover installation; nothing here
 // proves that a model reads a module when its pointer fires.
 
-const testModuleDir = "~/.claude/gentle-ai/orchestrator"
+const testModuleDir = "~/.claude/yiz-ai/orchestrator"
 
 // earlierClaudeModules stands for what an earlier release installed for Claude.
 var earlierClaudeModules = []orchestratorModule{
@@ -86,11 +86,11 @@ func TestOrchestratorModulesCarryCanonicalBodies(t *testing.T) {
 		}
 	}
 	writer := modules["writer"].content
-	if !strings.HasPrefix(writer, "# Gentle AI Orchestrator — Writer Module\n") {
+	if !strings.HasPrefix(writer, "# yiz-ai Orchestrator — Writer Module\n") {
 		t.Errorf("writer module heading = %q", strings.SplitN(writer, "\n", 2)[0])
 	}
 	for _, module := range bundle.modules {
-		if strings.Contains(module.content, orchestratorFragmentMarkerToken) || strings.Contains(module.content, "{{GENTLE_AI_") {
+		if strings.Contains(module.content, orchestratorFragmentMarkerToken) || strings.Contains(module.content, "{{YIZ_AI_") {
 			t.Errorf("%s carries a marker or template token", module.file)
 		}
 	}
@@ -192,7 +192,7 @@ func TestOrchestratorModuleCoreKeepsCriticalPolicy(t *testing.T) {
 }
 
 func TestBuildOrchestratorModulesAcceptsNativeAbsoluteBinding(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), ".claude", "gentle-ai", "orchestrator")
+	dir := filepath.Join(t.TempDir(), ".claude", "yiz-ai", "orchestrator")
 	bundle, err := buildOrchestratorModules(model.AgentClaudeCode, dir)
 	if err != nil {
 		t.Fatalf("buildOrchestratorModules(native absolute path) error = %v", err)
@@ -215,14 +215,14 @@ func TestBuildOrchestratorModulesRejectsUnsupportedBindings(t *testing.T) {
 
 		{"empty binding", model.AgentClaudeCode, "", errInvalidOrchestratorModuleDir},
 		{"blank binding", model.AgentClaudeCode, "   ", errInvalidOrchestratorModuleDir},
-		{"project-relative binding", model.AgentClaudeCode, ".claude/gentle-ai/orchestrator", errInvalidOrchestratorModuleDir},
+		{"project-relative binding", model.AgentClaudeCode, ".claude/yiz-ai/orchestrator", errInvalidOrchestratorModuleDir},
 		{"dot-relative binding", model.AgentClaudeCode, "./orchestrator", errInvalidOrchestratorModuleDir},
 		{"drive-relative binding", model.AgentClaudeCode, `C:orchestrator`, errInvalidOrchestratorModuleDir},
-		{"root-relative Windows binding", model.AgentClaudeCode, `\.claude\gentle-ai\orchestrator`, errInvalidOrchestratorModuleDir},
-		{"padded Windows binding", model.AgentClaudeCode, ` C:\home\.claude\gentle-ai\orchestrator`, errInvalidOrchestratorModuleDir},
+		{"root-relative Windows binding", model.AgentClaudeCode, `\.claude\yiz-ai\orchestrator`, errInvalidOrchestratorModuleDir},
+		{"padded Windows binding", model.AgentClaudeCode, ` C:\home\.claude\yiz-ai\orchestrator`, errInvalidOrchestratorModuleDir},
 		{"backtick Windows binding", model.AgentClaudeCode, "C:\\home\\.claude\\`orchestrator`", errInvalidOrchestratorModuleDir},
 		{"current-volume binding", model.AgentClaudeCode, `\orchestrator`, errInvalidOrchestratorModuleDir},
-		{"import binding", model.AgentClaudeCode, "@~/.claude/gentle-ai/orchestrator", errInvalidOrchestratorModuleDir},
+		{"import binding", model.AgentClaudeCode, "@~/.claude/yiz-ai/orchestrator", errInvalidOrchestratorModuleDir},
 		{"multiline binding", model.AgentClaudeCode, "~/.claude\n/orchestrator", errInvalidOrchestratorModuleDir},
 		{"backtick binding", model.AgentClaudeCode, "~/.claude/`x`", errInvalidOrchestratorModuleDir},
 	} {
@@ -262,9 +262,9 @@ func TestSplitOrchestratorModulesFailsClosed(t *testing.T) {
 			t.Fatalf("core = %q, want %q", bundle.core, wantCore)
 		}
 		wantModules := []orchestratorModule{
-			{name: "delegation", file: "orchestrator-delegation.md", content: "# Gentle AI Orchestrator — Delegation Module\n\n" +
+			{name: "delegation", file: "orchestrator-delegation.md", content: "# yiz-ai Orchestrator — Delegation Module\n\n" +
 				orchestratorModuleIntro + "\n## A\n\nA body\n\n## B\n\nB body\n\n```text\ncode\n```\n"},
-			{name: "skills", file: "orchestrator-skills.md", content: "# Gentle AI Orchestrator — Skills Module\n\n" +
+			{name: "skills", file: "orchestrator-skills.md", content: "# yiz-ai Orchestrator — Skills Module\n\n" +
 				orchestratorModuleIntro + "\n## C\n\nC body\n"},
 		}
 		if !reflect.DeepEqual(bundle.modules, wantModules) {
@@ -282,7 +282,7 @@ func TestSplitOrchestratorModulesFailsClosed(t *testing.T) {
 	}{
 		{name: "decoder rejects a duplicate fragment", doc: valid + fragment("delegation.a", "again\n"), want: "duplicate"},
 		{name: "decoder rejects a missing fragment", doc: "# Core\n" + fragment("delegation.a", "A\n") + fragment("delegation.b", "B\n"), want: "missing"},
-		{name: "unresolved placeholder", doc: valid + "{{GENTLE_AI_ODD_SECTION:X}}\n", want: "unresolved"},
+		{name: "unresolved placeholder", doc: valid + "{{YIZ_AI_ODD_SECTION:X}}\n", want: "unresolved"},
 		{name: "unknown module", doc: valid, specs: append(append([]orchestratorFragmentSpec{}, specs...), orchestratorFragmentSpec{id: "bogus.x", title: "X", reason: "x"}), want: "unknown module"},
 		{name: "duplicate spec", doc: valid, specs: append(append([]orchestratorFragmentSpec{}, specs...), specs[0]), want: "duplicate or incomplete"},
 		{name: "spec without reason", doc: valid, specs: []orchestratorFragmentSpec{specs[0], specs[1], {id: "delegation.b", title: "B"}}, want: "duplicate or incomplete"},

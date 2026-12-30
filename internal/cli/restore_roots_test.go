@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 )
 
 // redirectedAppDataCLIHome isolates the restore home and redirects %APPDATA%
@@ -51,7 +51,7 @@ func readCLIRestoreFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-// TestRestoreManagedBackupRestoresRedirectedAppData: `gentle-ai restore` of a
+// TestRestoreManagedBackupRestoresRedirectedAppData: `yiz-ai restore` of a
 // manifest whose gga entries live under a redirected %APPDATA% restores them.
 func TestRestoreManagedBackupRestoresRedirectedAppData(t *testing.T) {
 	home, appData := redirectedAppDataCLIHome(t, "windows")
@@ -114,7 +114,7 @@ func TestRestoreManagedBackupRefusesEntryOutsideEveryRoot(t *testing.T) {
 
 // TestStandaloneRestoreRefusesTempEntryUnderLocalAppData reproduces the
 // real-Windows runner: the temp directory lives under %LOCALAPPDATA%, outside a
-// temp HOME, and `gentle-ai restore` refuses an entry there with the home-only
+// temp HOME, and `yiz-ai restore` refuses an entry there with the home-only
 // message, exactly like TestStandaloneRestoreRefusesEntryOutsideWorkspaceAndHome.
 func TestStandaloneRestoreRefusesTempEntryUnderLocalAppData(t *testing.T) {
 	home := standaloneRestoreHome(t)
@@ -128,7 +128,7 @@ func TestStandaloneRestoreRefusesTempEntryUnderLocalAppData(t *testing.T) {
 
 	path := filepath.Join(profile, "AppData", "Local", "Temp", "003", "outside.json")
 	writeCLIRestoreFile(t, path, "before")
-	if _, err := backup.NewSnapshotter().Create(filepath.Join(home, ".gentle-ai", "backups", "local-temp"), []string{path}); err != nil {
+	if _, err := backup.NewSnapshotter().Create(filepath.Join(home, ".yiz-ai", "backups", "local-temp"), []string{path}); err != nil {
 		t.Fatal(err)
 	}
 	writeCLIRestoreFile(t, path, "after")

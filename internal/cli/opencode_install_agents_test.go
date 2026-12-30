@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 )
 
 // openCodeInstallParityAgentNames is the OpenCode agent set: the v3.7.0 Judgment Day roles
 // (#4471). OpenCode never received review-validator (it hosts no provider relay)
-// nor the gentle-ai-* ODD trio (its orchestrator routes to native
+// nor the yiz-ai-* ODD trio (its orchestrator routes to native
 // delegation), and it receives no review agent at all because receipt-driven
 // development ships only to its own runtimes.
 var openCodeInstallParityAgentNames = []string{
@@ -18,7 +18,7 @@ var openCodeInstallParityAgentNames = []string{
 }
 
 // openCodeInstallRetiredReviewAgentNames are the RDD agents earlier releases installed on
-// OpenCode; upgrades remove the entries Gentle AI owns.
+// OpenCode; upgrades remove the entries yiz-ai owns.
 var openCodeInstallRetiredReviewAgentNames = []string{
 	"review-risk", "review-readability", "review-reliability", "review-resilience",
 	"review-refuter", "review-validator",
@@ -55,7 +55,7 @@ func assertOpenCodeParityAgents(t *testing.T, agents map[string]any) {
 			t.Fatalf("OpenCode agent %q missing permission: %#v", name, entry)
 		}
 	}
-	for _, name := range append([]string{"gentle-ai-explore", "gentle-ai-verify", "gentle-ai-worker"}, openCodeInstallRetiredReviewAgentNames...) {
+	for _, name := range append([]string{"yiz-ai-explore", "yiz-ai-verify", "yiz-ai-worker"}, openCodeInstallRetiredReviewAgentNames...) {
 		if _, ok := agents[name]; ok {
 			t.Fatalf("OpenCode must not install %q", name)
 		}
@@ -66,22 +66,22 @@ func assertOpenCodeParityAgents(t *testing.T, agents map[string]any) {
 			t.Fatalf("OpenCode agent %q still carries __managed_by (#4471): %#v", name, entry)
 		}
 	}
-	orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
+	orchestrator, _ := agents["yiz-orchestrator"].(map[string]any)
 	permission, _ := orchestrator["permission"].(map[string]any)
 	// OpenCode shares the OpenCode permission defaults and the orchestrator prompt
 	// that relays blocking prompts through the native question tool (#4816).
 	if permission["question"] != "allow" {
-		t.Fatalf("OpenCode gentle-orchestrator permission.question = %#v, want \"allow\"", permission["question"])
+		t.Fatalf("OpenCode yiz-orchestrator permission.question = %#v, want \"allow\"", permission["question"])
 	}
 	task, _ := permission["task"].(map[string]any)
 	for _, name := range openCodeInstallParityAgentNames {
 		if task[name] != "allow" {
-			t.Fatalf("OpenCode gentle-orchestrator does not allow delegating to %q: %#v", name, task)
+			t.Fatalf("OpenCode yiz-orchestrator does not allow delegating to %q: %#v", name, task)
 		}
 	}
 	for _, name := range openCodeInstallRetiredReviewAgentNames {
 		if _, ok := task[name]; ok {
-			t.Fatalf("OpenCode gentle-orchestrator still delegates to RDD agent %q: %#v", name, task)
+			t.Fatalf("OpenCode yiz-orchestrator still delegates to RDD agent %q: %#v", name, task)
 		}
 	}
 }

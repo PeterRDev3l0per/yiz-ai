@@ -4,7 +4,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
 )
 
 // acquireCooperativeLock backs the cooperative contract with filelock, the one

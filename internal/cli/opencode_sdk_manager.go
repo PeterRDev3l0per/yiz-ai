@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 // openCodeRuntimeMajorForManagedAssets fails closed when the runtime is
@@ -28,7 +28,7 @@ func openCodeRuntimeMajorForManagedAssets() (opencodeactivation.RuntimeMajor, er
 func openCodeRuntimeVersionForManagedAssets() (opencodeactivation.RuntimeEvidence, error) {
 	version, err := opencodeactivation.DetectRuntimeEvidence(context.Background())
 	if err != nil {
-		return opencodeactivation.RuntimeEvidence{}, fmt.Errorf("%w; Gentle AI could not choose V1 or V2 managed OpenCode plugins; make sure `opencode --version` succeeds in this shell (install, update, or add OpenCode to PATH), or deselect OpenCode, then retry", err)
+		return opencodeactivation.RuntimeEvidence{}, fmt.Errorf("%w; yiz-ai could not choose V1 or V2 managed OpenCode plugins; make sure `opencode --version` succeeds in this shell (install, update, or add OpenCode to PATH), or deselect OpenCode, then retry", err)
 	}
 	return version, nil
 }

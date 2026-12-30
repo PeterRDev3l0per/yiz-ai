@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 var codexModuleOptions = RoutingOptions{CodexGlobalModules: true}
@@ -16,7 +16,7 @@ var codexModuleOptions = RoutingOptions{CodexGlobalModules: true}
 func TestCodexModuleDeliveryReconstructsAndInstallsReachableModules(t *testing.T) {
 	home := t.TempDir()
 	configDir := filepath.Join(home, ".codex")
-	moduleDir := filepath.Join(configDir, "gentle-ai", "orchestrator")
+	moduleDir := filepath.Join(configDir, "yiz-ai", "orchestrator")
 	bundle, err := buildOrchestratorModules(model.AgentCodex, moduleDir)
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestCodexModuleDeliveryRejectsModifiedModuleWithoutChangingData(t *testing.
 	if _, err := InjectRoutingWithOptions(home, model.AgentCodex, codexModuleOptions); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(home, ".codex", "gentle-ai", "orchestrator", "orchestrator-skills.md")
+	path := filepath.Join(home, ".codex", "yiz-ai", "orchestrator", "orchestrator-skills.md")
 	if err := os.WriteFile(path, []byte("user customization\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestCodexModuleTransactionRollsBackCoreAndModules(t *testing.T) {
 	if err := os.WriteFile(corePath, []byte("user rules\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	bundle, err := buildOrchestratorModules(model.AgentCodex, filepath.Join(configDir, "gentle-ai", "orchestrator"))
+	bundle, err := buildOrchestratorModules(model.AgentCodex, filepath.Join(configDir, "yiz-ai", "orchestrator"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,8 +10,8 @@ import (
 // TestMain gives the suite an empty home: the confirm screens read the saved
 // telemetry choice and save a changed one.
 func TestMain(m *testing.M) {
-	_ = os.Unsetenv("GENTLE_AI_HOME")
-	home, err := os.MkdirTemp("", "gentle-ai-tui-home-")
+	_ = os.Unsetenv("YIZ_AI_HOME")
+	home, err := os.MkdirTemp("", "yiz-ai-tui-home-")
 	if err != nil {
 		panic(err)
 	}

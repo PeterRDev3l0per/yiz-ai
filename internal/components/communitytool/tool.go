@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 type Availability string
@@ -122,7 +122,7 @@ type InstallOptions struct {
 	// ForceCommunityTools is the user's opt-in to reinstall the tool at
 	// @latest and re-run the reconcile even when the installed CLI is
 	// available and already meets codeGraphUpstreamVersion. It is never
-	// derived: only `gentle-ai install --force-community-tools` sets it.
+	// derived: only `yiz-ai install --force-community-tools` sets it.
 	ForceCommunityTools bool
 }
 
@@ -236,7 +236,7 @@ func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options I
 		targets = nil
 		droppedBlindTargets = true
 		versionGapHint = fmt.Sprintf(
-			"CodeGraph %s is older than the %s target contract Gentle AI is written against, so agent targets were left to CodeGraph's own detection. Run `npm install -g @colbymchenry/codegraph@latest` (or `pnpm add -g @colbymchenry/codegraph@latest`) and rerun Gentle AI to get explicit target selection.",
+			"CodeGraph %s is older than the %s target contract yiz-ai is written against, so agent targets were left to CodeGraph's own detection. Run `npm install -g @colbymchenry/codegraph@latest` (or `pnpm add -g @colbymchenry/codegraph@latest`) and rerun yiz-ai to get explicit target selection.",
 			installedVersion, codeGraphUpstreamVersion)
 	}
 	commands := make([][]string, 0, 2)
@@ -307,7 +307,7 @@ func InstallWithOptions(id model.CommunityToolID, workspaceDir string, options I
 	}
 	if droppedBlindTargets {
 		result.ManualActions = append(result.ManualActions, fmt.Sprintf(
-			"CodeGraph was upgraded from %s, which is older than the %s target contract Gentle AI is written against, so agent targets were left to CodeGraph's own detection on this run; rerun Gentle AI to restore explicit target selection.",
+			"CodeGraph was upgraded from %s, which is older than the %s target contract yiz-ai is written against, so agent targets were left to CodeGraph's own detection on this run; rerun yiz-ai to restore explicit target selection.",
 			installedVersion, codeGraphUpstreamVersion))
 	}
 	result.ManualActions = append(result.ManualActions, "CodeGraph CLI was installed and supported agents were connected. Project indexes will be created automatically when an enabled agent opens inside a project.")
@@ -583,10 +583,10 @@ func detectCodeGraphPackageManager(detector Detector) (string, error) {
 	if _, err := detector.LookPath("pnpm"); err == nil {
 		globalBin, binErr := codeGraphPnpmGlobalBin()
 		if binErr != nil {
-			return "", fmt.Errorf("CodeGraph installation found pnpm, but pnpm global installs are not ready. Run `pnpm setup`, restart your shell, then rerun Gentle AI: %w", binErr)
+			return "", fmt.Errorf("CodeGraph installation found pnpm, but pnpm global installs are not ready. Run `pnpm setup`, restart your shell, then rerun yiz-ai: %w", binErr)
 		}
 		if globalBin == "" {
-			return "", fmt.Errorf("CodeGraph installation found pnpm, but `pnpm bin -g` returned an empty global binary directory. Run `pnpm setup`, restart your shell, then rerun Gentle AI")
+			return "", fmt.Errorf("CodeGraph installation found pnpm, but `pnpm bin -g` returned an empty global binary directory. Run `pnpm setup`, restart your shell, then rerun yiz-ai")
 		}
 		return "pnpm", nil
 	}

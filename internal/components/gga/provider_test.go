@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestInjectProviderPreservation(t *testing.T) {
@@ -154,7 +154,7 @@ func TestInjectProviderRefusal(t *testing.T) {
 				if res.ConfigCreationSkipped != (original == "") {
 					t.Fatalf("incorrect creation skip status: %+v", res)
 				}
-				if len(res.Notices) != 1 || !strings.Contains(res.Notices[0], "rerun gentle-ai sync") {
+				if len(res.Notices) != 1 || !strings.Contains(res.Notices[0], "rerun yiz-ai sync") {
 					t.Fatalf("missing actionable notice: %v", res.Notices)
 				}
 				if i == 1 && res.AgentsChanged {
@@ -263,7 +263,7 @@ func TestInjectProviderShellWhitespace(t *testing.T) {
 						if err != nil || string(got) != original {
 							t.Fatalf("unsafe whitespace rewritten: %q (%v)", got, err)
 						}
-						want := fmt.Sprintf("GGA config unchanged: %s contains ambiguous, dynamic, duplicate or unsupported assignments. Set one literal PROVIDER assignment in a simple assignment-only config, then rerun gentle-ai sync; no shell was evaluated.", path)
+						want := fmt.Sprintf("GGA config unchanged: %s contains ambiguous, dynamic, duplicate or unsupported assignments. Set one literal PROVIDER assignment in a simple assignment-only config, then rerun yiz-ai sync; no shell was evaluated.", path)
 						if len(res.Notices) != 1 || res.Notices[0] != want || res.ConfigChanged || res.ConfigFile != "" || res.ConfigCreationSkipped {
 							t.Fatalf("unsafe whitespace not skipped: %+v", res)
 						}

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	componentuninstall "github.com/gentleman-programming/gentle-ai/v5/internal/components/uninstall"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	componentuninstall "github.com/PeterRDev3l0per/yiz-ai/internal/components/uninstall"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestRenderUninstallResultIncludesManualCleanup(t *testing.T) {
@@ -26,7 +26,7 @@ func TestRenderUninstallResultIncludesManualCleanup(t *testing.T) {
 }
 
 func TestRenderUninstallResultFailureShowsManualActions(t *testing.T) {
-	const action = "Inspect /home/u/.claude/CLAUDE.md and /home/u/.claude/gentle-ai/orchestrator before rerunning the uninstall"
+	const action = "Inspect /home/u/.claude/CLAUDE.md and /home/u/.claude/yiz-ai/orchestrator before rerunning the uninstall"
 	for _, actions := range [][]string{{action}, nil} {
 		result := componentuninstall.Result{FailedAgents: []model.AgentID{model.AgentClaudeCode}, ManualActions: actions}
 		result.Manifest.ID = "backup-test"

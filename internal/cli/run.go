@@ -18,35 +18,35 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
-	codexagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	opencodeagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agenthooks"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mcp"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeplugin"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencoderuntimeplugins"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/permissions"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/verify"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
+	codexagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
+	opencodeagent "github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeplugin"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/verify"
 )
 
 type InstallResult struct {
@@ -115,9 +115,9 @@ var (
 	probeEngramProtocolFlag        = engram.ProbeProtocolFlag
 	probeEngramProtocolFlagCommand = engram.ProbeProtocolFlagCommand
 
-	// AppVersion is the gentle-ai version that will be written into backup manifests.
+	// AppVersion is the yiz-ai version that will be written into backup manifests.
 	// It is set by app.go before any CLI operation so that every backup created during
-	// an install or sync records which version of gentle-ai made it.
+	// an install or sync records which version of yiz-ai made it.
 	// Default "dev" matches the ldflags default in app.Version.
 	AppVersion = "dev"
 )
@@ -314,7 +314,7 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 		agentIDs = append(agentIDs, string(a))
 	}
 
-	// When the user ran `gentle-ai install --agent X` (explicit agent flag),
+	// When the user ran `yiz-ai install --agent X` (explicit agent flag),
 	// merge into the existing state so that previously installed agents and
 	// model assignments are preserved. A full install (no --agent flag) keeps
 	// overwrite semantics so the TUI selection is the source of truth.
@@ -402,7 +402,7 @@ func mergeFullInstallState(existing, fresh state.InstallState) state.InstallStat
 }
 
 // mergeExplicitAgentInstallState merges a fresh single-agent install's state
-// into the previously persisted ~/.gentle-ai/state.json (so `install --agent
+// into the previously persisted ~/.yiz-ai/state.json (so `install --agent
 // X` preserves other previously installed agents and model assignments).
 //
 // When the existing state file is simply absent (first install, or an agent
@@ -514,7 +514,7 @@ func withReadyAgentRunNote(report verify.Report, resolved planner.ResolvedPlan) 
 
 // withFailedVerificationNote replaces the generic verify.VerificationIssuesMessage
 // with one naming the concrete command that retries the install for the
-// agents that were actually resolved this run: `gentle-ai install --agent
+// agents that were actually resolved this run: `yiz-ai install --agent
 // <agent1>,<agent2>`. There is no `repair` case in the CLI dispatcher
 // (internal/app/app.go), so the old generic text named a command that could
 // never succeed -- a false continuation worse than no note at all.
@@ -533,7 +533,7 @@ func withFailedVerificationNote(report verify.Report, resolved planner.ResolvedP
 	for i, agent := range resolved.Agents {
 		names[i] = string(agent)
 	}
-	report.FinalNote = verify.VerificationIssuesMessageForCommand("gentle-ai install --agent " + strings.Join(names, ","))
+	report.FinalNote = verify.VerificationIssuesMessageForCommand("yiz-ai install --agent " + strings.Join(names, ","))
 	return report
 }
 
@@ -1020,7 +1020,7 @@ func (s nativeAgentStep) Run() error {
 }
 
 func nativeAgentPreservedAction(path string) string {
-	return fmt.Sprintf("Native agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing gentle-ai install or gentle-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. Gentle AI will not adopt or delete it automatically.", path)
+	return fmt.Sprintf("Native agent %s was preserved, not updated: ownership cannot be verified (missing ledger entry or differing recorded hash). This does not mean you customized the file. Keeping it unchanged is valid. To opt into management, back up this file and verify the backup, remove only this warned file, then rerun your existing yiz-ai install or yiz-ai sync command with the same runtime, scope, and model choices. See docs/rollback.md for per-file recovery. yiz-ai will not adopt or delete it automatically.", path)
 }
 
 type managedOpenCodePluginsInstallStep struct {
@@ -1086,7 +1086,7 @@ func OpenCodeSDKInstallProposal(homeDir string) (*OpenCodeSDKConsent, error) {
 		} else if manager == "" {
 			manager = "npm"
 		}
-		return nil, fmt.Errorf("automatic OpenCode SDK install refused: %w; OpenCode V2 requires %s; run `%s` manually, then retry Gentle AI%s", err, openCodeSDKRequirement(config, dependency), openCodeSDKInstallContinuation(runtime.GOOS, config, manager, dependency), openCodeSDKPeerConflictHint(runtime.GOOS, config, manager, dependency))
+		return nil, fmt.Errorf("automatic OpenCode SDK install refused: %w; OpenCode V2 requires %s; run `%s` manually, then retry yiz-ai%s", err, openCodeSDKRequirement(config, dependency), openCodeSDKInstallContinuation(runtime.GOOS, config, manager, dependency), openCodeSDKPeerConflictHint(runtime.GOOS, config, manager, dependency))
 	}
 	executable, err := cmdLookPath("npm")
 	if err != nil {
@@ -1098,7 +1098,7 @@ func OpenCodeSDKInstallProposal(homeDir string) (*OpenCodeSDKConsent, error) {
 	}
 	if blocker := openCodeSDKIsolationBlocker(executable, physicalExe); blocker != "" {
 		// refusal:by-design world-action: credential isolation stays mandatory, so a manager that needs the user's shell environment runs manually
-		return nil, fmt.Errorf("automatic OpenCode SDK install refused: npm on PATH %s and cannot run in the credential-isolated installer environment; run `%s` manually in your normal shell, then retry Gentle AI", blocker, openCodeSDKInstallContinuation(runtime.GOOS, config, "npm", dependency))
+		return nil, fmt.Errorf("automatic OpenCode SDK install refused: npm on PATH %s and cannot run in the credential-isolated installer environment; run `%s` manually in your normal shell, then retry yiz-ai", blocker, openCodeSDKInstallContinuation(runtime.GOOS, config, "npm", dependency))
 	}
 	exeDigest, err := openCodeSDKExecutableDigest(physicalExe)
 	if err != nil {
@@ -1348,7 +1348,7 @@ func (s openCodePluginDependencyPreflightStep) Run() error {
 		}
 		if !openCodeSDKInstalled(config, dependency) {
 			// refusal:by-design world-action: the external manager did not materialize the requested package
-			return fmt.Errorf("%s SDK install verification failed: %s completed without materializing %s in %s; package-manager changes are not covered by Gentle AI rollback; run `%s` manually in your normal shell, then retry", proposal.Manager, proposal.Manager, dependency, config, openCodeSDKInstallContinuation(runtime.GOOS, config, proposal.Manager, dependency))
+			return fmt.Errorf("%s SDK install verification failed: %s completed without materializing %s in %s; package-manager changes are not covered by the installer rollback; run `%s` manually in your normal shell, then retry", proposal.Manager, proposal.Manager, dependency, config, openCodeSDKInstallContinuation(runtime.GOOS, config, proposal.Manager, dependency))
 		}
 		return nil
 	}
@@ -1357,10 +1357,10 @@ func (s openCodePluginDependencyPreflightStep) Run() error {
 		location := openCodeSDKInstallContinuation(runtime.GOOS, config, "npm", dependency)
 		if runtime.GOOS == "windows" {
 			// refusal:by-design world-action: PowerShell must run the displayed manual install
-			return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; in PowerShell run: %s; then retry Gentle AI", requirement, location)
+			return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; in PowerShell run: %s; then retry yiz-ai", requirement, location)
 		}
 		// refusal:by-design world-action: the operator must run the displayed manual install
-		return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; run `%s`, then retry Gentle AI", requirement, location)
+		return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; run `%s`, then retry yiz-ai", requirement, location)
 	}
 	manager := openCodePluginPackageManager(config)
 	if manager == "" {
@@ -1381,10 +1381,10 @@ func (s openCodePluginDependencyPreflightStep) Run() error {
 	hint := openCodeSDKPeerConflictHint(runtime.GOOS, config, manager, dependency)
 	if runtime.GOOS == "windows" {
 		// refusal:by-design world-action: this command is generated for PowerShell, not cmd.exe
-		return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; in PowerShell run: %s; then retry Gentle AI%s", requirement, location, hint)
+		return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; in PowerShell run: %s; then retry yiz-ai%s", requirement, location, hint)
 	}
 	// refusal:by-design world-action: the runnable package-manager command is selected from the user's package ownership and quoted config path at runtime
-	return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; run `%s`, then retry Gentle AI%s", requirement, location, hint)
+	return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; run `%s`, then retry yiz-ai%s", requirement, location, hint)
 }
 
 // #5208: a config that predates V2 keeps the V1 SDK and its peer-installed
@@ -1434,10 +1434,10 @@ func openCodeSDKManualBunError(config, dependency string) error {
 	location := openCodeSDKInstallContinuation(runtime.GOOS, config, "bun", dependency)
 	if runtime.GOOS == "windows" {
 		// refusal:by-design world-action: Bun-owned packages require an operator-run PowerShell continuation
-		return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; Bun-owned packages cannot be provisioned automatically; in PowerShell run: %s; then retry Gentle AI", openCodeSDKRequirement(config, dependency), location)
+		return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; Bun-owned packages cannot be provisioned automatically; in PowerShell run: %s; then retry yiz-ai", openCodeSDKRequirement(config, dependency), location)
 	}
 	// refusal:by-design world-action: Bun-owned packages require an operator-run continuation
-	return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; Bun-owned packages cannot be provisioned automatically; run `%s`, then retry Gentle AI", openCodeSDKRequirement(config, dependency), location)
+	return fmt.Errorf("OpenCode V2 requires %s before managed plugins can be written; Bun-owned packages cannot be provisioned automatically; run `%s`, then retry yiz-ai", openCodeSDKRequirement(config, dependency), location)
 }
 
 // The process receives no ambient package-manager auth, user configuration,
@@ -1465,7 +1465,7 @@ func openCodeSDKRunApprovedManager(proposal *OpenCodeSDKConsent) error {
 		return fmt.Errorf("OpenCode package manager executable changed before launch; review it again and retry")
 	}
 	if err := openCodeSDKCheckProjectConfig(proposal.ConfigDir); err != nil {
-		return fmt.Errorf("automatic OpenCode SDK install refused: %w; run `%s` manually, then retry Gentle AI", err, openCodeSDKInstallContinuation(runtime.GOOS, proposal.ConfigDir, proposal.Manager, proposal.Dependency))
+		return fmt.Errorf("automatic OpenCode SDK install refused: %w; run `%s` manually, then retry yiz-ai", err, openCodeSDKInstallContinuation(runtime.GOOS, proposal.ConfigDir, proposal.Manager, proposal.Dependency))
 	}
 	state, err := openCodeSDKPackageState(proposal.ConfigDir)
 	if err != nil || state != proposal.stateSignature {
@@ -1481,9 +1481,9 @@ func openCodeSDKRunApprovedManager(proposal *OpenCodeSDKConsent) error {
 		return fmt.Errorf("OpenCode SDK config directory changed before launch; review it again and retry")
 	}
 	if err := openCodeSDKCheckProjectConfig(proposal.ConfigDir); err != nil {
-		return fmt.Errorf("automatic OpenCode SDK install refused: %w; run `%s` manually, then retry Gentle AI", err, openCodeSDKInstallContinuation(runtime.GOOS, proposal.ConfigDir, proposal.Manager, proposal.Dependency))
+		return fmt.Errorf("automatic OpenCode SDK install refused: %w; run `%s` manually, then retry yiz-ai", err, openCodeSDKInstallContinuation(runtime.GOOS, proposal.ConfigDir, proposal.Manager, proposal.Dependency))
 	}
-	isolated, err := os.MkdirTemp("", "gentle-ai-opencode-sdk-")
+	isolated, err := os.MkdirTemp("", "yiz-ai-opencode-sdk-")
 	if err != nil {
 		return fmt.Errorf("prepare isolated SDK installer environment: %w", err)
 	}
@@ -1502,7 +1502,7 @@ func openCodeSDKRunApprovedManager(proposal *OpenCodeSDKConsent) error {
 	// Never reflect raw command errors or output: both may embed credentials.
 	// Only the failure class (start, exit code, signal, deadline) is reported.
 	// refusal:by-design world-action: package manager failed without exposing its possibly sensitive output
-	return fmt.Errorf("%s SDK install failed: %s %s; package-manager changes are not covered by Gentle AI rollback; run `%s` manually in your normal shell, then retry", proposal.Manager, proposal.Manager, openCodeSDKFailureClass(err, ctx.Err(), openCodeSDKInstallTimeout), openCodeSDKInstallContinuation(runtime.GOOS, proposal.ConfigDir, proposal.Manager, proposal.Dependency))
+	return fmt.Errorf("%s SDK install failed: %s %s; package-manager changes are not covered by the installer rollback; run `%s` manually in your normal shell, then retry", proposal.Manager, proposal.Manager, openCodeSDKFailureClass(err, ctx.Err(), openCodeSDKInstallTimeout), openCodeSDKInstallContinuation(runtime.GOOS, proposal.ConfigDir, proposal.Manager, proposal.Dependency))
 }
 
 func openCodeSDKIsolatedEnv(isolated string, proposal *OpenCodeSDKConsent) []string {
@@ -1780,9 +1780,9 @@ func installOpenCodeDelegationPermissions(settingsPath string, agent model.Agent
 	}
 	task := map[string]any{}
 	agents, _ := root["agent"].(map[string]any)
-	orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
+	orchestrator, _ := agents["yiz-orchestrator"].(map[string]any)
 	current, _ := orchestrator["permission"].(map[string]any)
-	// Delegate only to Gentle AI agents: without a wildcard deny the
+	// Delegate only to yiz-ai agents: without a wildcard deny the
 	// orchestrator can pick OpenCode's built-in explore/general subagents,
 	// which lack the skill tool. OpenCode applies the last matching rule, and
 	// "*" sorts before every agent name, so the wildcard precedes the grants.
@@ -1798,7 +1798,7 @@ func installOpenCodeDelegationPermissions(settingsPath string, agent model.Agent
 		permission["question"] = "allow"
 	}
 	roles := map[string]any{
-		"gentle-orchestrator": map[string]any{"permission": permission},
+		"yiz-orchestrator": map[string]any{"permission": permission},
 	}
 	overlay, err := json.Marshal(map[string]any{"agent": roles})
 	if err != nil {
@@ -1820,7 +1820,7 @@ func installOpenCodeDelegationPermissions(settingsPath string, agent model.Agent
 // `tools` into permissions its `permission` map overrides.
 func userDeniesQuestion(root, orchestrator map[string]any) bool {
 	nativeAgents, _ := root["agents"].(map[string]any)
-	native, _ := nativeAgents["gentle-orchestrator"].(map[string]any)
+	native, _ := nativeAgents["yiz-orchestrator"].(map[string]any)
 	for _, scope := range []map[string]any{root, orchestrator, native} {
 		permission := scope["permission"]
 		if permission == "deny" {
@@ -1868,7 +1868,7 @@ func installOpenCodeFamilyParityAgents(settingsPath string, agent model.AgentID)
 	root, _ := filemerge.UnmarshalJSONObject(raw)
 	agents, _ := root["agent"].(map[string]any)
 	for _, spec := range specs {
-		if spec.Name == "gentle-ai-worker" {
+		if spec.Name == "yiz-ai-worker" {
 			if existing, present := agents[spec.Name]; present {
 				entry, ok := existing.(map[string]any)
 				if !ok {
@@ -1987,7 +1987,7 @@ type prepareBackupStep struct {
 	source      backup.BackupSource
 	description string
 
-	// appVersion is the gentle-ai version that created this backup.
+	// appVersion is the yiz-ai version that created this backup.
 	// When set, it is written into the manifest as CreatedByVersion.
 	appVersion string
 }
@@ -2028,7 +2028,7 @@ func (s prepareBackupStep) Run() error {
 			if manifest, duplicate, dupErr := backup.DuplicateManifest(s.backupRoot, checksum); dupErr != nil {
 				log.Printf("backup: check duplicate: %v", dupErr)
 			} else if duplicate && manifestTargetsMatch(manifest, s.targets) {
-				rollbackDir, err := os.MkdirTemp("", "gentle-ai-rollback-*")
+				rollbackDir, err := os.MkdirTemp("", "yiz-ai-rollback-*")
 				if err != nil {
 					return fmt.Errorf("create transaction snapshot directory: %w", err)
 				}
@@ -2217,7 +2217,7 @@ func (s agentInstallStep) ID() string {
 	return s.id
 }
 
-// Run does nothing: gentle-ai never installs an agent's own runtime. The step
+// Run does nothing: yiz-ai never installs an agent's own runtime. The step
 // keeps one entry per selected agent in the plan.
 func (s agentInstallStep) Run() error {
 	return nil
@@ -2502,7 +2502,7 @@ func (s componentApplyStep) Run() error {
 		// Probe --protocol support once before the adapter loop (Decision 4),
 		// but only when at least one selected adapter will actually attempt
 		// `engram setup` under setupMode (JD-013): under
-		// GENTLE_AI_ENGRAM_SETUP_MODE=off, ShouldAttemptSetup is false for
+		// YIZ_AI_ENGRAM_SETUP_MODE=off, ShouldAttemptSetup is false for
 		// every adapter, no setup invocation ever happens, and the probe's
 		// result would never be used — so skip the (up to 5s) probe
 		// entirely rather than run it unconditionally.
@@ -2924,7 +2924,7 @@ func resolveEngramInstalledPath(profile system.PlatformProfile) (string, bool) {
 // GGAHomebrewDeferredAction is the manual action recorded when a GGA install is
 // skipped because Homebrew is not available. Completion renderers use it to
 // avoid reporting that GGA was installed.
-const GGAHomebrewDeferredAction = "gga was not installed because Homebrew is not available. Install Homebrew (https://brew.sh), then run `gentle-ai install --component gga`."
+const GGAHomebrewDeferredAction = "gga was not installed because Homebrew is not available. Install Homebrew (https://brew.sh), then run `yiz-ai install --component gga`."
 
 // homebrewAvailable reports whether brew is on PATH or at a standard Homebrew
 // prefix, the same locations resolveBrewCommand uses.
@@ -3008,7 +3008,7 @@ func runCommandSequenceWithProgress(commands [][]string, progress pipeline.Progr
 }
 
 // homebrewNoSideEffectEnv are the environment variables executeCommand adds
-// to a brew invocation so gentle-ai's own tap/install/reinstall steps never
+// to a brew invocation so yiz-ai's own tap/install/reinstall steps never
 // trigger Homebrew's slow, network-dependent auto-update or its
 // post-install cache cleanup as a side effect of an unrelated install.
 var homebrewNoSideEffectEnv = []string{
@@ -3339,7 +3339,7 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 			case model.StrategyTOMLFile:
 				if p := adapter.MCPConfigPath(targetDir, "engram"); p != "" {
 					paths = append(paths, p)
-					// Track the gentle-ai files written alongside the Codex config.toml
+					// Track the yiz-ai files written alongside the Codex config.toml
 					// so they are restored on rollback and removed on uninstall.
 					codexHomeDir := filepath.Dir(p)
 					paths = append(paths,
@@ -3797,7 +3797,7 @@ func engramHealthChecks(state *runtimeState, agentIDs []model.AgentID) []verify.
 // engramInstallCommand names the install continuation for a missing engram
 // binary so the warning that reports it is actionable on its own.
 func engramInstallCommand(agentIDs []model.AgentID) string {
-	return fmt.Sprintf("gentle-ai install --agent %s --components engram", joinAgentIDs(agentIDs))
+	return fmt.Sprintf("yiz-ai install --agent %s --components engram", joinAgentIDs(agentIDs))
 }
 
 func engramPathGuidance(shellPath string) string {
@@ -3833,7 +3833,7 @@ func (s checkDependenciesStep) Run() error {
 	for _, component := range s.resolved.OrderedComponents {
 		if betaEngramRequiresGo(s.channel, component) {
 			if _, err := cmdLookPath("go"); err != nil {
-				return fmt.Errorf("beta Engram requires Go; stopped before backup or component apply. Run `%s`, restart the terminal, then rerun your original `gentle-ai install` command", system.InstallHintForDep("go", s.profile))
+				return fmt.Errorf("beta Engram requires Go; stopped before backup or component apply. Run `%s`, restart the terminal, then rerun your original `yiz-ai install` command", system.InstallHintForDep("go", s.profile))
 			}
 			break
 		}
@@ -3866,7 +3866,7 @@ func claudeAliasesToStrings(m map[string]model.ClaudeModelAlias) map[string]stri
 	out := make(map[string]string, len(m))
 	for k, v := range m {
 		// Claude Code owns the main session/orchestrator model; do not persist it
-		// as a Gentle AI model assignment.
+		// as a yiz-ai model assignment.
 		if k == "orchestrator" {
 			continue
 		}

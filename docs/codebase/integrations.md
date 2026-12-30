@@ -5,7 +5,7 @@
 
 [Back to Codebase Guide](../CODEBASE-GUIDE.md)
 
-Gentle-AI integration code should stay thin: adapters describe where and how an agent accepts configuration; components decide what managed content to inject.
+yiz-ai integration code should stay thin: adapters describe where and how an agent accepts configuration; components decide what managed content to inject.
 
 ## Agent integration map
 
@@ -36,16 +36,16 @@ Gentle-AI integration code should stay thin: adapters describe where and how an 
 
 Community tools and OpenCode plugins are different integration paths:
 
-| Path | Gentle-AI owns | Runtime owner |
+| Path | yiz-ai owns | Runtime owner |
 |---|---|---|
 | `internal/components/communitytool/` | Installation orchestration plus managed guidance/config/MCP reconciliation, such as CodeGraph setup and guidance. | The external tool runtime. |
 | `internal/components/opencodeplugin/` | Gentle Logo local TUI plugin file and registration; uninstall-only cleanup of legacy external plugin registrations. | OpenCode and the managed local plugin file. |
 
 ## Thin plugin principle
 
-Gentle-AI no longer installs or upgrades external OpenCode community plugins (`sub-agent-statusline`, `sdd-engram-plugin`). They are unmaintained and do not work on OpenCode V2. `gentle-ai uninstall opencode-plugin <id>` still removes registrations left by older installations.
+yiz-ai no longer installs or upgrades external OpenCode community plugins (`sub-agent-statusline`, `sdd-engram-plugin`). They are unmaintained and do not work on OpenCode V2. `yiz-ai uninstall opencode-plugin <id>` still removes registrations left by older installations.
 
-For Gentle Logo, Gentle-AI writes the managed local TUI plugin file under `~/.config/opencode/tui-plugins/` and registers that path in `~/.config/opencode/tui.json`. OpenCode owns runtime loading.
+For Gentle Logo, yiz-ai writes the managed local TUI plugin file under `~/.config/opencode/tui-plugins/` and registers that path in `~/.config/opencode/tui.json`. OpenCode owns runtime loading.
 
 ## Contributor checklist
 

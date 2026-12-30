@@ -6,15 +6,15 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/managedownership"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/managedownership"
 )
 
 // manifestName records every module Publish wrote, by name and SHA-256, in
 // the managed-ownership ledger format the native agents use. A module name
 // alone proves nothing: only a file the manifest lists with its current bytes
-// is Gentle AI's to rewrite or remove, so ~/.gemini/gentle-ai/99-mine.md stays.
-const manifestName = ".gentle-ai-modules.json"
+// is yiz-ai's to rewrite or remove, so ~/.gemini/yiz-ai/99-mine.md stays.
+const manifestName = ".yiz-ai-modules.json"
 
 func manifestPath(baseDir string) string { return filepath.Join(ModulesDir(baseDir), manifestName) }
 

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 func TestRunArgsRejectsInvalidIsolationVariablesBeforeDetection(t *testing.T) {
@@ -18,9 +18,9 @@ func TestRunArgsRejectsInvalidIsolationVariablesBeforeDetection(t *testing.T) {
 		env   string
 		value string
 	}{
-		{"relative GENTLE_AI_HOME", state.HomeEnv, "relative/state"},
+		{"relative YIZ_AI_HOME", state.HomeEnv, "relative/state"},
 
-		{"missing GENTLE_AI_ENGRAM_BIN", system.EngramBinEnv, filepath.Join(t.TempDir(), "engram")},
+		{"missing YIZ_AI_ENGRAM_BIN", system.EngramBinEnv, filepath.Join(t.TempDir(), "engram")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			setupMockHome(t, t.TempDir())
@@ -41,7 +41,7 @@ func TestRunArgsRejectsInvalidIsolationVariablesBeforeDetection(t *testing.T) {
 	}
 }
 
-func TestBackupRootFollowsGentleAIHome(t *testing.T) {
+func TestBackupRootFollowsYizAIHome(t *testing.T) {
 	home := t.TempDir()
 	setupMockHome(t, home)
 	restore := backup.BackupRootFn
@@ -49,11 +49,11 @@ func TestBackupRootFollowsGentleAIHome(t *testing.T) {
 
 	t.Setenv(state.HomeEnv, "")
 	applyStateHome()
-	if got, err := backup.BackupRootFn(); err != nil || got != filepath.Join(home, ".gentle-ai", "backups") {
+	if got, err := backup.BackupRootFn(); err != nil || got != filepath.Join(home, ".yiz-ai", "backups") {
 		t.Fatalf("default BackupRootFn() = %q, %v", got, err)
 	}
 
-	override := filepath.Join(t.TempDir(), "gentle-ai")
+	override := filepath.Join(t.TempDir(), "yiz-ai")
 	t.Setenv(state.HomeEnv, override)
 	applyStateHome()
 	if got, err := backup.BackupRootFn(); err != nil || got != filepath.Join(override, "backups") {

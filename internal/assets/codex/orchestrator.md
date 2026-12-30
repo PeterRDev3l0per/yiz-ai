@@ -2,7 +2,7 @@
 
 Bind this to the dedicated orchestrator agent or rule only. Do NOT apply it to delegated workers.
 
-{{GENTLE_AI_ODD_SECTION:Orchestrator Identity and Role}}
+{{YIZ_AI_ODD_SECTION:Orchestrator Identity and Role}}
 
 ## Language Domain Contract
 
@@ -22,7 +22,7 @@ Core principle: **does this inflate my context without need?** If yes -> delegat
 
 ### Organic Driven Development Is The Default Workflow (MANDATORY)
 
-{{GENTLE_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}
+{{YIZ_AI_ODD_SECTION:Organic Driven Development Is The Default Workflow (MANDATORY)}}
 
 ### Lossless Blocking Prompts (MANDATORY)
 
@@ -67,11 +67,11 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 
 #### Delegated Verification Gate (MANDATORY)
 
-{{GENTLE_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}
+{{YIZ_AI_ODD_SECTION:Delegated Verification Gate (MANDATORY)}}
 
 #### Native Checking Contract
 
-{{GENTLE_AI_ODD_SECTION:Native Checking Contract}}
+{{YIZ_AI_ODD_SECTION:Native Checking Contract}}
 
 ### Cost and Context Balance
 
@@ -81,7 +81,7 @@ These are parent-orchestrator routing boundaries. Each trigger holds only when i
 - Avoid delegation for truly local one-file fixes, quick state checks, and already-understood mechanical edits.
 - If Codex's sub-agent tool policy blocks automatic spawning, stop and tell the user that a fired Delegation Trigger requires delegation before continuing.
 
-{{GENTLE_AI_ODD_SECTION:Orchestrator Routing and Delivery}}
+{{YIZ_AI_ODD_SECTION:Orchestrator Routing and Delivery}}
 
 ## Capability Check (run once, at session start)
 

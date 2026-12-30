@@ -4,8 +4,8 @@ import (
 	"os"
 	"sort"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 )
 
 // DiscoverCustomAgents returns user-owned agent keys in OpenCode settings, sorted
@@ -30,7 +30,7 @@ func DiscoverCustomAgents(settingsPath string) ([]string, error) {
 	reserved := map[string]bool{
 		"build": true, "plan": true, "general": true, "explore": true,
 		"gentle-reviewer": true, "gentle-worker": true,
-		"gentle-orchestrator": true, "sdd-orchestrator": true,
+		"yiz-orchestrator": true, "sdd-orchestrator": true,
 	}
 	for _, phase := range opencode.ConfigurableAgentPhases() {
 		reserved[phase] = true
@@ -38,7 +38,7 @@ func DiscoverCustomAgents(settingsPath string) ([]string, error) {
 	// #4471: the ODD parity agents ported from Gentle Shell are managed like
 	// JD/review-lens phases but are not counted as "configurable legacy SDD
 	// identities" (that function does not need these three names).
-	for _, phase := range opencode.GentleAIODDPhases() {
+	for _, phase := range opencode.YizAIODDPhases() {
 		reserved[phase] = true
 	}
 	var custom []string

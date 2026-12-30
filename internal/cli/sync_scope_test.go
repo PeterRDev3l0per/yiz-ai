@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/verify"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/verify"
 )
 
 // ─── Parser: sync --scope ────────────────────────────────────────────────────
@@ -217,7 +217,7 @@ func TestSyncWorkspaceScopeDeclaresAndVerifiesPersonaWorkspaceTarget(t *testing.
 }
 
 // TestRunSyncWorkspaceScopeUpdatesWorkspaceWithoutGlobalMutation is the
-// isolated CLI regression for issue #1074: `gentle-ai sync --scope=workspace`
+// isolated CLI regression for issue #1074: `yiz-ai sync --scope=workspace`
 // must refresh workspace-scoped managed files while every global file —
 // including persisted state, telemetry counters, backups, and plugins —
 // stays byte-identical with identical permissions.

@@ -7,8 +7,8 @@ import (
 
 func TestRenderCompleteGGAProviderNotices(t *testing.T) {
 	for _, notice := range []string{
-		"GGA config unchanged: no provider is configured and selected agents have no known GGA mapping. Set a literal PROVIDER, then rerun gentle-ai sync.",
-		"GGA config unchanged: ambiguous or dynamic assignments. Set one literal PROVIDER, then rerun gentle-ai sync; no shell was evaluated.",
+		"GGA config unchanged: no provider is configured and selected agents have no known GGA mapping. Set a literal PROVIDER, then rerun yiz-ai sync.",
+		"GGA config unchanged: ambiguous or dynamic assignments. Set one literal PROVIDER, then rerun yiz-ai sync; no shell was evaluated.",
 	} {
 		t.Run(notice, func(t *testing.T) {
 			out := RenderComplete(CompletePayload{GGAInstalled: true, ManualActions: []string{notice}})

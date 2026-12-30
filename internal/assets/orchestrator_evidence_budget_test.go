@@ -16,7 +16,7 @@ func TestOrchestratorsCarryEvidenceBudget(t *testing.T) {
 				// repeating its exploration policy. Renderer tests separately
 				// prove that the resolved clauses remain always-on.
 				const section = "Orchestrator Routing and Delivery"
-				const reference = "{{GENTLE_AI_ODD_SECTION:" + section + "}}"
+				const reference = "{{YIZ_AI_ODD_SECTION:" + section + "}}"
 				if !strings.Contains(content, reference) {
 					t.Fatal("missing canonical routing section reference")
 				}

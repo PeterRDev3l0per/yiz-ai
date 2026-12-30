@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestPersonaOnlyUninstallRemovesOnlyManagedGentleman(t *testing.T) {
@@ -98,7 +98,7 @@ func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 					break
 				}
 			}
-			root := map[string]any{"agent": map[string]any{"gentle-orchestrator": orchestrator, "jd-judge-b": judge}}
+			root := map[string]any{"agent": map[string]any{"yiz-orchestrator": orchestrator, "jd-judge-b": judge}}
 			raw, err := json.Marshal(root)
 			if err != nil {
 				t.Fatal(err)
@@ -120,13 +120,13 @@ func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 				t.Fatal(err)
 			}
 			agents := after["agent"].(map[string]any)
-			entry, exists := agents["gentle-orchestrator"].(map[string]any)
+			entry, exists := agents["yiz-orchestrator"].(map[string]any)
 			if exists != tc.keep {
 				t.Fatalf("orchestrator existence=%v, want %v: %s", exists, tc.keep, body)
 			}
 			if exists {
 				remainingPrompt := entry["prompt"].(string)
-				if strings.Contains(remainingPrompt, "gentle-ai:") || !strings.Contains(remainingPrompt, tc.userPrompt) {
+				if strings.Contains(remainingPrompt, "yiz-ai:") || !strings.Contains(remainingPrompt, tc.userPrompt) {
 					t.Fatalf("managed prompt not stripped or user text lost: %s", body)
 				}
 				if _, ok := entry["permission"]; ok {
@@ -138,7 +138,7 @@ func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 }
 
 // TestRemoveOpenCodeOrchestratorQuestionPermission covers the question rule the
-// routing owner writes (#4816): the exact "allow" is Gentle AI's and leaves no
+// routing owner writes (#4816): the exact "allow" is yiz-ai's and leaves no
 // residue, while any other user value keeps the orchestrator alive.
 func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 	for _, agent := range []model.AgentID{model.AgentOpenCode} {
@@ -170,7 +170,7 @@ func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 						}
 					}
 				}
-				raw, err := json.Marshal(map[string]any{"agent": map[string]any{"gentle-orchestrator": orchestrator, "jd-judge-b": judge}})
+				raw, err := json.Marshal(map[string]any{"agent": map[string]any{"yiz-orchestrator": orchestrator, "jd-judge-b": judge}})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -188,7 +188,7 @@ func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 				if err := json.Unmarshal(body, &after); err != nil {
 					t.Fatal(err)
 				}
-				entry, exists := after["agent"].(map[string]any)["gentle-orchestrator"].(map[string]any)
+				entry, exists := after["agent"].(map[string]any)["yiz-orchestrator"].(map[string]any)
 				if exists != tc.keep {
 					t.Fatalf("orchestrator existence=%v, want %v: %s", exists, tc.keep, body)
 				}
@@ -206,7 +206,7 @@ func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 
 // TestUninstallKeepsUnprovenOrchestratorQuestionAllow: question "allow" is
 // removed only inside the permission object install writes, where every other
-// rule is a Gentle AI delegation grant. Anywhere else the same value may be
+// rule is a yiz-ai delegation grant. Anywhere else the same value may be
 // the user's, so uninstall keeps it and reports it.
 func TestUninstallKeepsUnprovenOrchestratorQuestionAllow(t *testing.T) {
 	for _, agent := range []model.AgentID{model.AgentOpenCode} {
@@ -234,7 +234,7 @@ func TestUninstallKeepsUnprovenOrchestratorQuestionAllow(t *testing.T) {
 				if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 					t.Fatal(err)
 				}
-				raw, err := json.Marshal(map[string]any{"agent": map[string]any{"gentle-orchestrator": map[string]any{
+				raw, err := json.Marshal(map[string]any{"agent": map[string]any{"yiz-orchestrator": map[string]any{
 					"prompt":     "My orchestrator notes",
 					"permission": tc.permission,
 				}}})
@@ -256,13 +256,13 @@ func TestUninstallKeepsUnprovenOrchestratorQuestionAllow(t *testing.T) {
 				if err := json.Unmarshal(body, &after); err != nil {
 					t.Fatal(err)
 				}
-				permission, _ := after["agent"].(map[string]any)["gentle-orchestrator"].(map[string]any)["permission"].(map[string]any)
+				permission, _ := after["agent"].(map[string]any)["yiz-orchestrator"].(map[string]any)["permission"].(map[string]any)
 				reported := slices.ContainsFunc(result.ManualActions, func(action string) bool {
 					return strings.Contains(action, path) && strings.Contains(action, "question")
 				})
 				if tc.owned {
 					if _, kept := permission["question"]; kept || reported {
-						t.Fatalf("Gentle AI question rule kept=%v reported=%v: %s %v", kept, reported, body, result.ManualActions)
+						t.Fatalf("yiz-ai question rule kept=%v reported=%v: %s %v", kept, reported, body, result.ManualActions)
 					}
 					return
 				}
@@ -286,7 +286,7 @@ func TestUninstallRemovesInstalledAgentsAndKeepsUserEdits(t *testing.T) {
 		t.Run(map[bool]string{false: "unmodified", true: "worker with a user rule"}[edited], func(t *testing.T) {
 			agents := map[string]any{}
 			for _, spec := range opencodeagents.Parity() {
-				if !strings.HasPrefix(spec.Name, "gentle-ai-") {
+				if !strings.HasPrefix(spec.Name, "yiz-ai-") {
 					continue
 				}
 				entry, err := opencodeagents.Entry(spec)
@@ -298,8 +298,8 @@ func TestUninstallRemovesInstalledAgentsAndKeepsUserEdits(t *testing.T) {
 			if len(agents) != 3 {
 				t.Fatalf("installed agents = %d, want explore, worker, and verify", len(agents))
 			}
-			agents["gentle-ai-explore"].(map[string]any)["model"] = "user/model"
-			worker := agents["gentle-ai-worker"].(map[string]any)
+			agents["yiz-ai-explore"].(map[string]any)["model"] = "user/model"
+			worker := agents["yiz-ai-worker"].(map[string]any)
 			if edited {
 				worker["prompt"] = worker["prompt"].(string) + "\nUser rule.\n"
 			}
@@ -311,7 +311,7 @@ func TestUninstallRemovesInstalledAgentsAndKeepsUserEdits(t *testing.T) {
 			if err := json.Unmarshal(raw, &written); err != nil {
 				t.Fatal(err)
 			}
-			wantWorker := written["agent"].(map[string]any)["gentle-ai-worker"]
+			wantWorker := written["agent"].(map[string]any)["yiz-ai-worker"]
 			path := filepath.Join(t.TempDir(), "opencode.json")
 			if err := os.WriteFile(path, raw, 0o600); err != nil {
 				t.Fatal(err)
@@ -328,19 +328,19 @@ func TestUninstallRemovesInstalledAgentsAndKeepsUserEdits(t *testing.T) {
 				t.Fatal(err)
 			}
 			remaining, _ := root["agent"].(map[string]any)
-			for _, name := range []string{"gentle-ai-explore", "gentle-ai-verify"} {
+			for _, name := range []string{"yiz-ai-explore", "yiz-ai-verify"} {
 				if remaining[name] != nil {
 					t.Errorf("installed %s was kept as a user edit", name)
 				}
 			}
 			if !edited {
-				if remaining["gentle-ai-worker"] != nil {
-					t.Error("installed gentle-ai-worker was kept as a user edit")
+				if remaining["yiz-ai-worker"] != nil {
+					t.Error("installed yiz-ai-worker was kept as a user edit")
 				}
 				return
 			}
-			if !reflect.DeepEqual(remaining["gentle-ai-worker"], wantWorker) {
-				t.Errorf("user-edited worker changed or was removed: %v", remaining["gentle-ai-worker"] != nil)
+			if !reflect.DeepEqual(remaining["yiz-ai-worker"], wantWorker) {
+				t.Errorf("user-edited worker changed or was removed: %v", remaining["yiz-ai-worker"] != nil)
 			}
 		})
 	}

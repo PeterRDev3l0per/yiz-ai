@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // gentleShellParityHeadings lists every orchestrator section each non-Pi
@@ -26,7 +26,7 @@ import (
 //
 // Deliberately absent: Organic feature continuity and the memory lifecycle
 // rule (owned by the routing block's ODD protocol and the Engram protocol),
-// Gentle AI RDD ownership (RDD-specific), Judgment Day dispatch (owned by the
+// yiz-ai RDD ownership (RDD-specific), Judgment Day dispatch (owned by the
 // judgment-day skill), and every Pi-only binding (phase signaling, subagent
 // model routing, background policy, and runtime overlays).
 var gentleShellParityHeadings = []string{

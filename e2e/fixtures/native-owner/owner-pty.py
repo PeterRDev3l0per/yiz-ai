@@ -24,7 +24,7 @@ fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',70,160,0,0))
 before=termios.tcgetattr(slave)
 rawBefore=fcntl.ioctl(slave,termios.TCGETS,bytes(44))
 raw=bytearray();phaseStart=0
-report={'mode':mode,'command':['/probe/gentle-ai'],'limits':limits,'terminalBeforeLflag':before[3],'transitions':[],'selectedProfile':{'persona':'neutral','background_subagents':'off'},'actualInstallAuthorized':mode=='actual','terminalRestoredBeforeWorkspace':None}
+report={'mode':mode,'command':['/probe/yiz-ai'],'limits':limits,'terminalBeforeLflag':before[3],'transitions':[],'selectedProfile':{'persona':'neutral','background_subagents':'off'},'actualInstallAuthorized':mode=='actual','terminalRestoredBeforeWorkspace':None}
 started=time.monotonic()
 def save():
  report['elapsedSeconds']=round(time.monotonic()-started,3)
@@ -32,7 +32,7 @@ def save():
 def childSetup():
  os.setsid();fcntl.ioctl(slave,termios.TIOCSCTTY,0)
 env['INDEPENDENT_TUI_PROBE']='yes'
-process=subprocess.Popen(['/probe/gentle-ai'],stdin=slave,stdout=slave,stderr=slave,env={**env,'TERM':'xterm-256color'},preexec_fn=childSetup)
+process=subprocess.Popen(['/probe/yiz-ai'],stdin=slave,stdout=slave,stderr=slave,env={**env,'TERM':'xterm-256color'},preexec_fn=childSetup)
 expect={'PID':process.pid,'Flags':list(struct.unpack('IIII',rawBefore[:16])),'Cc':list(rawBefore[17:36]),'Dev':os.fstat(slave).st_dev,'Ino':os.fstat(slave).st_ino,'ConfirmNS':0}
 p('/fixture/probe-expect.json').write_text(json.dumps(expect))
 def strip(data):

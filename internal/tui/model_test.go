@@ -12,22 +12,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	componentuninstall "github.com/PeterRDev3l0per/yiz-ai/internal/components/uninstall"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/cli"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	componentuninstall "github.com/gentleman-programming/gentle-ai/v5/internal/components/uninstall"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/screens"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/tui/styles"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/update/upgrade"
 	"github.com/muesli/termenv"
 )
 
@@ -1348,7 +1348,7 @@ func TestConfigureOpenCodeModelsShowsJSONCCustomProviderWithRuntimeProviders(t *
 	t.Setenv("OPENCODE_CONFIG_DIR", "")
 	dir := t.TempDir()
 	writePath := filepath.Join(dir, "opencode.json")
-	if err := os.WriteFile(writePath, []byte(`{"agent":{"gentle-orchestrator":{"__managed_by":"gentle-ai/sdd"}},"provider":{"custom-cloud":{"name":"Lower priority"}}}`), 0o600); err != nil {
+	if err := os.WriteFile(writePath, []byte(`{"agent":{"yiz-orchestrator":{"__managed_by":"yiz-ai/sdd"}},"provider":{"custom-cloud":{"name":"Lower priority"}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	settingsPath := filepath.Join(dir, "opencode.jsonc")
@@ -2286,7 +2286,7 @@ func TestStartUninstall_FullRemoveHomebrewManagedBinaryAddsManualAction(t *testi
 		return componentuninstall.Result{}, nil
 	}
 
-	restoreExec := setOSExecutableForTest("/opt/homebrew/bin/gentle-ai", nil)
+	restoreExec := setOSExecutableForTest("/opt/homebrew/bin/yiz-ai", nil)
 	defer restoreExec()
 
 	removeCalled := false
@@ -2306,7 +2306,7 @@ func TestStartUninstall_FullRemoveHomebrewManagedBinaryAddsManualAction(t *testi
 	if len(msg.Result.ManualActions) == 0 {
 		t.Fatal("ManualActions should include Homebrew uninstall guidance")
 	}
-	if !strings.Contains(msg.Result.ManualActions[0], "brew uninstall gentle-ai") {
+	if !strings.Contains(msg.Result.ManualActions[0], "brew uninstall yiz-ai") {
 		t.Fatalf("manual action = %q, want brew uninstall guidance", msg.Result.ManualActions[0])
 	}
 }
@@ -2320,7 +2320,7 @@ func TestStartUninstall_FullRemoveNonBrewRemovesBinary(t *testing.T) {
 		return componentuninstall.Result{}, nil
 	}
 
-	restoreExec := setOSExecutableForTest("/tmp/gentle-ai", nil)
+	restoreExec := setOSExecutableForTest("/tmp/yiz-ai", nil)
 	defer restoreExec()
 
 	removedPath := ""
@@ -2334,8 +2334,8 @@ func TestStartUninstall_FullRemoveNonBrewRemovesBinary(t *testing.T) {
 	if msg.Err != nil {
 		t.Fatalf("UninstallDoneMsg.Err = %v, want nil", msg.Err)
 	}
-	if removedPath != "/tmp/gentle-ai" {
-		t.Fatalf("os.Remove path = %q, want %q", removedPath, "/tmp/gentle-ai")
+	if removedPath != "/tmp/yiz-ai" {
+		t.Fatalf("os.Remove path = %q, want %q", removedPath, "/tmp/yiz-ai")
 	}
 }
 
@@ -3836,9 +3836,9 @@ func TestNoWrapAroundUpOnBackupScreen(t *testing.T) {
 func TestModelConfigOpenCodePrePopulatesAssignments(t *testing.T) {
 	// Pre-existing assignments that should be read from settings
 	preExisting := map[string]model.ModelAssignment{
-		"gentle-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-4-20250514"},
-		"sdd-apply":           {ProviderID: "openai", ModelID: "gpt-4o"},
-		"review-refuter":      {ProviderID: "openai", ModelID: "gpt-5"},
+		"yiz-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-4-20250514"},
+		"sdd-apply":        {ProviderID: "openai", ModelID: "gpt-4o"},
+		"review-refuter":   {ProviderID: "openai", ModelID: "gpt-5"},
 	}
 
 	// Override the read function to return pre-existing assignments
@@ -3864,10 +3864,10 @@ func TestModelConfigOpenCodePrePopulatesAssignments(t *testing.T) {
 	if state.Selection.ModelAssignments == nil {
 		t.Fatal("ModelAssignments should be pre-populated, got nil")
 	}
-	got := state.Selection.ModelAssignments["gentle-orchestrator"]
-	want := preExisting["gentle-orchestrator"]
+	got := state.Selection.ModelAssignments["yiz-orchestrator"]
+	want := preExisting["yiz-orchestrator"]
 	if got != want {
-		t.Errorf("gentle-orchestrator assignment = %+v, want %+v", got, want)
+		t.Errorf("yiz-orchestrator assignment = %+v, want %+v", got, want)
 	}
 	got2 := state.Selection.ModelAssignments["sdd-apply"]
 	want2 := preExisting["sdd-apply"]
@@ -3888,7 +3888,7 @@ func TestModelConfigOpenCodeDoesNotOverwriteExistingSessionAssignments(t *testin
 	orig := readCurrentAssignmentsFn
 	readCurrentAssignmentsFn = func(_ string) (map[string]model.ModelAssignment, error) {
 		return map[string]model.ModelAssignment{
-			"gentle-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-4-20250514"},
+			"yiz-orchestrator": {ProviderID: "anthropic", ModelID: "claude-sonnet-4-20250514"},
 		}, nil
 	}
 	t.Cleanup(func() { readCurrentAssignmentsFn = orig })
@@ -3898,14 +3898,14 @@ func TestModelConfigOpenCodeDoesNotOverwriteExistingSessionAssignments(t *testin
 	m.Cursor = 1
 	// Pre-populate Selection.ModelAssignments in the current session
 	m.Selection.ModelAssignments = map[string]model.ModelAssignment{
-		"gentle-orchestrator": sessionAssignment,
+		"yiz-orchestrator": sessionAssignment,
 	}
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	state := updated.(Model)
 
 	// The session assignment must be preserved, not overwritten by file contents
-	got := state.Selection.ModelAssignments["gentle-orchestrator"]
+	got := state.Selection.ModelAssignments["yiz-orchestrator"]
 	if got != sessionAssignment {
 		t.Errorf("session assignment overwritten: got %+v, want %+v", got, sessionAssignment)
 	}
@@ -3942,7 +3942,7 @@ func TestModelConfigReadsCurrentAssignmentsWithoutChangingSettings(t *testing.T)
 		// Existing settings may include JSONC comments and legacy agent names.
 		"agent": {
 			"sdd-orchestrator": {"model": "openai/legacy"},
-			"gentle-orchestrator": {"model": "anthropic/current", "variant": "high"},
+			"yiz-orchestrator": {"model": "anthropic/current", "variant": "high"},
 			"custom-agent": {"model": "openai/custom"},
 			"broken": {"model": 123}
 		}
@@ -3954,7 +3954,7 @@ func TestModelConfigReadsCurrentAssignmentsWithoutChangingSettings(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := assignments["gentle-orchestrator"]; got != (model.ModelAssignment{ProviderID: "anthropic", ModelID: "current", Effort: "high"}) {
+	if got := assignments["yiz-orchestrator"]; got != (model.ModelAssignment{ProviderID: "anthropic", ModelID: "current", Effort: "high"}) {
 		t.Fatalf("current orchestrator assignment = %+v", got)
 	}
 	if got := assignments["custom-agent"]; got.ModelID != "custom" {
@@ -3973,7 +3973,7 @@ func TestModelConfigAssignmentsSurviveNavigation(t *testing.T) {
 	want := model.ModelAssignment{ProviderID: "anthropic", ModelID: "claude-sonnet-4-20250514"}
 	original := readCurrentAssignmentsFn
 	readCurrentAssignmentsFn = func(string) (map[string]model.ModelAssignment, error) {
-		return map[string]model.ModelAssignment{"gentle-orchestrator": want}, nil
+		return map[string]model.ModelAssignment{"yiz-orchestrator": want}, nil
 	}
 	t.Cleanup(func() { readCurrentAssignmentsFn = original })
 
@@ -3982,7 +3982,7 @@ func TestModelConfigAssignmentsSurviveNavigation(t *testing.T) {
 	m.Cursor = 1
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m = updated.(Model)
-	if m.Screen != ScreenModelPicker || m.Selection.ModelAssignments["gentle-orchestrator"] != want {
+	if m.Screen != ScreenModelPicker || m.Selection.ModelAssignments["yiz-orchestrator"] != want {
 		t.Fatalf("Configure models did not load current assignments: screen=%v assignments=%v", m.Screen, m.Selection.ModelAssignments)
 	}
 	m.Selection.ModelAssignments["custom-agent"] = model.ModelAssignment{ProviderID: "openai", ModelID: "gpt-5"}
@@ -4924,7 +4924,7 @@ func TestWelcomeView_MinimumResizePreservesNonzeroCursor(t *testing.T) {
 // makeUpdateResult returns a minimal UpdateResult with the given status and release URL.
 func makeUpdateResult(status update.UpdateStatus, releaseURL string) update.UpdateResult {
 	return update.UpdateResult{
-		Tool:             update.ToolInfo{Name: "gentle-ai"},
+		Tool:             update.ToolInfo{Name: "yiz-ai"},
 		Status:           status,
 		InstalledVersion: "1.0.0",
 		LatestVersion:    "2.0.0",
@@ -6342,7 +6342,7 @@ func TestCodexModelPickerCustomConfirmSignalsOrchestratorClear(t *testing.T) {
 
 func setNoAnimationEnv(t *testing.T, value *string) {
 	t.Helper()
-	const name = "GENTLE_AI_NO_ANIMATION"
+	const name = "YIZ_AI_NO_ANIMATION"
 	previous, wasSet := os.LookupEnv(name)
 	t.Cleanup(func() {
 		if wasSet {

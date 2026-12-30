@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
 )
 
 // isolateSentinelSubprocessEnv makes this test binary re-exec as the child
 // that resolves a config path under an inherited override.
-const isolateSentinelSubprocessEnv = "GENTLE_AI_TESTENV_ISOLATE_SUBPROCESS"
+const isolateSentinelSubprocessEnv = "YIZ_AI_TESTENV_ISOLATE_SUBPROCESS"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(isolateSentinelSubprocessEnv) == "xdg" {
@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 // the synthetic external sentinel, never an ambient OpenCode configuration.
 func runOpenCodeSentinelSubprocess() {
 	testenv.Isolate()
-	if explicit := os.Getenv("GENTLE_AI_TESTENV_EXPLICIT_XDG"); explicit != "" {
+	if explicit := os.Getenv("YIZ_AI_TESTENV_EXPLICIT_XDG"); explicit != "" {
 		if err := os.Setenv("XDG_CONFIG_HOME", explicit); err != nil {
 			panic(err)
 		}
@@ -74,17 +74,17 @@ func TestIsolateProtectsExternalOpenCodeConfig(t *testing.T) {
 			env := map[string]string{
 				isolateSentinelSubprocessEnv: "xdg",
 				"HOME":                       home, "USERPROFILE": home,
-				"XDG_CONFIG_HOME":                external,
-				"OPENCODE_CONFIG_DIR":            filepath.Join(root, "override-opencode"),
-				"PI_CODING_AGENT_DIR":            filepath.Join(root, "override-pi"),
-				"GENTLE_AI_TESTENV_EXPLICIT_XDG": "",
+				"XDG_CONFIG_HOME":             external,
+				"OPENCODE_CONFIG_DIR":         filepath.Join(root, "override-opencode"),
+				"PI_CODING_AGENT_DIR":         filepath.Join(root, "override-pi"),
+				"YIZ_AI_TESTENV_EXPLICIT_XDG": "",
 			}
 			if scenario == "unset" {
 				delete(env, "XDG_CONFIG_HOME")
 			}
 			want := filepath.Join(home, ".config", "opencode", "AGENTS.md")
 			if scenario == "explicit_after_isolation" {
-				env["GENTLE_AI_TESTENV_EXPLICIT_XDG"] = explicit
+				env["YIZ_AI_TESTENV_EXPLICIT_XDG"] = explicit
 				want = filepath.Join(explicit, "opencode", "AGENTS.md")
 			}
 			for _, entry := range os.Environ() {

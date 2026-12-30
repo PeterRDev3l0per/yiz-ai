@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
-	runtimeopencode "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodeagents"
+	runtimeopencode "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // assertOpenCodeOrchestratorPermissions pins the permissions the managed
@@ -21,15 +21,15 @@ import (
 // prompts through it; v3.7.0 shipped the same rule.
 func assertOpenCodeOrchestratorPermissions(t *testing.T, agents map[string]any) {
 	t.Helper()
-	orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
+	orchestrator, _ := agents["yiz-orchestrator"].(map[string]any)
 	permission, _ := orchestrator["permission"].(map[string]any)
 	if permission["question"] != "allow" {
-		t.Errorf("gentle-orchestrator permission.question = %#v, want \"allow\" (#4816)", permission["question"])
+		t.Errorf("yiz-orchestrator permission.question = %#v, want \"allow\" (#4816)", permission["question"])
 	}
 	task, _ := permission["task"].(map[string]any)
 	for _, name := range opencodeagents.Roles() {
 		if task[name] != "allow" {
-			t.Errorf("gentle-orchestrator does not allow delegating to %q: %#v", name, task)
+			t.Errorf("yiz-orchestrator does not allow delegating to %q: %#v", name, task)
 		}
 	}
 }
@@ -122,7 +122,7 @@ func TestOpenCodeInstallKeepsUserQuestionRule(t *testing.T) {
 			if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(path, []byte(`{"agent":{"gentle-orchestrator":{"permission":{"question":`+rule+`}}}}`), 0o600); err != nil {
+			if err := os.WriteFile(path, []byte(`{"agent":{"yiz-orchestrator":{"permission":{"question":`+rule+`}}}}`), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := RunInstall([]string{"--agent", "opencode", "--component", "persona"}, system.DetectionResult{}); err != nil {
@@ -140,7 +140,7 @@ func TestOpenCodeInstallKeepsUserQuestionRule(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			permission := root["agent"].(map[string]any)["gentle-orchestrator"].(map[string]any)["permission"].(map[string]any)
+			permission := root["agent"].(map[string]any)["yiz-orchestrator"].(map[string]any)["permission"].(map[string]any)
 			if !reflect.DeepEqual(permission["question"], want["question"]) {
 				t.Fatalf("user question rule replaced: %#v", permission["question"])
 			}
@@ -148,9 +148,9 @@ func TestOpenCodeInstallKeepsUserQuestionRule(t *testing.T) {
 	}
 }
 
-// The orchestrator delegates only to Gentle AI agents: a wildcard deny keeps
+// The orchestrator delegates only to yiz-ai agents: a wildcard deny keeps
 // OpenCode's built-in explore/general subagents (which lack the skill tool)
-// from replacing gentle-ai-explore. OpenCode applies the last matching rule,
+// from replacing yiz-ai-explore. OpenCode applies the last matching rule,
 // so the wildcard must precede the grants in the written document.
 func TestOpenCodeOrchestratorDeniesNonGentleSubagents(t *testing.T) {
 	for _, command := range []string{"install", "sync"} {
@@ -179,13 +179,13 @@ func TestOpenCodeOrchestratorDeniesNonGentleSubagents(t *testing.T) {
 				}
 				agents, _ := root["agent"].(map[string]any)
 				assertOpenCodeOrchestratorPermissions(t, agents)
-				task := agents["gentle-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
+				task := agents["yiz-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
 				if task["*"] != "deny" {
-					t.Fatalf("orchestrator task permission = %#v, want \"*\": \"deny\" before the Gentle AI grants", task)
+					t.Fatalf("orchestrator task permission = %#v, want \"*\": \"deny\" before the yiz-ai grants", task)
 				}
 				text := string(raw)
 				wildcard := strings.Index(text, `"*": "deny"`)
-				grant := strings.Index(text, `"gentle-ai-explore": "allow"`)
+				grant := strings.Index(text, `"yiz-ai-explore": "allow"`)
 				if wildcard < 0 || grant < 0 || wildcard > grant {
 					t.Fatalf("wildcard deny must precede the grants (last match wins):\n%s", text)
 				}
@@ -200,7 +200,7 @@ func TestOpenCodeInstallKeepsUserTaskWildcardRule(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(`{"agent":{"gentle-orchestrator":{"permission":{"task":{"*":"ask"}}}}}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"agent":{"yiz-orchestrator":{"permission":{"task":{"*":"ask"}}}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := RunInstall([]string{"--agent", "opencode", "--component", "persona"}, system.DetectionResult{}); err != nil {
@@ -214,7 +214,7 @@ func TestOpenCodeInstallKeepsUserTaskWildcardRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	task := root["agent"].(map[string]any)["gentle-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
+	task := root["agent"].(map[string]any)["yiz-orchestrator"].(map[string]any)["permission"].(map[string]any)["task"].(map[string]any)
 	if task["*"] != "ask" {
 		t.Fatalf("user task wildcard rule replaced: %#v", task["*"])
 	}
@@ -227,7 +227,7 @@ func TestOpenCodeSyncAddsWildcardDenyBeforeExistingGrants(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	seed := `{"agent":{"gentle-orchestrator":{"permission":{"question":"allow","task":{"gentle-ai-explore":"allow","review-risk":"allow"}}}}}`
+	seed := `{"agent":{"yiz-orchestrator":{"permission":{"question":"allow","task":{"yiz-ai-explore":"allow","review-risk":"allow"}}}}}`
 	if err := os.WriteFile(path, []byte(seed), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +240,7 @@ func TestOpenCodeSyncAddsWildcardDenyBeforeExistingGrants(t *testing.T) {
 	}
 	text := string(raw)
 	wildcard := strings.Index(text, `"*": "deny"`)
-	grant := strings.Index(text, `"gentle-ai-explore": "allow"`)
+	grant := strings.Index(text, `"yiz-ai-explore": "allow"`)
 	if wildcard < 0 || grant < 0 || wildcard > grant {
 		t.Fatalf("wildcard deny must precede existing grants (last match wins):\n%s", text)
 	}

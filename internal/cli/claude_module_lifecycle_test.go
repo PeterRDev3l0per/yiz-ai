@@ -10,10 +10,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // Earlier releases installed user-global Claude modules (#5256). Install and
@@ -31,7 +31,7 @@ func seedClaudeModulePilot(t *testing.T, home string) []string {
 	}
 	_, err := agentguidance.InjectRoutingWithOptions(home, model.AgentCodex, agentguidance.RoutingOptions{CodexGlobalModules: true})
 	if err := errors.Join(err,
-		os.Rename(filepath.Join(home, ".codex", "gentle-ai"), filepath.Join(home, ".claude", "gentle-ai")),
+		os.Rename(filepath.Join(home, ".codex", "yiz-ai"), filepath.Join(home, ".claude", "yiz-ai")),
 		os.RemoveAll(filepath.Join(home, ".codex"))); err != nil {
 		t.Fatalf("seed Claude module pilot: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestClaudeInstalledModulePilotLeavesOtherRoutingUnchanged(t *testing.T) {
 			agents: []model.AgentID{model.AgentClaudeCode},
 			scope:  ScopeGlobal,
 			seed: func(t *testing.T, home string) {
-				mustWriteFile(t, filepath.Join(home, ".claude", "gentle-ai"), []byte("user file\n"))
+				mustWriteFile(t, filepath.Join(home, ".claude", "yiz-ai"), []byte("user file\n"))
 			},
 			want: func(t *testing.T, home, _ string) []string { return prompt(t, home, model.AgentClaudeCode) },
 		},
@@ -195,7 +195,7 @@ func TestClaudeInstalledModulePilotLeavesOtherRoutingUnchanged(t *testing.T) {
 				}
 			}
 			// No module is created beside a user file or for a workspace.
-			moduleDir := filepath.Join(".claude", "gentle-ai", "orchestrator")
+			moduleDir := filepath.Join(".claude", "yiz-ai", "orchestrator")
 			if _, created := homeAfter[moduleDir]; created && !tc.pilot {
 				t.Fatalf("routing step created module directory %q under home", moduleDir)
 			}
@@ -210,9 +210,9 @@ func TestClaudeInstalledModulePilotLeavesOtherRoutingUnchanged(t *testing.T) {
 // paths that something of the user's makes unreadable as files.
 func TestClaudeInstallAndSyncSucceedOverUserPathsInTheModulePlace(t *testing.T) {
 	for _, userFile := range []string{
-		"gentle-ai/orchestrator",
-		"gentle-ai/orchestrator/orchestrator-writer.md/notes.md",
-		"gentle-ai/orchestrator/orchestrator-writer.md",
+		"yiz-ai/orchestrator",
+		"yiz-ai/orchestrator/orchestrator-writer.md/notes.md",
+		"yiz-ai/orchestrator/orchestrator-writer.md",
 	} {
 		t.Run(userFile, func(t *testing.T) {
 			home := installTestHome(t)

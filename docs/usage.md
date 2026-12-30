@@ -91,9 +91,9 @@ ODD adds shared agent guidance, not a new CLI, state engine, or mandatory planni
 | --------- | ----------- | --------------------------------------------------------------------------------- |
 | Gentleman | `gentleman` | Teaching-oriented mentor persona — pushes back on bad practices, explains the why |
 | Neutral   | `neutral`   | Same teacher, same philosophy, no regional language — warm and professional       |
-| Custom    | `custom`    | Keep your existing persona/config unmanaged — gentle-ai does not inject a persona |
+| Custom    | `custom`    | Keep your existing persona/config unmanaged — yiz-ai does not inject a persona |
 
-`custom` is a compatibility/ownership choice, not a persona editor. Use it when you already have your own persona instructions and want gentle-ai to leave them alone.
+`custom` is a compatibility/ownership choice, not a persona editor. Use it when you already have your own persona instructions and want yiz-ai to leave them alone.
 
 ---
 
@@ -102,7 +102,7 @@ ODD adds shared agent guidance, not a new CLI, state engine, or mandatory planni
 Just run it — the Bubbletea TUI guides you through agent selection, components, skills, presets, and managed uninstall flows:
 
 ```bash
-gentle-ai
+yiz-ai
 ```
 
 Automatic update checks at TUI startup have a six-hour cooldown. A skipped or failed check does not label `Upgrade tools` as `(up to date)`; that label requires a completed successful check. Opening `Upgrade tools` or `Upgrade + Sync` after a skipped or failed check fetches fresh version information without waiting for the cooldown. If you enter either screen while the startup check is still pending, a skipped or failed result triggers one fresh check; a failure of that forced check does not start another automatic retry. Release advisories are fetched independently and do not determine update availability.
@@ -113,14 +113,14 @@ The uninstall flow is also available from the TUI menu. It lets you:
 - select which managed components to remove (for example `persona` or `context7`)
 - confirm the exact uninstall scope before applying changes
 
-Before any managed file is modified, `gentle-ai` creates a backup snapshot so the configuration can be restored later if needed.
+Before any managed file is modified, `yiz-ai` creates a backup snapshot so the configuration can be restored later if needed.
 
 ### Disable TUI spinner animation
 
-Set `GENTLE_AI_NO_ANIMATION=1` to keep TUI spinner frames static:
+Set `YIZ_AI_NO_ANIMATION=1` to keep TUI spinner frames static:
 
 ```bash
-GENTLE_AI_NO_ANIMATION=1 gentle-ai
+YIZ_AI_NO_ANIMATION=1 yiz-ai
 ```
 
 This disables only spinner animation; install, update, sync, and uninstall operations continue normally. Unset the variable, or use any value other than `1`, to keep the default animation behavior.
@@ -131,23 +131,23 @@ This disables only spinner animation; install, update, sync, and uninstall opera
 
 ### install
 
-First-time setup — detects your tools, configures agents, injects all components. When installing a single agent with `--agent X`, gentle-ai **merges** the new agent into the existing `installed_agents` list in `state.json` and **preserves** any existing `model_assignments` — it does not overwrite the full state.
+First-time setup — detects your tools, configures agents, injects all components. When installing a single agent with `--agent X`, yiz-ai **merges** the new agent into the existing `installed_agents` list in `state.json` and **preserves** any existing `model_assignments` — it does not overwrite the full state.
 
 ```bash
 # Full ecosystem for multiple agents
-gentle-ai install \
+yiz-ai install \
   --agent claude-code,opencode,gemini-cli \
   --preset full-gentleman
 
 # Pick specific components and skills
-gentle-ai install \
+yiz-ai install \
   --agent claude-code \
   --component engram,skills,context7,persona,permissions \
   --skill go-testing,skill-creator,branch-pr,issue-creation \
   --persona gentleman
 
 # Dry-run first (preview plan without applying changes)
-gentle-ai install --dry-run \
+yiz-ai install --dry-run \
   --agent claude-code,opencode \
   --preset full-gentleman
 ```
@@ -157,9 +157,9 @@ gentle-ai install --dry-run \
 Refresh the project-local skill registry used by orchestrators before they delegate work:
 
 ```bash
-gentle-ai skill-registry refresh
-gentle-ai skill-registry refresh --force
-gentle-ai skill-registry refresh --cwd /path/to/project --quiet
+yiz-ai skill-registry refresh
+yiz-ai skill-registry refresh --force
+yiz-ai skill-registry refresh --cwd /path/to/project --quiet
 ```
 
 The command scans project skills first (`skills/`, `.opencode/skills/`, `.claude/skills/`, `.trae/skills/`, and other supported workspace roots), then global agent skill directories. Project-local skills win over same-name global skills; `list` shows the same disk winners without writing.
@@ -176,98 +176,98 @@ The installer’s **Community Tools** screen offers opt-in integrations that are
 
 ### sync
 
-Refresh managed assets to the current version. Run it after replacing or upgrading the `gentle-ai` binary, including with `brew upgrade`, `gentle-ai upgrade`, or `go install`. It does NOT reinstall binaries (engram, GGA) — only updates managed prompts, skills, MCP configs, and agent guidance.
+Refresh managed assets to the current version. Run it after replacing or upgrading the `yiz-ai` binary, including with `brew upgrade`, `yiz-ai upgrade`, or `go install`. It does NOT reinstall binaries (engram, GGA) — only updates managed prompts, skills, MCP configs, and agent guidance.
 
 GGA sync preserves your existing literal provider, even if selected agents change. With no selected agents, it also preserves the entire existing config byte-for-byte: custom patterns, timeout, comments and formatting remain intact while the starter `AGENTS.md` can refresh. Mapped selections still regenerate managed defaults while retaining the literal provider; this is not a general config merge.
 
-A missing provider is initialized only from a known agent mapping—never a Claude fallback. If both provider and mapping are missing, set a literal `PROVIDER='your-provider'` in the config path printed by the notice, or select a mapped agent, then rerun `gentle-ai sync`. Dynamic, duplicate, malformed, or unsupported shell assignments leave the whole config unchanged and print manual guidance, including on no-op repeats; Gentle AI never evaluates shell config. Runtime/template refresh can continue. Install notices appear once in CLI output or the TUI completion screen's manual actions. See [GGA behavior](components.md#gga-behavior) for mappings and examples.
+A missing provider is initialized only from a known agent mapping—never a Claude fallback. If both provider and mapping are missing, set a literal `PROVIDER='your-provider'` in the config path printed by the notice, or select a mapped agent, then rerun `yiz-ai sync`. Dynamic, duplicate, malformed, or unsupported shell assignments leave the whole config unchanged and print manual guidance, including on no-op repeats; yiz-ai never evaluates shell config. Runtime/template refresh can continue. Install notices appear once in CLI output or the TUI completion screen's manual actions. See [GGA behavior](components.md#gga-behavior) for mappings and examples.
 
 When no managed files change but manual actions remain, sync reports `No managed files changed; review the manual actions below.` The listed actions explain what was preserved or skipped; this summary does not imply a native agent was preserved.
 
 Managed runtime assets are version-bound to the binary; run sync after an upgrade.
 
-> **Important:** `gentle-ai sync` updates the agents recorded as installed by Gentle AI™, not every AI agent config directory on your machine.
+> **Important:** `yiz-ai sync` updates the agents recorded as installed by yiz-ai™, not every AI agent config directory on your machine.
 >
-> Gentle AI stores your selected install targets in `~/.gentle-ai/state.json`. Future `sync` runs use that stored selection so Gentle AI does not accidentally write into tools you did not choose to manage. If you rerun install and select only one agent, that new selection becomes the default sync scope.
+> yiz-ai stores your selected install targets in `~/.yiz-ai/state.json`. Future `sync` runs use that stored selection so yiz-ai does not accidentally write into tools you did not choose to manage. If you rerun install and select only one agent, that new selection becomes the default sync scope.
 >
-> Before syncing, you can preview the active scope with `gentle-ai sync --dry-run`. If you want to sync agents outside the stored selection, pass them explicitly with `--agent`.
+> Before syncing, you can preview the active scope with `yiz-ai sync --dry-run`. If you want to sync agents outside the stored selection, pass them explicitly with `--agent`.
 
 ```bash
 # Preview which agents sync will update
-gentle-ai sync --dry-run
+yiz-ai sync --dry-run
 
-# Sync the agents currently registered in ~/.gentle-ai/state.json
-gentle-ai sync
+# Sync the agents currently registered in ~/.yiz-ai/state.json
+yiz-ai sync
 
 # Sync specific agents only
-gentle-ai sync --agent claude-code --agent opencode
+yiz-ai sync --agent claude-code --agent opencode
 ```
 
 Sync is safe and idempotent — running it twice produces no changes the second time. When files change, the summary reports the changed file count and lists the changed file paths.
 
-For Claude Code and Codex, user-global install and sync keep the always-loaded core in `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` and place the on-demand orchestrator modules it references (Claude Code currently has none) under `gentle-ai/orchestrator/` in the same directory. This is the default global layout; there is no extra flag. Workspace-scoped guidance remains one monolithic file. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules) and [Codex orchestrator modules](rollback.md#codex-orchestrator-modules) for ownership and rollback behavior.
+For Claude Code and Codex, user-global install and sync keep the always-loaded core in `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` and place the on-demand orchestrator modules it references (Claude Code currently has none) under `yiz-ai/orchestrator/` in the same directory. This is the default global layout; there is no extra flag. Workspace-scoped guidance remains one monolithic file. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules) and [Codex orchestrator modules](rollback.md#codex-orchestrator-modules) for ownership and rollback behavior.
 
-OpenCode sync validates `{file:...}` references in the selected settings document and, for global sync, both global `opencode.json` and `opencode.jsonc` files. Relative paths resolve beside their settings document; `~/` resolves under your home directory. An empty `{file:}` stays literal text, not a file reference. Windows UNC, device-namespace (`\\.\`, `\\?\`), and NT object-manager (`\??\`) paths are rejected before their targets are inspected. A missing target or rejected reference fails sync and rolls back its managed changes. Restore the named file or correct its reference, then rerun `gentle-ai sync --agent opencode`.
+OpenCode sync validates `{file:...}` references in the selected settings document and, for global sync, both global `opencode.json` and `opencode.jsonc` files. Relative paths resolve beside their settings document; `~/` resolves under your home directory. An empty `{file:}` stays literal text, not a file reference. Windows UNC, device-namespace (`\\.\`, `\\?\`), and NT object-manager (`\??\`) paths are rejected before their targets are inspected. A missing target or rejected reference fails sync and rolls back its managed changes. Restore the named file or correct its reference, then rerun `yiz-ai sync --agent opencode`.
 
 `sync` refreshes the managed component set for the selected agents. It does not support `--component`; use `--include-permissions` or `--include-theme` for the opt-in components that are excluded from the default sync scope.
 
-After upgrading the binary, `gentle-ai sync --dry-run` previews the selected targets; `gentle-ai sync` refreshes their primary remote-authorization guidance. To select a specific managed client, use e.g. `gentle-ai sync --agent opencode`. This behavioral section is delivered with unconditional routing guidance, without requiring persona or `--include-permissions`. It requires explicit destination, operation, and credential/session authorization before remote work or ambient access discovery/reuse.
+After upgrading the binary, `yiz-ai sync --dry-run` previews the selected targets; `yiz-ai sync` refreshes their primary remote-authorization guidance. To select a specific managed client, use e.g. `yiz-ai sync --agent opencode`. This behavioral section is delivered with unconditional routing guidance, without requiring persona or `--include-permissions`. It requires explicit destination, operation, and credential/session authorization before remote work or ambient access discovery/reuse.
 
 This update covers the primary instruction carriers only. Executor roles require separate behavioral coverage. Existing automation modes and remembered approvals may suppress runtime prompts. The guidance is not a sandbox or a fresh-human-per-execution guarantee. Shared settings merging and historical profile cleanup (compatibility for existing user configurations) preserve existing permission-rule order.
 
-For OpenCode native remote-command asks, opt in separately: `gentle-ai sync --agent opencode --include-permissions`. Defaults ask for direct `ssh`, `scp`, `sftp`, and `rsync`, bare or with arguments; local-only rsync also asks conservatively. Existing restrictions and explicit custom allows remain authoritative, so custom configurations may still allow remote commands. Defaults do not rewrite those personal allows. Agent overrides and remembered approvals may also bypass a prompt.
+For OpenCode native remote-command asks, opt in separately: `yiz-ai sync --agent opencode --include-permissions`. Defaults ask for direct `ssh`, `scp`, `sftp`, and `rsync`, bare or with arguments; local-only rsync also asks conservatively. Existing restrictions and explicit custom allows remain authoritative, so custom configurations may still allow remote commands. Defaults do not rewrite those personal allows. Agent overrides and remembered approvals may also bypass a prompt.
 
 Matcher fixtures follow OpenCode [v1.2.27 wildcard matching](https://github.com/anomalyco/opencode/blob/v1.2.27/packages/opencode/src/util/wildcard.ts) and its last-matching permission evaluation. They do not prove interception of absolute executable paths, env wrappers, interpreters, or arbitrary compound shell syntax; the runtime extracts command nodes separately. Kilocode runtime equivalence is not verified. Issue #4324 remains open for all-client/all-role completion.
 
 ### uninstall
 
-Remove only the `gentle-ai` managed configuration from one or more agents. This does not uninstall external packages or binaries — it removes managed prompt sections, MCP entries, skills/config fragments, and other managed files, then updates `state.json` accordingly.
+Remove only the `yiz-ai` managed configuration from one or more agents. This does not uninstall external packages or binaries — it removes managed prompt sections, MCP entries, skills/config fragments, and other managed files, then updates `state.json` accordingly.
 
-Before any change is applied, `gentle-ai` creates a backup snapshot of the affected files.
+Before any change is applied, `yiz-ai` creates a backup snapshot of the affected files.
 
 ```bash
 # Partial uninstall for specific agents
-gentle-ai uninstall \
+yiz-ai uninstall \
   --agent claude-code \
   --agent opencode
 
 # Partial uninstall for specific components only
-gentle-ai uninstall \
+yiz-ai uninstall \
   --agent claude-code \
   --component persona,context7
 
 # Complete uninstall of managed config from all supported agents
-gentle-ai uninstall --all
+yiz-ai uninstall --all
 
 # Skip confirmation prompt
-gentle-ai uninstall --agent codex --component skills --yes
+yiz-ai uninstall --agent codex --component skills --yes
 ```
 
-If no `--component` flag is provided for a partial uninstall, `gentle-ai` removes all managed uninstallable components for the selected agent set.
+If no `--component` flag is provided for a partial uninstall, `yiz-ai` removes all managed uninstallable components for the selected agent set.
 
-It also removes the `<!-- gentle-ai:codegraph-guidance -->` block that CodeGraph setup writes into the agent's prompt file, keeping your own text and its line endings. The block stays while another installed agent reads the same prompt file, and component-only uninstall always keeps it. If its markers do not enclose exactly what a release wrote, for example because you edited the block or quote the markers in your own text, uninstall leaves the block and tells you. As with the other sections, a prompt file left with only blank lines is deleted.
+It also removes the `<!-- yiz-ai:codegraph-guidance -->` block that CodeGraph setup writes into the agent's prompt file, keeping your own text and its line endings. The block stays while another installed agent reads the same prompt file, and component-only uninstall always keeps it. If its markers do not enclose exactly what a release wrote, for example because you edited the block or quote the markers in your own text, uninstall leaves the block and tells you. As with the other sections, a prompt file left with only blank lines is deleted.
 
-A complete Claude Code or Codex uninstall retires its global orchestrator modules. Both keep module files Gentle AI does not own; component-only uninstall preserves the module layout. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules) and [Codex orchestrator modules](rollback.md#codex-orchestrator-modules).
+A complete Claude Code or Codex uninstall retires its global orchestrator modules. Both keep module files yiz-ai does not own; component-only uninstall preserves the module layout. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules) and [Codex orchestrator modules](rollback.md#codex-orchestrator-modules).
 
 ### update / upgrade
 
-Check for and install new versions of the external tools (Engram, GGA and the community tools). The pre-upgrade backup snapshot covers only the agents recorded in `state.InstalledAgents` (`~/.gentle-ai/state.json`) — not every agent config directory that exists on your machine.
+Check for and install new versions of the external tools (Engram, GGA and the community tools). The pre-upgrade backup snapshot covers only the agents recorded in `state.InstalledAgents` (`~/.yiz-ai/state.json`) — not every agent config directory that exists on your machine.
 
 ```bash
 # Check if a newer version is available
-gentle-ai update
+yiz-ai update
 
 # Upgrade the external tools to their latest releases
-gentle-ai upgrade
+yiz-ai upgrade
 ```
 
 A failed check for one tool does not block results or upgrades for the other managed tools. Both commands show failed checks as `[!!]` and keep the partial-check warning visible; `upgrade` only attempts tools with a confirmed available update. When `update` shows an unknown version as `[??]`, the summary says the update state could not be determined instead of claiming everything is up to date. On beta, an unresolved installed release tag shows the same pinned manual install command in `update` and `upgrade`. If `main` is behind the resolved release, has diverged, or cannot be verified to advance it, neither command recommends replacing the installed binary.
 
 Partial checks return exit code `0` when the remaining work succeeds. If every tool check fails, or an attempted upgrade fails, the command returns a non-zero exit code. `upgrade --dry-run` follows the same check policy without executing upgrades.
 
-After any upgrade or manual binary replacement, run `gentle-ai sync` to refresh all managed assets to the new version's content.
+After any upgrade or manual binary replacement, run `yiz-ai sync` to refresh all managed assets to the new version's content.
 
-If GitHub rate-limits update checks, export `GITHUB_TOKEN` or `GH_TOKEN` before running `gentle-ai update`/`upgrade`.
+If GitHub rate-limits update checks, export `GITHUB_TOKEN` or `GH_TOKEN` before running `yiz-ai update`/`upgrade`.
 
 If Homebrew refuses an upgrade from an untrusted tap, trust only the artifact Homebrew names and retry the upgrade:
 
@@ -288,8 +288,8 @@ For Claude Code, the Custom picker offers `default`, `low`, `medium`, `high`, `x
 For Codex, efforts and speed come from the installed runtime (`codex debug models`):
 
 - **Effort.** The Custom picker offers only the reasoning efforts each model advertises. `max` and `ultra` appear only on models that list them. Without discovery, the picker falls back to `low`–`xhigh`.
-- **Speed.** After you choose a preset, the picker asks for speed only when the runtime advertises a service tier for that preset's orchestrator model. Fast is a service tier, not a reasoning effort. Gentle AI writes it once as the top-level `service_tier` in the Codex `config.toml` (under a valid `CODEX_HOME` for the real user home, or `<home>/.codex` for an isolated home or an unset/empty override), and Codex workers inherit that setting.
-- **Standard.** Choosing Standard removes only the `service_tier` value Gentle AI wrote, and only while the config still holds that exact value. A `service_tier` you set yourself is never changed.
+- **Speed.** After you choose a preset, the picker asks for speed only when the runtime advertises a service tier for that preset's orchestrator model. Fast is a service tier, not a reasoning effort. yiz-ai writes it once as the top-level `service_tier` in the Codex `config.toml` (under a valid `CODEX_HOME` for the real user home, or `<home>/.codex` for an isolated home or an unset/empty override), and Codex workers inherit that setting.
+- **Standard.** Choosing Standard removes only the `service_tier` value yiz-ai wrote, and only while the config still holds that exact value. A `service_tier` you set yourself is never changed.
 
 ### Codex configuration root
 
@@ -302,7 +302,7 @@ Keep the same `CODEX_HOME` when installing, syncing, and uninstalling. Changing 
 Read-only ecosystem health diagnostics — no changes made to your configuration:
 
 ```bash
-gentle-ai doctor
+yiz-ai doctor
 ```
 
 Checks performed:
@@ -310,7 +310,7 @@ Checks performed:
 | Check | What it verifies |
 |-------|-----------------|
 | Tool binaries | Required tools present on `PATH` and successfully run a non-interactive version probe within five seconds (`--version`, or `version` for Engram); probe failures warn instead of reporting a healthy tool. Probe process trees are terminated before the check returns, including on timeout or cancellation. Shadow detection (wrong binary resolves first). The managed OpenCode launcher and the executable it delegates to count as one installation when the launcher comes first on `PATH`; when the target comes first, doctor warns that it bypasses the launcher |
-| `state.json` validity | Parses `~/.gentle-ai/state.json`, reports schema/corruption issues, and checks installed agents' managed config directories using the same adapters as install/sync. Missing directories suggest sync; unrecognized agent IDs warn and require state inspection. Detection-only agents such as Conductor do not require their own config directory. |
+| `state.json` validity | Parses `~/.yiz-ai/state.json`, reports schema/corruption issues, and checks installed agents' managed config directories using the same adapters as install/sync. Missing directories suggest sync; unrecognized agent IDs warn and require state inspection. Detection-only agents such as Conductor do not require their own config directory. |
 | Installed asset version | Compares the recorded installation version with the running binary; on a mismatch, recommends `sync` using that binary's absolute path and flags a different copy resolved through `PATH` |
 | OpenCode activation (`opencode:managed_profile`) | With OpenCode background subagents on (POSIX): a new login shell resolves `opencode` to the managed launcher, not to a copy that a later startup file puts first on `PATH`; warns when this cannot be verified |
 | Engram MCP reachability | Confirms the Engram MCP server responds |
@@ -318,14 +318,14 @@ Checks performed:
 
 Each check reports **pass**, **warn**, or **fail** with an optional remedy hint. Run `doctor` first when troubleshooting an unexpected install or sync result.
 
-For an asset-version warning, use the exact executable path printed by `doctor`, not a bare `gentle-ai sync` that could select another installation. Paths requiring quoting use POSIX single quotes or Windows cmd.exe double quotes; in PowerShell, prefix a quoted executable with `&`. If the invoked absolute path cannot be determined, `doctor` asks you to supply that path rather than suggesting a potentially different build. Sync refreshes assets for the selected build; it does not make different builds' asset versions agree.
+For an asset-version warning, use the exact executable path printed by `doctor`, not a bare `yiz-ai sync` that could select another installation. Paths requiring quoting use POSIX single quotes or Windows cmd.exe double quotes; in PowerShell, prefix a quoted executable with `&`. If the invoked absolute path cannot be determined, `doctor` asks you to supply that path rather than suggesting a potentially different build. Sync refreshes assets for the selected build; it does not make different builds' asset versions agree.
 
 ### version
 
 ```bash
-gentle-ai version
-gentle-ai --version
-gentle-ai -v
+yiz-ai version
+yiz-ai --version
+yiz-ai -v
 ```
 
 ### Other commands
@@ -349,9 +349,9 @@ gentle-ai -v
 | `--skill`, `--skills`         | Skills to install (comma-separated)                                                                               |
 | `--persona`                   | Persona mode: `gentleman`, `neutral`, `custom` (`custom` keeps your existing persona unmanaged)                   |
 | `--preset`                    | Preset: `full-gentleman`, `ecosystem-only`, `minimal`, `custom` (`custom` means manual component/skill selection) |
-| `--scope`                     | Install scope for agent-scoped files: `global` (default, writes to each selected agent's global config directory) or `workspace` (writes to the current project root). Also settable via `GENTLE_AI_INSTALL_SCOPE` env var for CI/non-interactive use. |
-| `--channel`                   | Release channel: `stable` (default), `beta`, or `nightly` (alias for `beta`). Also settable via `GENTLE_AI_CHANNEL`. |
-| `--opencode-background-subagents` | OpenCode background subagents: `auto`, `on`, or `off`. Also settable via `GENTLE_AI_OPENCODE_BACKGROUND_SUBAGENTS`. See [below](#background-subagent-flags). |
+| `--scope`                     | Install scope for agent-scoped files: `global` (default, writes to each selected agent's global config directory) or `workspace` (writes to the current project root). Also settable via `YIZ_AI_INSTALL_SCOPE` env var for CI/non-interactive use. |
+| `--channel`                   | Release channel: `stable` (default), `beta`, or `nightly` (alias for `beta`). Also settable via `YIZ_AI_CHANNEL`. |
+| `--opencode-background-subagents` | OpenCode background subagents: `auto`, `on`, or `off`. Also settable via `YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS`. See [below](#background-subagent-flags). |
 | `--claude-orchestrator-modules` | No effect, kept for existing scripts. Rejected with `--scope workspace` or without `claude-code` in the selection. See [Claude Code orchestrator modules](rollback.md#claude-code-orchestrator-modules). |
 | `--dry-run`                   | Preview the install plan without applying changes                                                                 |
 | `--force-community-tools`     | Force community tools (currently CodeGraph) to reinstall at `@latest` and re-run the reconcile, even when the installed CLI is current. Nothing is uninstalled first. Requires CodeGraph in the selection. |
@@ -362,8 +362,8 @@ A caller that keeps everything in its own folder sets these variables. Each one 
 
 | Variable | What moves | Path rule |
 | --- | --- | --- |
-| `GENTLE_AI_HOME` | Gentle AI's own state | Replaces `~/.gentle-ai`: `state.json` (and its lock), `managed-assets.manifest.json`, `managed-assets.journal`, `backups/`. Install, sync, restore and backup deletion all use it. |
-| `GENTLE_AI_ENGRAM_BIN` | The Engram binary | An existing executable file. Install runs `<file> version` before writing anything, then uses that file for `engram setup` and agent configuration: no `brew`, no download, no `go install`, no PATH or registry change. While it is set, dependency detection runs no `git`, `curl`, `node`, `npm`, `brew` or `go` command and no `npm config get prefix`, because those probes only feed warnings and Engram acquisition. |
+| `YIZ_AI_HOME` | yiz-ai's own state | Replaces `~/.yiz-ai`: `state.json` (and its lock), `managed-assets.manifest.json`, `managed-assets.journal`, `backups/`. Install, sync, restore and backup deletion all use it. |
+| `YIZ_AI_ENGRAM_BIN` | The Engram binary | An existing executable file. Install runs `<file> version` before writing anything, then uses that file for `engram setup` and agent configuration: no `brew`, no download, no `go install`, no PATH or registry change. While it is set, dependency detection runs no `git`, `curl`, `node`, `npm`, `brew` or `go` command and no `npm config get prefix`, because those probes only feed warnings and Engram acquisition. |
 
 Engram's memory data (`~/.engram`) is not moved.
 
@@ -375,7 +375,7 @@ Engram's memory data (`~/.engram`) is not moved.
 | `--skill`, `--skills`    | Skills to sync (comma-separated; defaults to selected preset skills)                                  |
 | `--include-permissions`  | Include permissions sync (opt-in)                                                                    |
 | `--include-theme`        | Include theme sync (opt-in)                                                                          |
-| `--scope`                | `global` (default) or `workspace`; `workspace` refreshes only workspace-scoped files. Also settable via `GENTLE_AI_INSTALL_SCOPE`. |
+| `--scope`                | `global` (default) or `workspace`; `workspace` refreshes only workspace-scoped files. Also settable via `YIZ_AI_INSTALL_SCOPE`. |
 | `--opencode-background-subagents` | Same as install: `auto`, `on`, or `off`                                                     |
 | `--dry-run`              | Preview the sync plan without applying changes                                                       |
 
@@ -404,18 +404,18 @@ For OpenCode background execution, see [Native OpenCode background subagents](op
 
 ```bash
 # First time: install everything
-brew install gentleman-programming/tap/gentle-ai
-gentle-ai install --agent claude-code,codex --preset full-gentleman
+brew install gentleman-programming/tap/yiz-ai
+yiz-ai install --agent claude-code,codex --preset full-gentleman
 
 # After a new release: upgrade + sync
-brew upgrade gentle-ai
-gentle-ai sync
+brew upgrade yiz-ai
+yiz-ai sync
 
 # Remove only managed persona config from one agent
-gentle-ai uninstall --agent claude-code --component persona
+yiz-ai uninstall --agent claude-code --component persona
 
 # Adding a new agent later
-gentle-ai install --agent gemini-cli --preset full-gentleman
+yiz-ai install --agent gemini-cli --preset full-gentleman
 ```
 
 ### Homebrew upgrade troubleshooting
@@ -425,7 +425,7 @@ sandbox builds with Bubblewrap. For the trust options, see the
 [update and upgrade guidance](#update--upgrade).
 
 On Linux, if Homebrew reports that Bubblewrap cannot create a rootless sandbox,
-there is nothing for Gentle AI to install: Bubblewrap is already present, but the
+there is nothing for yiz-ai to install: Bubblewrap is already present, but the
 host blocks the rootless namespace primitives it needs. This is a security
 tradeoff and should be an explicit admin decision. If your policy allows it,
 fix the host namespace policy first:
@@ -445,7 +445,7 @@ Homebrew's Linux sandbox for that command.
 
 ## Dependency Management
 
-`gentle-ai` auto-detects prerequisites before installation and provides platform-specific guidance:
+`yiz-ai` auto-detects prerequisites before installation and provides platform-specific guidance:
 
 - **Detected tools**: git, curl, node, npm, brew, go
 - **Version checks**: validates minimum versions where applicable

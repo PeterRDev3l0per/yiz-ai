@@ -1,4 +1,4 @@
-// Package opencodeagents defines the OpenCode-compatible agents owned by gentle-ai.
+// Package opencodeagents defines the OpenCode-compatible agents owned by yiz-ai.
 package opencodeagents
 
 import (
@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 )
 
 type Spec struct {
@@ -17,9 +17,9 @@ type Spec struct {
 }
 
 var parity = []Spec{
-	{"gentle-ai-explore", "Read-only exploration and mapping for generic ODD work.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
-	{"gentle-ai-verify", "Read-only technical verification for generic ODD work.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
-	{"gentle-ai-worker", "Scoped package-owned implementation writer for bounded ODD work. Edits code, runs focused tests, and returns review-ready evidence without committing.", map[string]any{"task": "deny"}},
+	{"yiz-ai-explore", "Read-only exploration and mapping for generic ODD work.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
+	{"yiz-ai-verify", "Read-only technical verification for generic ODD work.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
+	{"yiz-ai-worker", "Scoped package-owned implementation writer for bounded ODD work. Edits code, runs focused tests, and returns review-ready evidence without committing.", map[string]any{"task": "deny"}},
 	{"jd-judge-a", "Judgment Day blind adversarial reviewer A. Read-only; reports findings and does not fix code.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
 	{"jd-judge-b", "Judgment Day blind adversarial reviewer B. Read-only; independently reports findings and does not fix code.", map[string]any{"write": "deny", "edit": "deny", "task": "deny"}},
 	{"jd-fix-agent", "Judgment Day surgical fix agent for confirmed findings. Can edit code and run focused tests.", map[string]any{"task": "deny"}},
@@ -40,15 +40,15 @@ func Entry(spec Spec) (map[string]any, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read embedded prompt for %q: %w", spec.Name, err)
 	}
-	if spec.Name == "gentle-ai-verify" {
+	if spec.Name == "yiz-ai-verify" {
 		// Inline carriers must work even when no skills component is selected.
 		method, err := assets.Read("skills/_shared/verify-method.md")
 		if err != nil {
 			return nil, fmt.Errorf("read shared verification method: %w", err)
 		}
-		prompt = strings.ReplaceAll(prompt, "{{GENTLE_AI_VERIFY_METHOD}}", method)
+		prompt = strings.ReplaceAll(prompt, "{{YIZ_AI_VERIFY_METHOD}}", method)
 	}
-	return map[string]any{"mode": "subagent", "hidden": !strings.HasPrefix(spec.Name, "gentle-ai-"), "description": spec.Description, "prompt": prompt, "permission": spec.Permission}, nil
+	return map[string]any{"mode": "subagent", "hidden": !strings.HasPrefix(spec.Name, "yiz-ai-"), "description": spec.Description, "prompt": prompt, "permission": spec.Permission}, nil
 }
 
 // GentlemanShape recognizes the persona overlay, without

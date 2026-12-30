@@ -7,24 +7,24 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/nativeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // retiredWorkflowReference matches SDD and OpenSpec, both retired in v4.0.0.
 var retiredWorkflowReference = regexp.MustCompile(`(?i)sdd|openspec`)
 
 // TestRenderedGuidanceHasNoRetiredWorkflowReferences is a ratchet over what
-// Gentle AI writes into each runtime: guidance and orchestrator blocks, strict
+// yiz-ai writes into each runtime: guidance and orchestrator blocks, strict
 // TDD, personas and output styles, Engram protocol, CodeGraph guidance, and
 // native review/Judgment Day agents. Every scan starts from an empty home, so
-// any match was rendered by Gentle AI itself. There is no allowlist: retirement
+// any match was rendered by yiz-ai itself. There is no allowlist: retirement
 // inventories live in Go cleanup code and are never rendered.
 func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 	engram.SetLookPathForTest(t, "/usr/local/bin/engram", "")

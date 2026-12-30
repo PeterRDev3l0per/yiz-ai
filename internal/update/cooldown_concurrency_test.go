@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/statecoord"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 func TestCheckAllWithCooldown_ConcurrentStateWritePreservesIt(t *testing.T) {

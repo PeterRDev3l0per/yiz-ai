@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/planner"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
 )
 
 // #5256 U2b-2: the Claude routing step installs the skill-registry
@@ -170,7 +170,7 @@ func TestClaudeModulePipelineRollbackRestoresPilotAndUserSettingsAfterLaterFailu
 			// Seed an earlier pilot with an earlier core revision so the routing
 			// step genuinely republishes the core and retires the modules.
 			paths := seedClaudeModulePilot(t, home)
-			marker := "<!-- gentle-ai:orchestrator -->\n"
+			marker := "<!-- yiz-ai:orchestrator -->\n"
 			core := readTextFile(t, paths[0])
 			if !strings.Contains(core, marker) {
 				t.Fatalf("seeded core has no orchestrator section:\n%s", core)

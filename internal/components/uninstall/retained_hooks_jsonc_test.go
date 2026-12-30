@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 const (
-	jsoncManagedStop = `"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true}]}]`
-	jsoncMixedStop   = `"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gentle-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true}, {"type": "command", "command": "echo keep"}]}]`
+	jsoncManagedStop = `"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "yiz-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true}]}]`
+	jsoncMixedStop   = `"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "yiz-ai skill-registry refresh --quiet --no-gitignore --cwd \"$PWD\" || true", "async": true}, {"type": "command", "command": "echo keep"}]}]`
 )
 
 // applyClaudeSettingsRewrite runs the full-agent uninstall rewrites planned

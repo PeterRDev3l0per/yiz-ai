@@ -16,8 +16,8 @@ import (
 // added, replaced, or removed; every other byte of the profile belongs to the
 // user and is preserved.
 const (
-	profileStart = "# >>> gentle-ai managed OpenCode launcher >>>"
-	profileEnd   = "# <<< gentle-ai managed OpenCode launcher <<<"
+	profileStart = "# >>> yiz-ai managed OpenCode launcher >>>"
+	profileEnd   = "# <<< yiz-ai managed OpenCode launcher <<<"
 )
 
 // newProfileMode is the mode of a login profile created by activation.
@@ -60,7 +60,7 @@ func loginProfile(homeDir string, options ActivationOptions) (string, string) {
 	switch shell {
 	case "zsh":
 		if options.ZDotDir != "" && !samePath(options.ZDotDir, homeDir, options.OS) {
-			return "", fmt.Sprintf("zsh reads its login profile from ZDOTDIR %q, which Gentle AI does not manage", options.ZDotDir)
+			return "", fmt.Sprintf("zsh reads its login profile from ZDOTDIR %q, which yiz-ai does not manage", options.ZDotDir)
 		}
 		return filepath.Join(homeDir, ".zprofile"), ""
 	case "bash":
@@ -139,7 +139,7 @@ func removeProfileChange(path string) (profileChange, error) {
 }
 
 func profileMarkerRefusal(path string) string {
-	return fmt.Sprintf("login profile %q contains malformed, edited, or multiple Gentle AI launcher markers; refusing to modify it", path)
+	return fmt.Sprintf("login profile %q contains malformed, edited, or multiple yiz-ai launcher markers; refusing to modify it", path)
 }
 
 var (

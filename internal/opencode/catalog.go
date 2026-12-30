@@ -596,7 +596,7 @@ func runCatalogCommand(ctx context.Context, command Command) (io.Reader, error) 
 	cmd.WaitDelay = catalogWaitDelay
 	afterStart, release := configureProcessGroup(cmd)
 
-	capture, err := os.CreateTemp("", "gentle-ai-opencode-catalog-")
+	capture, err := os.CreateTemp("", "yiz-ai-opencode-catalog-")
 	if err != nil {
 		cancel()
 		return nil, err

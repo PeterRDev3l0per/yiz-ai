@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/installcmd"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/installcmd"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
 // stubGGAHomebrewEnv isolates the GGA install step from the real machine: gga
@@ -122,7 +122,7 @@ func TestRunInstallMacOSWithoutHomebrewDefersGGA(t *testing.T) {
 	if !slices.Contains(result.ManualActions, GGAHomebrewDeferredAction) {
 		t.Fatalf("ManualActions = %q, want the Homebrew prerequisite action", result.ManualActions)
 	}
-	if rendered := RenderInstallManualActions(result); !strings.Contains(rendered, "gentle-ai install --component gga") {
+	if rendered := RenderInstallManualActions(result); !strings.Contains(rendered, "yiz-ai install --component gga") {
 		t.Fatalf("RenderInstallManualActions() = %q, want the rerun command", rendered)
 	}
 	if strings.Contains(result.Verify.FinalNote, "GGA is now installed globally") {

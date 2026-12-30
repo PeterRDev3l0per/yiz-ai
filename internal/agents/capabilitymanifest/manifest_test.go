@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 func TestCanonicalImplementationRoutingBoundaries(t *testing.T) {
@@ -200,7 +200,7 @@ func TestManifestRejectsWeakenedRoutingFacts(t *testing.T) {
 func TestEveryManifestKeepsWorkRoutingDormantAndHashesCanonically(t *testing.T) {
 	t.Parallel()
 
-	const wantRoutingDigest = "sha256:1c343ca2792be730e02b35f1655a19884a2672dc0d2915ef2afb33b6ac01bc1c"
+	const wantRoutingDigest = "sha256:e26b3262ddffb7ac67c88cd7644f82c7591706d0aee189c5390e68d6574e54e0"
 	// Digests pin the four providers with an enforceable fresh-reviewer
 	// boundary: Claude Code's generated reviewer has no live tools, OpenCode
 	// relays one ordinary task through Go-owned admission, Codex's provider
@@ -209,12 +209,12 @@ func TestEveryManifestKeepsWorkRoutingDormantAndHashesCanonically(t *testing.T) 
 	// subprocess (gentle-pi#311, gentle-ai#3249).
 	wantManifestDigests := map[model.AgentID]string{
 
-		model.AgentClaudeCode: "sha256:17ed886de3d413bccab07cbabf5d312058f20f285d238dd7180a1b63bea0486e",
-		model.AgentCodex:      "sha256:b9baabdbee86627897bf440b806b77f15d65ffe277fd01727748751de139edf4",
+		model.AgentClaudeCode: "sha256:3fa2ce2dcfb12c6f18cb98442762cdeac677c29d9e0ca8d9b6e2fd7dde12cf7a",
+		model.AgentCodex:      "sha256:3b9f1dbb668600a929c0d63bdd41d35aa2200f5ceba09c50a37dd847bbbfc72b",
 
-		model.AgentGeminiCLI: "sha256:945b8bb7e08b9f05352ad431690ce9c5924da09c9e5ab9140b58400e2edb1cf5",
+		model.AgentGeminiCLI: "sha256:0b987dd1e66285848c8fe13448f7b2f7498df2ab6999474f78261b109fe5aa6a",
 
-		model.AgentOpenCode: "sha256:457863a74349080ab1b259c77167e1cdb37dd4f9c47393068fa09e952aa35b7b",
+		model.AgentOpenCode: "sha256:0b107845900700e08a84ce610bbe5d28cebb90dca112d29356842538ffeed8a4",
 	}
 
 	for agent, wantDigest := range wantManifestDigests {
@@ -281,12 +281,12 @@ func TestEveryManifestDigestStaysByteStable(t *testing.T) {
 
 	wantNonPiDigests := map[model.AgentID]string{
 
-		model.AgentClaudeCode: "sha256:17ed886de3d413bccab07cbabf5d312058f20f285d238dd7180a1b63bea0486e",
-		model.AgentCodex:      "sha256:b9baabdbee86627897bf440b806b77f15d65ffe277fd01727748751de139edf4",
+		model.AgentClaudeCode: "sha256:3fa2ce2dcfb12c6f18cb98442762cdeac677c29d9e0ca8d9b6e2fd7dde12cf7a",
+		model.AgentCodex:      "sha256:3b9f1dbb668600a929c0d63bdd41d35aa2200f5ceba09c50a37dd847bbbfc72b",
 
-		model.AgentGeminiCLI: "sha256:945b8bb7e08b9f05352ad431690ce9c5924da09c9e5ab9140b58400e2edb1cf5",
+		model.AgentGeminiCLI: "sha256:0b987dd1e66285848c8fe13448f7b2f7498df2ab6999474f78261b109fe5aa6a",
 
-		model.AgentOpenCode: "sha256:457863a74349080ab1b259c77167e1cdb37dd4f9c47393068fa09e952aa35b7b",
+		model.AgentOpenCode: "sha256:0b107845900700e08a84ce610bbe5d28cebb90dca112d29356842538ffeed8a4",
 	}
 
 	nonPiAgents := make([]model.AgentID, 0, len(wantNonPiDigests))

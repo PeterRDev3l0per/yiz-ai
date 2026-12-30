@@ -3,7 +3,7 @@ package pipeline
 import (
 	"time"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 type StepStatus string
