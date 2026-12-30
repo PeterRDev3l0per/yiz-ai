@@ -46,21 +46,28 @@ type hookInput struct {
 	Tool  struct {
 		Command string `json:"command"`
 	} `json:"tool_input"`
+	// Call is set only by Antigravity.
+	Call *toolCall `json:"toolCall"`
 }
 
-// runReviewHook answers Claude Code. It says nothing when there is nothing to
+const onlyOwnerApproves = "Solo el dueño aprueba extensiones: esto registra su sí."
+
+// runReviewHook answers Claude Code and Antigravity. It says nothing when there is nothing to
 // decide, so an ordinary command costs no tokens.
 func runReviewHook(home string, stdin io.Reader, stdout io.Writer) error {
 	var input hookInput
 	if err := json.NewDecoder(io.LimitReader(stdin, 16<<20)).Decode(&input); err != nil {
-		return fmt.Errorf("leer lo que mandó Claude Code: %w. Este comando lo usa Claude Code; para revisar algo tú: yiz-ai revisar <origen>", err)
+		return fmt.Errorf("leer lo que mandó el asistente: %w. Este comando lo usan Claude Code y Antigravity; para revisar algo tú: yiz-ai revisar <origen>", err)
+	}
+	if input.Call != nil {
+		return answerAntigravity(home, input.Dir, *input.Call, stdout)
 	}
 	if input.Event != "PreToolUse" {
 		return announceExtensions(home, stdout)
 	}
 	level, reason := intake.Pass, ""
 	if command.Approves(input.Tool.Command) {
-		level, reason = intake.Ask, "Solo el dueño aprueba extensiones: esto registra su sí."
+		level, reason = intake.Ask, onlyOwnerApproves
 	} else {
 		level, reason = judgeInTime(home, input.Dir, input.Tool.Command)
 	}

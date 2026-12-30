@@ -51,7 +51,7 @@ const (
 var (
 	shortRepo  = regexp.MustCompile(`^[\w.-]+/[\w.-]+$`)
 	pyName     = regexp.MustCompile(`^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*((?:[=<>!~]=?=?\s*[\w.*+!-]+\s*,?\s*)*)$`)
-	extension  = `(?:\.claude/(?:skills|plugins|agents|commands)|\.agents/skills|\.codex/skills|\.gemini/(?:config/|antigravity-cli/)?skills|\.config/opencode/(?:skills?|plugins?)|yiz/skills)(?:/|$)`
+	extension  = `(?:\.claude/(?:skills|plugins|agents|commands)|\.agents/skills|\.codex/skills|\.gemini/(?:(?:config/|antigravity-cli/)?skills|config/(?:agents|plugins))|\.config/opencode/(?:skills?|plugins?)|yiz/skills)(?:/|$)`
 	skillsDir  = regexp.MustCompile(`(?:^|/)` + extension)
 	ownSkills  = regexp.MustCompile(`^(?:~|\$HOME|\$\{HOME\}|/home/[^/]+|/Users/[^/]+|/root)/` + extension)
 	registries = regexp.MustCompile(`(?i)^(?:npm_config_(?:@[^:]+:)?registry|npm_config_userconfig|yarn_registry|yarn_npm_registry_server|bun_config_registry|pip_(?:extra_)?index_url|pip_find_links|pip_config_file|uv_(?:default_|extra_)?index(?:_url)?|uv_find_links)$`)

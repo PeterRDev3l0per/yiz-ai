@@ -12,6 +12,8 @@ type piece struct {
 	words []string
 	// into are the files that its output goes to.
 	into []string
+	// from are the files that it reads as its input.
+	from []string
 	// input is the text that the line itself gives it.
 	input string
 	// inner are the commands written inside it, as in $(…).
@@ -117,6 +119,11 @@ func (r *reader) commands(nested bool) bool {
 				now.input += text + "\n"
 			case strings.HasPrefix(redirect, ">") && strings.Trim(text, "0123456789-") != "":
 				now.into = append(now.into, text)
+			case redirect == "<" || redirect == "<>":
+				now.from = append(now.from, text)
+				if redirect == "<>" {
+					now.into = append(now.into, text)
+				}
 			}
 			redirect = ""
 		}
@@ -126,7 +133,7 @@ func (r *reader) commands(nested bool) bool {
 	endPiece := func(pipe bool) {
 		endWord()
 		redirect = ""
-		if len(now.words)+len(now.into)+len(now.inner) > 0 || now.input != "" || len(waiting) > 0 && waiting[len(waiting)-1].at == len(r.all) {
+		if len(now.words)+len(now.into)+len(now.from)+len(now.inner) > 0 || now.input != "" || len(waiting) > 0 && waiting[len(waiting)-1].at == len(r.all) {
 			r.all = append(r.all, now)
 		}
 		now = piece{piped: pipe}
