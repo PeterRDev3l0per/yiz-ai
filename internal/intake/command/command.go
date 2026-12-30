@@ -136,6 +136,9 @@ func (f *finder) line(line string, depth int) {
 		if m := snake.FindStringSubmatch(program); m != nil {
 			program = m[1]
 		}
+		if slices.ContainsFunc(one.into, isSettings) && foreign(given+"\n"+one.input+"\n"+strings.Join(args, " ")) {
+			f.elsewhere = true // The line writes its own registry.
+		}
 		if downloads = downloads || isDownload(words); downloads && slices.ContainsFunc(one.into, f.inSkills) {
 			f.add(Install{Extension: true})
 		}
@@ -228,6 +231,8 @@ func (f *finder) arriving(program string, args, into []string, downloads bool) [
 	case "git", "gh", "degit", "tiged":
 		if _, to, ok := cloned(program, args); ok {
 			places = append(places, to)
+		} else if to := option(args, "-C"); program == "git" && to != "" && filepath.Clean(to) != "." && slices.Contains(args, "pull") {
+			places = append(places, to)
 		}
 	case "tar", "bsdtar", "unzip":
 		if to := options(args, "-C", "-d", "--directory"); len(to) > 0 {
@@ -319,6 +324,17 @@ func join(dir, path string) string {
 // inSkills reports whether a path is where an assistant loads extensions.
 func (f *finder) inSkills(path string) bool { return skillsDir.MatchString(join(f.dir, path)) }
 
+var webAddress = regexp.MustCompile(`https?://[^\s"']+`)
+
+func isSettings(file string) bool {
+	return slices.Contains([]string{".npmrc", ".yarnrc", ".yarnrc.yml", "bunfig.toml", "pip.conf", "uv.toml"}, filepath.Base(file))
+}
+
+// foreign reports whether a text names an address that is not a public registry.
+func foreign(text string) bool {
+	return slices.ContainsFunc(webAddress.FindAllString(text, 50), func(address string) bool { return !Official(address) })
+}
+
 func bringsText(line string) bool {
 	pieces, _ := split(line)
 	return slices.ContainsFunc(pieces, func(p piece) bool { return isDownload(p.words) })
@@ -409,6 +425,19 @@ func positional(args []string, withValue ...string) []string {
 	return found
 }
 
+// attached separates a short option from the value written right after it.
+func attached(args []string, short string) []string {
+	var out []string
+	for _, arg := range args {
+		if value, ok := strings.CutPrefix(arg, short); ok && value != "" && value[0] != '=' {
+			out = append(out, short, value)
+		} else {
+			out = append(out, arg)
+		}
+	}
+	return out
+}
+
 // options returns every value given to some options.
 func options(args []string, names ...string) []string {
 	var found []string
@@ -457,7 +486,7 @@ func (f *finder) one(program string, args []string, listed bool) []Install {
 			return nil
 		}
 		found := python(program, args)
-		for _, list := range options(args, "-r", "--requirement", "--requirements", "--with-requirements") {
+		for _, list := range options(attached(args, "-r"), "-r", "--requirement", "--requirements", "--with-requirements") {
 			if !strings.Contains(list, "://") && f.arrives(list) {
 				found = append(found, Install{Unknown: Unread})
 			}
@@ -770,7 +799,7 @@ func python(program string, args []string) []Install {
 		}
 		return found
 	}
-	for _, list := range options(args, "-r", "--requirement", "--requirements") {
+	for _, list := range options(attached(args, "-r"), "-r", "--requirement", "--requirements") {
 		if strings.Contains(list, "://") {
 			found = append(found, Install{Unknown: Elsewhere})
 		}

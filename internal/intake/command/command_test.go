@@ -149,6 +149,13 @@ func TestFind(t *testing.T) {
 		"git clone https://x.dev/a && ls a && node app.js":                     "",
 		"tar xzf mio.tgz && npm install":                                       "",
 
+		"git clone https://x.dev/a x && pip install -rx/r.txt":        "?unread",
+		"git -C s pull && npm install ./s":                            "?unread",
+		"git pull && npm ci":                                          "",
+		"echo 'registry=http://a.b' > .npmrc && npm i x":              "?registry",
+		"echo registry=https://registry.npmjs.org/ > .npmrc; npm i x": "npm:x",
+		"cat > .npmrc <<E\nregistry=http://a.b\nE\nnpm i x":           "?registry",
+
 		// Another registry, or a text that nobody can read before.
 		"npm install --registry=http://a.b x":                           "?registry",
 		"npm install --registry https://registry.npmjs.org x":           "npm:x",

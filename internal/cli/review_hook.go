@@ -82,7 +82,13 @@ func judgeInTime(home, dir, line string) (intake.Level, string) {
 		reason string
 	}
 	done := make(chan answer, 1)
+	failed := answer{intake.Ask, whatFailed}
 	go func() {
+		defer func() {
+			if recover() != nil {
+				done <- failed
+			}
+		}()
 		installs := command.Find(line)
 		if len(installs) == 0 {
 			done <- answer{}
@@ -103,6 +109,10 @@ func judgeInTime(home, dir, line string) (intake.Level, string) {
 	}
 }
 
+// whatFailed is for an error of this program: it never lets something pass, and
+// never blocks an ordinary command.
+const whatFailed = "DECIDE TÚ: yiz-ai falló al revisar esto, así que nadie lo ha revisado."
+
 // judgeInstalls reviews everything a command would install, at the same time.
 func judgeInstalls(ctx context.Context, home, dir string, installs []command.Install) (intake.Level, string) {
 	levels, reasons := make([]intake.Level, len(installs)), make([]string, len(installs))
@@ -112,6 +122,11 @@ func judgeInstalls(ctx context.Context, home, dir string, installs []command.Ins
 		wait.Go(func() {
 			turns <- struct{}{}
 			defer func() { <-turns }()
+			defer func() {
+				if recover() != nil {
+					levels[i], reasons[i] = intake.Ask, whatFailed
+				}
+			}()
 			levels[i], reasons[i] = judgeInstall(ctx, home, dir, install)
 		})
 	}

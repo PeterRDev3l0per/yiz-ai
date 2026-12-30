@@ -40,6 +40,7 @@ var (
 	gitProtocol  = "https"
 	client       = &http.Client{Timeout: 90 * time.Second, CheckRedirect: sameHost}
 	now          = time.Now
+	retryAfter   = time.Second
 )
 
 const (
@@ -459,7 +460,15 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 	var weekly struct {
 		Downloads *int `json:"downloads"`
 	}
-	if data, err := get(ctx, npmDownloads+"/"+name, 1<<20); err == nil && json.Unmarshal(data, &weekly) == nil && weekly.Downloads != nil {
+	data, err = get(ctx, npmDownloads+"/"+name, 1<<20)
+	if err != nil && !errors.Is(err, errMissing) { // It refuses many questions in a row.
+		select {
+		case <-ctx.Done():
+		case <-time.After(retryAfter):
+			data, err = get(ctx, npmDownloads+"/"+name, 1<<20)
+		}
+	}
+	if err == nil && json.Unmarshal(data, &weekly) == nil && weekly.Downloads != nil {
 		if *weekly.Downloads < 500 {
 			source.ask("Casi nadie lo descarga. Confirma que el nombre sea el del proyecto que buscas")
 		}
@@ -581,13 +590,16 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 		}
 	}
 	ages(&source, file.Uploaded, time.Time{})
+	releases := info.Releases
 	if fixed { // The answer for one version does not list the others.
-		if data, err := get(ctx, pypiRegistry+"/"+name+"/json", 50<<20); err == nil {
-			_ = json.Unmarshal(data, &info) // Without a list it is not a veteran.
+		all := info // Its files are those of another version, so only the list counts.
+		all.URLs, all.Releases = nil, nil
+		if data, err := get(ctx, pypiRegistry+"/"+name+"/json", 50<<20); err == nil && json.Unmarshal(data, &all) == nil {
+			releases = all.Releases
 		}
 	}
 	var published []time.Time
-	for _, files := range info.Releases {
+	for _, files := range releases {
 		if len(files) > 0 {
 			published = append(published, files[0].Uploaded)
 		}

@@ -22,7 +22,7 @@ Panel: Revisar extensiones antes de instalarlas
 - [x] R4 (S5) Fingerprints and what is installed. Inline.
 - [x] R5 (S4, S6) Command, doctor, security rule, permissions, help and docs. Inline.
 - [x] R7 (S8) Hook, recogniser of install commands, notice, rules for libraries, settled versions, uninstall. Inline.
-- [ ] R6 Rehearsal with real extensions, false alarms, full suite, independent check (Risk: item 2, security).
+- [x] R6 Rehearsal with real extensions, false alarms, full suite, independent check (Risk: item 2, security).
 
 ## Log
 
@@ -41,3 +41,6 @@ Panel: Revisar extensiones antes de instalarlas
 - **L13 Independent review, round 4 (2026-12-30)**, on `b17b3b307`: the reported cases were closed, new variants were not. Closed by class: (a) the shell reader is recursive, so a quote inside a heredoc of a `$(…)` no longer hides what follows, and a line that never closes and names an installer asks. (b) What a line downloads is followed by path: anything installed or run from there asks, and an unrelated download does not. (c) If a file of the extension uses git, all of `.git` counts in the fingerprint. (d) Registries saved in `pip`, `uv`, `yarn` and `bun` files, and those of a scope, are read. (e) What a program started by `npx` or `uvx` imports is judged too. (f) `.post` versions and old versions with letters no longer stop a range.
 - **L14 Veterans**: on npm, a year of history, ten versions, 50,000 weekly downloads and a version over a week old; on PyPI, which publishes no downloads, only the history. Their suspicions ask instead of blocking, because `yt-dlp`, `ansible` and `netlify-cli` read keys as their job. It never applies to an extension, a new version or a reported package.
 - **L15 Measured after round 4**: 53 popular packages: 41 silent, 8 sent to a settled version, 4 ask. 64 more lines: 41 silent, 14 ask, 9 sent to a settled version, none blocked by mistake. `next` and `@prisma/client` went from 41 s for both to less than 11 s with the other 51. A line with 100,000 arguments: from 49 s to 0.1 s. `Find` ran 40 s of random input without a crash.
+- **L16 Independent review, round 5 (2026-12-30)**, on `c971be9f7`: A, C, F and G closed. It found a crash added by the correction: an exact PyPI version with more files than the latest one, such as `pydantic==1.10.13`. The answer about the latest version overwrote the files of the one that was asked for. Fixed, with a test. A failure of this program now asks instead of blocking the command with an error. Also closed: `-r` written together with its file, a registry written by the same line, `git -C folder pull`, imports by name or from `__dirname`, and more ways of taking code out of `.git`.
+- **L17 Limits accepted**: a hostile author can still write, on purpose, a form that nobody recognises, above all by building names while running. `PASA` never means "harmless", and the guide says so.
+- **L18 Measured after round 5**: every suite and the Windows build pass. 53 popular packages: 41 silent, 8 sent to a settled version, 4 ask. Ten exact PyPI versions answer without an error. Own skills and plugins: 23 pass, 7 ask. Attack fixtures: none passes.

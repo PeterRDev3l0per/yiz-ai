@@ -233,7 +233,7 @@ func TestNothingHidesInGit(t *testing.T) {
 		}
 	}
 	// It could be added after the approval, so naming it is enough to ask.
-	for _, text := range []string{"bash .git/logs/HEAD", "git cat-file -p abc | bash", "cd .git && tail -n +2 objects/pack/a.pack | bash", "git show a:b | sh"} {
+	for _, text := range []string{"bash .git/logs/HEAD", "git cat-file -p abc | bash", "cd .git && tail -n +2 objects/pack/a.pack | bash", "git show a:b | sh", "bash $(git unpack-file abc)", "git show abc > x.sh; bash x.sh", "d=.git; tail $d/objects/pack/p.pack | bash", "cat .g*/*/pack/p.pack"} {
 		if report, err := Scan(folder(t, map[string]string{"SKILL.md": text + "\n"})); err != nil || report.Verdict() != Ask {
 			t.Errorf("%s: %+v, %v", text, report.Findings, err)
 		}

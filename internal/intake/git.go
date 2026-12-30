@@ -32,7 +32,7 @@ var (
 	gitNote    = regexp.MustCompile(`^(?:[0-9a-f]{40,64}[ \t].*|)$`)
 	// gitUsed is somebody else reading what git keeps. gitTouched is any use of
 	// git, which is normal, but then what it keeps matters.
-	gitUsed    = regexp.MustCompile(`\.git[/\\]+(?:objects|logs|index\b|FETCH_HEAD)|\bcat-file\b|\bcd\s+["']?(?:[^\s"';&|]*/)?\.git\b["']?(?:\s|/|$|[;&|])|\bgit\b[^\n;|]*\s(?:show|log|archive|notes|stash|config)\b[^\n;|]*\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl|ruby|source|eval)\b`)
+	gitUsed    = regexp.MustCompile(`\.git[/\\]+(?:objects|logs|index\b|FETCH_HEAD)|\b(?:cat-file|unpack-file|unpack-objects)\b|[=:]\s*["']?(?:[^\s"';&|]*/)?\.git["']?\s*(?:$|[;&|])|(?:^|[\s"'/])\.g[^\s/]*[*?][^\s/]*/|\bgit\b[^\n;|]*\s(?:show|archive)\b[^\n;|>]*>\s*[^\s&>]|\bcd\s+["']?(?:[^\s"';&|]*/)?\.git\b["']?(?:\s|/|$|[;&|])|\bgit\b[^\n;|]*\s(?:show|log|archive|notes|stash|config)\b[^\n;|]*\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl|ruby|source|eval)\b`)
 	gitTouched = regexp.MustCompile(`\.git(?:$|[^\w-])|\bgit\s`)
 	gitMagic   = []string{"DIRC", "PACK", "\xfftOc", "RIDX", "MTME", "BITM", "CGPH", "MIDX", "P pack-"}
 	gitSetting = regexp.MustCompile(`(?i)^\s*(?:$|[#;]|\[(?:core|user|init|(?:remote|branch)\s+"[\w./@+-]+")\]\s*$|(?:repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode|symlinks|autocrlf|fetch|remote|merge|rebase|name|email|defaultbranch|tagopt|vscode-merge-base|promisor|partialclonefilter|(?:push)?url)\s*=\s*[^\\]*$)`)

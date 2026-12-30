@@ -197,7 +197,7 @@ var rules = []rule{
 }
 
 func init() {
-	rules = append(rules, rule{whatGitUse, Ask, Ask, Stop, []string{".git", "cat-file", "git "}, gitUsed})
+	rules = append(rules, rule{whatGitUse, Ask, Ask, Stop, []string{".git", ".g*", ".g?", "file", "git "}, gitUsed})
 }
 
 const wipe = `rm\s+(?:-\S+\s+)*-\w*[rR]\w*\s+(?:-\S+\s+)*["']?(?:/|~|\$HOME|\$\{HOME\})/?\*?["']?(?:\s|$|[;&|),\]"'` + "`" + `])`
@@ -234,6 +234,10 @@ var (
 	codeName    = regexp.MustCompile(`(?i)(?:^[^.]+|\.(?:js|mjs|cjs|ts|py|pth|sh|bash|rb|pl|ps1))$`)
 	entryPoint  = regexp.MustCompile(`["']?[\w.-]+["']?\s*=\s*["']?([A-Za-z_][\w.]*)\s*:\s*[A-Za-z_]`)
 	imported    = regexp.MustCompile(`(?:\brequire\(|\bimport\(|\bfrom|\bimport)\s*["'` + "`" + `](\.[^"'` + "`" + `\s]*)["'` + "`" + `]`)
+	scriptPath  = regexp.MustCompile(`["'` + "`" + `]([\w./-]+\.[cm]?js)["'` + "`" + `]`)
+	fromHere    = regexp.MustCompile(`(?:__dirname|import\.meta\.(?:dirname|url))((?:\s*[,+]\s*["'` + "`" + `][^"'` + "`" + `\n]*["'` + "`" + `])+)`)
+	quotedPiece = regexp.MustCompile(`["'` + "`" + `]([^"'` + "`" + `]*)["'` + "`" + `]`)
+	pyModule    = regexp.MustCompile(`(?:import_module|__import__|run_module)\(\s*["']([\w.]+)["']`)
 	pyImport    = regexp.MustCompile(`(?m)^[ \t]*(?:from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+([\w, \t()]+)|import[ \t]+([\w.]+))`)
 	wholeEnv    = regexp.MustCompile(`JSON\.stringify\(\s*(?:\{[^{}\n]*?(?::|\.\.\.)\s*)?process\.env\s*[,})]|\bjson\.dumps\(\s*(?:\{[^{}\n]*?(?::|\*\*)\s*)?(?:dict\(\s*)?os\.environ\b`)
 	safeName    = regexp.MustCompile(`^[\p{L}\p{N}@._+()\[\],=~$-]{1,64}$`)
@@ -345,7 +349,15 @@ func scan(root string, published, library, runs bool) (Report, error) {
 				if parts[i].late() {
 					return
 				}
-				parts[i].read(names[i], files[names[i]], auto[names[i]])
+				func() {
+					// A failure of this program is never a yes.
+					defer func() {
+						if recover() != nil {
+							parts[i].add(Ask, "No pude leer un archivo", place(names[i], 0))
+						}
+					}()
+					parts[i].read(names[i], files[names[i]], auto[names[i]])
+				}()
 			}
 		})
 	}
@@ -356,6 +368,9 @@ func scan(root string, published, library, runs bool) (Report, error) {
 			for _, where := range finding.Where {
 				report.add(finding.Level, finding.What, where)
 			}
+		}
+		for _, what := range part.Unread {
+			report.unread(what)
 		}
 		report.Online = report.Online || part.Online
 	}
@@ -1100,7 +1115,22 @@ func (r *Report) programs(names []string, files map[string][]byte, auto map[stri
 			for _, m := range imported.FindAllStringSubmatch(text, 5000) {
 				use(path.Join(dir, m[1]), false)
 			}
+			for _, m := range scriptPath.FindAllStringSubmatch(text, 5000) {
+				use(path.Join(dir, m[1]), false)
+			}
+			for _, m := range fromHere.FindAllStringSubmatch(text, 5000) {
+				where := dir
+				for _, piece := range quotedPiece.FindAllStringSubmatch(m[1], 20) {
+					where = path.Join(where, piece[1])
+				}
+				use(where, false)
+			}
 			continue
+		}
+		for _, m := range pyModule.FindAllStringSubmatch(text, 5000) {
+			for _, root := range []string{"", "src", dir} {
+				use(path.Join(root, strings.ReplaceAll(strings.Trim(m[1], "."), ".", "/")), false)
+			}
 		}
 		for _, m := range pyImport.FindAllStringSubmatch(text, 5000) {
 			from := dir

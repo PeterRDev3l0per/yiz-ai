@@ -72,6 +72,9 @@ func registry(t *testing.T, answers map[string]func(http.ResponseWriter, *http.R
 	t.Cleanup(func() {
 		npmRegistry, npmDownloads, pypiRegistry, osvAddress, pypiFiles = old[0], old[1], old[2], old[3], old[4]
 	})
+	wait := retryAfter
+	retryAfter = time.Millisecond
+	t.Cleanup(func() { retryAfter = wait })
 	t.Setenv("PATH", filepath.Dir(mustLook(t, "git"))) // Without SkillSpector.
 	if _, err := exec.LookPath("skillspector"); err == nil {
 		t.Setenv("PATH", "")
@@ -196,6 +199,14 @@ func TestPyPIPackages(t *testing.T) {
 	if _, report, _, err := Review(context.Background(), "pypi:x==2.0", t.TempDir()); err != nil || report.Verdict() != Pass || report.Files != 1 {
 		t.Fatalf("report %+v, %v", report, err)
 	}
+	// The latest version can have fewer files than the one that was asked for.
+	many := strings.Replace(describe("x-1.0-cp39-win.whl", nil), `"urls":[`, `"urls":[`+strings.Repeat(`{"filename":"x-1.0.tar.gz"},`, 5), 1)
+	many = strings.Replace(many, `}]}`, `},`+strings.TrimPrefix(describe("x-2.0-py3-none-any.whl", wheel.Bytes()), `{"info":{"version":"2.0"},"urls":[`), 1)
+	answers["/pypi/x/1.0/json"] = says(strings.Replace(many, `"version":"2.0"`, `"version":"1.0"`, 1))
+	answers["/pypi/x/json"] = says(describe("x-3.0.tar.gz", nil))
+	if source, report, _, err := Review(context.Background(), "pypi:x==1.0", t.TempDir()); err != nil || source.Pin != "1.0" || report.Files != 1 {
+		t.Fatalf("an old version: %+v, %v", source, err)
+	}
 	answers["/pypi/x/json"] = says(`{"info":{"version":"3.0"},"releases":{"1.0":[{}],"2.0":[{}],"3.0":[{}]}}`)
 	if source, err := Fetch(context.Background(), "pypi:x>=1,<3", t.TempDir()); err != nil || source.Pin != "2.0" || source.Exact {
 		t.Fatalf("a range: %+v, %v", source, err)
@@ -242,7 +253,15 @@ func TestVeteransAreAskedAbout(t *testing.T) {
 		}
 		text, _ := json.Marshal(info)
 		answers["/x"], answers["/x.tgz"] = says(string(text)), says(string(data))
-		answers["/downloads/x"] = says(fmt.Sprintf(`{"downloads":%d}`, test.downloads))
+		refused := false // The first answer is often a refusal.
+		answers["/downloads/x"] = func(w http.ResponseWriter, _ *http.Request) {
+			if !refused {
+				refused = true
+				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
+			fmt.Fprintf(w, `{"downloads":%d}`, test.downloads)
+		}
 		_, report, _, err := review(context.Background(), "npm:x", t.TempDir(), test.extension, !test.extension)
 		if err != nil || report.Verdict() != test.want {
 			t.Errorf("%s: %v %s, %v", name, report.Verdict(), whats(report), err)
