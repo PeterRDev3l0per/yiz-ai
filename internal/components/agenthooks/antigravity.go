@@ -19,7 +19,9 @@ const AntigravityHookName = "yiz-ai"
 // the desktop may not know the folders where yiz-ai is installed.
 func antigravityReviewCommand(platform string) string {
 	if platform == "windows" {
-		return ReviewCommand + ` || echo {"decision":"force_ask","reason":"yiz-ai no pudo revisar esto."}`
+		// cmd keeps the error after an echo, and Antigravity ignores the answer of
+		// a hook that ends with one.
+		return ReviewCommand + ` || (echo {"decision":"force_ask","reason":"yiz-ai no pudo revisar esto."}& exit 0)`
 	}
 	return `PATH="$PATH:$HOME/.local/bin:$HOME/go/bin:/usr/local/bin:/opt/homebrew/bin" ` + ReviewCommand +
 		` || echo '{"decision":"force_ask","reason":"yiz-ai no pudo revisar esto."}'`

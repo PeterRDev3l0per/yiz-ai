@@ -1478,8 +1478,10 @@ func (s agentRoutingGuidanceStep) Run() error {
 	if err != nil {
 		return fmt.Errorf("install review hook for %q: %w", s.agent, err)
 	}
-	if s.changedFiles != nil && (hooks.Changed || review.Changed) {
-		*s.changedFiles = append(*s.changedFiles, hooks.Files...)
+	for _, written := range []agenthooks.Result{hooks, review} {
+		if s.changedFiles != nil && written.Changed {
+			*s.changedFiles = append(*s.changedFiles, written.Files...)
+		}
 	}
 	return s.applyGuidance(adapter, options)
 }

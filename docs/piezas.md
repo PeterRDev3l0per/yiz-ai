@@ -56,6 +56,8 @@ Las reglas reconocen la forma común de cada comando, no todas las maneras de lo
 
 Si ya elegiste un modo, o ya tienes tus propias listas, se respetan. yiz-ai solo agrega lo que falta. Una lista que conserva todo lo que yiz-ai puso recibe también las reglas nuevas, y si quitas una de ellas vuelve en la siguiente sincronización.
 
+En Windows, Claude Code también puede usar PowerShell, que esta lista no cubre. Ahí el [hook de yiz-ai](uso.md#windows) aplica los mismos criterios a las formas comunes de cada comando.
+
 En Antigravity no se escribe ninguna lista de permisos: su app guarda los tuyos aparte. El [hook de yiz-ai](uso.md#antigravity) aplica ahí lo mismo que pregunta y bloquea esta lista, y se instala siempre.
 
 ## Dónde queda todo

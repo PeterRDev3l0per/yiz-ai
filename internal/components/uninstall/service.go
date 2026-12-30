@@ -323,7 +323,11 @@ func (s *Service) CompleteUninstall() (Result, error) {
 		return result, err
 	}
 
-	result.ManualActions = append(result.ManualActions, "Para quitar también el programa, borra el ejecutable: rm -f $(which yiz-ai)")
+	last := "Para quitar también el programa, borra el ejecutable: rm -f $(which yiz-ai)"
+	if runtime.GOOS == "windows" {
+		last += ". Hazlo en Git Bash."
+	}
+	result.ManualActions = append(result.ManualActions, last)
 	return result, nil
 }
 
@@ -1428,7 +1432,7 @@ func rewriteSkillRegistryHook(path string) operation {
 
 // Only exact installed commands are removed; arbitrary user commands remain intact.
 func managedRetainedHookCommand(cmd string) bool {
-	return cmd == agenthooks.ReviewCommand || cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
+	return cmd == agenthooks.ReviewCommand || cmd == agenthooks.ClaudeSkillRegistryCommand("windows") || cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
 		cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
 }
 

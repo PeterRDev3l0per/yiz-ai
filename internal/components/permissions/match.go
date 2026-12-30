@@ -118,8 +118,9 @@ func ForFile(home, file string, write bool) Effect {
 	}
 	file = path.Clean(file)
 	effect := decide(tool, file)
-	if rest, ok := strings.CutPrefix(file, strings.TrimSuffix(home, "/")+"/"); ok {
-		effect = max(effect, decide(tool, "~/"+rest))
+	// Case is ignored, as Windows and macOS do.
+	if start := strings.TrimSuffix(home, "/") + "/"; len(file) > len(start) && strings.EqualFold(file[:len(start)], start) {
+		effect = max(effect, decide(tool, "~/"+file[len(start):]))
 	}
 	return effect
 }

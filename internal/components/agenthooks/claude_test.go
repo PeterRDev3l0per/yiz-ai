@@ -20,7 +20,7 @@ import (
 
 func TestClaudeSkillRegistryCommandForWindows(t *testing.T) {
 	const want = `powershell -NoProfile -Command 'if (Test-Path env:CLAUDE_PROJECT_DIR) { $dir = $env:CLAUDE_PROJECT_DIR } else { $dir = $PWD }; yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$dir"; exit 0'`
-	if got := claudeSkillRegistryCommand("windows"); got != want {
+	if got := ClaudeSkillRegistryCommand("windows"); got != want {
 		t.Fatalf("Windows hook command = %q, want %q", got, want)
 	}
 }
@@ -30,7 +30,7 @@ func TestClaudeSkillRegistryWindowsMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	canonical := claudeSkillRegistryCommand("windows")
+	canonical := ClaudeSkillRegistryCommand("windows")
 	for _, tc := range []struct {
 		name, userPromptHooks string
 		wantPromptHooks       int

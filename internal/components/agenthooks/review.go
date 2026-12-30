@@ -17,7 +17,7 @@ const ReviewCommand = "yiz-ai revisar --gancho"
 
 // reviewEvents are when it runs, and for what.
 var reviewEvents = map[string]string{
-	"PreToolUse":   "Bash",
+	"PreToolUse":   "Bash|PowerShell",
 	"SessionStart": "startup|resume",
 	"ConfigChange": "skills",
 }
@@ -60,6 +60,9 @@ func InstallReview(homeDir string, adapter agents.Adapter) (Result, error) {
 		if _, exists := hooks[event]; exists && !ok {
 			return Result{}, fmt.Errorf("hook settings %q has unsupported hooks.%s shape: want array", path, event)
 		}
+		if event == "PreToolUse" && widen(entries) {
+			changed = true
+		}
 		if claudeHookListContains(entries, ReviewCommand) {
 			continue
 		}
@@ -82,4 +85,20 @@ func InstallReview(homeDir string, adapter agents.Adapter) (Result, error) {
 		return Result{}, err
 	}
 	return Result{Changed: written.Changed, Files: []string{path}}, nil
+}
+
+// widen adds PowerShell to the entry that earlier versions wrote only for Bash.
+// One that also holds hooks of the user stays as it is.
+func widen(entries []any) bool {
+	for _, entry := range entries {
+		item, ok := entry.(map[string]any)
+		if !ok || item["matcher"] != "Bash" || !claudeHookListContains([]any{entry}, ReviewCommand) {
+			continue
+		}
+		if hooks, _ := item["hooks"].([]any); len(hooks) == 1 {
+			item["matcher"] = reviewEvents["PreToolUse"]
+			return true
+		}
+	}
+	return false
 }

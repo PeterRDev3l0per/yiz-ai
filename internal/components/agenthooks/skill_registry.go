@@ -20,7 +20,8 @@ type Result struct {
 
 const claudeLegacySkillRegistryCommand = `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true`
 
-func claudeSkillRegistryCommand(platform string) string {
+// ClaudeSkillRegistryCommand is the hook that refreshes the skills in a system.
+func ClaudeSkillRegistryCommand(platform string) string {
 	if platform == "windows" {
 		return `powershell -NoProfile -Command 'if (Test-Path env:CLAUDE_PROJECT_DIR) { $dir = $env:CLAUDE_PROJECT_DIR } else { $dir = $PWD }; yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$dir"; exit 0'`
 	}
@@ -87,7 +88,7 @@ func installSkillRegistry(homeDir string, adapter agents.Adapter, platform strin
 	case model.AgentClaudeCode:
 		path = adapter.SettingsPath(homeDir)
 		event = "UserPromptSubmit"
-		command = claudeSkillRegistryCommand(platform)
+		command = ClaudeSkillRegistryCommand(platform)
 	default:
 		return Result{}, nil
 	}

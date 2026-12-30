@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
@@ -59,7 +61,52 @@ func judgeAntigravity(home, dir string, call toolCall) (decision, reason string)
 	return "", ""
 }
 
+// onWindows tells how to read the commands of Antigravity, which does not say
+// what shell runs them.
+var onWindows = runtime.GOOS == "windows"
+
+// judgePowerShell applies every rule, because the ones that yiz-ai writes for
+// Claude Code only cover Bash.
+func judgePowerShell(home, dir, line string) (intake.Level, string) {
+	return asLevel(judgeShell(home, dir, command.FromWindows(line, false)))
+}
+
+// judgeWindowsCalls judges what a line of Git Bash gives to PowerShell or cmd,
+// which the rules of Claude Code do not read.
+func judgeWindowsCalls(home, dir, line string) (level intake.Level, reason string) {
+	for _, call := range command.WindowsCalls(line) {
+		if one, why := asLevel(judgeShell(home, dir, call)); one > level {
+			level, reason = one, why
+		}
+	}
+	return level, reason
+}
+
+func asLevel(decision, reason string) (intake.Level, string) {
+	switch decision {
+	case antigravityDeny:
+		return intake.Stop, reason
+	case antigravityAsk, antigravityForce:
+		return intake.Ask, reason
+	}
+	return intake.Pass, ""
+}
+
 func judgeAntigravityCommand(home, dir, line string) (decision, reason string) {
+	if !onWindows {
+		return judgeShell(home, dir, line)
+	}
+	// The shell is not known, and each one reads quotes in its own way.
+	order := []string{"", antigravityAsk, antigravityForce, antigravityDeny}
+	for _, cmd := range []bool{false, true} {
+		if one, why := judgeShell(home, dir, command.FromWindows(line, cmd)); slices.Index(order, one) > slices.Index(order, decision) {
+			decision, reason = one, why
+		}
+	}
+	return decision, reason
+}
+
+func judgeShell(home, dir, line string) (decision, reason string) {
 	effect := permissions.NoRule
 	all, _ := command.Words(line)
 	for _, words := range all {
@@ -95,6 +142,9 @@ func judgeAntigravityCommand(home, dir, line string) (decision, reason string) {
 func protectedFile(home, dir, file string, write bool) bool {
 	if address, err := url.Parse(file); err == nil && address.Scheme == "file" {
 		file = address.Path
+		if onWindows {
+			file = strings.TrimPrefix(file, "/")
+		}
 	}
 	var paths []string
 	for _, one := range withMatches(absolute(home, dir, file)) {

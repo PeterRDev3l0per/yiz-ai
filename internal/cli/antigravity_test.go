@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -82,6 +83,11 @@ func TestAntigravityLifecycle(t *testing.T) {
 
 	if result, err := RunSync(nil); err != nil || len(result.ChangedFiles) != 0 {
 		t.Fatalf("RunSync() changed %v, %v, want nothing", result.ChangedFiles, err)
+	}
+	hooksPath := filepath.Join(config, "hooks.json")
+	write(hooksPath, strings.Replace(readString(t, hooksPath), "revisar --gancho", "revisar --viejo", 1))
+	if result, err := RunSync(nil); err != nil || !slices.Contains(result.ChangedFiles, hooksPath) || !strings.Contains(readString(t, hooksPath), "revisar --gancho") {
+		t.Errorf("RunSync() changed %v, %v, want the repaired %s", result.ChangedFiles, err, hooksPath)
 	}
 	write(rule, "## Mine\n\nThe second rule of the owner.\n")
 	if _, err := RunSync(nil); err != nil {

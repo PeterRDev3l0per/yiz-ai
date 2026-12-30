@@ -43,6 +43,7 @@ var unknown = map[command.Reason]string{
 type hookInput struct {
 	Event string `json:"hook_event_name"`
 	Dir   string `json:"cwd"`
+	Name  string `json:"tool_name"`
 	Tool  struct {
 		Command string `json:"command"`
 	} `json:"tool_input"`
@@ -66,10 +67,17 @@ func runReviewHook(home string, stdin io.Reader, stdout io.Writer) error {
 		return announceExtensions(home, stdout)
 	}
 	level, reason := intake.Pass, ""
-	if command.Approves(input.Tool.Command) {
+	if input.Name == "PowerShell" {
+		level, reason = judgePowerShell(home, input.Dir, input.Tool.Command)
+	} else if command.Approves(input.Tool.Command) {
 		level, reason = intake.Ask, onlyOwnerApproves
 	} else {
 		level, reason = judgeInTime(home, input.Dir, input.Tool.Command)
+		if onWindows {
+			if one, why := judgeWindowsCalls(home, input.Dir, input.Tool.Command); one > level {
+				level, reason = one, why
+			}
+		}
 	}
 	decision := map[intake.Level]string{intake.Ask: "ask", intake.Stop: "deny"}[level]
 	if decision == "" {

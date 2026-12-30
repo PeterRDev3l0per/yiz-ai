@@ -557,7 +557,7 @@ func TestCompleteUninstallKeepsExecutableRemovalAction(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "Para quitar también el programa, borra el ejecutable: rm -f $(which yiz-ai)"
-	if !slices.Contains(result.ManualActions, want) {
+	if !slices.ContainsFunc(result.ManualActions, func(action string) bool { return strings.HasPrefix(action, want) }) {
 		t.Fatalf("ManualActions = %v, want %q", result.ManualActions, want)
 	}
 }
@@ -1978,5 +1978,22 @@ func TestRemoveHooksIncludesTheReview(t *testing.T) {
 	out, changed, err := removeSkillRegistryHook([]byte(raw))
 	if err != nil || !changed || strings.Contains(string(out), "revisar") || !strings.Contains(string(out), "echo mio") || strings.Contains(string(out), "ConfigChange") {
 		t.Fatalf("%v %v\n%s", changed, err, out)
+	}
+}
+
+// The command that refreshes the skills is written in another way in Windows.
+func TestRemoveHooksKnowsTheCommandOfEachSystem(t *testing.T) {
+	for _, platform := range []string{"linux", "windows"} {
+		raw, err := json.Marshal(map[string]any{"hooks": map[string]any{"UserPromptSubmit": []any{map[string]any{"matcher": "", "hooks": []any{
+			map[string]any{"type": "command", "command": agenthooks.ClaudeSkillRegistryCommand(platform)},
+			map[string]any{"type": "command", "command": "echo mio"},
+		}}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, changed, err := removeSkillRegistryHook(raw)
+		if err != nil || !changed || strings.Contains(string(out), "skill-registry") || !strings.Contains(string(out), "echo mio") {
+			t.Errorf("%s: %v %v\n%s", platform, changed, err, out)
+		}
 	}
 }
