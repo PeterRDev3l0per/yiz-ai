@@ -37,13 +37,14 @@ var (
 	modelKey   = regexp.MustCompile(`\b(sk-[A-Za-z0-9_-]{24,})`)
 	assignment = regexp.MustCompile(`(?i)(?:passw(?:or)?d|contrase[nñ]a|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)(?:key|value|[_-][a-z0-9_-]*|[0-9]+)?["']?\s*(?::=|=>|[:=])\s*["'` + "`" + `]([^"'` + "`" + `\s]{12,})["'` + "`" + `]`)
 	// settingLine is an assignment without quotes, as in .env, YAML, INI, npm and
-	// Docker files. The name has to end in the keyword: "secretName" or
-	// "token_type" describe a secret and do not hold it.
-	settingLine = regexp.MustCompile("(?i)^\\s*(?:#+\\s*)?(?:-\\s+)?(?:(?:export|env|arg|set)\\s+)?(?://[^\\s=]+:)?" +
-		"[a-z0-9_.-]*(?:passw(?:or)?d|\\bpass|[_.-]pass|pwd|contrase[nñ]a|secret|token|(?:api|access|private|secret|encryption|signing|master|auth|app)[_-]?key(?:_base)?)" +
-		"(?:[_.-]?(?:prod|production|dev|test|staging|old|new|v?[0-9]+))?\\s*[:=]\\s*([^\\s\"'`]{12,})(?:\\s|$)")
-	codeFile  = regexp.MustCompile(`(?i)\.(?:go|[cm]?[jt]sx?|vue|svelte|astro|py|rb|rs|java|kts?|swift|scala|cs|c|h|cc|cpp|hpp|m|php|dart|lua|ex|exs|sql|html?|css|scss)$`)
-	call      = regexp.MustCompile(`^[A-Za-z_][\w.]*\(.*\)[,;]?$`)
+	// Docker files: its name and its value.
+	settingLine = regexp.MustCompile("(?i)^\\s*(?:#+\\s*)?(?:-\\s+)?(?:(?:export|env|arg|set)\\s+)?(?://[^\\s=]+:)?([\\p{L}0-9_.-]+)\\s*[:=]\\s*([^\\s\"'`]{12,})(?:\\s|$)")
+	secretName  = regexp.MustCompile(`(?i)passw(?:or)?d|passphrase|pwd|contrase[nñ]a|secret|token|credential|(?:api|access|private|encryption|signing|master|auth|app)[_.-]?key`)
+	notSecret   = regexp.MustCompile(`^(?:ssh-|ecdsa-|arn:)`)
+	codeFile    = regexp.MustCompile(`(?i)\.(?:go|[cm]?[jt]sx?|vue|svelte|astro|py|rb|rs|java|kts?|swift|scala|cs|c|h|cc|cpp|hpp|m|php|dart|tf|hcl|graphqls?|gql|gradle|groovy|proto|lua|ex|exs|sql|html?|css|scss)$`)
+	call        = regexp.MustCompile(`^[A-Za-z_][\w.]*\(.*\)[,;]?$`)
+	// wordPart keeps one style: lower case, upper case or capitalised words.
+	wordPart  = regexp.MustCompile(`^(?:[a-z]*|[A-Z]*|(?:[A-Z]?[a-z]{2,})*)[0-9]{0,4}$`)
 	letters   = regexp.MustCompile(`[A-Z]?[a-z]+|[A-Z]+`)
 	urlSecret = regexp.MustCompile(`\b[a-z][a-z0-9+.-]*://[^/\s:@"']+:([^/\s:@"']{6,})@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)`)
 	sample    = regexp.MustCompile(`(?i)example|ejemplo|sample|dummy|fake|placeholder|changeme|change-me|replace[_-]|your[_-]|tu[_-]|xxxx|\*\*\*|\.\.\.|^[<$%{]|\$\{|\{\{`)
@@ -78,26 +79,50 @@ func secretIn(file, line string) string {
 		}
 	}
 	// In code a text has quotes; without them it is a name or a type.
-	if m := settingLine.FindStringSubmatch(line); m != nil && !codeFile.MatchString(file) && random(m[1]) && !readable(m[1]) && !call.MatchString(m[1]) {
+	m := settingLine.FindStringSubmatch(line)
+	if m == nil || codeFile.MatchString(file) || !holdsSecret(m[1]) {
+		return ""
+	}
+	if value := m[2]; random(value) && !readable(value) && !call.MatchString(value) && !notSecret.MatchString(value) {
 		return "contraseña o llave escrita en el archivo"
 	}
 	return ""
 }
 
+// describes ends the name of a setting that tells something about a secret and
+// does not hold it, such as "secretName" or "token_type".
+var describes = strings.Fields("name names ref env var header type class policy template arn suffix prefix file path dir url uri endpoint host ttl expires expiry expiration age length limit format alg algorithm kind provider issuer audience scope scopes label description field column hint regex pattern version count")
+
+// holdsSecret reports whether a setting with this name keeps a secret.
+func holdsSecret(name string) bool {
+	words := letters.FindAllString(name, -1)
+	for i, word := range words {
+		words[i] = strings.ToLower(word)
+	}
+	if len(words) > 0 && slices.Contains(describes, words[len(words)-1]) {
+		return false
+	}
+	joined := strings.Join(words, "-")
+	if strings.HasSuffix(joined, "key-id") || strings.Contains(joined, "public") || strings.Contains(joined, "tokenizer") {
+		return false
+	}
+	return secretName.MatchString(name) || slices.Contains(words, "pass")
+}
+
 // readable reports whether a value is words joined by signs, such as a path or
 // the name of another setting.
 func readable(value string) bool {
-	words := letters.FindAllString(value, -1)
-	long, digits := 0, 0
-	for _, word := range words {
-		long += len(word)
+	parts := strings.FieldsFunc(value, func(r rune) bool { return strings.ContainsRune("-_/.:", r) })
+	if len(parts) < 2 {
+		return false
 	}
-	for _, r := range value {
-		if r >= '0' && r <= '9' {
-			digits++
+	for _, part := range parts {
+		if !wordPart.MatchString(part) {
+			return false
 		}
 	}
-	return strings.ContainsAny(value, "-_/.") && long >= 3*len(words) && digits*6 <= long
+	words := letters.FindAllString(value, -1)
+	return len(strings.Join(words, "")) >= 3*len(words)
 }
 
 // random tells a generated value from a name or a sentence.
@@ -200,12 +225,10 @@ func inCommit(commit string) string {
 }
 
 func historyFix(commit string) string {
+	// The hash comes with its parents; the first commit has none.
 	from := "--root"
-	switch ids := strings.Fields(commit); {
-	case len(ids) == 2:
-		from = ids[0] + "^"
-	case len(ids) > 2:
-		from = "--rebase-merges " + ids[0] + "^"
+	if hash, parents, _ := strings.Cut(commit, " "); parents != "" {
+		from = hash + "^"
 	}
-	return "Todavía no sale de tu equipo. Quítalo del historial antes de subir, con: git rebase -i " + from + ". Si ya se compartió, cámbialo en el servicio. Si es un ejemplo, agrega el archivo a allow_secrets en " + ConfigPath + "."
+	return "Todavía no sale de tu equipo. Quítalo del historial antes de subir, con: git rebase -i --rebase-merges " + from + ". Si ya se compartió, cámbialo en el servicio. Si es un ejemplo, agrega el archivo a allow_secrets en " + ConfigPath + "."
 }

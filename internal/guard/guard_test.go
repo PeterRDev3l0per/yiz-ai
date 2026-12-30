@@ -2,6 +2,7 @@ package guard
 
 import (
 	"io"
+	"math/rand"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,6 +85,8 @@ func TestSecretsInSettingFiles(t *testing.T) {
 		"SENDGRID_API_KEY=SG." + r + s + "." + s + r, "secret_key: /" + r + s, "password: " + r + s + ";", "export TOKEN=" + r + s + ";",
 		"ENV API_KEY=" + r + s, "ARG TOKEN=" + r + s, "password = " + r + s, "aws_secret_access_key = " + r + s, "//registry.npmjs.org/:_authToken=" + r + "-" + s,
 		"SMTP_PASS=" + r + s, "# DB_PASSWORD=" + r + s, "SECRET_KEY_BASE=" + r + s, "DB_PASSWORD_PROD=" + r + s, "API_KEY=k3j9x2m7q1w8e5r4t6y0",
+		"TOKEN_GITHUB=" + r + s, "PASSWORD_ADMIN=" + r + s, "DB_PASSWORD_ROOT=" + r + s, "SECRET_VALUE=" + r + s, "API_KEY_STRIPE=" + r + s,
+		"apiKeyValue=" + r + s, "dbPass: " + r + s, "APIKey: " + r + s, "PASSWORD_PROFILE=" + r + s, "contraseña: " + r + s, "VAULT_SECRET_ID=" + r + s,
 		"https://api.telegram.org/bot123456789:AA" + r + s + r[:6] + "/send",
 	}
 	for _, line := range stopped {
@@ -92,12 +95,13 @@ func TestSecretsInSettingFiles(t *testing.T) {
 		}
 	}
 	for _, line := range []string{
-		"secretName: myapp-tls-cert-v2", "secretKeyRef: postgres-auth-secret-v1", "secret_name: prod-db-credentials-01",
+		"secretName: myapp-tls-cert-v2", "SECRET_FILE=" + r + s, "secretKeyRef: postgres-auth-secret-v1", "secret_name: prod-db-credentials-01",
 		"api_key_env: OPENAI_API_KEY_V2", "apiKeyHeader: X-Api-Key-V2-Header", "tokenizer: cl100k_base-v2", "tokenizer_class: LlamaTokenizerFast4",
 		"token_type: urn-ietf-params-oauth2", "password_policy: min12-upper-lower-digit", "secretsmanager_arn_suffix: prod-AbC123xyz",
 		"PASSWORD_RESET_TEMPLATE=password-reset-v2", "JWT_SECRET_NAME=prod/app-2/jwt-signing", "secret: prod/app-2/jwt-signing",
 		"password: /run/secrets/db_password_1", "password = var.db_password_1", "api_key: OPENAI_API_KEY_V2", "bypass: rule12Something34x",
 		"token = createSession12(user1)", "token: ${{ secrets.TOKEN_12_ABC }}", "public_key: " + r + s,
+		"auth_key: ssh-ed25519-AAAAC3", "secret: arn:aws:secretsmanager:us-east-1:123456789012:secret:prod/db", "AWS_ACCESS_KEY_ID=" + r + s, "PASSWORD_FILE=/run/secrets/db1",
 	} {
 		if kind := secretIn("values.yaml", line); kind != "" {
 			t.Errorf("%q was stopped: %s", line, kind)
@@ -110,8 +114,39 @@ func TestSecretsInSettingFiles(t *testing.T) {
 			}
 		}
 	}
+	for file, line := range map[string]string{
+		"main.tf": "token = data.x.y2[0].token", "schema.graphql": "token: Oauth2AccessTokenPayload!", "build.gradle": "password = findProperty2OrEnv",
+	} {
+		if kind := secretIn(file, line); kind != "" {
+			t.Errorf("%s: %q was stopped: %s", file, line, kind)
+		}
+	}
 	if secretIn("a.ts", "hf_"+r+s+r) == "" {
 		t.Error("a service key in code got through")
+	}
+}
+
+// A generated value is not taken for words joined by signs.
+func TestGeneratedValuesAreNotReadable(t *testing.T) {
+	source := rand.New(rand.NewSource(1))
+	const alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+	for _, shape := range []struct {
+		signs  string
+		length int
+	}{{"+/", 40}, {"-_", 43}, {"-_", 22}, {"-_/.!@#%", 16}} {
+		passed := 0
+		for range 20000 {
+			value := make([]byte, shape.length)
+			for i := range value {
+				value[i] = (alnum + shape.signs)[source.Intn(len(alnum)+len(shape.signs))]
+			}
+			if readable(string(value)) {
+				passed++
+			}
+		}
+		if passed > 10 {
+			t.Errorf("%d of 20000 values of %d characters with %q look readable", passed, shape.length, shape.signs)
+		}
 	}
 }
 
@@ -506,9 +541,9 @@ func TestPushReadsMessagesAndGivesACommandThatWorks(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []struct{ where, fix string }{
-		{"mensaje del commit " + message, "git rebase -i " + message + "^"},
+		{"mensaje del commit " + message, "git rebase -i --rebase-merges " + message + "^"},
 		{"mensaje de la etiqueta v1", "git tag -d v1"},
-		{"a.txt:1 (commit " + root + ")", "git rebase -i --root"},
+		{"a.txt:1 (commit " + root + ")", "git rebase -i --rebase-merges --root"},
 	}
 	if len(result.Problems) != len(want) {
 		t.Fatalf("problems = %+v", result.Problems)
@@ -517,6 +552,25 @@ func TestPushReadsMessagesAndGivesACommandThatWorks(t *testing.T) {
 		if problem.Where != want[i].where || !strings.Contains(problem.Fix, want[i].fix+".") && !strings.Contains(problem.Fix, want[i].fix+" ") {
 			t.Errorf("problem %d = %+v, want %+v", i, problem, want[i])
 		}
+	}
+}
+
+// A tag can point to another tag, and leave with another name.
+func TestPushReadsTagsInsideTags(t *testing.T) {
+	p := newProject(t)
+	p.git("commit", "-q", "--allow-empty", "-m", "a")
+	p.git("tag", "-a", "dentro", "-m", "key "+awsKey)
+	p.git("tag", "-a", "fuera", "-m", "clean", "dentro")
+	tag, err := p.try("rev-parse", "fuera")
+	if err != nil {
+		t.Fatal(tag)
+	}
+	result, err := RunPush(p.dir, "origin", strings.NewReader("refs/tags/fuera "+strings.TrimSpace(tag)+" refs/tags/otro "+strings.Repeat("0", 40)+"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Problems) != 1 || result.Problems[0].Where != "mensaje de la etiqueta dentro" || !strings.Contains(result.Problems[0].Fix, "git tag -d fuera dentro. ") {
+		t.Fatalf("problems = %+v", result.Problems)
 	}
 }
 

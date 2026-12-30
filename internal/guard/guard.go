@@ -167,7 +167,7 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 		return result, err
 	}
 	var leaving []string
-	var tags []struct{ name, sha string }
+	var tags []string
 	known := []string{"--not", "--remotes=" + remote}
 	for _, line := range strings.Split(string(raw), "\n") {
 		fields := strings.Fields(line)
@@ -181,8 +181,7 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 		}
 		leaving = append(leaving, local)
 		if kind, err := r.git("cat-file", "-t", local); err == nil && strings.TrimSpace(kind) == "tag" {
-			name := strings.TrimPrefix(fields[len(fields)-2], "refs/tags/")
-			tags = append(tags, struct{ name, sha string }{name, local})
+			tags = append(tags, local)
 		}
 		if _, err := r.git("cat-file", "-e", published); err == nil {
 			known = append(known, published)
@@ -229,20 +228,46 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 			result.Problems = append(result.Problems, Problem{What: "Dato secreto (" + kind + ")", Where: "mensaje del commit " + hash, Fix: historyFix(commit)})
 		}
 	}
-	for _, tag := range tags {
-		text, err := r.git("cat-file", "tag", tag.sha)
+	for _, sha := range tags {
+		problems, err := r.tagLeaks(sha)
 		if err != nil {
 			return result, err
 		}
-		for _, line := range strings.Split(text, "\n") {
-			if kind := secretIn("", line); kind != "" {
-				result.Problems = append(result.Problems, Problem{What: "Dato secreto (" + kind + ")", Where: "mensaje de la etiqueta " + tag.name, Fix: "Todavía no sale de tu equipo. Bórrala con: git tag -d " + tag.name + " y créala otra vez sin el secreto."})
-			}
-		}
+		result.Problems = append(result.Problems, problems...)
 	}
 	leaks, err := r.scan(allowed, history("", append([]string{"-p"}, patch...)...)...)
 	result.Problems = append(result.Problems, leaks...)
 	return result, err
+}
+
+// tagLeaks reads the message of an annotated tag and of the tags inside it.
+func (r *repo) tagLeaks(sha string) ([]Problem, error) {
+	var problems []Problem
+	var names []string
+	for kind := "tag"; kind == "tag"; {
+		text, err := r.git("cat-file", "tag", sha)
+		if err != nil {
+			return nil, err
+		}
+		header, message, _ := strings.Cut(text, "\n\n")
+		for _, line := range strings.Split(header, "\n") {
+			switch field, value, _ := strings.Cut(line, " "); field {
+			case "object":
+				sha = value
+			case "type":
+				kind = value
+			case "tag":
+				names = append(names, value)
+			}
+		}
+		for _, line := range strings.Split(message, "\n") {
+			if found := secretIn("", line); found != "" {
+				problems = append(problems, Problem{What: "Dato secreto (" + found + ")", Where: "mensaje de la etiqueta " + names[len(names)-1],
+					Fix: "Todavía no sale de tu equipo. Bórrala con: git tag -d " + strings.Join(names, " ") + ". Luego créala otra vez sin el secreto."})
+			}
+		}
+	}
+	return problems, nil
 }
 
 func (r *repo) runChecks(result *Result, config Config, staged []string, notes io.Writer) error {
