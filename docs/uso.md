@@ -107,10 +107,10 @@ Lo descarga a `~/.yiz-ai/revisar`, comprueba la huella que publican npm y PyPI, 
 - Lectura de llaves, contraseñas y sesiones, y si el mismo archivo las manda a internet.
 - Texto invisible e instrucciones para ignorar tus reglas, saltarse permisos u ocultarte algo.
 - Código revuelto, programas ya compilados y enlaces que salen de la carpeta.
-- Fallas conocidas de sus dependencias, en la lista pública [osv.dev](https://osv.dev). Solo se envían nombres y versiones de lo que ya es público, nunca los de una carpeta tuya.
-- Paquetes que no existen, muy nuevos, retirados o que casi nadie usa.
+- Fallas conocidas, en la lista pública [osv.dev](https://osv.dev), del paquete y de las dependencias que declaren su versión exacta. Solo se envían nombres y versiones de lo que ya es público, nunca los de una carpeta tuya.
+- Paquetes que no existen, con una versión muy nueva o retirada y, en npm, que casi nadie usa.
 
-Si tienes [SkillSpector](https://github.com/NVIDIA/skillspector), también lo consulta.
+Si tienes [SkillSpector](https://github.com/NVIDIA/skillspector), también lo consulta, hasta 45 segundos. Si no termina, lo dice y sigue.
 
 La respuesta cabe en unas 15 líneas, con archivo y línea:
 
@@ -122,7 +122,7 @@ La respuesta cabe en unas 15 líneas, con archivo y línea:
 
 `PASA` no es una garantía: reconoce formas conocidas de peligro, no todas. La respuesta dice también lo que no pudo revisar.
 
-Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Los asistentes te preguntan antes de usar este comando.
+Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude y OpenCode te preguntan antes de usar este comando.
 
 Sin origen, `yiz-ai revisar` lee las skills, los plugins y los servidores MCP que ya tienes y no vienen de yiz-ai ni de `~/yiz`. `yiz-ai doctor` avisa si alguno cambió después de aprobarlo o si falta revisarlo. De Claude Code revisa los plugins y los servidores MCP de tu usuario, no los de cada proyecto ni los de tu cuenta de claude.ai.
 

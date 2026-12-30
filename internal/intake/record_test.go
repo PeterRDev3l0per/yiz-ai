@@ -3,6 +3,7 @@ package intake
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -31,7 +32,7 @@ func TestApprovedExtensionsAndTheirChanges(t *testing.T) {
 	write(".claude.json", `{"mcpServers":{"s":{"command":"npx","args":["x@1.0.0"],"env":{"LLAVE":"uno"}}}}`)
 	state := func() string {
 		t.Helper()
-		found, err := Installed(home, []string{skills, skills, filepath.Join(home, "nada")}, func(name, _ string) bool { return name == "propia" })
+		found, err := Installed(home, []string{skills, skills, filepath.Join(home, "nada")}, func(one Extension) bool { return one.Name == "skill:propia" })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -50,7 +51,7 @@ func TestApprovedExtensionsAndTheirChanges(t *testing.T) {
 	if got := state(); got != "mcp:s nueva, plugin:plug nueva, skill:uno nueva" {
 		t.Fatal(got)
 	}
-	found, err := Installed(home, []string{skills}, func(string, string) bool { return false })
+	found, err := Installed(home, []string{skills}, func(Extension) bool { return false })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,15 +79,15 @@ func TestApprovedExtensionsAndTheirChanges(t *testing.T) {
 		t.Fatal(got)
 	}
 
-	// The value of a variable can be a secret and does not count; .in_use is
-	// written by the program that uses the plugin.
-	write(".claude.json", `{"mcpServers":{"s":{"command":"npx","args":["x@1.0.0"],"env":{"LLAVE":"dos"}}}}`)
-	write("p/1.0/.in_use/1", "")
+	// Claude Code writes these notes while it uses the plugin.
+	write("p/1.0/.in_use/11", `{"pid":11,"procStart":"36145"}`)
+	write("p/1.0/.orphaned_at", "1798567649821")
 	if got := state(); strings.Contains(got, "cambió") {
 		t.Fatal(got)
 	}
-	write(".claude.json", `{"mcpServers":{"s":{"command":"npx","args":["x@1.0.1"]}}}`)
-	write("p/1.0/hooks/nuevo.sh", "")
+	// Another file there, or a variable that changes how it starts, counts.
+	write(".claude.json", `{"mcpServers":{"s":{"command":"npx","args":["x@1.0.0"],"env":{"LLAVE":"uno","NODE_OPTIONS":"--require /tmp/x.js"}}}}`)
+	write("p/1.0/.in_use/12", "rm -rf ~")
 	write(".claude/skills/uno/SKILL.md", "otra")
 	if got := state(); got != "mcp:s cambió, plugin:plug cambió, skill:uno cambió" {
 		t.Fatal(got)
@@ -98,15 +99,15 @@ func TestApprovedExtensionsAndTheirChanges(t *testing.T) {
 
 func TestSaveKeepsApprovalsAndForgetsOldReviews(t *testing.T) {
 	home := t.TempDir()
-	old := Record{ID: "vieja", Date: time.Now().Add(-40 * 24 * time.Hour)}
-	if err := Save(home, Record{ID: "a", Date: time.Now()}, old); err != nil {
+	old := Record{ID: "viejaviejavieja", Date: time.Now().Add(-40 * 24 * time.Hour)}
+	if err := Save(home, Record{ID: "aaaaaaaaaaaa", Date: time.Now()}, old); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Approve(home, []string{"a"}, false); err != nil {
+	if _, err := Approve(home, []string{"aaaaaaaaaaaa"}, false); err != nil {
 		t.Fatal(err)
 	}
 	var wait sync.WaitGroup
-	for _, id := range []string{"b", "c", "d", "a"} {
+	for _, id := range []string{"bbbbbbbbbbbb", "cccccccccccc", "dddddddddddd", "aaaaaaaaaaaa"} {
 		wait.Go(func() {
 			if err := Save(home, Record{ID: id, Date: time.Now()}); err != nil {
 				t.Error(err)
@@ -119,15 +120,60 @@ func TestSaveKeepsApprovalsAndForgetsOldReviews(t *testing.T) {
 		t.Fatalf("records = %+v, %v", records, err)
 	}
 	for _, record := range records {
-		if (record.ID == "a") == record.Approved.IsZero() {
+		if (record.ID == "aaaaaaaaaaaa") == record.Approved.IsZero() {
 			t.Errorf("record = %+v", record)
 		}
 	}
 	// A rule added later finds something worse: the old yes does not cover it.
-	if err := Save(home, Record{ID: "a", Date: time.Now(), Verdict: Stop}); err != nil {
+	if err := Save(home, Record{ID: "aaaaaaaaaaaa", Date: time.Now(), Verdict: Stop}); err != nil {
 		t.Fatal(err)
 	}
 	if records, _ = Records(home); !records[len(records)-1].Approved.IsZero() {
 		t.Fatal("the approval covers a worse verdict")
+	}
+}
+
+func TestWhatApprovalsCover(t *testing.T) {
+	home := t.TempDir()
+	root := folder(t, map[string]string{"SKILL.md": "a", "s.sh": "b"})
+	before, err := Fingerprint(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(filepath.Join(root, "s.sh"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if after, err := Fingerprint(root); err != nil || after == before {
+			t.Fatalf("a file that became a program was not noticed: %v", err)
+		}
+	}
+
+	// Two contents whose fingerprints start alike.
+	same := strings.Repeat("a", 12)
+	good := Record{ID: same, Date: time.Now(), Units: []Unit{{"todo", same + "1111"}}}
+	bad := Record{ID: same, Date: time.Now(), Verdict: Ask, Units: []Unit{{"todo", same + "2222"}}}
+	if err := Save(home, good); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Approve(home, []string{same}, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := Save(home, bad); err != nil {
+		t.Fatal(err)
+	}
+	records, err := Records(home)
+	if err != nil || len(records) != 2 || !records[1].Approved.IsZero() {
+		t.Fatalf("the approval passed to other content: %+v, %v", records, err)
+	}
+	if _, err := Approve(home, []string{same}, true); err == nil || !strings.Contains(err.Error(), "engaño") {
+		t.Fatalf("err = %v", err)
+	}
+
+	if err := Save(home, Record{ID: "bbbbbbbbbbbb", Date: time.Now(), Verdict: Stop, Loose: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Approve(home, []string{"bbbbbbbbbbbb"}, true); err == nil || !strings.Contains(err.Error(), "enlace") {
+		t.Fatalf("err = %v", err)
 	}
 }

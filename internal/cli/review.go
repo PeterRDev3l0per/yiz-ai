@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -36,6 +37,9 @@ func RunReview(args []string, stdout io.Writer) error {
 		return err
 	}
 	switch {
+	case hasHelp(args):
+		fmt.Fprintln(stdout, reviewUsage)
+		return nil
 	case len(args) == 0:
 		return reviewInstalled(home, stdout)
 	case args[0] == "aprobar" && len(args) > 1:
@@ -56,6 +60,10 @@ func RunReview(args []string, stdout io.Writer) error {
 		return reviewOne(context.Background(), home, args[0], stdout)
 	}
 	return errors.New(reviewUsage)
+}
+
+func hasHelp(args []string) bool {
+	return len(args) == 1 && slices.Contains([]string{"--help", "-h", "help"}, args[0])
 }
 
 func reviewOne(ctx context.Context, home, spec string, stdout io.Writer) error {
@@ -85,7 +93,8 @@ func reviewOne(ctx context.Context, home, spec string, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
-		final := filepath.Join(copies, id)
+		// The long name cannot be taken by other content.
+		final := filepath.Join(copies, units[0].Hash[:40])
 		if err := os.RemoveAll(final); err != nil {
 			return err
 		}
@@ -94,7 +103,7 @@ func reviewOne(ctx context.Context, home, spec string, stdout io.Writer) error {
 		}
 		kept = filepath.Join(final, inside)
 	}
-	record := intake.Record{ID: id, Source: source.Name, Pin: source.Pin, Verdict: report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units}
+	record := intake.Record{ID: id, Source: source.Name, Pin: source.Pin, Verdict: report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units, Loose: intake.Loose(source.Root)}
 	if err := intake.Save(home, record); err != nil {
 		return err
 	}
@@ -208,24 +217,48 @@ func installedExtensions(home string) ([]intake.Extension, error) {
 		}
 	}
 	own := preferences.Canonical(preferences.Dir(home)) + string(filepath.Separator)
-	return intake.Installed(home, dirs, func(name, path string) bool {
-		if strings.HasPrefix(name, "mcp:") {
-			return shippedServer(strings.TrimPrefix(name, "mcp:"), path)
+	return intake.Installed(home, dirs, func(extension intake.Extension) bool {
+		kind, name, _ := strings.Cut(extension.Name, ":")
+		switch kind {
+		case "mcp":
+			return shippedServer(name, extension.Server)
+		case "skill":
+			return strings.HasPrefix(extension.Path, own) || preferences.IsCoreCopy(name, extension.Path)
 		}
-		return strings.HasPrefix(path, own) || preferences.IsCoreCopy(name, path)
+		return false
 	})
 }
 
-// shippedServer recognises the MCP servers that yiz-ai configures.
-func shippedServer(name, command string) bool {
-	program, args, _ := strings.Cut(command, " ")
-	switch name {
-	case "yiz-brain", "codegraph":
-		return strings.TrimSuffix(filepath.Base(program), ".exe") == name
-	case "context7":
-		return filepath.Base(program) == "npx" && args == "-y --package=@upstash/context7-mcp@"+versions.Context7MCP+" -- context7-mcp"
+// shippedServer recognises the MCP servers exactly as yiz-ai configures them.
+// Any other field, such as a variable, makes them somebody else's.
+func shippedServer(name string, entry map[string]any) bool {
+	shipped := map[string][]string{
+		"yiz-brain": {"yiz-brain", "mcp", "--tools=agent"},
+		"codegraph": {"codegraph", "serve", "--mcp"},
+		"context7":  {"npx", "-y", "--package=@upstash/context7-mcp@" + versions.Context7MCP, "--", "context7-mcp"},
+	}[name]
+	for key, value := range entry {
+		empty, _ := value.(map[string]any)
+		if key != "command" && key != "args" && (key != "type" || value != "stdio") && (key != "env" || empty == nil || len(empty) > 0) {
+			return false
+		}
 	}
-	return false
+	command, _ := entry["command"].(string)
+	args, _ := entry["args"].([]any)
+	if len(shipped) != len(args)+1 {
+		return false
+	}
+	if command != shipped[0] {
+		if found, err := exec.LookPath(shipped[0]); err != nil || command != found {
+			return false
+		}
+	}
+	for i, arg := range args {
+		if arg != shipped[i+1] {
+			return false
+		}
+	}
+	return true
 }
 
 func reviewInstalled(home string, stdout io.Writer) error {
@@ -236,6 +269,7 @@ func reviewInstalled(home string, stdout io.Writer) error {
 	var records []intake.Record
 	var list strings.Builder
 	var clean []string
+	unreadable := 0
 	for _, extension := range extensions {
 		if extension.Approved {
 			continue
@@ -247,11 +281,17 @@ func reviewInstalled(home string, stdout io.Writer) error {
 		} else if report, err = intake.Scan(extension.Path); err != nil {
 			return err
 		}
+		if extension.Unreadable {
+			unreadable++
+			_, name, _ := strings.Cut(extension.Label(), ":")
+			fmt.Fprintf(&list, "\n(sin huella)  %s  %s\n  - No la pude leer completa. Revisa los permisos de sus archivos y repite.\n", verdicts[intake.Ask], name)
+			continue
+		}
 		id, origin := intake.ID(extension.Hash), intake.SafePath(extension.Path)
 		if origin == "" {
 			origin = extension.Name
 		}
-		records = append(records, intake.Record{ID: id, Source: origin, Verdict: report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units})
+		records = append(records, intake.Record{ID: id, Source: origin, Verdict: report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units, Loose: extension.Path != "" && intake.Loose(extension.Path)})
 		if report.Verdict() == intake.Pass {
 			clean = append(clean, id)
 		}
@@ -279,7 +319,7 @@ func reviewInstalled(home string, stdout io.Writer) error {
 		}
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "Extensiones instaladas que no son de yiz-ai ni de ~/yiz: %d. Aprobadas y sin cambios: %d. Por aprobar: %d.\n", len(extensions), len(extensions)-len(records), len(records))
+	fmt.Fprintf(&out, "Extensiones instaladas que no son de yiz-ai ni de ~/yiz: %d. Aprobadas y sin cambios: %d. Por aprobar: %d.\n", len(extensions), len(extensions)-len(records)-unreadable, len(records)+unreadable)
 	out.WriteString(list.String())
 	if len(clean) > 0 {
 		out.WriteString("\nPara aprobar las que pasan: yiz-ai revisar aprobar " + strings.Join(clean, " ") + "\n")

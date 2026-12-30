@@ -48,7 +48,7 @@ Esta pieza escribe tres cosas en `~/.claude/settings.json`:
 
 - **Modo `auto`:** Claude lee, edita y corre pruebas sin preguntarte. Un revisor de Claude Code bloquea las acciones que considera riesgosas.
 - **Lo que pregunta:** publicar (`git push`, pull requests, paquetes), borrar (`rm`, `git clean`, `git reset --hard`), instalar (`npm install`, `pip install`, `sudo` y similares), trabajar en servidores (`ssh`, `scp`, `kubectl apply`), apagar el guardia, aprobar una extensión revisada y cambiar la carpeta de hooks de git.
-- **Lo que bloquea:** saltarse el guardia (`--no-verify`), leer o editar archivos `.env`, llaves privadas, credenciales de AWS y GitHub, `~/.ssh` y carpetas `secrets`, y borrar tu carpeta personal o el disco completo.
+- **Lo que bloquea:** saltarse el guardia (`--no-verify`), leer o editar archivos `.env`, llaves privadas, credenciales de AWS y GitHub, `~/.ssh` y carpetas `secrets`, cambiar a mano lo que aprobaste, y borrar tu carpeta personal o el disco completo.
 
 Las reglas reconocen la forma común de cada comando, no todas las maneras de lograr lo mismo. Ayudan a que no se te pase algo; no sustituyen a un entorno aislado.
 

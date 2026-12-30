@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -30,11 +32,25 @@ var (
 	npmRegistry  = "https://registry.npmjs.org"
 	npmDownloads = "https://api.npmjs.org/downloads/point/last-week"
 	pypiRegistry = "https://pypi.org/pypi"
+	pypiFiles    = "https://files.pythonhosted.org/"
 	osvAddress   = "https://api.osv.dev/v1/querybatch"
 	gitProtocol  = "https"
-	client       = &http.Client{Timeout: 90 * time.Second}
+	client       = &http.Client{Timeout: 90 * time.Second, CheckRedirect: sameHost}
 	now          = time.Now
 )
+
+const (
+	maxDownload = 200 << 20
+	checkEvery  = 300 * time.Millisecond
+)
+
+// sameHost refuses to follow an answer that sends to another place.
+func sameHost(request *http.Request, via []*http.Request) error {
+	if first := via[0].URL; len(via) > 5 || request.URL.Scheme != first.Scheme || request.URL.Host != first.Host {
+		return errors.New("redirected to another host")
+	}
+	return nil
+}
 
 // Package is a public dependency with an exact version.
 type Package struct{ Ecosystem, Name, Version string }
@@ -47,8 +63,10 @@ type Source struct {
 	// Root is the folder to read.
 	Root string
 	// Remote is false for a folder of this computer, whose content is private.
-	Remote   bool
-	Package  *Package
+	Remote  bool
+	Package *Package
+	// Needs counts dependencies whose exact version is unknown.
+	Needs    int
 	Findings []Finding
 }
 
@@ -58,7 +76,7 @@ var (
 	gitRef      = regexp.MustCompile(`^[\w][\w./-]*$`)
 	npmName     = regexp.MustCompile(`^(?:@[a-z0-9~-][a-z0-9._~-]*/)?[a-zA-Z0-9~-][a-zA-Z0-9._~-]*$`)
 	pypiName    = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$`)
-	versionText = regexp.MustCompile(`^[\w.+!-]+$`)
+	versionText = regexp.MustCompile(`^[\w.+!-]{1,64}$`)
 )
 
 const forms = "Formas válidas: una carpeta, https://github.com/dueño/repo, dueño/repo#version, npm:paquete@version o pypi:paquete==version"
@@ -79,7 +97,7 @@ func Fetch(ctx context.Context, spec, dir string) (Source, error) {
 		if !info.IsDir() && archive.MatchString(spec) {
 			return Source{}, errors.New("no reviso archivos comprimidos. Extráelo en una carpeta nueva y revisa esa carpeta")
 		}
-		return Source{Name: root, Root: root}, nil
+		return Source{Name: SafePath(root), Root: root}, nil
 	}
 	address, ref, _ := strings.Cut(spec, "#")
 	if githubShort.MatchString(address) {
@@ -121,16 +139,59 @@ func fetchGit(ctx context.Context, address, ref, inside, dir string) (Source, er
 		return strings.TrimSpace(string(out)), err
 	}
 	if out, err := git("init", "-q", "--template="); err != nil {
-		return Source{}, fmt.Errorf("git no pudo preparar la carpeta: %w: %s", err, out)
+		return Source{}, fmt.Errorf("git no pudo preparar la carpeta: %s", out)
 	}
-	if _, err := git("fetch", "-q", "--depth", "1", "--no-tags", "--no-recurse-submodules", "--", address, ref); err != nil {
+	// A repository can be bigger than the disk, and git has no limit for it.
+	full := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-full:
+				return
+			case <-time.After(checkEvery):
+				if size(dir) > maxTotal {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	_, err := git("fetch", "-q", "--depth", "1", "--no-tags", "--no-recurse-submodules", "--", address, ref)
+	close(full)
+	<-done
+	if size(dir) > maxTotal {
+		return Source{}, errTooBig
+	}
+	if err != nil {
 		return Source{}, fmt.Errorf("no pude descargar %s en la versión %s. Revisa el nombre y que sea público; si es privado, clónalo tú y revisa esa carpeta", address, ref)
 	}
-	if out, err := git("checkout", "-q", "--detach", "FETCH_HEAD"); err != nil {
-		return Source{}, fmt.Errorf("git no pudo abrir lo que descargó: %w: %s", err, out)
+	// Few bytes can become many files, so they are counted before writing them.
+	list, err := git("ls-tree", "-r", "-l", "-z", "FETCH_HEAD")
+	if err != nil {
+		return Source{}, errGit
+	}
+	count, total := 0, int64(0)
+	for one := range strings.SplitSeq(list, "\x00") {
+		header, _, _ := strings.Cut(one, "\t")
+		if fields := strings.Fields(header); len(fields) == 4 {
+			bytes, _ := strconv.ParseInt(fields[3], 10, 64)
+			count, total = count+1, total+bytes
+		}
+	}
+	if count > maxFiles || total > maxTotal {
+		return Source{}, errTooBig
+	}
+	if _, err := git("checkout", "-q", "--detach", "FETCH_HEAD"); err != nil {
+		return Source{}, errGit
 	}
 	pin, err := git("rev-parse", "HEAD")
-	if err != nil {
+	if err != nil || len(pin) < 40 {
+		return Source{}, errGit
+	}
+	// What remains is only what the author publishes.
+	if err := os.RemoveAll(filepath.Join(dir, ".git")); err != nil {
 		return Source{}, err
 	}
 	source := Source{Name: strings.TrimSuffix(address, ".git"), Pin: pin, Root: dir, Remote: true}
@@ -148,7 +209,24 @@ func fetchGit(ctx context.Context, address, ref, inside, dir string) (Source, er
 	return source, nil
 }
 
-var errMissing = errors.New("no existe")
+var (
+	errMissing = errors.New("no existe")
+	errTooBig  = errors.New("es demasiado grande para revisarlo completo. No lo instales, o revisa solo la carpeta que necesitas")
+	errGit     = errors.New("git no pudo abrir lo que descargó. Repite; si vuelve a pasar, no lo instales")
+	errPackage = errors.New("no pude abrir el paquete: está dañado o su contenido no es válido. No lo instales")
+)
+
+func size(dir string) (total int64) {
+	_ = filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, err error) error {
+		if err == nil && entry.Type().IsRegular() {
+			if info, err := entry.Info(); err == nil {
+				total += info.Size()
+			}
+		}
+		return nil
+	})
+	return total
+}
 
 func get(ctx context.Context, address string, limit int64) ([]byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
@@ -157,7 +235,8 @@ func get(ctx context.Context, address string, limit int64) ([]byte, error) {
 	}
 	response, err := client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("no pude conectarme. Revisa tu internet y repite: %w", err)
+		// The error can carry an address chosen by the server.
+		return nil, errors.New("no pude descargarlo, o el servidor mandó a otro sitio. Revisa tu internet y repite")
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotFound {
@@ -167,10 +246,13 @@ func get(ctx context.Context, address string, limit int64) ([]byte, error) {
 		return nil, fmt.Errorf("el servidor respondió %d. Repite en unos minutos", response.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
-	if err == nil && int64(len(data)) > limit {
-		err = errors.New("la descarga es demasiado grande para revisarla")
+	if err != nil {
+		return nil, errors.New("la descarga se cortó. Repite")
 	}
-	return data, err
+	if int64(len(data)) > limit {
+		return nil, errTooBig
+	}
+	return data, nil
 }
 
 func invented(registry, name string) error {
@@ -221,7 +303,7 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 		} `json:"versions"`
 	}
 	if err := json.Unmarshal(data, &info); err != nil {
-		return Source{}, fmt.Errorf("no entendí la respuesta de npm: %w", err)
+		return Source{}, errors.New("no entendí la respuesta de npm. Repite en unos minutos")
 	}
 	if tagged, ok := info.Tags[version]; ok {
 		version = tagged
@@ -253,7 +335,7 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 	if !ok {
 		return Source{}, errors.New("esta versión es muy vieja y no trae una huella segura. Busca una más reciente")
 	}
-	data, err = get(ctx, chosen.Dist.Tarball, maxTotal)
+	data, err = get(ctx, chosen.Dist.Tarball, maxDownload)
 	if err != nil {
 		return Source{}, err
 	}
@@ -282,7 +364,10 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 		return Source{}, err
 	}
 	var info struct {
-		Info struct{ Version string }
+		Info struct {
+			Version string
+			Needs   []string `json:"requires_dist"`
+		}
 		URLs []struct {
 			Kind     string `json:"packagetype"`
 			Filename string
@@ -293,7 +378,7 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 		} `json:"urls"`
 	}
 	if err := json.Unmarshal(data, &info); err != nil {
-		return Source{}, fmt.Errorf("no entendí la respuesta de PyPI: %w", err)
+		return Source{}, errors.New("no entendí la respuesta de PyPI. Repite en unos minutos")
 	}
 	version = info.Info.Version
 	if !versionText.MatchString(version) || len(info.URLs) == 0 {
@@ -318,20 +403,25 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 	}
 	file := info.URLs[best]
 	source := Source{Name: "pypi:" + name, Pin: version, Root: dir, Remote: true, Package: &Package{"PyPI", name, version}}
+	for _, need := range info.Info.Needs {
+		if !strings.Contains(need, "extra ==") {
+			source.Needs++
+		}
+	}
 	ages(&source, file.Uploaded, time.Time{})
 	if file.Yanked {
 		source.ask("Su autor retiró esta versión")
 	}
 	if rank(best) == 0 {
-		source.ask("Python ejecuta su código al instalarlo, porque no se ofrece ya preparado")
+		source.ask(whatPython)
 	}
 	if len(info.URLs) > 1 && rank(best) < 3 {
 		source.ask("Tiene archivos distintos para cada sistema y solo revisé uno")
 	}
-	if parsed, err := url.Parse(file.URL); err != nil || parsed.Scheme != "https" && !strings.HasPrefix(file.URL, pypiRegistry) {
-		return Source{}, errors.New("PyPI manda a descargar este paquete sin una conexión segura, y no lo hice. No lo instales")
+	if !strings.HasPrefix(file.URL, pypiFiles) {
+		return Source{}, errors.New("PyPI manda a descargar este paquete desde otro sitio, y no lo hice. No lo instales")
 	}
-	data, err = get(ctx, file.URL, maxTotal)
+	data, err = get(ctx, file.URL, maxDownload)
 	if err != nil {
 		return Source{}, err
 	}
@@ -351,30 +441,34 @@ type writer struct {
 	total int64
 }
 
-func (w *writer) write(name string, from io.Reader) error {
+func (w *writer) write(name string, from io.Reader, mode fs.FileMode) error {
 	local := filepath.FromSlash(name)
 	if !filepath.IsLocal(local) {
 		return errors.New("el paquete intenta escribir fuera de su carpeta. No lo instales")
 	}
 	if w.files++; w.files > maxFiles {
-		return errors.New("el paquete tiene demasiados archivos para revisarlo")
+		return errTooBig
 	}
 	target := filepath.Join(w.dir, local)
 	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
-		return err
+		return errPackage
 	}
-	file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	// Two files with one name could show one and install the other.
+	file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600|mode&0o100)
 	if err != nil {
-		return fmt.Errorf("el paquete repite un archivo o su nombre no se puede escribir: %w", err)
+		return errPackage
 	}
 	count, err := io.Copy(file, io.LimitReader(from, maxTotal-w.total+1))
 	if closeErr := file.Close(); err == nil {
 		err = closeErr
 	}
-	if w.total += count; err == nil && w.total > maxTotal {
-		err = errors.New("el paquete es demasiado grande para revisarlo")
+	if w.total += count; w.total > maxTotal {
+		return errTooBig
 	}
-	return err
+	if err != nil {
+		return errPackage
+	}
+	return nil
 }
 
 // extractTar opens a package without the folder that wraps it. Links are not
@@ -382,7 +476,7 @@ func (w *writer) write(name string, from io.Reader) error {
 func extractTar(data []byte, dir string) error {
 	unzipped, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
-		return fmt.Errorf("no pude abrir el paquete: %w", err)
+		return errPackage
 	}
 	out, archive := writer{dir: dir}, tar.NewReader(unzipped)
 	for {
@@ -390,7 +484,7 @@ func extractTar(data []byte, dir string) error {
 		if err == io.EOF {
 			return nil
 		} else if err != nil {
-			return fmt.Errorf("no pude abrir el paquete: %w", err)
+			return errPackage
 		}
 		switch header.Typeflag {
 		case tar.TypeDir, tar.TypeXGlobalHeader:
@@ -403,7 +497,7 @@ func extractTar(data []byte, dir string) error {
 		if !ok {
 			name = header.Name
 		}
-		if err := out.write(name, archive); err != nil {
+		if err := out.write(name, archive, header.FileInfo().Mode()); err != nil {
 			return err
 		}
 	}
@@ -412,7 +506,7 @@ func extractTar(data []byte, dir string) error {
 func extractZip(data []byte, dir string) error {
 	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return fmt.Errorf("no pude abrir el paquete: %w", err)
+		return errPackage
 	}
 	out := writer{dir: dir}
 	for _, file := range archive.File {
@@ -421,9 +515,9 @@ func extractZip(data []byte, dir string) error {
 		}
 		content, err := file.Open()
 		if err != nil {
-			return fmt.Errorf("no pude abrir el paquete: %w", err)
+			return errPackage
 		}
-		err = out.write(file.Name, content)
+		err = out.write(file.Name, content, file.Mode())
 		content.Close()
 		if err != nil {
 			return err

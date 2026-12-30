@@ -30,8 +30,9 @@ COMANDOS
   revisar [origen]
                Dice si una skill, un plugin o un paquete es seguro antes de
                instalarlo; sin origen, revisa los que ya tienes
-  revisar aprobar <huella>
-               Registra que aceptas una extensión ya revisada
+  revisar aprobar <huella> [--aun-asi]
+               Registra que aceptas una extensión ya revisada; --aun-asi, si
+               no pasó
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

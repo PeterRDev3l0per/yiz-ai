@@ -1,6 +1,7 @@
 package intake
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,7 +10,9 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -37,13 +40,56 @@ type Record struct {
 	Date     time.Time `json:"date"`
 	Approved time.Time `json:"approved,omitzero"`
 	Units    []Unit    `json:"units"`
+	// Loose means that a link leads out of the folder, where a change would
+	// not be noticed. It cannot be approved.
+	Loose bool `json:"loose,omitempty"`
+}
+
+func (r Record) hash() string {
+	if len(r.Units) == 0 {
+		return r.ID
+	}
+	return r.Units[0].Hash
 }
 
 // ID is the short name of a fingerprint.
 func ID(hash string) string { return hash[:min(12, len(hash))] }
 
-// ignored are folders that git and the assistant write next to the content.
-var ignored = []string{".git", ".in_use", ".orphaned_at"}
+var (
+	inUse      = regexp.MustCompile(`^\{"pid":[0-9]{1,10},"procStart":"[0-9]{1,20}"\}$`)
+	orphanedAt = regexp.MustCompile(`^[0-9]{1,20}$`)
+)
+
+// isMark recognises the notes that Claude Code writes inside a plugin, by
+// their exact content: anything else there counts.
+func isMark(name, file string) bool {
+	name = filepath.ToSlash(name)
+	shape := inUse
+	if name == ".orphaned_at" {
+		shape = orphanedAt
+	} else if path.Dir(name) != ".in_use" {
+		return false
+	}
+	data, ok := readFile(file)
+	return ok && len(data) < 100 && shape.Match(bytes.TrimSpace(data))
+}
+
+// Loose reports whether a link leads out of the folder.
+func Loose(root string) bool {
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return true
+	}
+	loose := false
+	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
+		if err == nil && entry.Type()&fs.ModeSymlink != 0 && leaves(root, file) {
+			loose = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return loose
+}
 
 // Fingerprint changes when any file of the folder changes, appears or goes.
 func Fingerprint(root string) (string, error) {
@@ -60,15 +106,10 @@ func Fingerprint(root string) (string, error) {
 		if err != nil {
 			return err
 		}
-		if slices.Contains(ignored, name) {
-			if entry.IsDir() {
-				return filepath.SkipDir
-			}
+		if entry.IsDir() || isMark(name, file) {
 			return nil
 		}
-		if entry.IsDir() {
-			return nil
-		}
+		runs := 0
 		one := sha256.New()
 		if entry.Type()&fs.ModeSymlink != 0 {
 			target, err := os.Readlink(file)
@@ -77,6 +118,13 @@ func Fingerprint(root string) (string, error) {
 			}
 			io.WriteString(one, "link "+target)
 		} else if entry.Type().IsRegular() {
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			if info.Mode()&0o111 != 0 {
+				runs = 1
+			}
 			content, err := os.Open(file)
 			if err != nil {
 				return err
@@ -87,26 +135,20 @@ func Fingerprint(root string) (string, error) {
 				return err
 			}
 		}
-		fmt.Fprintf(sum, "%s\x00%x\x00", filepath.ToSlash(name), one.Sum(nil))
+		fmt.Fprintf(sum, "%s\x00%d%x\x00", filepath.ToSlash(name), runs, one.Sum(nil))
 		return nil
 	})
-	return hex.EncodeToString(sum.Sum(nil)), err
+	if err != nil {
+		return "", errRead
+	}
+	return hex.EncodeToString(sum.Sum(nil)), nil
 }
 
-// ServerFingerprint covers how an MCP server starts, and never the values of
-// its variables, which can be secrets.
+// ServerFingerprint covers the whole entry of an MCP server: a variable or a
+// folder can also change what it runs. Only the fingerprint is kept.
 func ServerFingerprint(entry map[string]any) string {
-	address, _ := entry["url"].(string)
-	variables := ""
-	if env, ok := entry["env"].(map[string]any); ok {
-		var names []string
-		for name := range env {
-			names = append(names, name)
-		}
-		slices.Sort(names)
-		variables = strings.Join(names, " ")
-	}
-	sum := sha256.Sum256([]byte(commandLine(entry) + "\x00" + address + "\x00" + variables))
+	all, _ := json.Marshal(entry) // It came from JSON, and the keys are sorted.
+	sum := sha256.Sum256(all)
 	return hex.EncodeToString(sum[:])
 }
 
@@ -119,12 +161,9 @@ func Units(root string) ([]Unit, error) {
 	units := []Unit{{"todo", hash}}
 	err = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			return err
+			return errRead
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".git" {
-				return filepath.SkipDir
-			}
 			return nil
 		}
 		dir, name := filepath.Dir(file), ""
@@ -134,7 +173,7 @@ func Units(root string) ([]Unit, error) {
 		case entry.Name() == "plugin.json" && filepath.Base(dir) == ".claude-plugin":
 			dir = filepath.Dir(dir)
 			var manifest struct{ Name string }
-			if data, err := os.ReadFile(file); err != nil || json.Unmarshal(data, &manifest) != nil {
+			if data, ok := readFile(file); !ok || json.Unmarshal(decode(data), &manifest) != nil {
 				return nil
 			}
 			name = "plugin:" + manifest.Name
@@ -198,11 +237,11 @@ func Save(home string, reviewed ...Record) error {
 	return change(home, func(records []Record) ([]Record, error) {
 		for _, record := range reviewed {
 			for _, old := range records {
-				if old.ID == record.ID && (record.Verdict < Stop || old.Verdict == Stop) {
+				if old.hash() == record.hash() && !record.Loose && (record.Verdict < Stop || old.Verdict == Stop) {
 					record.Approved = old.Approved
 				}
 			}
-			records = slices.DeleteFunc(records, func(old Record) bool { return old.ID == record.ID })
+			records = slices.DeleteFunc(records, func(old Record) bool { return old.hash() == record.hash() })
 			records = append(records, record)
 		}
 		return slices.DeleteFunc(records, func(old Record) bool {
@@ -216,9 +255,21 @@ func Approve(home string, ids []string, anyway bool) ([]Record, error) {
 	var approved []Record
 	err := change(home, func(records []Record) ([]Record, error) {
 		for _, id := range ids {
-			at := slices.IndexFunc(records, func(record Record) bool { return record.ID == id })
+			at := -1
+			for i, record := range records {
+				if len(id) < 12 || !strings.HasPrefix(record.hash(), id) {
+					continue
+				}
+				if at >= 0 {
+					return nil, fmt.Errorf("dos revisiones distintas empiezan con la huella %q. Es muy raro y puede ser un engaño: no instales ninguna", id)
+				}
+				at = i
+			}
 			if at < 0 {
 				return nil, fmt.Errorf("no hay una revisión con la huella %q. Revisa primero la extensión con: yiz-ai revisar <origen>", id)
+			}
+			if records[at].Loose {
+				return nil, fmt.Errorf("la huella %s trae un enlace que sale de su carpeta, y no podría avisarte si cambia. Cambia el enlace por una copia y repite: yiz-ai revisar <carpeta>", id)
 			}
 			if records[at].Verdict == Stop && !anyway {
 				return nil, fmt.Errorf("la huella %s no pasó la revisión. Si el dueño leyó los motivos y aun así la quiere: yiz-ai revisar aprobar %s --aun-asi", id, id)
@@ -237,17 +288,19 @@ type Extension struct {
 	// Server is the configuration of an MCP server; it has no path.
 	Server            map[string]any
 	Approved, Changed bool
+	// Unreadable means that some file could not be read.
+	Unreadable bool
 }
 
 // Label is the name in a form that cannot give orders to who reads it.
 func (e Extension) Label() string {
 	kind, name, _ := strings.Cut(e.Name, ":")
-	return kind + ":" + place(name, 0)
+	return kind + ":" + SafeName(name)
 }
 
 // Installed lists the skills, plugins and MCP servers that load now, except
 // those skip recognises: what yiz-ai ships and what the owner writes.
-func Installed(home string, skillDirs []string, skip func(name, path string) bool) ([]Extension, error) {
+func Installed(home string, skillDirs []string, skip func(Extension) bool) ([]Extension, error) {
 	records, err := Records(home)
 	if err != nil {
 		return nil, err
@@ -261,20 +314,19 @@ func Installed(home string, skillDirs []string, skip func(name, path string) boo
 		}
 	}
 	var found []Extension
-	add := func(extension Extension) error {
-		if slices.ContainsFunc(found, func(other Extension) bool { return other.Name == extension.Name && other.Path == extension.Path }) {
-			return nil
+	add := func(extension Extension) {
+		if slices.ContainsFunc(found, func(other Extension) bool { return other.Name == extension.Name && other.Path == extension.Path }) || skip(extension) {
+			return
 		}
 		var err error
 		if extension.Server != nil {
 			extension.Hash = ServerFingerprint(extension.Server)
 		} else if extension.Hash, err = Fingerprint(extension.Path); err != nil {
-			return fmt.Errorf("leer %s: %w", extension.Path, err)
+			extension.Unreadable = true
 		}
-		extension.Approved = hashes[extension.Hash]
+		extension.Approved = hashes[extension.Hash] && (extension.Server != nil || !Loose(extension.Path))
 		extension.Changed = !extension.Approved && names[extension.Name]
 		found = append(found, extension)
-		return nil
 	}
 	for _, dir := range skillDirs {
 		entries, err := os.ReadDir(dir)
@@ -287,12 +339,10 @@ func Installed(home string, skillDirs []string, skip func(name, path string) boo
 			if err != nil {
 				continue // A broken link loads nothing.
 			}
-			if _, err := os.Stat(filepath.Join(real, "SKILL.md")); err != nil || skip(entry.Name(), real) {
+			if _, err := os.Stat(filepath.Join(real, "SKILL.md")); err != nil {
 				continue
 			}
-			if err := add(Extension{Name: "skill:" + entry.Name(), Path: real}); err != nil {
-				return nil, err
-			}
+			add(Extension{Name: "skill:" + entry.Name(), Path: real})
 		}
 	}
 
@@ -308,9 +358,7 @@ func Installed(home string, skillDirs []string, skip func(name, path string) boo
 				if info, err := os.Stat(one.InstallPath); err != nil || !info.IsDir() {
 					continue
 				}
-				if err := add(Extension{Name: "plugin:" + name, Path: one.InstallPath}); err != nil {
-					return nil, err
-				}
+				add(Extension{Name: "plugin:" + name, Path: one.InstallPath})
 			}
 		}
 	}
@@ -319,11 +367,8 @@ func Installed(home string, skillDirs []string, skip func(name, path string) boo
 	}
 	if data, err := os.ReadFile(filepath.Join(home, ".claude.json")); err == nil && json.Unmarshal(data, &settings) == nil {
 		for name, entry := range settings.Servers {
-			if entry == nil || skip("mcp:"+name, commandLine(entry)) {
-				continue
-			}
-			if err := add(Extension{Name: "mcp:" + name, Server: entry}); err != nil {
-				return nil, err
+			if entry != nil {
+				add(Extension{Name: "mcp:" + name, Server: entry})
 			}
 		}
 	}

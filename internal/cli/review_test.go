@@ -82,13 +82,13 @@ func TestInstalledExtensionsUntilTheOwnerDecides(t *testing.T) {
 	if err := os.Symlink(filepath.Join(home, "yiz", "skills", "mia"), filepath.Join(home, ".claude", "skills", "mia")); err != nil {
 		t.Skip(err)
 	}
-	write(".claude.json", `{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp"]}}}`)
+	write(".claude.json", `{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp","--tools=agent"]}}}`)
 	if result := checkExtensions(home); result != nil {
 		t.Fatalf("what yiz-ai ships and the owner's skills count as unknown: %+v", result)
 	}
 
 	write(".claude/skills/ajena/SKILL.md", "hola\n")
-	write(".claude.json", `{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp"]},"otro":{"command":"npx","args":["-y","otro"]}}}`)
+	write(".claude.json", `{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp","--tools=agent"]},"otro":{"command":"npx","args":["-y","otro"]}}}`)
 	result := checkExtensions(home)
 	if result == nil || result.Status != CheckStatusWarn || !strings.Contains(result.Detail, "sin revisar: otro, ajena") {
 		t.Fatalf("result = %+v", result)

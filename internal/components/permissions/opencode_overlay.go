@@ -3,6 +3,7 @@ package permissions
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"sort"
 )
 
@@ -188,7 +189,7 @@ func buildOpenCodeOverlayJSON() []byte {
 	}
 	deny("git -c core.hooksPath*")
 	ask("yiz-ai guardia off*")
-	ask("yiz-ai revisar aprobar *")
+	ask("*revisar*aprobar*")
 	ask("npm publish")
 	ask("npm publish *")
 	// #4324 deny policy: the remote shell utilities are denied by default in
@@ -218,8 +219,12 @@ func buildOpenCodeOverlayJSON() []byte {
 		paths[path] = "deny"
 	}
 
+	// Only yiz-ai writes what the owner approved.
+	edits := maps.Clone(paths)
+	edits["**/.yiz-ai/revisar/**"] = "deny"
+
 	overlay, err := json.MarshalIndent(map[string]any{
-		"permission": map[string]any{"bash": catchAllFirst(bash), "read": catchAllFirst(paths), "edit": catchAllFirst(paths)},
+		"permission": map[string]any{"bash": catchAllFirst(bash), "read": catchAllFirst(paths), "edit": catchAllFirst(edits)},
 	}, "", "  ")
 	if err != nil {
 		panic(err)

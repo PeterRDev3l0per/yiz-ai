@@ -13,11 +13,16 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 )
 
+// opinionLimit is a variable only for tests.
+var opinionLimit = 45 * time.Second
+
 var (
 	pinnedLine  = regexp.MustCompile(`^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*==\s*([\w.+!-]+)`)
+	looseLine   = regexp.MustCompile(`^\s*[A-Za-z0-9]`)
 	goRequire   = regexp.MustCompile(`(?m)^\s*(?:require\s+)?([a-z0-9][\w.-]*\.[\w./~-]+)\s+v([\w.+-]+)`)
 	unreadLocks = []string{"pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb", "uv.lock", "poetry.lock", "Pipfile.lock", "Cargo.lock", "Gemfile.lock", "composer.lock"}
 )
@@ -40,17 +45,26 @@ func dependencies(root string) (found []Package, unread []string) {
 		switch {
 		case !entry.Type().IsRegular():
 		case name == "package-lock.json" || name == "npm-shrinkwrap.json":
-			found = append(found, npmLock(file)...)
+			packages, ok := npmLock(file)
+			if found = append(found, packages...); !ok {
+				unread = append(unread, "las dependencias de "+name)
+			}
 			declares = true
 		case strings.HasPrefix(name, "requirements") && strings.HasSuffix(name, ".txt"):
-			data, _ := os.ReadFile(file)
-			for _, line := range strings.Split(string(data), "\n") {
+			data, _ := readFile(file)
+			for _, line := range strings.Split(string(decode(data)), "\n") {
 				if m := pinnedLine.FindStringSubmatch(line); m != nil {
 					found = append(found, Package{"PyPI", m[1], m[2]})
+				} else if looseLine.MatchString(line) {
+					unread = append(unread, "las dependencias sin versión exacta de requirements.txt")
 				}
 			}
+		case name == "pyproject.toml":
+			if data, _ := readFile(file); bytes.Contains(data, []byte("dependencies")) {
+				unread = append(unread, "las dependencias de pyproject.toml")
+			}
 		case name == "go.mod":
-			data, _ := os.ReadFile(file)
+			data, _ := readFile(file)
 			for _, m := range goRequire.FindAllStringSubmatch(string(data), -1) {
 				found = append(found, Package{"Go", m[1], m[2]})
 			}
@@ -61,23 +75,44 @@ func dependencies(root string) (found []Package, unread []string) {
 		return nil
 	})
 	var manifest struct{ Dependencies map[string]string }
-	if data, err := os.ReadFile(filepath.Join(root, "package.json")); err == nil && !declares && json.Unmarshal(data, &manifest) == nil && len(manifest.Dependencies) > 0 {
+	if data, ok := readFile(filepath.Join(root, "package.json")); ok && !declares && json.Unmarshal(decode(data), &manifest) == nil && len(manifest.Dependencies) > 0 {
 		unread = append(unread, fmt.Sprintf("las dependencias que instala (%d), porque no dice sus versiones exactas", len(manifest.Dependencies)))
 	}
 	slices.Sort(unread)
 	return found, slices.Compact(unread)
 }
 
-func npmLock(file string) []Package {
+type oldLock struct {
+	Version      string
+	Dev          bool
+	Dependencies map[string]oldLock
+}
+
+func (l oldLock) packages(found []Package) []Package {
+	for name, item := range l.Dependencies {
+		if !item.Dev && versionText.MatchString(item.Version) {
+			found = append(found, Package{"npm", name, item.Version})
+		}
+		found = item.packages(found)
+	}
+	return found
+}
+
+// npmLock is false for a list that it does not understand.
+func npmLock(file string) ([]Package, bool) {
 	var lock struct {
+		oldLock
 		Packages map[string]struct {
 			Name, Version string
 			Dev, Link     bool
 		}
 	}
-	data, err := os.ReadFile(file)
-	if err != nil || json.Unmarshal(data, &lock) != nil {
-		return nil
+	data, ok := readFile(file)
+	if !ok || json.Unmarshal(decode(data), &lock) != nil {
+		return nil, false
+	}
+	if lock.Packages == nil {
+		return lock.packages(nil), true
 	}
 	var found []Package
 	for key, item := range lock.Packages {
@@ -91,7 +126,7 @@ func npmLock(file string) []Package {
 		}
 		found = append(found, Package{"npm", name, item.Version})
 	}
-	return found
+	return found, true
 }
 
 // known asks osv.dev, the public list of flaws, about each package.
@@ -124,7 +159,10 @@ func known(ctx context.Context, packages []Package, report *Report) {
 		}
 		request.Header.Set("Content-Type", "application/json")
 		var answer struct {
-			Results []struct{ Vulns []struct{ ID string } }
+			Results []struct {
+				Vulns []struct{ ID string }
+				More  string `json:"next_page_token"`
+			}
 		}
 		response, err := client.Do(request)
 		if err == nil {
@@ -140,6 +178,9 @@ func known(ctx context.Context, packages []Package, report *Report) {
 		for i, result := range answer.Results {
 			item := chunk[i]
 			where := place(item.Name+"@"+item.Version, 0)
+			if result.More != "" {
+				report.unread("parte de las fallas conocidas, porque son demasiadas")
+			}
 			for _, flaw := range result.Vulns {
 				if strings.HasPrefix(flaw.ID, "MAL-") {
 					report.add(Stop, "Es, o usa, un paquete reportado como malicioso", where)
@@ -158,11 +199,18 @@ func secondOpinion(ctx context.Context, root string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	ctx, cancel := context.WithTimeout(ctx, 100*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, opinionLimit)
 	defer cancel()
 	// The isolated wrapper takes the folder; the original program needs "scan".
 	for _, args := range [][]string{{root, "--format", "json"}, {"scan", root, "--no-llm", "--format", "json"}} {
-		out, _ := exec.CommandContext(ctx, program, args...).Output() // It exits with 1 on findings.
+		cmd := exec.CommandContext(ctx, program, args...)
+		// A sudden stop would leave its container running.
+		cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
+		cmd.WaitDelay = 15 * time.Second
+		out, _ := cmd.Output() // It exits with 1 on findings.
+		if ctx.Err() != nil {
+			return "SkillSpector no terminó a tiempo", false
+		}
 		var answer struct {
 			Risk struct {
 				Score *float64 `json:"score"`
@@ -183,7 +231,7 @@ func Review(ctx context.Context, spec, dir string) (Source, Report, string, erro
 	if err != nil {
 		return source, Report{}, "", err
 	}
-	report, err := Scan(source.Root)
+	report, err := scan(source.Root, source.Package != nil)
 	if err != nil {
 		return source, report, "", err
 	}
@@ -195,7 +243,7 @@ func Review(ctx context.Context, spec, dir string) (Source, Report, string, erro
 		if source.Package != nil {
 			packages = append(packages, *source.Package)
 		}
-		if _, err := os.Stat(filepath.Join(source.Root, ".gitmodules")); err == nil {
+		if _, err := os.Lstat(filepath.Join(source.Root, ".gitmodules")); err == nil {
 			report.unread("los submódulos de git")
 		}
 		if len(packages) > 0 {
@@ -204,11 +252,16 @@ func Review(ctx context.Context, spec, dir string) (Source, Report, string, erro
 	} else if len(packages) > 0 {
 		report.unread("las fallas conocidas de sus dependencias, para no mandar tus datos a internet")
 	}
+	if source.Needs > 0 {
+		report.unread(fmt.Sprintf("las dependencias que instala (%d), porque no dice sus versiones exactas", source.Needs))
+	}
 	opinion, risky := secondOpinion(ctx, source.Root)
 	if risky {
 		report.add(Ask, "SkillSpector le da un riesgo alto", "")
 	}
-	report.Findings = append(report.Findings, source.Findings...)
-	slices.SortStableFunc(report.Findings, func(a, b Finding) int { return int(b.Level) - int(a.Level) })
+	for _, finding := range source.Findings {
+		report.add(finding.Level, finding.What, "")
+	}
+	report.sort()
 	return source, report, opinion, nil
 }
