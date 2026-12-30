@@ -86,7 +86,8 @@ var claudeCodeOverlayJSON = []byte(`{
       "Bash(kubectl delete *)",
       "Bash(terraform apply *)",
       "Bash(terraform destroy *)",
-      "Bash(yiz-ai guardia off*)"
+      "Bash(yiz-ai guardia off*)",
+      "Bash(git config *core.hooksPath*)"
     ],
     "deny": [
       "Bash(rm -rf /)",
@@ -126,10 +127,10 @@ var claudeCodeOverlayJSON = []byte(`{
 
 // addedClaudeCodeRules are the rules that arrived after the first release. They
 // reach an existing installation only while its list still has every other
-// default, that is, while the user did not narrow it. Someone who removes all of
-// them and no other default gets them back; there is no record of that choice.
+// default, that is, while the user did not narrow it. One of these rules removed
+// from such a list comes back: there is no record of that choice.
 var addedClaudeCodeRules = map[string][]string{
-	"ask": {"Bash(yiz-ai guardia off*)"},
+	"ask": {"Bash(yiz-ai guardia off*)", "Bash(git config *core.hooksPath*)"},
 	"deny": {
 		"Bash(git * --no-verify*)", "Bash(git commit -n*)", "Bash(git commit * -n)", "Bash(git commit * -n *)",
 		"Bash(git commit -an*)", "Bash(git -c core.hooksPath*)",
@@ -264,10 +265,11 @@ func mergeClaudeCodePermissionsForPath(path string, base, overlay []byte) ([]byt
 			if !isList || len(ours) == 0 {
 				continue
 			}
-			added := addedClaudeCodeRules[key]
-			if untouched(rules, key, ours) && !slices.ContainsFunc(added, func(rule string) bool { return slices.Contains(rules, any(rule)) }) {
-				for _, rule := range added {
-					rules = append(rules, rule)
+			if untouched(rules, key, ours) {
+				for _, rule := range addedClaudeCodeRules[key] {
+					if !slices.Contains(rules, any(rule)) {
+						rules = append(rules, rule)
+					}
 				}
 			}
 			defaultPermissions[key] = rules

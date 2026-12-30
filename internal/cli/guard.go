@@ -70,6 +70,10 @@ func RunGuard(args []string, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if status.Partial {
+			_, err = fmt.Fprintln(stdout, "El guardia está incompleto en este proyecto: falta la revisión de los commits o la de los push. Para completarlo: yiz-ai guardia on")
+			return err
+		}
 		if !status.On {
 			_, err = fmt.Fprintln(stdout, "El guardia está apagado en este proyecto. Para encenderlo: yiz-ai guardia on")
 			return err

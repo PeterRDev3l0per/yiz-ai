@@ -167,6 +167,7 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 		return result, err
 	}
 	var leaving []string
+	var tags []struct{ name, sha string }
 	known := []string{"--not", "--remotes=" + remote}
 	for _, line := range strings.Split(string(raw), "\n") {
 		fields := strings.Fields(line)
@@ -179,6 +180,10 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 			continue
 		}
 		leaving = append(leaving, local)
+		if kind, err := r.git("cat-file", "-t", local); err == nil && strings.TrimSpace(kind) == "tag" {
+			name := strings.TrimPrefix(fields[len(fields)-2], "refs/tags/")
+			tags = append(tags, struct{ name, sha string }{name, local})
+		}
 		if _, err := r.git("cat-file", "-e", published); err == nil {
 			known = append(known, published)
 		}
@@ -196,11 +201,11 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 	if _, err := r.git("log", "-1", merges); err != nil {
 		merges = "--diff-merges=first-parent" // git before 2.35
 	}
-	history := func(options ...string) []string {
-		args := append([]string{"-c", "core.quotePath=false", "-c", "log.showRoot=true", "log", "--format=" + commitMark + "%h", merges}, options...)
+	history := func(format string, options ...string) []string {
+		args := append([]string{"-c", "core.quotePath=false", "-c", "log.showRoot=true", "log", "--format=" + commitMark + "%h %p" + format, merges}, options...)
 		return append(append(args, leaving...), known...)
 	}
-	names, err := r.git(history("--name-only", "--no-renames", "--diff-filter=d")...)
+	names, err := r.git(history("", "--name-only", "--no-renames", "--diff-filter=d")...)
 	if err != nil {
 		return result, err
 	}
@@ -212,7 +217,30 @@ func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
 			result.Problems = append(result.Problems, Problem{What: "Archivo privado", Where: name + inCommit(commit), Fix: historyFix(commit)})
 		}
 	}
-	leaks, err := r.scan(allowed, history(append([]string{"-p"}, patch...)...)...)
+	messages, err := r.git(history("%n%B", "--no-patch")...)
+	if err != nil {
+		return result, err
+	}
+	for _, line := range strings.Split(messages, "\n") {
+		if after, ok := strings.CutPrefix(line, commitMark); ok {
+			commit = after
+		} else if kind := secretIn("", line); kind != "" {
+			hash, _, _ := strings.Cut(commit, " ")
+			result.Problems = append(result.Problems, Problem{What: "Dato secreto (" + kind + ")", Where: "mensaje del commit " + hash, Fix: historyFix(commit)})
+		}
+	}
+	for _, tag := range tags {
+		text, err := r.git("cat-file", "tag", tag.sha)
+		if err != nil {
+			return result, err
+		}
+		for _, line := range strings.Split(text, "\n") {
+			if kind := secretIn("", line); kind != "" {
+				result.Problems = append(result.Problems, Problem{What: "Dato secreto (" + kind + ")", Where: "mensaje de la etiqueta " + tag.name, Fix: "Todavía no sale de tu equipo. Bórrala con: git tag -d " + tag.name + " y créala otra vez sin el secreto."})
+			}
+		}
+	}
+	leaks, err := r.scan(allowed, history("", append([]string{"-p"}, patch...)...)...)
 	result.Problems = append(result.Problems, leaks...)
 	return result, err
 }

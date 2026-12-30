@@ -36,7 +36,7 @@ func TestSecretsAreRecognisedAndSamplesAreNot(t *testing.T) {
 		`"tokenize='trigram_diacritics1'"`:                   false,
 		`secretKey: "` + passcode + `"`:                      true,
 	} {
-		if got := secretIn(line); (got != "") != secret {
+		if got := secretIn("x.yml", line); (got != "") != secret {
 			t.Errorf("secretIn(%q) = %q, want secret %v", line, got, secret)
 		}
 	}
@@ -62,18 +62,56 @@ func TestSecretsWithoutQuotesAndServiceKeys(t *testing.T) {
 		"DB_PASSWORD=${DB_PASSWORD_2025}":          false,
 		"DB_PASSWORD=your-password-1234":           false,
 		"JWT_SECRET=replace-with-32-random-chars1": false,
-		"API_TOKEN=": false,
-		"token = createSessionToken12(user, time9)": false,
-		"token: sessionToken12Value,":               false,
-		"api_key: string":                           false,
-		"max_tokens: 128000":                        false,
-		"PASSWORD_FILE=/run/secrets/db_password_1":  false,
-		"token := next9TokenValue2":                 false,
-		"npm_config_registry=https://registry.x":    false,
+		"API_TOKEN=":         false,
+		"api_key: string":    false,
+		"max_tokens: 128000": false,
+		"PASSWORD_FILE=/run/secrets/db_password_1": false,
+		"token := next9TokenValue2":                false,
+		"npm_config_registry=https://registry.x":   false,
 	} {
-		if got := secretIn(line); (got != "") != secret {
+		if got := secretIn("x.yml", line); (got != "") != secret {
 			t.Errorf("secretIn(%q) = %q, want secret %v", line, got, secret)
 		}
+	}
+}
+
+// Without quotes a value can hold any sign and sit in many kinds of line. In
+// code a text has quotes, so there the same shape is a name or a call.
+func TestSecretsInSettingFiles(t *testing.T) {
+	r, s := "q7Rz2Mn4"+"Pl8Wx", "Kd93hfQz"+"81LmWp"
+	stopped := []string{
+		"password: " + r + "." + s, "password: " + r + "?" + s, "password: " + r + "," + s, "password: " + r + ":" + s, "password: " + r + "(" + s,
+		"SENDGRID_API_KEY=SG." + r + s + "." + s + r, "secret_key: /" + r + s, "password: " + r + s + ";", "export TOKEN=" + r + s + ";",
+		"ENV API_KEY=" + r + s, "ARG TOKEN=" + r + s, "password = " + r + s, "aws_secret_access_key = " + r + s, "//registry.npmjs.org/:_authToken=" + r + "-" + s,
+		"SMTP_PASS=" + r + s, "# DB_PASSWORD=" + r + s, "SECRET_KEY_BASE=" + r + s, "DB_PASSWORD_PROD=" + r + s, "API_KEY=k3j9x2m7q1w8e5r4t6y0",
+		"https://api.telegram.org/bot123456789:AA" + r + s + r[:6] + "/send",
+	}
+	for _, line := range stopped {
+		if secretIn(".env.example", line) == "" {
+			t.Errorf("%q got through", line)
+		}
+	}
+	for _, line := range []string{
+		"secretName: myapp-tls-cert-v2", "secretKeyRef: postgres-auth-secret-v1", "secret_name: prod-db-credentials-01",
+		"api_key_env: OPENAI_API_KEY_V2", "apiKeyHeader: X-Api-Key-V2-Header", "tokenizer: cl100k_base-v2", "tokenizer_class: LlamaTokenizerFast4",
+		"token_type: urn-ietf-params-oauth2", "password_policy: min12-upper-lower-digit", "secretsmanager_arn_suffix: prod-AbC123xyz",
+		"PASSWORD_RESET_TEMPLATE=password-reset-v2", "JWT_SECRET_NAME=prod/app-2/jwt-signing", "secret: prod/app-2/jwt-signing",
+		"password: /run/secrets/db_password_1", "password = var.db_password_1", "api_key: OPENAI_API_KEY_V2", "bypass: rule12Something34x",
+		"token = createSession12(user1)", "token: ${{ secrets.TOKEN_12_ABC }}", "public_key: " + r + s,
+	} {
+		if kind := secretIn("values.yaml", line); kind != "" {
+			t.Errorf("%q was stopped: %s", line, kind)
+		}
+	}
+	for _, line := range []string{"  apiKey: config2ApiKeyValue,", "token: Base64UrlEncodedString2", "token = next9TokenValue2x", "token = createSessionToken12(user, time9)", "token: sessionToken12Value,"} {
+		for _, file := range []string{"a.ts", "b/c.PY", "d.go"} {
+			if kind := secretIn(file, line); kind != "" {
+				t.Errorf("%s: %q was stopped: %s", file, line, kind)
+			}
+		}
+	}
+	if secretIn("a.ts", "hf_"+r+s+r) == "" {
+		t.Error("a service key in code got through")
 	}
 }
 
@@ -445,6 +483,43 @@ func TestPushReadsWhatAMergeAddsByHand(t *testing.T) {
 	}
 }
 
+// Messages leave with the commits, and the command given for each case works.
+func TestPushReadsMessagesAndGivesACommandThatWorks(t *testing.T) {
+	p := newProject(t)
+	p.git("checkout", "-q", "--orphan", "raiz")
+	p.write("a.txt", "id = "+awsKey+"\n")
+	p.git("add", ".")
+	p.git("commit", "-qm", "root")
+	root := p.head("--short")
+	p.write("b.txt", "b\n")
+	p.git("add", ".")
+	p.git("commit", "-qm", "b", "-m", "uses "+awsKey)
+	message := p.head("--short")
+	p.git("tag", "-a", "v1", "-m", "key "+awsKey)
+	tag, err := p.try("rev-parse", "v1")
+	if err != nil {
+		t.Fatal(tag)
+	}
+	zero := strings.Repeat("0", 40)
+	result, err := RunPush(p.dir, "origin", strings.NewReader("refs/heads/x "+p.head()+" refs/heads/x "+zero+"\nrefs/tags/v1 "+strings.TrimSpace(tag)+" refs/tags/v1 "+zero+"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []struct{ where, fix string }{
+		{"mensaje del commit " + message, "git rebase -i " + message + "^"},
+		{"mensaje de la etiqueta v1", "git tag -d v1"},
+		{"a.txt:1 (commit " + root + ")", "git rebase -i --root"},
+	}
+	if len(result.Problems) != len(want) {
+		t.Fatalf("problems = %+v", result.Problems)
+	}
+	for i, problem := range result.Problems {
+		if problem.Where != want[i].where || !strings.Contains(problem.Fix, want[i].fix+".") && !strings.Contains(problem.Fix, want[i].fix+" ") {
+			t.Errorf("problem %d = %+v, want %+v", i, problem, want[i])
+		}
+	}
+}
+
 func TestPushHookPassesItsInputToTheOneThatWasThere(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the stub program is a shell script")
@@ -481,8 +556,8 @@ func TestPushHookPassesItsInputToTheOneThatWasThere(t *testing.T) {
 	if err := os.Remove(filepath.Join(p.dir, ".git/hooks/pre-commit")); err != nil {
 		t.Fatal(err)
 	}
-	if status, _ := Inspect(p.dir); status.On {
-		t.Fatal("half a guard counts as on")
+	if status, _ := Inspect(p.dir); status.On || !status.Partial {
+		t.Fatalf("half a guard is reported as %+v", status)
 	}
 	if status, err := Enable(p.dir); err != nil || !status.On {
 		t.Fatalf("Enable = %+v, %v", status, err)

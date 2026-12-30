@@ -27,7 +27,7 @@ var secretShapes = []struct {
 	{"llave de Hugging Face", regexp.MustCompile(`\bhf_[A-Za-z0-9]{34}`)},
 	{"llave de npm", regexp.MustCompile(`\bnpm_[A-Za-z0-9]{36}`)},
 	{"llave de GitLab", regexp.MustCompile(`\bglpat-[A-Za-z0-9_-]{20}`)},
-	{"llave de Telegram", regexp.MustCompile(`\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}`)},
+	{"llave de Telegram", regexp.MustCompile(`(?:^|[^0-9])[0-9]{8,10}:AA[A-Za-z0-9_-]{33}`)},
 	{"sesión firmada (JWT)", regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}`)},
 	{"llave de Stripe", regexp.MustCompile(`\b[rs]k_live_[0-9A-Za-z]{20}`)},
 }
@@ -36,15 +36,22 @@ var secretShapes = []struct {
 var (
 	modelKey   = regexp.MustCompile(`\b(sk-[A-Za-z0-9_-]{24,})`)
 	assignment = regexp.MustCompile(`(?i)(?:passw(?:or)?d|contrase[nñ]a|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)(?:key|value|[_-][a-z0-9_-]*|[0-9]+)?["']?\s*(?::=|=>|[:=])\s*["'` + "`" + `]([^"'` + "`" + `\s]{12,})["'` + "`" + `]`)
-	// settingLine is an assignment without quotes that takes the whole line, as
-	// in .env and YAML files. With spaces around "=" it would be code.
-	settingLine = regexp.MustCompile(`(?i)^\s*(?:-\s+)?(?:export\s+)?[a-z0-9_.-]*(?:passw(?:or)?d|contrase[nñ]a|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[a-z0-9_.-]*(?:=|:\s+)([a-z0-9+_!@#%^&*$-][a-z0-9+/_=!@#%^&*$~-]{11,})(?:\s|$)`)
-	urlSecret   = regexp.MustCompile(`\b[a-z][a-z0-9+.-]*://[^/\s:@"']+:([^/\s:@"']{6,})@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)`)
-	sample      = regexp.MustCompile(`(?i)example|ejemplo|sample|dummy|fake|placeholder|changeme|change-me|replace[_-]|your[_-]|tu[_-]|xxxx|\*\*\*|\.\.\.|^[<$%{]|\$\{|\{\{`)
+	// settingLine is an assignment without quotes, as in .env, YAML, INI, npm and
+	// Docker files. The name has to end in the keyword: "secretName" or
+	// "token_type" describe a secret and do not hold it.
+	settingLine = regexp.MustCompile("(?i)^\\s*(?:#+\\s*)?(?:-\\s+)?(?:(?:export|env|arg|set)\\s+)?(?://[^\\s=]+:)?" +
+		"[a-z0-9_.-]*(?:passw(?:or)?d|\\bpass|[_.-]pass|pwd|contrase[nñ]a|secret|token|(?:api|access|private|secret|encryption|signing|master|auth|app)[_-]?key(?:_base)?)" +
+		"(?:[_.-]?(?:prod|production|dev|test|staging|old|new|v?[0-9]+))?\\s*[:=]\\s*([^\\s\"'`]{12,})(?:\\s|$)")
+	codeFile  = regexp.MustCompile(`(?i)\.(?:go|[cm]?[jt]sx?|vue|svelte|astro|py|rb|rs|java|kts?|swift|scala|cs|c|h|cc|cpp|hpp|m|php|dart|lua|ex|exs|sql|html?|css|scss)$`)
+	call      = regexp.MustCompile(`^[A-Za-z_][\w.]*\(.*\)[,;]?$`)
+	letters   = regexp.MustCompile(`[A-Z]?[a-z]+|[A-Z]+`)
+	urlSecret = regexp.MustCompile(`\b[a-z][a-z0-9+.-]*://[^/\s:@"']+:([^/\s:@"']{6,})@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)`)
+	sample    = regexp.MustCompile(`(?i)example|ejemplo|sample|dummy|fake|placeholder|changeme|change-me|replace[_-]|your[_-]|tu[_-]|xxxx|\*\*\*|\.\.\.|^[<$%{]|\$\{|\{\{`)
 )
 
-// secretIn names the kind of secret in a line, or returns an empty string.
-func secretIn(line string) string {
+// secretIn names the kind of secret in a line of a file, or returns an empty
+// string.
+func secretIn(file, line string) string {
 	if strings.Contains(line, allowMark) {
 		return ""
 	}
@@ -65,12 +72,32 @@ func secretIn(line string) string {
 			return "contraseña dentro de una dirección"
 		}
 	}
-	for _, m := range append(assignment.FindAllStringSubmatch(line, -1), settingLine.FindAllStringSubmatch(line, -1)...) {
+	for _, m := range assignment.FindAllStringSubmatch(line, -1) {
 		if random(m[1]) {
 			return "contraseña o llave escrita en el archivo"
 		}
 	}
+	// In code a text has quotes; without them it is a name or a type.
+	if m := settingLine.FindStringSubmatch(line); m != nil && !codeFile.MatchString(file) && random(m[1]) && !readable(m[1]) && !call.MatchString(m[1]) {
+		return "contraseña o llave escrita en el archivo"
+	}
 	return ""
+}
+
+// readable reports whether a value is words joined by signs, such as a path or
+// the name of another setting.
+func readable(value string) bool {
+	words := letters.FindAllString(value, -1)
+	long, digits := 0, 0
+	for _, word := range words {
+		long += len(word)
+	}
+	for _, r := range value {
+		if r >= '0' && r <= '9' {
+			digits++
+		}
+	}
+	return strings.ContainsAny(value, "-_/.") && long >= 3*len(words) && digits*6 <= long
 }
 
 // random tells a generated value from a name or a sentence.
@@ -134,7 +161,7 @@ func scan(diff io.Reader, allowed func(string) bool) ([]Problem, error) {
 		line = strings.TrimSuffix(line, "\n")
 		switch {
 		case strings.HasPrefix(line, commitMark):
-			commit, file, header = line[1:], "", true
+			commit, file, header = line[len(commitMark):], "", true
 		case strings.HasPrefix(line, "diff --git "), strings.HasPrefix(line, "diff --cc "):
 			file, header = "", true
 		case header && strings.HasPrefix(line, "+++ "):
@@ -146,7 +173,7 @@ func scan(diff io.Reader, allowed func(string) bool) ([]Problem, error) {
 			}
 		case !header && strings.HasPrefix(line, "+"):
 			text := strings.TrimSuffix(line[1:], "\r")
-			if kind := secretIn(text); kind != "" && !allowed(file) {
+			if kind := secretIn(file, text); kind != "" && !allowed(file) {
 				fix := "Quítalo del código y guárdalo fuera del repositorio. Si es un ejemplo, agrega en esa línea: " + allowMark
 				if commit != "" {
 					fix = historyFix(commit)
@@ -163,13 +190,22 @@ func scan(diff io.Reader, allowed func(string) bool) ([]Problem, error) {
 	}
 }
 
+// inCommit names a commit given as git prints it: its hash and its parents.
 func inCommit(commit string) string {
-	if commit == "" {
+	hash, _, _ := strings.Cut(commit, " ")
+	if hash == "" {
 		return ""
 	}
-	return " (commit " + commit + ")"
+	return " (commit " + hash + ")"
 }
 
 func historyFix(commit string) string {
-	return "Todavía no sale de tu equipo. Quítalo del historial antes de subir, con: git rebase -i " + commit + "^. Si ya se compartió, cámbialo en el servicio. Si es un ejemplo, agrega el archivo a allow_secrets en " + ConfigPath + "."
+	from := "--root"
+	switch ids := strings.Fields(commit); {
+	case len(ids) == 2:
+		from = ids[0] + "^"
+	case len(ids) > 2:
+		from = "--rebase-merges " + ids[0] + "^"
+	}
+	return "Todavía no sale de tu equipo. Quítalo del historial antes de subir, con: git rebase -i " + from + ". Si ya se compartió, cámbialo en el servicio. Si es un ejemplo, agrega el archivo a allow_secrets en " + ConfigPath + "."
 }

@@ -62,8 +62,10 @@ func (r *repo) hookPath(name string) (string, error) {
 // Status describes the guard of a repository.
 type Status struct {
 	// On is true when both hooks, commit and push, call the guard.
-	On     bool
-	Checks []Check
+	On bool
+	// Partial means that only one of them does; Enable adds the other.
+	Partial bool
+	Checks  []Check
 	// Created says that this call wrote ConfigPath.
 	Created bool
 }
@@ -78,14 +80,17 @@ func Inspect(cwd string) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	status := Status{On: true, Checks: config.Checks}
+	status, found := Status{Checks: config.Checks}, 0
 	for _, hook := range hooks {
 		_, raw, err := r.readHook(hook.name)
 		if err != nil {
 			return Status{}, err
 		}
-		status.On = status.On && strings.Contains(raw, blockStart)
+		if strings.Contains(raw, blockStart) {
+			found++
+		}
 	}
+	status.On, status.Partial = found == len(hooks), found > 0 && found < len(hooks)
 	return status, nil
 }
 
@@ -158,7 +163,7 @@ func Enable(cwd string) (Status, error) {
 			return Status{}, err
 		}
 	}
-	status.On = true
+	status.On, status.Partial = true, false
 	return status, nil
 }
 

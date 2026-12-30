@@ -154,6 +154,7 @@ func buildOpenCodeOverlayJSON() []byte {
 		ask(git + "push *")
 		ask(git + "rebase *")
 		ask(git + "branch -D *")
+		ask(git + "config *core.hooksPath*")
 		for _, command := range []string{"commit", "push"} {
 			deny(git + command + " --no-verify*")
 			deny(git + command + " * --no-verify*")

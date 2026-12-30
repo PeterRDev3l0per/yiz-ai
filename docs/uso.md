@@ -70,7 +70,7 @@ Se enciende por proyecto. Antes de cada commit revisa:
 
 Si algo falla, dice dónde está, cómo corregirlo y con qué comando repetirlo. Si el mismo contenido ya pasó, no vuelve a correr las pruebas. Si el proyecto ya tenía un hook, lo conserva y se ejecuta antes.
 
-Antes de cada push revisa otra vez los secretos y los archivos privados, en todos los commits que van a salir. Así encuentra lo que entró con `git commit --no-verify` o antes de encender el guardia, y también lo que un commit posterior ya borró, porque eso sigue en el historial. En el push no repite las pruebas.
+Antes de cada push revisa otra vez los secretos y los archivos privados, en todos los commits que van a salir y en sus mensajes y etiquetas. Así encuentra lo que entró con `git commit --no-verify` o antes de encender el guardia, y también lo que un commit posterior ya borró, porque eso sigue en el historial. En el push no repite las pruebas.
 
 Lo que corre está en `.yiz-ai/guardia.json`, dentro del proyecto:
 
@@ -86,7 +86,7 @@ Lo que corre está en `.yiz-ai/guardia.json`, dentro del proyecto:
 
 `dir`, `files` y `fix` son opcionales. Para una llave de ejemplo suelta, agrega `guardia:permitir` en su línea.
 
-El guardia tiene límites. Una persona puede saltarlo con `--no-verify`. Claude y OpenCode tienen bloqueada la forma usual de ese comando y preguntan antes de apagar el guardia. No reconoce una contraseña hecha de palabras comunes ni lee archivos binarios. Si un secreto ya salió, cámbialo en el servicio: borrarlo no basta.
+El guardia tiene límites. Una persona puede saltarlo con `--no-verify`. Claude y OpenCode tienen bloqueada la forma usual de ese comando y preguntan antes de apagar el guardia. No reconoce una contraseña hecha de palabras comunes, ni una sin comillas dentro de un archivo de código, y no lee archivos binarios. Si un secreto ya salió, cámbialo en el servicio: borrarlo no basta.
 
 ## Reglas de seguridad
 

@@ -225,6 +225,7 @@ func TestOpenCodePermissionsMirrorPiSafetyModel(t *testing.T) {
 		{"bash", "git -c core.hooksPath=/dev/null commit -m x", "deny"},
 		{"bash", "git commit --amend --no-edit", "allow"},
 		{"bash", "yiz-ai guardia off", "ask"},
+		{"bash", "git config --local core.hooksPath /dev/null", "ask"},
 		{"bash", "rm -rf ~", "deny"},
 		{"bash", "rm -rf ~/projects", "deny"},
 		{"bash", "rm -rf $HOME", "deny"},
@@ -904,6 +905,13 @@ func TestInjectClaudeCodeAddsTheGuardRulesToAnUntouchedList(t *testing.T) {
 		}
 		if err := os.WriteFile(path, raw, 0o600); err != nil {
 			t.Fatal(err)
+		}
+		// One of the new rules written by hand does not keep the others away.
+		if !edited {
+			raw = []byte(strings.Replace(string(raw), `"Bash(other *)"`, `"Bash(git commit -n*)","Bash(other *)"`, 1))
+			if err := os.WriteFile(path, raw, 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if removed, changed, err := RemoveClaudeCodeDefaults(raw); err != nil || changed == edited || edited != strings.Contains(string(removed), "Bash(npm publish *)") {
 			t.Errorf("edited %v: uninstall left %s, %v", edited, removed, err)
