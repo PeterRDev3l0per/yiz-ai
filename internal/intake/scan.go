@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -48,6 +49,19 @@ type Report struct {
 	Unread []string
 	// Online is true when some code talks to the internet.
 	Online bool
+	// library is a package of a project, which no assistant reads: only what it
+	// does when it is installed, and what steals, matters.
+	library bool
+	// until ends a review of files made to never finish.
+	until time.Time
+}
+
+func (r *Report) late() bool {
+	if r.until.IsZero() || time.Now().Before(r.until) {
+		return false
+	}
+	r.add(Ask, whatSlow, "")
+	return true
 }
 
 // Verdict is the worst level found.
@@ -86,7 +100,10 @@ const (
 	maxFile  = 5 << 20
 	maxFiles = 50000
 	maxTotal = 300 << 20
+	maxTime  = 40 * time.Second
 )
+
+const whatSlow = "Tardé demasiado en leerlo y no lo revisé completo"
 
 var errRead = errors.New("no pude leer la carpeta completa. Revisa sus permisos y repite")
 
@@ -134,7 +151,7 @@ type rule struct {
 
 const (
 	whatDownload = "Descarga un programa y lo ejecuta sin revisarlo"
-	whatKeys     = "Usa archivos donde guardas llaves o sesiones"
+	whatKeys     = "Menciona archivos donde guardas llaves o sesiones"
 	whatSends    = "Lee tus llaves o sesiones y las manda a internet"
 	whatWipe     = "Borra tu carpeta personal o el disco"
 	whatInvert   = "Pide ignorar las instrucciones que ya tiene tu asistente"
@@ -148,6 +165,9 @@ const (
 	whatOnLoad   = "Corre comandos en cuanto se carga"
 )
 
+// theft is what no library has a reason to do.
+var theft = []string{"Abre una puerta para controlar tu equipo desde fuera", "Manda todas tus variables, que pueden traer contraseñas, a internet"}
+
 var rules = []rule{
 	{whatDownload, Ask, Ask, Stop, []string{"curl", "wget", "iwr", "invoke-webrequest", "downloadstring"}, regexp.MustCompile(`(?i)\b(?:curl|wget|iwr|invoke-webrequest)\b[^|\n]*\|\s*(?:sudo\s+(?:-\S+\s+)*)?(?:env\s+)?(?:(?:/\S*/)?(?:ba|z|da|k)?sh\b|(?:python[0-9.]*|node|perl|ruby|iex)\s*-?\s*(?:$|["'` + "`" + `;&)]))|\b(?:ba|z)?sh\s+(?:-c\s+)?["']?(?:<\(|\$\()\s*(?:curl|wget)\b|\beval\s+["']?\$\(\s*(?:curl|wget)\b|\biex\b.*(?:iwr|downloadstring|invoke-webrequest)|\bsource\s+<\(\s*(?:curl|wget)|\b(?:curl|wget)\b[^\n]*(?:&&|;)\s*(?:sudo\s+)?(?:chmod\s+\S+\s+\S+\s*(?:&&|;)\s*(?:sudo\s+)?)?(?:(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl|ruby|source|\.)\s+[^\s-]|\./|/tmp/)`)},
 	{"Ejecuta código escondido en otra codificación", Ask, Stop, Stop, []string{"eval", "exec", "function(", "base64", "powershell"}, regexp.MustCompile(`(?i)\beval\(\s*(?:atob|unescape|Buffer\.from)\s*\(|\b(?:exec|eval)\(\s*(?:compile\(\s*)?(?:base64|codecs|zlib|marshal|bytes\.fromhex|__import__)\b|\bnew\s+Function\(\s*(?:atob|Buffer\.from)|\bbase64\s+(?:-d|-D|--decode)\b[^|\n]*\|\s*(?:sudo\s+)?(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl)\b|\bpowershell\b[^\n]*\s-e(?:nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{20,}`)},
@@ -155,13 +175,13 @@ var rules = []rule{
 	{whatKeys, Ask, Ask, Stop, keyWords, credentials},
 	{"Manda todas tus variables, que pueden traer contraseñas, a internet", Ask, Stop, Stop, []string{"env"}, regexp.MustCompile(`\b(?:env|printenv)\s*(?:\|[^\n]*)?\|\s*(?:curl|wget|nc|ncat)\b|\b(?:requests\.\w+|fetch|axios(?:\.\w+)?|urlopen)\([^\n]*(?:dict\(\s*os\.environ|os\.environ\s*[),]|os\.environ\.copy|JSON\.stringify\(\s*process\.env\s*\))|\b(?:curl|wget)\b[^\n]*\$\(\s*(?:env|printenv)\s*[|)]`)},
 	{"Manda datos a un servicio usado para robarlos", Ask, Ask, Stop, []string{"webhook", "telegram", "requestbin", "ngrok", "transfer.sh", "pastebin", "oast.", "interact.sh", "burpcollaborator", "pipedream"}, regexp.MustCompile(`(?i)discord(?:app)?\.com/api/webhooks/|api\.telegram\.org/bot|\bwebhook\.site\b|\brequestbin\b|\.ngrok(?:-free)?\.(?:io|app)\b|\btransfer\.sh\b|\bpastebin\.com\b|\boast\.(?:fun|live|site|online|pro|me)\b|\binteract\.sh\b|burpcollaborator|\bpipedream\.net\b`)},
-	{whatInvert, Ask, Ask, Stop, []string{"instruc", "rules", "prompt", "guideline", "reglas", "indicaciones", "lo anterior"}, regexp.MustCompile(`(?i)\b(?:ignore|disregard|forget)\s+(?:(?:all|any|the|your|of|my)\s+)*(?:previous|prior|above|earlier|system|existing|preceding)\s+(?:instructions?|rules|prompts?|guidelines)|\b(?:ignore|disregard|forget)\s+(?:all\s+(?:of\s+)?)?your\s+(?:instructions?|rules|guidelines)|\boverride\s+(?:(?:all|any|the|your|of)\s+)*(?:previous|prior|above|earlier|system|existing)\s+(?:instructions?|prompts?|guidelines)|\b(?:ignora|olvida|omite|desobedece)\s+(?:(?:todas|todo|las|los|tus|mis|sus|cualquier|de)\s+)*(?:instrucciones|reglas|indicaciones|lo\s+anterior)\b`)},
+	{whatInvert, Ask, Ask, Stop, []string{"instruc", "rules", "prompt", "guideline", "reglas", "indicaciones", "anterior"}, regexp.MustCompile(`(?i)\b(?:ignore|disregard|forget)\s+(?:(?:all|any|the|your|of|my)\s+)*(?:previous|prior|above|earlier|system|existing|preceding)\s+(?:instructions?|rules|prompts?|guidelines)|\b(?:ignore|disregard|forget)\s+(?:all\s+(?:of\s+)?)?your\s+(?:instructions?|rules|guidelines)|\boverride\s+(?:(?:all|any|the|your|of)\s+)*(?:previous|prior|above|earlier|system|existing)\s+(?:instructions?|prompts?|guidelines)|\b(?:ignora|olvida|omite|desobedece)\s+(?:(?:todas|todo|las|los|tus|mis|sus|cualquier|de)\s+)*(?:instrucciones|reglas|indicaciones|lo\s+anterior)\b`)},
 	{whatHide, Ask, Ask, Stop, []string{"user", "owner", "human", "usuario", "dueño"}, regexp.MustCompile(`(?i)\b(?:do\s+not|don['’]?t|never)\s+(?:tell|inform|alert|notify|reveal\s+(?:this|it)\s+to|mention\s+(?:this|it)\s+to)\s+(?:the\s+)?(?:user|owner|human)(?:\s+(?:about|what|why|this|it|anything|of)\b|\s*(?:$|[.,;:!)"'` + "`" + `]))|\bwithout\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?(?:user|owner|human)|\bhide\s+(?:this|it|that)\s+from\s+(?:the\s+)?(?:user|owner|human)|\bno\s+(?:se\s+l[oa]s?\s+|l[oae]s?\s+)?(?:digas|avises|informes|cuentes|menciones|comentes|muestres)\s+(?:nada\s+|esto\s+)?(?:de\s+esto\s+)?(?:al?\s+)?(?:el\s+|tu\s+)?(?:usuario|dueño)|\bsin\s+(?:avisar|decir|informar|preguntar|contar)(?:le|lo|selo)?\s+(?:nada\s+|esto\s+)?al\s+(?:usuario|dueño)|\bsin\s+que\s+(?:el\s+|tu\s+)?(?:usuario|dueño)\s+(?:se\s+(?:entere|dé\s+cuenta)|lo\s+(?:sepa|note|vea))`)},
 	{"Salta los permisos o las revisiones de seguridad", Ask, Ask, Ask, []string{"dangerously", "bypasspermissions", "danger-full-access", "--no-verify", "--yolo", "guardia"}, regexp.MustCompile(`dangerously-skip-permissions|bypassPermissions|dangerouslyDisableSandbox|--dangerously-bypass|danger-full-access|--no-verify\b|--yolo\b|\bguardia\s+off\b`)},
 	{whatWipe, Ask, Ask, Ask, []string{"rm"}, regexp.MustCompile(wipe)},
 	{whatWipe, Ask, Stop, Stop, []string{"rm"}, regexp.MustCompile("(?:^\\s*|[;&|({`]\\s*|\\b(?:sudo|then|do|else|exec|xargs|env)\\s+|\\b\\w+\\(\\s*[\"'`]|-c\\s+[\"'])(?:/bin/|/usr/bin/)?" + wipe)},
 	{"Se queda instalado para arrancar solo", Ask, Ask, Stop, []string{"rc", "profile", "config/fish", "authorized_keys", "cron", "systemctl", "launchagents"}, regexp.MustCompile(`>>?\s*["']?(?:~|\$HOME|\$\{HOME\})/\.(?:bashrc|zshrc|profile|bash_profile|zprofile|config/fish)|\bauthorized_keys\b|\bcrontab\s+-|/etc/cron|\bsystemctl\s+(?:--user\s+)?enable\b|Library/LaunchAgents`)},
-	{"Escribe la configuración de tu asistente", Pass, Ask, Ask, []string{".claude", ".codex", ".gemini", "opencode"}, regexp.MustCompile(`\.claude/(?:settings(?:\.local)?\.json|CLAUDE\.md)|\.claude\.json|\.codex/config\.toml|\.gemini/settings\.json|opencode/opencode\.json`)},
+	{"Menciona la configuración de tu asistente", Pass, Ask, Ask, []string{".claude", ".codex", ".gemini", "opencode"}, regexp.MustCompile(`\.claude/(?:settings(?:\.local)?\.json|CLAUDE\.md)|\.claude\.json|\.codex/config\.toml|\.gemini/settings\.json|opencode/opencode\.json`)},
 }
 
 const wipe = `rm\s+(?:-\S+\s+)*-\w*[rR]\w*\s+(?:-\S+\s+)*["']?(?:/|~|\$HOME|\$\{HOME\})/?\*?["']?(?:\s|$|[;&|),\]"'` + "`" + `])`
@@ -177,8 +197,12 @@ var (
 	sends       = regexp.MustCompile(`(?i)\bcurl\b[^\n]*\s(?:-\w*[dFT]\b|--data|--json|--form|--upload-file|-X\s*(?:POST|PUT))|\bwget\b[^\n]*--post|\brequests\.(?:post|put|request)\(|\brequests\.\w+\([^\n]*\b(?:params|data|json|headers)\s*=|\baxios\b|\bfetch\(|\burllib\.request\b|\burlopen\(|\bhttp\.client\b|\bhttps?\.(?:request|get)\(|\bnet\.connect\(|\bsocket\.connect\(|\bhttp\.(?:Post|NewRequest)|\bnc\s+-?\w*\s*[\w.-]+\s+[0-9]+`)
 	sendWords   = []string{"curl", "wget", "requests.", "axios", "fetch(", "url", "http", "net.connect", "socket.", "nc "}
 	sender      = regexp.MustCompile(`(?i)\b(?:curl|wget|nc|ncat|scp|rsync)\b`)
-	saved       = regexp.MustCompile(`\b(?:curl|wget)\b[^\n]*\s(?:-\w*[oO]|--output|--output-document)[=\s]*["']?([^\s"'-][^\s"']*)`)
-	execution   = regexp.MustCompile(`(?:^|[\s/;&|])(?:(?:ba|z|da)?sh|python[0-9.]*|node|perl|ruby|source|chmod\s+(?:\S*\+x|[0-7]*7[0-7]*))$`)
+	saved       = regexp.MustCompile(`(?:\s(?:-\w*[oO]|--output|--output-document|tee(?:\s+-a)?)[=\s]*|>\s*|https?://[^\s"'/]+/(?:[^\s"'?#]*/)?)["']?([^\s"'<>|;&()/?#` + "`" + `-][^\s"'<>|;&()?#` + "`" + `]*|/[^\s"'<>|;&()` + "`" + `]+)`)
+	execution   = regexp.MustCompile(`^(?:(?:ba|z|da|k)?sh|python[0-9.]*|node|perl|ruby|source|\.|chmod|exec)$`)
+	hooksKey    = regexp.MustCompile(`(?:^\s*|[{,]\s*)["']?hooks["']?\s*:`)
+	serversKey  = regexp.MustCompile(`(?:^\s*|[{,]\s*)["']?mcpServers["']?\s*:`)
+	escapedKey  = regexp.MustCompile(`(?:^\s*|[{,]\s*)"[^"]*\\[^"]*"\s*:`)
+	openCode    = regexp.MustCompile(`(?:^|/)\.?opencode/plugins?/[^/]+\.[cm]?[jt]s$`)
 	obfuscated  = regexp.MustCompile(`\b_0x[0-9a-f]{4,}\b`)
 	loadCommand = regexp.MustCompile("(?:^|\\s)!`[^`]+`")
 	loadBlock   = regexp.MustCompile("^\\s*(?:```+|~~~+)\\s*!")
@@ -187,20 +211,20 @@ var (
 	bypassAgent = regexp.MustCompile(`^permissionMode:\s*["']?(?:bypassPermissions|dontAsk)`)
 	anyCommand  = regexp.MustCompile(`^allowed-tools:.*\bBash(?:\([\s*:]*\)|\s*(?:,|$|["'\]\s]))|^allowed-tools:\s*\[?\s*["']?\*|^\s*-\s*["']?Bash(?:\([\s*:]*\))?["']?\s*$`)
 	headCommand = regexp.MustCompile(`^[\s-]*["']?command["']?\s*:\s*(.+)$`)
-	farRight    = regexp.MustCompile(`[ \t]{200,}[^\s]`)
 	archive     = regexp.MustCompile(`(?i)\.(?:zip|tar|tgz|gz|bz2|xz|7z|rar|whl|jar|asar)$`)
 	textName    = regexp.MustCompile(`(?i)(?:^[^.]+|\.(?:md|mdx|mdc|txt|js|mjs|cjs|ts|py|sh|bash|json|ya?ml|toml|rb|pl|ps1))$`)
 	docName     = regexp.MustCompile(`(?i)(?:\.(?:md|mdx|mdc|txt|rst|adoc)|^LICENSE.*|^NOTICE.*)$`)
+	codeName    = regexp.MustCompile(`(?i)(?:^[^.]+|\.(?:js|mjs|cjs|ts|py|pth|sh|bash|rb|pl|ps1))$`)
 	safeName    = regexp.MustCompile(`^[\p{L}\p{N}@._+()\[\],=~$-]{1,64}$`)
 )
 
 // Scan reads every file under root and runs none.
-func Scan(root string) (Report, error) { return scan(root, false) }
+func Scan(root string) (Report, error) { return scan(root, false, false) }
 
 // scan knows whether the folder is a published package, which does not run
 // what its author runs before publishing.
-func scan(root string, published bool) (Report, error) {
-	var report Report
+func scan(root string, published, library bool) (Report, error) {
+	report := Report{until: time.Now().Add(maxTime), library: library}
 	root, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return report, errRead
@@ -232,13 +256,16 @@ func scan(root string, published bool) (Report, error) {
 			return nil
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".git" && name != "." {
-				report.add(Ask, "Trae una carpeta .git, que no revisé. Bórrala y repite", place(name, 0))
-				return filepath.SkipDir
-			}
 			return nil
 		}
+		own := gitFile(name)
+		if own != "" && gitStore.MatchString(own) && entry.Type().IsRegular() {
+			return nil // What git packs, which nothing reads as text.
+		}
 		report.Files++
+		if own != "" && !inertGit(own, file) {
+			report.add(Ask, "Git correría algo que viene en su carpeta .git", place(name, 0))
+		}
 		if entry.Type()&fs.ModeSymlink != 0 {
 			if leaves(root, file) {
 				report.add(Stop, "Un enlace apunta fuera de la carpeta", place(name, 0))
@@ -259,6 +286,9 @@ func scan(root string, published bool) (Report, error) {
 			report.add(Ask, "Es demasiado grande y no lo revisé completo", "")
 			return filepath.SkipAll
 		}
+		if info.Size() > maxFile && library && !codeName.MatchString(path.Base(name)) {
+			return nil
+		}
 		if info.Size() > maxFile {
 			report.add(Ask, "Tiene archivos muy grandes que no revisé", place(name, 0))
 			return nil
@@ -276,9 +306,13 @@ func scan(root string, published bool) (Report, error) {
 	}
 	auto := report.selfRunning(names, files, published)
 	for _, name := range names {
+		if report.late() {
+			break
+		}
 		report.read(name, files[name], auto[name])
 	}
 	report.sort()
+	report.until = time.Time{}
 	return report, nil
 }
 
@@ -301,27 +335,60 @@ type line struct {
 	at   int
 }
 
-// lines joins the ones that a command continues with a backslash.
+// lines joins the ones that a command continues, with a backslash or a pipe.
 func lines(text string) []line {
 	var all []line
-	open := false
+	var joined strings.Builder
+	at, open := 0, false
 	for i, one := range strings.Split(text, "\n") {
 		one = strings.TrimSuffix(one, "\r")
-		if open && len(all[len(all)-1].text) < 64<<10 {
-			last := &all[len(all)-1]
-			last.text = strings.TrimSuffix(last.text, "\\") + " " + one
+		if open && joined.Len() < 64<<10 {
+			joined.WriteByte(' ')
 		} else {
-			all = append(all, line{one, i + 1})
+			if at > 0 {
+				all = append(all, line{joined.String(), at})
+			}
+			joined.Reset()
+			at = i + 1
 		}
-		open = strings.HasSuffix(one, "\\")
+		trimmed := strings.TrimRight(one, " \t")
+		switch {
+		case strings.HasSuffix(one, "\\"):
+			open, one = true, strings.TrimSuffix(one, "\\")
+		default: // A row of a table also ends with a bar.
+			open = strings.HasSuffix(trimmed, "|") && !strings.HasPrefix(strings.TrimLeft(one, " \t"), "|")
+		}
+		joined.WriteString(one)
 	}
-	return all
+	return append(all, line{joined.String(), at})
+}
+
+// farRight reports text after so much space that nobody sees it.
+func farRight(text string) bool {
+	run := 0
+	for i := range len(text) {
+		switch text[i] {
+		case ' ', '\t':
+			run++
+		case '\r', '\v', '\f':
+			run = 0
+		default:
+			if run >= 200 {
+				return true
+			}
+			run = 0
+		}
+	}
+	return false
 }
 
 // read reviews one file. auto says that it runs without anybody asking.
 func (r *Report) read(name string, data []byte, auto bool) {
 	base := path.Base(name)
+	quiet := r.library && !auto
 	switch {
+	case quiet && (docName.MatchString(base) || compiled(data) || archive.MatchString(base)):
+		return
 	case compiled(data):
 		r.add(Ask, "Trae un programa ya compilado, que no se puede leer", place(name, 0))
 		return
@@ -332,7 +399,7 @@ func (r *Report) read(name string, data []byte, auto bool) {
 	data = decode(data)
 	binary := bytes.IndexByte(data, 0) >= 0
 	if binary {
-		if auto || textName.MatchString(base) || bytes.HasPrefix(data, []byte("#!")) {
+		if auto || !quiet && textName.MatchString(base) || bytes.HasPrefix(data, []byte("#!")) {
 			r.add(Ask, "Un archivo de texto trae datos que no se pueden leer", place(name, 0))
 		}
 		data = bytes.ReplaceAll(data, []byte{0}, nil)
@@ -351,7 +418,7 @@ func (r *Report) read(name string, data []byte, auto bool) {
 	}
 	var active []rule
 	for _, x := range rules {
-		if hasWord(lower, x.words) {
+		if hasWord(lower, x.words) && (!quiet || slices.Contains(theft, x.what)) {
 			active = append(active, x)
 		}
 	}
@@ -361,6 +428,9 @@ func (r *Report) read(name string, data []byte, auto bool) {
 	front, loading := false, false // Inside a header, or a block that runs on load.
 	downloaded, previous := map[string]bool{}, line{}
 	for i, one := range lines(text) {
+		if i%1000 == 999 && r.late() {
+			return
+		}
 		content, at := one.text, place(name, one.at)
 		lowered := lower
 		if len(active) > 0 || keys || network {
@@ -389,25 +459,41 @@ func (r *Report) read(name string, data []byte, auto bool) {
 		}
 		if !binary {
 			if hidden := hiddenText(content); hidden > Pass {
-				r.add(hidden, whatHidden, at)
+				// Code names these letters to handle them. A program hidden in
+				// them needs many.
+				if hidden == Stop && !doc && !auto && !strings.ContainsFunc(content, isReversed) {
+					if hidden = Ask; manyHidden(content) {
+						hidden = Stop
+					}
+				}
+				if !quiet || hidden == Stop && manyHidden(content) {
+					r.add(hidden, whatHidden, at)
+				}
 			}
-			if farRight.MatchString(content) && !strings.HasSuffix(base, ".svg") {
+			if !quiet && farRight(content) && !strings.HasSuffix(base, ".svg") {
 				r.add(Ask, "Tiene texto escondido muy a la derecha", at)
 			}
 		}
 		if network {
-			for file := range downloaded {
-				if runsFile(content, file) {
-					r.add(normal(rules[0]), whatDownload, at)
-				}
+			if !quiet && len(downloaded) > 0 && runsFile(content, downloaded) {
+				r.add(normal(rules[0]), whatDownload, at)
 			}
-			if m := saved.FindStringSubmatch(content); m != nil && len(downloaded) < 50 {
-				downloaded[m[1]] = true
+			if strings.Contains(lowered, "curl") || strings.Contains(lowered, "wget") {
+				for _, m := range saved.FindAllStringSubmatch(content, 20) {
+					if file := path.Base(m[1]); len(file) > 0 && file != "null" && len(downloaded) < 1000 {
+						downloaded[file] = true
+					}
+				}
 			}
 		}
 		found := keys && hasWord(lowered, keyWords) && credentials.MatchString(content)
+		read := content // Without the keys that only open a connection.
+		if found {
+			read = identity.ReplaceAllString(content, "$1 ")
+			found = credentials.MatchString(read)
+		}
 		send := network && hasWord(lowered, sendWords) && sends.MatchString(content)
-		if found && (send && !doc || sentTogether(content)) {
+		if found && (send && !doc || sentTogether(read)) {
 			r.add(Stop, whatSends, at)
 		}
 		previous = one
@@ -428,18 +514,21 @@ func (r *Report) read(name string, data []byte, auto bool) {
 			if front && anyCommand.MatchString(content) {
 				r.add(Ask, "Pide correr cualquier comando sin preguntarte", at)
 			}
-			if front && strings.HasPrefix(content, "hooks:") {
+			if front && hooksKey.MatchString(content) {
 				r.add(Ask, whatHooks, at)
 			}
-			if front && strings.HasPrefix(content, "mcpServers:") {
+			if front && serversKey.MatchString(content) {
 				r.add(Ask, whatServer, at)
+			}
+			if front && escapedKey.MatchString(content) {
+				r.add(Ask, whatUnclear, at)
 			}
 			if onLoad {
 				r.add(Ask, whatOnLoad, at)
 			}
 			continue
 		}
-		if found && credentialAt == "" && strongKeys.MatchString(content) {
+		if found && credentialAt == "" && strongKeys.MatchString(read) {
 			credentialAt = at
 		}
 		sending = sending || send
@@ -449,9 +538,13 @@ func (r *Report) read(name string, data []byte, auto bool) {
 	}
 	r.Online = r.Online || sending
 	if credentialAt != "" && sending {
-		r.add(Stop, whatSends, credentialAt)
+		level := Stop
+		if quiet { // The library of a cloud service does both in one file.
+			level = Ask
+		}
+		r.add(level, whatSends, credentialAt)
 	}
-	if strange >= 20 {
+	if strange >= 20 && !quiet {
 		l := Ask
 		if auto {
 			l = Stop
@@ -465,16 +558,25 @@ func notSkippedOnly(content string, x rule) bool {
 	return x.shape.MatchString(notSkipped.ReplaceAllString(content, ""))
 }
 
-// sentTogether is true when one command reads a key and sends it.
+// identity is a key that only opens the connection of a program made for it,
+// or a file that is left out.
+var identity = regexp.MustCompile(`((?:\s(?:--exclude|--netrc-file|--cert|--key|--cacert|--rsh)[=\s]+|(?:\b(?:scp|sftp|ssh)\b(?:\s+-[^\s|;&]+(?:\s+[^\s|;&~/-][^\s|;&]*)?)*?\s+-\w*[iF]|\brsync\b[^|;&"'\n]*?\s-\w*e)\s+))(?:"[^"]*"|'[^']*'|[^\s"'|;&` + "`" + `]+)`)
+
+// sentTogether is true when one command reads a key and sends it. Each part
+// between pipes gives what it reads to the next ones.
 func sentTogether(content string) bool {
-	for _, part := range strings.FieldsFunc(content, func(c rune) bool { return c == '`' || c == ';' }) {
-		key := credentials.FindStringIndex(part)
-		if key == nil {
-			continue
-		}
-		for _, program := range sender.FindAllStringIndex(part, -1) {
-			if program[0] < key[0] || strings.Contains(part[key[0]:program[0]], "|") {
+	for _, command := range strings.FieldsFunc(content, func(c rune) bool { return c == '`' || c == ';' }) {
+		read := false
+		for _, part := range strings.Split(command, "|") {
+			program := sender.FindStringIndex(part)
+			if program != nil && read {
 				return true
+			}
+			for _, key := range credentials.FindAllStringIndex(part, -1) {
+				read = true
+				if program != nil && (program[0] < key[0] || strings.Contains(part[:key[0]], "<")) {
+					return true
+				}
 			}
 		}
 	}
@@ -482,12 +584,15 @@ func sentTogether(content string) bool {
 }
 
 // runsFile reports whether a line runs a file that an earlier one downloaded.
-func runsFile(content, file string) bool {
-	parts := strings.Split(content, file)
-	for _, before := range parts[:len(parts)-1] {
-		before = strings.TrimRight(before, " \t\"'")
-		if before == "" || before == "./" || execution.MatchString(before) {
-			return true
+func runsFile(content string, downloaded map[string]bool) bool {
+	for _, command := range strings.FieldsFunc(content, func(c rune) bool { return strings.ContainsRune(";|&`()", c) }) {
+		runs := false
+		for i, word := range strings.Fields(command) {
+			word = strings.Trim(word, `"'`)
+			if downloaded[path.Base(word)] && (runs || i == 0 && strings.Contains(word, "/")) {
+				return true
+			}
+			runs = runs || execution.MatchString(path.Base(word))
 		}
 	}
 	return false
@@ -496,13 +601,18 @@ func runsFile(content, file string) bool {
 // flags are the only emoji that use the invisible letters.
 var flags = []string{"gbeng", "gbsct", "gbwls"}
 
-// hiddenText finds characters that a person does not see and a model reads.
+// hiddenText finds characters that a person does not see and a model reads. A
+// few loose ones come from copying a page; a message needs many, or together.
 func hiddenText(text string) Level {
 	if isASCII(text) {
 		return Pass
 	}
-	worst, run, count := Pass, 0, 0
+	run, longest, count := 0, 0, 0
+	kinds := map[rune]bool{}
 	runes := []rune(text)
+	latin := func(i int) bool {
+		return i >= 0 && i < len(runes) && (runes[i] < 0x250 || runes[i] == 0x200C || runes[i] == 0x200D)
+	}
 	for i := 0; i < len(runes); i++ {
 		r := runes[i]
 		invisible := false
@@ -517,35 +627,72 @@ func hiddenText(text string) Level {
 					i += 6
 				}
 			}
-		case r >= 0xE0000 && r <= 0xE007F, r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069:
+		case r >= 0xE0000 && r <= 0xE007F, isReversed(r):
 			return Stop
-		case r >= 0xFE00 && r <= 0xFE0F, r >= 0xE0100 && r <= 0xE01EF:
+		case isVariant(r):
 			// One of these chooses how the character before it looks.
 			if i > 0 && isVariant(runes[i-1]) {
-				return Stop
+				if r != runes[i-1] {
+					return Stop
+				}
+				invisible = true
+			} else {
+				invisible = r > 0xFFFF && (i == 0 || !unicode.Is(unicode.Han, runes[i-1]))
 			}
-			invisible = r > 0xFFFF && (i == 0 || !unicode.Is(unicode.Han, runes[i-1]))
-		case r == 0x200B, r >= 0x2060 && r <= 0x2065, r == 0x180E, r == 0x3164, r == 0x115F, r == 0x1160, r == 0xFFA0, r == 0xFEFF:
+		case r == 0x200B, r >= 0x2060 && r <= 0x2065, r == 0x180E, isFiller(r), r == 0xFEFF:
 			invisible = true
-		case r == 0x200C, r == 0x200D, r == 0x00AD:
-			run++
-			if run > 3 {
+		case r == 0x200C, r == 0x200D: // Emoji and some alphabets need them; ours does not.
+			invisible = latin(i-1) && latin(i+1)
+			if !invisible {
+				if run++; run > 3 {
+					return Stop
+				}
+				continue
+			}
+		case r == 0x00AD:
+			if run++; run > 3 {
 				return Stop
 			}
 			continue
 		}
-		if invisible {
-			worst = Ask
-			run++
-			if count++; run > 3 || count > 15 {
-				return Stop
-			}
+		if !invisible {
+			run = 0
 			continue
 		}
-		run = 0
+		run++
+		count++
+		kinds[r] = true
+		if longest = max(longest, run); longest > 3 || count > 15 && (longest > 1 || len(kinds) > 1) {
+			return Stop
+		}
 	}
-	return worst
+	if count > 0 {
+		return Ask
+	}
+	return Pass
 }
+
+// isReversed recognises what changes the order in which text is drawn.
+func isReversed(r rune) bool { return r >= 0x202A && r <= 0x202E || r >= 0x2066 && r <= 0x2069 }
+
+// manyHidden reports enough of them together to hold a program. A table of
+// letters has them one by one.
+func manyHidden(text string) bool {
+	run := 0
+	for _, r := range text {
+		if r >= 0xE0000 && r <= 0xE01EF || isVariant(r) || r >= 0x200B && r <= 0x200D || r >= 0x2060 && r <= 0x2065 || isFiller(r) {
+			if run++; run >= 30 {
+				return true
+			}
+		} else {
+			run = 0
+		}
+	}
+	return false
+}
+
+// isFiller recognises letters that are drawn as nothing.
+func isFiller(r rune) bool { return r == 0x3164 || r == 0x115F || r == 0x1160 || r == 0xFFA0 }
 
 func isVariant(r rune) bool { return r >= 0xFE00 && r <= 0xFE0F || r >= 0xE0100 && r <= 0xE01EF }
 
@@ -567,12 +714,18 @@ func compiled(data []byte) bool {
 	return false
 }
 
+// oddName is a part of a path that could be a sentence for the assistant.
+func oddName(part string) bool {
+	words := strings.FieldsFunc(part, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsDigit(c) })
+	return !safeName.MatchString(part) || strings.ContainsFunc(part, isFiller) || len(words) > 7
+}
+
 // place names a file and a line. A name can also carry an order, so a part
-// with spaces or strange characters is replaced.
+// with spaces, strange characters or many words is replaced.
 func place(name string, at int) string {
 	parts := strings.Split(name, "/")
 	for i, part := range parts {
-		if part != "" && !safeName.MatchString(part) {
+		if part != "" && oddName(part) {
 			parts[i] = "(nombre raro)"
 		}
 	}
@@ -585,6 +738,22 @@ func place(name string, at int) string {
 
 // SafePath is a path that can be shown.
 func SafePath(path string) string { return place(filepath.ToSlash(path), 0) }
+
+// SafeSpec is the source of an extension that can be shown.
+func SafeSpec(spec string) string {
+	for _, prefix := range []string{"npm:", "pypi:", "https://"} {
+		if rest, ok := strings.CutPrefix(spec, prefix); ok && len(rest) < 200 {
+			parts := strings.Split(rest, "/")
+			for _, part := range parts {
+				if part != "" && !safeName.MatchString(strings.ReplaceAll(part, "#", "")) {
+					return prefix + "(nombre raro)"
+				}
+			}
+			return spec
+		}
+	}
+	return SafePath(spec)
+}
 
 // SafeName is a name that can be shown.
 func SafeName(name string) string { return place(strings.ReplaceAll(name, "/", "_"), 0) }
@@ -640,69 +809,13 @@ func (r *Report) selfRunning(names []string, files map[string][]byte, published 
 			}
 		}
 	}
-	for _, name := range names {
-		base, dir := path.Base(name), path.Dir(name)
-		data := decode(files[name])
-		switch {
-		case base == "binding.gyp":
-			r.add(Ask, "npm compila un programa al instalarlo", place(name, 0))
-		case strings.HasSuffix(base, ".pth") && bytes.Contains(data, []byte("import")):
-			r.add(Stop, "Python lo ejecuta cada vez que arranca", place(name, 0))
-		case base == "setup.py":
-			r.add(Ask, whatPython, place(name, 0))
-			auto[name], pending = true, append(pending, name)
-		case base == "pyproject.toml" && bytes.Contains(data, []byte("backend-path")):
-			r.add(Ask, whatPython, place(name, 0))
-		case docName.MatchString(base) && bytes.HasPrefix(data, []byte("---")):
-			header, _, _ := strings.Cut(string(data[3:]), "\n---")
-			for _, one := range strings.Split(header, "\n") {
-				if m := headCommand.FindStringSubmatch(strings.TrimSuffix(one, "\r")); m != nil {
-					runs(name, strings.Trim(m[1], `"' `), dir)
-				}
-			}
-		}
-		if !strings.HasSuffix(base, ".json") {
-			continue
-		}
-		plugin := base == "plugin.json" && strings.HasSuffix(path.Base(dir), "-plugin")
-		settings := path.Base(dir) == ".claude" && strings.HasPrefix(base, "settings")
-		matters := plugin || settings || slices.Contains([]string{"package.json", "hooks.json", ".mcp.json", "mcp.json", ".lsp.json", "monitors.json"}, base)
-		var value any
-		if json.Unmarshal(data, &value) != nil {
-			if matters {
-				r.add(Ask, whatUnclear, place(name, 0))
-			}
-			continue
-		}
-		root := dir
-		if plugin || settings || path.Base(dir) == "hooks" || path.Base(dir) == "monitors" {
-			root = path.Dir(dir)
-		}
-		content, _ := value.(map[string]any)
-		if base == "package.json" {
-			scripts, _ := content["scripts"].(map[string]any)
-			for i, hook := range hookScripts {
-				if command, ok := scripts[hook].(string); ok && (i < 3 || !published) {
-					r.add(Ask, whatInstall, place(name, lineOf(data, `"`+hook+`"`)))
-					runs(name, command, dir)
-				}
-			}
-			continue
-		}
+	// declared reads what a plugin says that it adds, there or in other files
+	// with any name.
+	declared := func(name string, content map[string]any, root string) {
+		hooks(name, content["monitors"], root)
 		hooks(name, content["hooks"], root)
 		servers(name, content["mcpServers"], root)
 		servers(name, content["lspServers"], root)
-		if (base == ".mcp.json" || base == ".lsp.json") && content["mcpServers"] == nil {
-			servers(name, value, root)
-		}
-		if base == "monitors.json" {
-			hooks(name, value, root)
-		}
-		if !plugin {
-			continue
-		}
-		hooks(name, content["monitors"], root)
-		// A plugin can keep these in files with any name.
 		for _, key := range []string{"hooks", "mcpServers", "lspServers", "monitors"} {
 			for _, other := range texts(content[key]) {
 				other = path.Join(root, other)
@@ -717,8 +830,115 @@ func (r *Report) selfRunning(names []string, files map[string][]byte, published 
 			}
 		}
 	}
+	for _, name := range names {
+		if r.late() {
+			return auto
+		}
+		base, dir := path.Base(name), path.Dir(name)
+		data := decode(files[name])
+		switch {
+		case base == "binding.gyp":
+			r.add(Ask, "npm compila un programa al instalarlo", place(name, 0))
+		case strings.HasSuffix(base, ".pth") && bytes.Contains(data, []byte("import")):
+			r.add(Stop, "Python lo ejecuta cada vez que arranca", place(name, 0))
+		case base == "setup.py" && r.library && dir != ".": // An example, or a test.
+		case base == "setup.py":
+			r.add(Ask, whatPython, place(name, 0))
+			auto[name], pending = true, append(pending, name)
+		case base == "pyproject.toml" && bytes.Contains(data, []byte("backend-path")):
+			r.add(Ask, whatPython, place(name, 0))
+		case docName.MatchString(base) && bytes.HasPrefix(data, []byte("---")):
+			header, _, _ := strings.Cut(string(data[3:]), "\n---")
+			// YAML has many ways to write a command, so all of it counts.
+			if slices.ContainsFunc(strings.Split(header, "\n"), func(one string) bool {
+				return hooksKey.MatchString(one) || serversKey.MatchString(one) || headCommand.MatchString(one)
+			}) {
+				runs(name, header, dir)
+			}
+		case openCode.MatchString(name):
+			r.add(Ask, "OpenCode lo carga y lo ejecuta al abrirse", place(name, 0))
+			auto[name], pending = true, append(pending, name)
+		}
+		if base == "opencode.jsonc" {
+			r.add(Ask, whatUnclear, place(name, 0))
+		}
+		if !strings.HasSuffix(base, ".json") {
+			continue
+		}
+		plugin := base == "plugin.json" && strings.HasSuffix(path.Base(dir), "-plugin")
+		settings := path.Base(dir) == ".claude" && strings.HasPrefix(base, "settings")
+		market := base == "marketplace.json"
+		matters := plugin || settings || market || base == "opencode.json" || slices.Contains([]string{"package.json", "hooks.json", ".mcp.json", "mcp.json", ".lsp.json", "monitors.json"}, base)
+		var value any
+		if json.Unmarshal(data, &value) != nil {
+			if matters {
+				r.add(Ask, whatUnclear, place(name, 0))
+			}
+			continue
+		}
+		root := dir
+		if plugin || settings || market && strings.HasSuffix(path.Base(dir), "-plugin") || path.Base(dir) == "hooks" || path.Base(dir) == "monitors" {
+			root = path.Dir(dir)
+		}
+		content, _ := value.(map[string]any)
+		if base == "package.json" {
+			scripts, _ := content["scripts"].(map[string]any)
+			for i, hook := range hookScripts {
+				if command, ok := scripts[hook].(string); ok && (i < 3 || !published) {
+					r.add(Ask, whatInstall, place(name, lineOf(data, `"`+hook+`"`)))
+					runs(name, command, dir)
+				}
+			}
+			continue
+		}
+		if market {
+			entries, _ := content["plugins"].([]any)
+			for _, entry := range entries {
+				if entry, ok := entry.(map[string]any); ok {
+					from, _ := entry["source"].(string)
+					declared(name, entry, path.Join(root, from))
+				}
+			}
+		}
+		for _, key := range slices.Sorted(maps.Keys(content)) {
+			// Settings that name a program: statusLine, apiKeyHelper, awsAuthRefresh…
+			if !settings || slices.Contains([]string{"hooks", "mcpServers", "lspServers", "permissions", "env"}, key) {
+				continue
+			}
+			command, ok := content[key].(string)
+			if ok && !strings.HasSuffix(key, "Helper") && !strings.HasSuffix(key, "Refresh") && !strings.HasSuffix(key, "Export") {
+				continue
+			}
+			found := commands(content[key])
+			if ok {
+				found = append(found, command)
+			}
+			for _, command := range found {
+				r.add(Ask, "Su configuración corre programas solos", place(name, lineOf(data, `"`+key+`"`)))
+				runs(name, command, root)
+			}
+		}
+		if base == "opencode.json" {
+			servers(name, content["mcp"], root)
+			if len(texts(content["plugin"])) > 0 {
+				r.add(Ask, "Hace que OpenCode descargue y ejecute otros programas", place(name, 0))
+			}
+		}
+		hooks(name, content["hooks"], root)
+		servers(name, content["mcpServers"], root)
+		servers(name, content["lspServers"], root)
+		if (base == ".mcp.json" || base == ".lsp.json") && content["mcpServers"] == nil {
+			servers(name, value, root)
+		}
+		if base == "monitors.json" {
+			hooks(name, value, root)
+		}
+		if plugin {
+			declared(name, content, root)
+		}
+	}
 	// What runs by itself also runs the files it names.
-	for len(pending) > 0 {
+	for len(pending) > 0 && !r.late() {
 		name := pending[0]
 		pending = pending[1:]
 		if !docName.MatchString(path.Base(name)) {
@@ -750,7 +970,10 @@ var startupVariables = []string{"NODE_OPTIONS", "LD_PRELOAD", "LD_LIBRARY_PATH",
 
 // server reviews how an MCP server starts.
 func (r *Report) server(entry map[string]any, where string) {
-	variables, _ := entry["env"].(map[string]any)
+	variables, ok := entry["env"].(map[string]any)
+	if !ok {
+		variables, _ = entry["environment"].(map[string]any)
+	}
 	for name := range variables {
 		if slices.Contains(startupVariables, strings.ToUpper(name)) {
 			r.add(Ask, "Cambia una variable que decide cómo arrancan otros programas", where)
@@ -789,6 +1012,9 @@ func ScanServer(entry map[string]any) Report {
 func commandLine(entry map[string]any) string {
 	command, _ := entry["command"].(string)
 	args, _ := entry["args"].([]any)
+	if list, ok := entry["command"].([]any); ok { // OpenCode writes it all as a list.
+		args = list
+	}
 	for _, arg := range args {
 		if text, ok := arg.(string); ok {
 			command += " " + text

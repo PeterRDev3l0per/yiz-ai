@@ -32,7 +32,7 @@ func TestApprovedExtensionsAndTheirChanges(t *testing.T) {
 	write(".claude.json", `{"mcpServers":{"s":{"command":"npx","args":["x@1.0.0"],"env":{"LLAVE":"uno"}}}}`)
 	state := func() string {
 		t.Helper()
-		found, err := Installed(home, []string{skills, skills, filepath.Join(home, "nada")}, func(one Extension) bool { return one.Name == "skill:propia" })
+		found, err := Installed(home, []string{skills, skills, filepath.Join(home, "nada")}, func(one *Extension) bool { return one.Name == "skill:propia" })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -51,7 +51,7 @@ func TestApprovedExtensionsAndTheirChanges(t *testing.T) {
 	if got := state(); got != "mcp:s nueva, plugin:plug nueva, skill:uno nueva" {
 		t.Fatal(got)
 	}
-	found, err := Installed(home, []string{skills}, func(Extension) bool { return false })
+	found, err := Installed(home, []string{skills}, func(*Extension) bool { return false })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,5 +175,24 @@ func TestWhatApprovalsCover(t *testing.T) {
 	}
 	if _, err := Approve(home, []string{"bbbbbbbbbbbb"}, true); err == nil || !strings.Contains(err.Error(), "enlace") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// Git writes its own files all the time, and a copy without them is the same.
+func TestFingerprintIgnoresWhatGitWrites(t *testing.T) {
+	plain := folder(t, map[string]string{"SKILL.md": "a\n"})
+	want, err := Fingerprint(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{"SKILL.md": "a\n", ".git/HEAD": "ref: x\n", ".git/index": "1", ".git/config": "[core]\n\tbare = false\n", ".git/hooks/pre-commit.sample": "x"}
+	if got, err := Fingerprint(folder(t, files)); err != nil || got != want {
+		t.Fatalf("a clone has another fingerprint: %v", err)
+	}
+	for name, text := range map[string]string{".git/hooks/pre-commit": "x", ".git/config": "[alias]\n\tx = !sh a\n", ".git/x.sh": "x", ".git/objects/x.sh": "x"} {
+		changed := map[string]string{"SKILL.md": "a\n", name: text}
+		if got, err := Fingerprint(folder(t, changed)); err != nil || got == want {
+			t.Errorf("%s does not count: %v", name, err)
+		}
 	}
 }

@@ -11,6 +11,7 @@ Panel: Revisar extensiones antes de instalarlas
 - **S4 Answer.** "Responde en unas 15 líneas: pasa, no pasa o decide tú, con archivo y línea." What was not read is said. The report never copies text from what it reads: that text could give orders to the assistant.
 - **S5 Fingerprint.** "Guarda la huella de lo aprobado. `yiz-ai doctor` avisaría si una skill cambió después o si hay alguna sin revisar." Core skills and the owner's `~/yiz` are not reported.
 - **S6 The owner decides.** "nada se instalaría sin tu sí": the command never installs. Approving is a separate command, and the assistants ask before running it.
+- **S8 By itself.** "refuerza ese revisar para hacerlo mas autonomo e inteligente, sin perder calidad ni gasto de tokens": in Claude Code a hook reviews what a command would install before it runs, and tells the owner once about what was installed or changed by hand. Silence for ordinary commands and clean libraries. The owner's skills in `~/yiz` are read too, and appear only when something looks dangerous.
 - **S7 No AI, any assistant.** Same content, same answer.
 
 ## Tasks
@@ -20,6 +21,7 @@ Panel: Revisar extensiones antes de instalarlas
 - [x] R3 (S3) Known flaws and SkillSpector. Inline.
 - [x] R4 (S5) Fingerprints and what is installed. Inline.
 - [x] R5 (S4, S6) Command, doctor, security rule, permissions, help and docs. Inline.
+- [x] R7 (S8) Hook, recogniser of install commands, notice, rules for libraries, settled versions, uninstall. Inline.
 - [ ] R6 Rehearsal with real extensions, false alarms, full suite, independent check (Risk: item 2, security).
 
 ## Log
@@ -30,3 +32,7 @@ Panel: Revisar extensiones antes de instalarlas
 - **L4 Independent review, round 1 (2026-12-30)**: S1, S2, S4, S5 and S7 failed. Closed by class: configuration files with any name, form or encoding; everything outside a program's own download is read or reported; continued and split lines; size limits on every read and on git before writing files; links never followed; no name with spaces, system error or server address in the answer; the whole MCP entry, the execution bit and strict notes of Claude Code in the fingerprint; approvals compared with the whole fingerprint; sorted keys. Each case is a test. All 49 fixtures of the reviewer were replayed.
 - **L5 Limits kept**: dependencies without an exact version are named as not reviewed; text built in pieces, a key read in one file and sent from another, paraphrased orders, compiled files and remote MCP servers cannot be judged by shape.
 - **L6 Owner, same day, next work**: "si vamos por la de sub que serpia antigravity en cuanto termines todo lo que respecta la seguridad".
+- **L7 Owner, same day, verbatim**: "aun asi refuerza ese revisar para hacerlo mas autonomo e inteligente, sin perder calidad ni gasto de tokens."
+- **L8 Independent review, round 2 (2026-12-30)**: seven of the eleven findings still had gaps, and there were three regressions. Closed by class: programs named in any assistant setting, marketplace or OpenCode plugin; headers written in any YAML form; downloads saved in any way and run later; invisible letters counted by kind and by run; the list of files of a repository read as it arrives; names with many words hidden; a key that only opens a connection is not a key that is sent; `.git` read, but not counted as a change unless git would run something; a limit of 40 s for each review. The slowest file of the reviewer went from 39.7 s to 4.6 s. Each case is a test.
+- **L9 Rehearsal of the hook (2026-12-30)**, isolated HOME, real registries. An ordinary command: 9 ms, no output. The first version blocked `vite` and `next`, so libraries got their own rules. 53 popular npm and PyPI packages after that: 41 silent, 8 sent to a settled version, 4 ask because they run something when they install, 0 blocked by mistake.
+- **L10 Limits of the hook**: it recognises usual commands, not every way of downloading; `npm install` without names is not reviewed; only Claude Code lets yiz-ai stop a command. A program of the same user can write the list of approvals.

@@ -2,6 +2,7 @@ package uninstall
 
 import (
 	"encoding/json"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
 	"io/fs"
 	"maps"
 	"os"
@@ -1969,5 +1970,13 @@ func TestPersonaUninstallRemovesEveryManagedOutputStyle(t *testing.T) {
 	left, err := os.ReadDir(styles)
 	if err != nil || len(left) != 1 || left[0].Name() != "mine.md" {
 		t.Fatalf("output styles left = %v, err = %v; want only mine.md", left, err)
+	}
+}
+
+func TestRemoveHooksIncludesTheReview(t *testing.T) {
+	raw := `{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"` + agenthooks.ReviewCommand + `"},{"type":"command","command":"echo mio"}]}],"SessionStart":[{"hooks":[{"command":"` + agenthooks.ReviewCommand + `"}]}],"ConfigChange":[{"hooks":[{"command":"` + agenthooks.ReviewCommand + `"}]}]}}`
+	out, changed, err := removeSkillRegistryHook([]byte(raw))
+	if err != nil || !changed || strings.Contains(string(out), "revisar") || !strings.Contains(string(out), "echo mio") || strings.Contains(string(out), "ConfigChange") {
+		t.Fatalf("%v %v\n%s", changed, err, out)
 	}
 }

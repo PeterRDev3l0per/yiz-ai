@@ -380,3 +380,47 @@ func TestSecondOpinionStopsInTime(t *testing.T) {
 		t.Fatal("it was killed without a chance to close its container")
 	}
 }
+
+// A repository of a few KB can list millions of files.
+func TestTreesWithoutEndAreRefusedSoon(t *testing.T) {
+	registry(t, nil)
+	useLocalGit(t)
+	repo := gitRepo(t, map[string]string{"a": "x\n"})
+	git := func(input string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", repo, "-c", "user.name=x", "-c", "user.email=x@x"}, args...)...)
+		cmd.Stdin = strings.NewReader(input)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	tree := git("", "rev-parse", "HEAD^{tree}")
+	for range 7 {
+		var list strings.Builder
+		for i := range 10 {
+			fmt.Fprintf(&list, "040000 tree %s\td%d\n", tree, i)
+		}
+		tree = git(list.String(), "mktree")
+	}
+	git("", "tag", "bomba", git("", "commit-tree", tree, "-m", "x"))
+	start := time.Now()
+	if _, err := Fetch(context.Background(), "file://"+repo+"#bomba", t.TempDir()); err != errTooBig || time.Since(start) > 5*time.Second {
+		t.Fatalf("err = %v after %s", err, time.Since(start))
+	}
+}
+
+func TestSettledVersion(t *testing.T) {
+	old, fresh := time.Now().Add(-30*24*time.Hour), time.Now().Add(-time.Hour)
+	versions := map[string]time.Time{"1.9.0": old, "2.0.0": old, "2.9.0": old, "2.10.0": old, "2.11.0-beta": old, "2.11.0": fresh, "2.12.0": fresh, "3.0.0": old, "2.10.9": {}}
+	if got := settled("2.12.0", versions); got != "2.10.0" {
+		t.Errorf("got %q", got)
+	}
+	if got := settled("4.0.0", versions); got != "" {
+		t.Errorf("another first number: %q", got)
+	}
+	if got := settled("2.0.0-beta", versions); got != "" {
+		t.Errorf("a trial version: %q", got)
+	}
+}

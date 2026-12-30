@@ -122,9 +122,31 @@ La respuesta cabe en unas 15 líneas, con archivo y línea:
 
 `PASA` no es una garantía: reconoce formas conocidas de peligro, no todas. La respuesta dice también lo que no pudo revisar.
 
-Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude y OpenCode te preguntan antes de usar este comando.
+Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude y OpenCode te preguntan antes de usar este comando. Algo con un enlace que sale de su carpeta no se puede aprobar.
 
-Sin origen, `yiz-ai revisar` lee las skills, los plugins y los servidores MCP que ya tienes y no vienen de yiz-ai ni de `~/yiz`. `yiz-ai doctor` avisa si alguno cambió después de aprobarlo o si falta revisarlo. De Claude Code revisa los plugins y los servidores MCP de tu usuario, no los de cada proyecto ni los de tu cuenta de claude.ai.
+Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio, pero sí un programa que git correría.
+
+### En Claude Code se revisa solo
+
+No tienes que acordarte. Al instalar yiz-ai, Claude Code le muestra cada comando antes de ejecutarlo, y yiz-ai revisa los que instalan algo: `npm`, `pip`, `npx`, `uvx`, `claude plugin`, `claude mcp`, o copiar y clonar hacia una carpeta de skills. Un comando normal no se detiene ni gasta tokens.
+
+| Lo que llega | Qué pasa |
+| --- | --- |
+| Una librería limpia para un proyecto | Sigue sin avisos. |
+| Una librería publicada hace menos de una semana | Le dice al asistente qué versión anterior usar. |
+| Una skill, un plugin o un servidor MCP | Te pregunta, con los motivos a la vista. |
+| Algo dudoso, como un programa que corre al instalarse | Te pregunta, con los motivos a la vista. |
+| Algo peligroso o que no existe | Lo bloquea y explica por qué. |
+
+De una librería solo cuenta lo que hace al instalarse y si roba datos, porque tu asistente no la lee. Si apruebas algo, no vuelve a preguntar mientras su contenido no cambie.
+
+Si instalas algo por tu cuenta, o una extensión cambia después, verás un aviso una sola vez, en ese momento o al abrir la siguiente sesión. El aviso es para ti: no llega al asistente.
+
+Reconoce las formas habituales de instalar, no todas: un programa que descargue otro por su cuenta no se detiene aquí. `npm install` sin nombres tampoco se revisa. Otros asistentes siguen la regla de usar `yiz-ai revisar`, pero yiz-ai no puede detenerlos.
+
+### Lo que ya tienes
+
+Sin origen, `yiz-ai revisar` lee las skills, los plugins y los servidores MCP que ya tienes y no vienen de yiz-ai. Las skills de `~/yiz` son tuyas y solo aparecen si traen algo dudoso. `yiz-ai doctor` avisa si alguno cambió después de aprobarlo o si falta revisarlo. De Claude Code revisa los plugins y los servidores MCP de tu usuario, no los de cada proyecto ni los de tu cuenta de claude.ai.
 
 ## Reglas de seguridad
 

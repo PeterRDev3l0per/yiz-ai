@@ -56,6 +56,8 @@ func RunReview(args []string, stdout io.Writer) error {
 			fmt.Fprintf(stdout, "Aprobada: %s (%s). Si cambia, yiz-ai doctor te avisa.\n", record.ID, sourceLabel(record.Source, record.Pin))
 		}
 		return nil
+	case len(args) == 1 && args[0] == "--gancho":
+		return runReviewHook(home, os.Stdin, stdout)
 	case len(args) == 1 && !strings.HasPrefix(args[0], "-") && args[0] != "aprobar":
 		return reviewOne(context.Background(), home, args[0], stdout)
 	}
@@ -66,73 +68,92 @@ func hasHelp(args []string) bool {
 	return len(args) == 1 && slices.Contains([]string{"--help", "-h", "help"}, args[0])
 }
 
-func reviewOne(ctx context.Context, home, spec string, stdout io.Writer) error {
+// outcome is a review already saved.
+type outcome struct {
+	id, copy, full, opinion string
+	source                  intake.Source
+	report                  intake.Report
+	approved                bool
+}
+
+// reviewSource reviews and saves an extension, or a package of a project.
+func reviewSource(ctx context.Context, home, spec string, extension bool) (outcome, error) {
 	copies := filepath.Join(intake.Dir(home), "copias")
 	if err := os.MkdirAll(copies, 0o700); err != nil {
-		return err
+		return outcome{}, err
 	}
 	forgetCopies(copies)
 	work, err := os.MkdirTemp(copies, "nueva-")
 	if err != nil {
-		return err
+		return outcome{}, err
 	}
 	defer os.RemoveAll(work)
 
-	source, report, opinion, err := intake.Review(ctx, spec, work)
-	if err != nil {
-		return fmt.Errorf("revisar %s: %w", spec, err)
+	var result outcome
+	if extension {
+		result.source, result.report, result.opinion, err = intake.Review(ctx, spec, work)
+	} else {
+		result.source, result.report, err = intake.ReviewLibrary(ctx, spec, work)
 	}
-	units, err := intake.Units(source.Root)
 	if err != nil {
-		return err
+		return result, fmt.Errorf("revisar %s: %w", intake.SafeSpec(spec), err)
 	}
-	id := intake.ID(units[0].Hash)
-	kept := ""
-	if source.Remote {
-		inside, err := filepath.Rel(work, source.Root)
+	units, err := intake.Units(result.source.Root)
+	if err != nil {
+		return result, err
+	}
+	result.id = intake.ID(units[0].Hash)
+	if result.source.Remote {
+		inside, err := filepath.Rel(work, result.source.Root)
 		if err != nil {
-			return err
+			return result, err
 		}
 		// The long name cannot be taken by other content.
 		final := filepath.Join(copies, units[0].Hash[:40])
 		if err := os.RemoveAll(final); err != nil {
-			return err
+			return result, err
 		}
 		if err := os.Rename(work, final); err != nil {
-			return err
+			return result, err
 		}
-		kept = filepath.Join(final, inside)
+		result.copy = filepath.Join(final, inside)
 	}
-	record := intake.Record{ID: id, Source: source.Name, Pin: source.Pin, Verdict: report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units, Loose: intake.Loose(source.Root)}
-	if err := intake.Save(home, record); err != nil {
-		return err
+	record := intake.Record{ID: result.id, Source: result.source.Name, Pin: result.source.Pin, Verdict: result.report.Verdict(), Date: time.Now().UTC().Truncate(time.Second), Units: units, Loose: intake.Loose(result.source.Root)}
+	if result.approved, err = intake.SaveOne(home, record); err != nil {
+		return result, err
 	}
-	full := filepath.Join(intake.Dir(home), "informes", id+".txt")
-	if err := os.MkdirAll(filepath.Dir(full), 0o700); err != nil {
-		return err
+	result.full = filepath.Join(intake.Dir(home), "informes", result.id+".txt")
+	if err := os.MkdirAll(filepath.Dir(result.full), 0o700); err != nil {
+		return result, err
 	}
 	var all strings.Builder
-	writeReview(&all, source, report, opinion, 0)
-	if err := os.WriteFile(full, []byte(all.String()), 0o600); err != nil {
+	writeReview(&all, result.source, result.report, result.opinion, 0)
+	return result, os.WriteFile(result.full, []byte(all.String()), 0o600)
+}
+
+func reviewOne(ctx context.Context, home, spec string, stdout io.Writer) error {
+	result, err := reviewSource(ctx, home, spec, true)
+	if err != nil {
 		return err
 	}
-
 	var out strings.Builder
-	writeReview(&out, source, report, opinion, 8)
-	out.WriteString("\nHuella: " + id + "\n")
-	if kept != "" {
-		out.WriteString("Copia revisada: " + shortHome(home, kept) + "\n")
+	writeReview(&out, result.source, result.report, result.opinion, 8)
+	out.WriteString("\nHuella: " + result.id + "\n")
+	if result.copy != "" {
+		out.WriteString("Copia revisada: " + shortHome(home, result.copy) + "\n")
 	}
-	if len(report.Findings) > 0 {
-		out.WriteString("Informe completo: " + shortHome(home, full) + "\n")
+	if len(result.report.Findings) > 0 {
+		out.WriteString("Informe completo: " + shortHome(home, result.full) + "\n")
 	}
-	if report.Verdict() < intake.Stop {
-		out.WriteString("Si el dueño dice que sí: instala exactamente esta versión y registra su aprobación con: yiz-ai revisar aprobar " + id + "\n")
+	if result.approved {
+		out.WriteString("El dueño ya aprobó este contenido.\n")
+	} else if result.report.Verdict() < intake.Stop {
+		out.WriteString("Si el dueño dice que sí: instala exactamente esta versión y registra su aprobación con: yiz-ai revisar aprobar " + result.id + "\n")
 	}
 	if _, err := io.WriteString(stdout, out.String()); err != nil {
 		return err
 	}
-	if report.Verdict() == intake.Stop {
+	if result.report.Verdict() == intake.Stop {
 		return errNotSafe
 	}
 	return nil
@@ -209,6 +230,9 @@ func forgetCopies(copies string) {
 	}
 }
 
+// installedExtensions lists what loads now and needs the owner's attention or
+// already has it. What the owner writes in ~/yiz is there only when something
+// in it looks dangerous: a skill of somebody else can be copied there too.
 func installedExtensions(home string) ([]intake.Extension, error) {
 	var dirs []string
 	for _, target := range installedPreferenceTargets(home) {
@@ -217,16 +241,27 @@ func installedExtensions(home string) ([]intake.Extension, error) {
 		}
 	}
 	own := preferences.Canonical(preferences.Dir(home)) + string(filepath.Separator)
-	return intake.Installed(home, dirs, func(extension intake.Extension) bool {
+	found, err := intake.Installed(home, dirs, func(extension *intake.Extension) bool {
 		kind, name, _ := strings.Cut(extension.Name, ":")
 		switch kind {
 		case "mcp":
 			return shippedServer(name, extension.Server)
 		case "skill":
-			return strings.HasPrefix(extension.Path, own) || preferences.IsCoreCopy(name, extension.Path)
+			extension.Own = strings.HasPrefix(extension.Path, own)
+			return !extension.Own && preferences.IsCoreCopy(name, extension.Path)
 		}
 		return false
 	})
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(found, func(extension intake.Extension) bool {
+		if !extension.Own || extension.Approved || extension.Unreadable {
+			return false
+		}
+		report, err := intake.Scan(extension.Path)
+		return err == nil && report.Verdict() == intake.Pass
+	}), nil
 }
 
 // shippedServer recognises the MCP servers exactly as yiz-ai configures them.
@@ -297,6 +332,9 @@ func reviewInstalled(home string, stdout io.Writer) error {
 		}
 		kind, name, _ := strings.Cut(extension.Label(), ":")
 		fmt.Fprintf(&list, "\n%s  %s  %s %s", id, verdicts[report.Verdict()], kind, name)
+		if extension.Own {
+			list.WriteString("  (está en tu carpeta ~/yiz)")
+		}
 		if extension.Changed {
 			list.WriteString("  (cambió desde que la aprobaste)")
 		}
@@ -319,7 +357,7 @@ func reviewInstalled(home string, stdout io.Writer) error {
 		}
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "Extensiones instaladas que no son de yiz-ai ni de ~/yiz: %d. Aprobadas y sin cambios: %d. Por aprobar: %d.\n", len(extensions), len(extensions)-len(records)-unreadable, len(records)+unreadable)
+	fmt.Fprintf(&out, "Extensiones que no vienen de yiz-ai: %d. Aprobadas y sin cambios: %d. Por aprobar: %d.\n", len(extensions), len(extensions)-len(records)-unreadable, len(records)+unreadable)
 	out.WriteString(list.String())
 	if len(clean) > 0 {
 		out.WriteString("\nPara aprobar las que pasan: yiz-ai revisar aprobar " + strings.Join(clean, " ") + "\n")

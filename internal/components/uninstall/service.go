@@ -17,6 +17,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
@@ -1387,7 +1388,7 @@ func rewriteSkillRegistryHook(path string) operation {
 
 // Only exact installed commands are removed; arbitrary user commands remain intact.
 func managedRetainedHookCommand(cmd string) bool {
-	return cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
+	return cmd == agenthooks.ReviewCommand || cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "${CLAUDE_PROJECT_DIR:-$PWD}" || true` ||
 		cmd == `yiz-ai skill-registry refresh --quiet --no-gitignore --cwd "$PWD" || true`
 }
 
@@ -1417,7 +1418,7 @@ func removeSkillRegistryHook(raw []byte) ([]byte, bool, error) {
 		events = append(events, event)
 	}
 	changed := false
-	for _, hookKey := range []string{"UserPromptSubmit", "SessionStart", "Stop", "SubagentStop", "PreToolUse", "PostToolUse", "SessionEnd"} {
+	for _, hookKey := range []string{"UserPromptSubmit", "SessionStart", "Stop", "SubagentStop", "PreToolUse", "PostToolUse", "SessionEnd", "ConfigChange"} {
 		entries, ok := hooksMap[hookKey].([]any)
 		if !ok {
 			continue

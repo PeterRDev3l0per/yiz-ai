@@ -109,6 +109,9 @@ func Fingerprint(root string) (string, error) {
 		if entry.IsDir() || isMark(name, file) {
 			return nil
 		}
+		if own := gitFile(filepath.ToSlash(name)); own != "" && entry.Type().IsRegular() && inertGit(own, file) {
+			return nil
+		}
 		runs := 0
 		one := sha256.New()
 		if entry.Type()&fs.ModeSymlink != 0 {
@@ -250,6 +253,16 @@ func Save(home string, reviewed ...Record) error {
 	})
 }
 
+// SaveOne saves a review and reports whether the owner had approved it.
+func SaveOne(home string, record Record) (bool, error) {
+	if err := Save(home, record); err != nil {
+		return false, err
+	}
+	records, err := Records(home)
+	at := slices.IndexFunc(records, func(old Record) bool { return old.hash() == record.hash() })
+	return err == nil && at >= 0 && !records[at].Approved.IsZero(), err
+}
+
 // Approve writes the owner's yes for reviews already made.
 func Approve(home string, ids []string, anyway bool) ([]Record, error) {
 	var approved []Record
@@ -290,6 +303,8 @@ type Extension struct {
 	Approved, Changed bool
 	// Unreadable means that some file could not be read.
 	Unreadable bool
+	// Own is what the owner writes. It needs no approval while it is clean.
+	Own bool
 }
 
 // Label is the name in a form that cannot give orders to who reads it.
@@ -299,8 +314,8 @@ func (e Extension) Label() string {
 }
 
 // Installed lists the skills, plugins and MCP servers that load now, except
-// those skip recognises: what yiz-ai ships and what the owner writes.
-func Installed(home string, skillDirs []string, skip func(Extension) bool) ([]Extension, error) {
+// those skip recognises: what yiz-ai ships. It also marks what the owner writes.
+func Installed(home string, skillDirs []string, skip func(*Extension) bool) ([]Extension, error) {
 	records, err := Records(home)
 	if err != nil {
 		return nil, err
@@ -315,7 +330,7 @@ func Installed(home string, skillDirs []string, skip func(Extension) bool) ([]Ex
 	}
 	var found []Extension
 	add := func(extension Extension) {
-		if slices.ContainsFunc(found, func(other Extension) bool { return other.Name == extension.Name && other.Path == extension.Path }) || skip(extension) {
+		if slices.ContainsFunc(found, func(other Extension) bool { return other.Name == extension.Name && other.Path == extension.Path }) || skip(&extension) {
 			return
 		}
 		var err error

@@ -1470,7 +1470,11 @@ func (s agentRoutingGuidanceStep) Run() error {
 	if err != nil {
 		return fmt.Errorf("install skill-registry hook for %q: %w", s.agent, err)
 	}
-	if s.changedFiles != nil && hooks.Changed {
+	review, err := agenthooks.InstallReview(hookRoot, adapter)
+	if err != nil {
+		return fmt.Errorf("install review hook for %q: %w", s.agent, err)
+	}
+	if s.changedFiles != nil && (hooks.Changed || review.Changed) {
 		*s.changedFiles = append(*s.changedFiles, hooks.Files...)
 	}
 	return s.applyGuidance(adapter, options)

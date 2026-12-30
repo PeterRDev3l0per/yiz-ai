@@ -3,6 +3,7 @@ package intake
 import (
 	"archive/tar"
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -22,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -68,6 +70,12 @@ type Source struct {
 	// Needs counts dependencies whose exact version is unknown.
 	Needs    int
 	Findings []Finding
+	// New means that the version is only days old, and Settled is the newest one
+	// that is not, when there is one.
+	New     bool
+	Settled string
+	// Several means that each system gets a different file.
+	Several bool
 }
 
 var (
@@ -168,20 +176,8 @@ func fetchGit(ctx context.Context, address, ref, inside, dir string) (Source, er
 		return Source{}, fmt.Errorf("no pude descargar %s en la versión %s. Revisa el nombre y que sea público; si es privado, clónalo tú y revisa esa carpeta", address, ref)
 	}
 	// Few bytes can become many files, so they are counted before writing them.
-	list, err := git("ls-tree", "-r", "-l", "-z", "FETCH_HEAD")
-	if err != nil {
-		return Source{}, errGit
-	}
-	count, total := 0, int64(0)
-	for one := range strings.SplitSeq(list, "\x00") {
-		header, _, _ := strings.Cut(one, "\t")
-		if fields := strings.Fields(header); len(fields) == 4 {
-			bytes, _ := strconv.ParseInt(fields[3], 10, 64)
-			count, total = count+1, total+bytes
-		}
-	}
-	if count > maxFiles || total > maxTotal {
-		return Source{}, errTooBig
+	if err := countTree(ctx, dir, env); err != nil {
+		return Source{}, err
 	}
 	if _, err := git("checkout", "-q", "--detach", "FETCH_HEAD"); err != nil {
 		return Source{}, errGit
@@ -207,6 +203,54 @@ func fetchGit(ctx context.Context, address, ref, inside, dir string) (Source, er
 		}
 	}
 	return source, nil
+}
+
+// countTree refuses a repository with too many files. It stops at the limit:
+// a small one can list millions.
+func countTree(ctx context.Context, dir string, env []string) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	cmd := exec.CommandContext(ctx, "git", "-C", dir, "ls-tree", "-r", "-t", "-l", "-z", "FETCH_HEAD")
+	cmd.Env = env
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return errGit
+	}
+	if err := cmd.Start(); err != nil {
+		return errGit
+	}
+	count, total := 0, int64(0)
+	list := bufio.NewScanner(out)
+	list.Split(func(data []byte, end bool) (int, []byte, error) {
+		if at := bytes.IndexByte(data, 0); at >= 0 {
+			return at + 1, data[:at], nil
+		}
+		if end && len(data) > 0 {
+			return len(data), data, nil
+		}
+		return 0, nil, nil
+	})
+	for list.Scan() {
+		header, _, _ := strings.Cut(list.Text(), "\t")
+		if fields := strings.Fields(header); len(fields) == 4 {
+			size, _ := strconv.ParseInt(fields[3], 10, 64)
+			count, total = count+1, total+size
+		}
+		if count > 2*maxFiles || total > maxTotal {
+			stop()
+			_ = cmd.Wait()
+			return errTooBig
+		}
+	}
+	if list.Err() != nil {
+		stop()
+		_ = cmd.Wait()
+		return errGit
+	}
+	if cmd.Wait() != nil {
+		return errGit
+	}
+	return nil
 }
 
 var (
@@ -255,8 +299,15 @@ func get(ctx context.Context, address string, limit int64) ([]byte, error) {
 	return data, nil
 }
 
+// ErrInvented means that the registry does not know the package.
+var ErrInvented = errors.New("nombre inventado")
+
+type inventedError struct{ error }
+
+func (inventedError) Unwrap() error { return ErrInvented }
+
 func invented(registry, name string) error {
-	return fmt.Errorf("%q no existe en %s. Puede ser un nombre inventado por una IA: confírmalo en la página oficial del proyecto y no instales uno parecido", name, registry)
+	return inventedError{fmt.Errorf("%q no existe en %s. Puede ser un nombre inventado por una IA: confírmalo en la página oficial del proyecto y no instales uno parecido", name, registry)}
 }
 
 // ages reports a version or a project that is too new to trust.
@@ -264,13 +315,51 @@ func ages(source *Source, published, created time.Time) {
 	report := Report{}
 	if !published.IsZero() {
 		if days := int(now().Sub(published).Hours() / 24); days < 7 {
-			report.add(Ask, fmt.Sprintf("Esta versión se publicó hace %d días. Las maliciosas suelen descubrirse en la primera semana", max(days, 0)), "")
+			source.New = true
+			when := fmt.Sprintf("hace %d días", days)
+			if days <= 0 {
+				when = "hoy"
+			} else if days == 1 {
+				when = "ayer"
+			}
+			report.add(Ask, "Esta versión se publicó "+when+". Las maliciosas suelen descubrirse en la primera semana", "")
 		}
 	}
 	if !created.IsZero() && now().Sub(created) < 30*24*time.Hour {
 		report.add(Ask, "El proyecto tiene menos de un mes", "")
 	}
 	source.Findings = append(source.Findings, report.Findings...)
+}
+
+var plainVersion = regexp.MustCompile(`^([0-9]{1,9})\.([0-9]{1,9})(?:\.([0-9]{1,9}))?$`)
+
+func versionParts(version string) (parts [3]int, ok bool) {
+	m := plainVersion.FindStringSubmatch(version)
+	if m == nil {
+		return parts, false
+	}
+	for i := range parts {
+		parts[i], _ = strconv.Atoi(m[i+1])
+	}
+	return parts, true
+}
+
+// settled returns the newest version before current that is over a week old and
+// has the same first number, so that it works in the same way.
+func settled(current string, published map[string]time.Time) string {
+	limit, ok := versionParts(current)
+	if !ok {
+		return ""
+	}
+	best, found := [3]int{}, ""
+	for version, at := range published {
+		parts, ok := versionParts(version)
+		if ok && !at.IsZero() && now().Sub(at) >= 7*24*time.Hour && parts[0] == limit[0] && slices.Compare(parts[:], limit[:]) < 0 &&
+			(found == "" || slices.Compare(parts[:], best[:]) > 0) {
+			best, found = parts, version
+		}
+	}
+	return found
 }
 
 func (s *Source) ask(what string) {
@@ -319,6 +408,15 @@ func fetchNPM(ctx context.Context, spec, dir string) (Source, error) {
 		return at
 	}
 	ages(&source, when(version), when("created"))
+	if source.New {
+		others := map[string]time.Time{}
+		for other, one := range info.Versions {
+			if one.Deprecated == nil || one.Deprecated == "" || one.Deprecated == false {
+				others[other] = when(other)
+			}
+		}
+		source.Settled = settled(version, others)
+	}
 	if chosen.Deprecated != nil && chosen.Deprecated != "" && chosen.Deprecated != false {
 		source.ask("Su autor pide ya no usar esta versión")
 	}
@@ -376,6 +474,10 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 			Uploaded time.Time `json:"upload_time_iso_8601"`
 			Digests  struct{ SHA256 string }
 		} `json:"urls"`
+		Releases map[string][]struct {
+			Yanked   bool
+			Uploaded time.Time `json:"upload_time_iso_8601"`
+		}
 	}
 	if err := json.Unmarshal(data, &info); err != nil {
 		return Source{}, errors.New("no entendí la respuesta de PyPI. Repite en unos minutos")
@@ -409,15 +511,22 @@ func fetchPyPI(ctx context.Context, spec, dir string) (Source, error) {
 		}
 	}
 	ages(&source, file.Uploaded, time.Time{})
+	if source.New {
+		others := map[string]time.Time{}
+		for other, files := range info.Releases {
+			if len(files) > 0 && !files[0].Yanked {
+				others[other] = files[0].Uploaded
+			}
+		}
+		source.Settled = settled(version, others)
+	}
 	if file.Yanked {
 		source.ask("Su autor retiró esta versión")
 	}
 	if rank(best) == 0 {
 		source.ask(whatPython)
 	}
-	if len(info.URLs) > 1 && rank(best) < 3 {
-		source.ask("Tiene archivos distintos para cada sistema y solo revisé uno")
-	}
+	source.Several = len(info.URLs) > 1 && rank(best) < 3
 	if !strings.HasPrefix(file.URL, pypiFiles) {
 		return Source{}, errors.New("PyPI manda a descargar este paquete desde otro sitio, y no lo hice. No lo instales")
 	}
