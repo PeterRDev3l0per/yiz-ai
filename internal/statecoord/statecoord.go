@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/reviewtransaction"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 )
 
@@ -29,7 +29,7 @@ func WithLock(homeDir string, operation func() error) (err error) {
 	if err != nil {
 		return fmt.Errorf("acquire install state lock: %w", err)
 	}
-	lock, err := reviewtransaction.AcquireAuthorityFileLock(lockPath)
+	lock, err := filelock.Acquire(lockPath)
 	if err != nil {
 		return fmt.Errorf("acquire install state lock: %w", err)
 	}

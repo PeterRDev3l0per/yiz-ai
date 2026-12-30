@@ -4,25 +4,19 @@ import (
 	"errors"
 	"os"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/reviewtransaction"
+	"github.com/gentleman-programming/gentle-ai/v5/internal/filelock"
 )
 
-// acquireCooperativeLock backs the cooperative contract with the hardened
-// authority-lock primitive instead of a second platform implementation:
-// reviewtransaction.AcquireAuthorityFileLock owns the secure no-follow open
-// walk (O_NOFOLLOW per component on POSIX, reparse-safe NtCreateFile on
-// Windows) and kernel advisory locking (flock / LockFileEx), and never treats
-// lock-file residue as ownership. Symlinked roots and lock paths are rejected
-// by that walk, so callers must pass canonical lock roots. A later refactor
-// may move the primitive into this package and flip the dependency; reusing
-// it in place keeps one lock mechanism in the product (#3632).
+// acquireCooperativeLock backs the cooperative contract with filelock, the one
+// hardened lock mechanism in the product. Symlinked roots and lock paths are
+// rejected by its open walk, so callers must pass canonical lock roots.
 func acquireCooperativeLock(path string) (*Lease, error) {
-	authority, err := reviewtransaction.AcquireAuthorityFileLock(path)
+	lock, err := filelock.Acquire(path)
 	if err != nil {
-		if errors.Is(err, reviewtransaction.ErrStoreLockContended) {
+		if errors.Is(err, filelock.ErrContended) {
 			return nil, &BusyError{Cause: err}
 		}
 		return nil, &OperationalError{Cause: err}
 	}
-	return &Lease{unlock: func(*os.File) error { return authority.Release() }}, nil
+	return &Lease{unlock: func(*os.File) error { return lock.Release() }}, nil
 }
