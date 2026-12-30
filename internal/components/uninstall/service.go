@@ -22,6 +22,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/geminimodules"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
@@ -553,7 +554,7 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 				continue
 			}
 			backupTargets[path] = struct{}{}
-			op := removeCodeGraphGuidance(path)
+			op := mergeRewriteOps(removeAlwaysInstalledGuidance(path), removeCodeGraphGuidance(path))
 			op.agents = []model.AgentID{agentID}
 			key := operationKey(op)
 			if existing, ok := operationsByKey[key]; ok {
@@ -562,21 +563,35 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 			operationsByKey[key] = op
 		}
 	}
+	if removesAllAgentComponents(componentIDs) {
+		for _, agentID := range agentIDs {
+			if !nativeagents.NativeAgentsSupported(agentID) {
+				continue
+			}
+			adapter, _ := s.registry.Get(agentID)
+			dir := adapter.SubAgentsDir(s.homeDir)
+			owned, ledger, err := nativeagents.Owned(dir, agentID)
+			if err != nil {
+				return plan{}, err
+			}
+			if ledger == "" {
+				continue
+			}
+			ops := []operation{removeFile(ledger), removeDirIfEmpty(dir)}
+			for _, file := range owned {
+				ops = append(ops, removeOwnedNativeAgent(file))
+				backupTargets[file.Path] = struct{}{}
+			}
+			backupTargets[ledger] = struct{}{}
+			for _, op := range ops {
+				op.agents = []model.AgentID{agentID}
+				operationsByKey[operationKey(op)] = op
+			}
+		}
+	}
 	geminiModules := slices.Contains(agentIDs, model.AgentGeminiCLI)
 	if geminiModules {
 		for _, path := range geminimodules.ManagedPaths(s.homeDir) {
-			backupTargets[path] = struct{}{}
-		}
-	}
-	if slices.Contains(agentIDs, model.AgentClaudeCode) && removesAllAgentComponents(componentIDs) {
-		// Only a complete Claude removal retires the module pilot (see
-		// retireClaudeGlobalModules); snapshot every file it may change. An
-		// unreadable ledger path fails the plan before any write.
-		paths, err := agentguidance.ClaudeGlobalModulePaths(s.homeDir)
-		if err != nil {
-			return plan{}, err
-		}
-		for _, path := range paths {
 			backupTargets[path] = struct{}{}
 		}
 	}
@@ -713,15 +728,6 @@ func (s *Service) executePlan(p plan, agentsToRemove []model.AgentID) (Result, e
 		}
 	}
 
-	if slices.Contains(agentsToRemove, model.AgentClaudeCode) {
-		if err := s.retireClaudeGlobalModules(&result); err != nil {
-			failures = append(failures, operationFailure{
-				path:   claude.NewAdapter().GlobalConfigDir(s.homeDir),
-				agents: []model.AgentID{model.AgentClaudeCode},
-				err:    fmt.Errorf("retire Claude orchestrator modules: %w", err),
-			})
-		}
-	}
 	if slices.Contains(agentsToRemove, model.AgentCodex) {
 		if err := s.retireCodexGlobalModules(&result); err != nil {
 			adapter, _ := s.registry.Get(model.AgentCodex)
@@ -805,20 +811,6 @@ func reportPublishedFiles(result *Result, files []string) {
 	}
 }
 
-// retireClaudeGlobalModules returns a complete Claude removal from the module
-// pilot to the monolithic orchestrator, and does nothing without a module
-// ledger. Each known path is reported as it is on disk afterwards: removed or
-// changed when retirement touched it, and kept for manual review otherwise.
-// Nothing else in the module directory is enumerated.
-func (s *Service) retireClaudeGlobalModules(result *Result) error {
-	paths, err := agentguidance.ClaudeGlobalModulePaths(s.homeDir)
-	if err != nil || paths == nil {
-		return err
-	}
-	retired, err := agentguidance.RetireClaudeGlobalModules(s.homeDir)
-	return reportClaudeModuleRetirement(result, paths, retired, err)
-}
-
 func (s *Service) retireCodexGlobalModules(result *Result) error {
 	paths, err := agentguidance.CodexGlobalModulePaths(s.homeDir)
 	if err != nil || paths == nil {
@@ -826,15 +818,6 @@ func (s *Service) retireCodexGlobalModules(result *Result) error {
 	}
 	retired, err := agentguidance.RetireCodexGlobalModules(s.homeDir)
 	return reportOrchestratorModuleRetirement(result, model.AgentCodex, paths, retired, err)
-}
-
-// reportClaudeModuleRetirement records in result what retiring the module
-// pilot did to paths, the files ClaudeGlobalModulePaths planned. A failed
-// retirement that still reports Changed did not finish its rollback, so which
-// files it left changed is unknown: none is reported as removed or changed,
-// and the user is asked to inspect the core and the module directory.
-func reportClaudeModuleRetirement(result *Result, paths []string, retired agentguidance.Result, err error) error {
-	return reportOrchestratorModuleRetirement(result, model.AgentClaudeCode, paths, retired, err)
 }
 
 func reportOrchestratorModuleRetirement(result *Result, agent model.AgentID, paths []string, retired agentguidance.Result, err error) error {
@@ -2086,4 +2069,26 @@ func updateStateAfterUninstall(homeDir string, toRemove []model.AgentID) ([]mode
 		return nil, err
 	}
 	return removed, nil
+}
+
+// removeAlwaysInstalledGuidance removes the working method that every
+// installation writes to the system prompt.
+func removeAlwaysInstalledGuidance(path string) operation {
+	return rewriteMarkdownFile(path, func(content string) (string, bool) {
+		return removeMarkdownSections(content, agentguidance.OrchestratorSectionID, agentguidance.RoutingSectionID, agentguidance.RemoteAuthorizationSectionID)
+	})
+}
+
+// removeOwnedNativeAgent removes an agent only while it has the bytes this
+// program wrote; an edited one belongs to the user.
+func removeOwnedNativeAgent(file nativeagents.OwnedFile) operation {
+	op := removeFile(file.Path)
+	remove := op.apply
+	op.apply = func(path string) (bool, bool, error) {
+		if unchanged, err := file.Unchanged(); err != nil || !unchanged {
+			return false, false, err
+		}
+		return remove(path)
+	}
+	return op
 }

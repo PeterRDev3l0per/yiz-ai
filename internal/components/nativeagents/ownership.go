@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/managedownership"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
 // OwnershipLedgerFilename identifies the native rendered-agent ownership record.
@@ -48,3 +49,29 @@ func nativeFile(path string) ([]byte, bool, error) {
 }
 
 func ledgerPath(dir string) string { return filepath.Join(dir, OwnershipLedgerFilename) }
+
+// OwnedFile is an installed agent and the hash of the bytes this program wrote.
+type OwnedFile struct {
+	Path string
+	hash string
+}
+
+// Unchanged reports whether the file still has the bytes this program wrote.
+func (f OwnedFile) Unchanged() (bool, error) {
+	data, exists, err := nativeFile(f.Path)
+	return exists && installedHash(data) == f.hash, err
+}
+
+// Owned lists the agents this program recorded in dir and the path of the
+// record itself, which is empty when there is none.
+func Owned(dir string, agent model.AgentID) (files []OwnedFile, ledgerFile string, err error) {
+	path := ledgerPath(dir)
+	ledger, exists, err := readOwnership(path, NativeAgentFileNames(agent))
+	if err != nil || !exists {
+		return nil, "", err
+	}
+	for name, hash := range ledger.Files {
+		files = append(files, OwnedFile{Path: filepath.Join(dir, name), hash: hash})
+	}
+	return files, path, nil
+}
