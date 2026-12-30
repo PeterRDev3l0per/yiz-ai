@@ -43,6 +43,8 @@ type Result struct {
 	Empty bool
 	// Known means that this exact content had already passed.
 	Known bool
+	// Push means that the commits on their way out were checked.
+	Push bool
 	// Mixed means that the tests also saw changes outside the commit.
 	Mixed bool
 	Log   string
@@ -120,12 +122,99 @@ func Run(cwd string, notes io.Writer) (Result, error) {
 			result.Problems = append(result.Problems, Problem{What: "Archivo privado", Where: file, Fix: "Sácalo del commit con: git rm --cached " + quote(file) + " y agrégalo a .gitignore."})
 		}
 	}
-	diff, err := r.git("-c", "core.quotePath=false", "diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", "--diff-filter=d")
+	leaks, err := r.scan(allowed, append([]string{"-c", "core.quotePath=false", "diff", "--cached"}, patch...)...)
 	if err != nil {
 		return Result{}, err
 	}
-	result.Problems = append(result.Problems, scan(diff, allowed)...)
+	result.Problems = append(result.Problems, leaks...)
 	return result, r.runChecks(&result, config, staged, notes)
+}
+
+// patch asks git for the added lines in the form scan reads.
+var patch = []string{"-U0", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", "--diff-filter=d"}
+
+// scan reads what git prints as it comes: a first push has the whole history.
+func (r *repo) scan(allowed func(string) bool, args ...string) ([]Problem, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = r.cwd
+	var problem bytes.Buffer
+	cmd.Stderr = &problem
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	problems, scanErr := scan(out, allowed)
+	if err := cmd.Wait(); err != nil {
+		return nil, fmt.Errorf("git: %w: %s", err, strings.TrimSpace(problem.String()))
+	}
+	return problems, scanErr
+}
+
+// RunPush checks every commit that a push would publish, not only the last
+// state: what a later commit deletes still travels in the history. refs is what
+// git gives a pre-push hook, one "local sha remote sha" line per branch.
+func RunPush(cwd, remote string, refs io.Reader) (Result, error) {
+	result := Result{Push: true}
+	r, err := open(cwd)
+	if err != nil {
+		return result, err
+	}
+	raw, err := io.ReadAll(refs)
+	if err != nil {
+		return result, err
+	}
+	var leaving []string
+	known := []string{"--not", "--remotes=" + remote}
+	for _, line := range strings.Split(string(raw), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 4 {
+			continue
+		}
+		// A branch being deleted or created has a sha of zeros.
+		local, published := fields[len(fields)-3], fields[len(fields)-1]
+		if strings.Trim(local, "0") == "" {
+			continue
+		}
+		leaving = append(leaving, local)
+		if _, err := r.git("cat-file", "-e", published); err == nil {
+			known = append(known, published)
+		}
+	}
+	if len(leaving) == 0 {
+		return result, nil
+	}
+	config, err := r.config()
+	if err != nil {
+		return result, err
+	}
+	allowed := func(file string) bool { return matches(config.AllowSecrets, file) }
+	// A merge shows only what it changed by hand; its parents are read apart.
+	merges := "--diff-merges=remerge"
+	if _, err := r.git("log", "-1", merges); err != nil {
+		merges = "--diff-merges=first-parent" // git before 2.35
+	}
+	history := func(options ...string) []string {
+		args := append([]string{"-c", "core.quotePath=false", "-c", "log.showRoot=true", "log", "--format=" + commitMark + "%h", merges}, options...)
+		return append(append(args, leaving...), known...)
+	}
+	names, err := r.git(history("--name-only", "--no-renames", "--diff-filter=d")...)
+	if err != nil {
+		return result, err
+	}
+	commit := ""
+	for _, name := range strings.Split(names, "\n") {
+		if after, ok := strings.CutPrefix(name, commitMark); ok {
+			commit = after
+		} else if name != "" && privateFile(name) && !allowed(name) {
+			result.Problems = append(result.Problems, Problem{What: "Archivo privado", Where: name + inCommit(commit), Fix: historyFix(commit)})
+		}
+	}
+	leaks, err := r.scan(allowed, history(append([]string{"-p"}, patch...)...)...)
+	result.Problems = append(result.Problems, leaks...)
+	return result, err
 }
 
 func (r *repo) runChecks(result *Result, config Config, staged []string, notes io.Writer) error {

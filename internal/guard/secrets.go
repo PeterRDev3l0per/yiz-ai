@@ -1,9 +1,12 @@
 package guard
 
 import (
+	"bufio"
+	"io"
 	"math"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -21,6 +24,11 @@ var secretShapes = []struct {
 	{"llave de GitHub", regexp.MustCompile(`\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40})`)},
 	{"llave de Slack", regexp.MustCompile(`\bxox[abeoprs]-[A-Za-z0-9-]{20}`)},
 	{"llave de Google", regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}`)},
+	{"llave de Hugging Face", regexp.MustCompile(`\bhf_[A-Za-z0-9]{34}`)},
+	{"llave de npm", regexp.MustCompile(`\bnpm_[A-Za-z0-9]{36}`)},
+	{"llave de GitLab", regexp.MustCompile(`\bglpat-[A-Za-z0-9_-]{20}`)},
+	{"llave de Telegram", regexp.MustCompile(`\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}`)},
+	{"sesión firmada (JWT)", regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{20,}`)},
 	{"llave de Stripe", regexp.MustCompile(`\b[rs]k_live_[0-9A-Za-z]{20}`)},
 }
 
@@ -28,8 +36,11 @@ var secretShapes = []struct {
 var (
 	modelKey   = regexp.MustCompile(`\b(sk-[A-Za-z0-9_-]{24,})`)
 	assignment = regexp.MustCompile(`(?i)(?:passw(?:or)?d|contrase[nñ]a|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)(?:key|value|[_-][a-z0-9_-]*|[0-9]+)?["']?\s*(?::=|=>|[:=])\s*["'` + "`" + `]([^"'` + "`" + `\s]{12,})["'` + "`" + `]`)
-	urlSecret  = regexp.MustCompile(`\b[a-z][a-z0-9+.-]*://[^/\s:@"']+:([^/\s:@"']{6,})@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)`)
-	sample     = regexp.MustCompile(`(?i)example|ejemplo|sample|dummy|fake|placeholder|changeme|change-me|your[_-]|tu[_-]|xxxx|\*\*\*|\.\.\.|^[<$%{]|\$\{|\{\{`)
+	// settingLine is an assignment without quotes that takes the whole line, as
+	// in .env and YAML files. With spaces around "=" it would be code.
+	settingLine = regexp.MustCompile(`(?i)^\s*(?:-\s+)?(?:export\s+)?[a-z0-9_.-]*(?:passw(?:or)?d|contrase[nñ]a|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[a-z0-9_.-]*(?:=|:\s+)([a-z0-9+_!@#%^&*$-][a-z0-9+/_=!@#%^&*$~-]{11,})(?:\s|$)`)
+	urlSecret   = regexp.MustCompile(`\b[a-z][a-z0-9+.-]*://[^/\s:@"']+:([^/\s:@"']{6,})@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)`)
+	sample      = regexp.MustCompile(`(?i)example|ejemplo|sample|dummy|fake|placeholder|changeme|change-me|replace[_-]|your[_-]|tu[_-]|xxxx|\*\*\*|\.\.\.|^[<$%{]|\$\{|\{\{`)
 )
 
 // secretIn names the kind of secret in a line, or returns an empty string.
@@ -48,13 +59,15 @@ func secretIn(line string) string {
 		}
 	}
 	for _, m := range urlSecret.FindAllStringSubmatch(line, -1) {
-		if !sample.MatchString(m[1]) && !sample.MatchString(m[2]) && m[2] != "127.0.0.1" {
+		// A host without a dot is local or a container, where "app:app" is usual.
+		local := !strings.Contains(m[2], ".") || m[2] == "127.0.0.1"
+		if !sample.MatchString(m[1]) && !sample.MatchString(m[2]) && (!local || random(m[1])) {
 			return "contraseña dentro de una dirección"
 		}
 	}
-	for _, m := range assignment.FindAllStringSubmatch(line, -1) {
+	for _, m := range append(assignment.FindAllStringSubmatch(line, -1), settingLine.FindAllStringSubmatch(line, -1)...) {
 		if random(m[1]) {
-			return "contraseña o llave escrita en el código"
+			return "contraseña o llave escrita en el archivo"
 		}
 	}
 	return ""
@@ -93,21 +106,36 @@ func privateFile(name string) bool {
 	case ".p12", ".pfx", ".jks", ".keystore":
 		return true
 	}
-	return base == "id_rsa" || base == "id_ed25519" || base == "id_ecdsa"
+	if strings.HasPrefix(base, "client_secret") && path.Ext(base) == ".json" {
+		return true
+	}
+	return slices.Contains([]string{"id_rsa", "id_ed25519", "id_ecdsa", "credentials.json", ".netrc", ".pgpass"}, base)
 }
 
 var hunk = regexp.MustCompile(`^@@ -\S+ \+(\d+)`)
 
-// scan reads a `git diff -U0` and reports what must not be committed.
-func scan(diff string, allowed func(string) bool) []Problem {
+// commitMark starts the line that names each commit in the log scan reads.
+const commitMark = "\x01"
+
+// scan reads the output of `git diff -U0`, or of a log with patches, and
+// reports what must not leave this machine.
+func scan(diff io.Reader, allowed func(string) bool) ([]Problem, error) {
 	var problems []Problem
-	file, number, header := "", 0, false
+	commit, file, number, header := "", "", 0, false
 	add := func(what, fix string) {
-		problems = append(problems, Problem{What: what, Where: file + ":" + strconv.Itoa(number), Fix: fix})
+		problems = append(problems, Problem{What: what, Where: file + ":" + strconv.Itoa(number) + inCommit(commit), Fix: fix})
 	}
-	for _, line := range strings.Split(diff, "\n") {
+	lines := bufio.NewReader(diff)
+	for {
+		line, err := lines.ReadString('\n')
+		if err != nil && err != io.EOF {
+			return nil, err
+		}
+		line = strings.TrimSuffix(line, "\n")
 		switch {
-		case strings.HasPrefix(line, "diff --git "):
+		case strings.HasPrefix(line, commitMark):
+			commit, file, header = line[1:], "", true
+		case strings.HasPrefix(line, "diff --git "), strings.HasPrefix(line, "diff --cc "):
 			file, header = "", true
 		case header && strings.HasPrefix(line, "+++ "):
 			file = strings.TrimPrefix(strings.TrimSuffix(line[4:], "\t"), "b/")
@@ -119,12 +147,29 @@ func scan(diff string, allowed func(string) bool) []Problem {
 		case !header && strings.HasPrefix(line, "+"):
 			text := strings.TrimSuffix(line[1:], "\r")
 			if kind := secretIn(text); kind != "" && !allowed(file) {
-				add("Dato secreto ("+kind+")", "Quítalo del código y guárdalo fuera del repositorio. Si es un ejemplo, agrega en esa línea: "+allowMark)
-			} else if strings.HasPrefix(text, "<<<<<<< ") || strings.HasPrefix(text, ">>>>>>> ") {
+				fix := "Quítalo del código y guárdalo fuera del repositorio. Si es un ejemplo, agrega en esa línea: " + allowMark
+				if commit != "" {
+					fix = historyFix(commit)
+				}
+				add("Dato secreto ("+kind+")", fix)
+			} else if commit == "" && (strings.HasPrefix(text, "<<<<<<< ") || strings.HasPrefix(text, ">>>>>>> ")) {
 				add("Marca de un conflicto sin resolver", "Elige qué versión se queda y borra las marcas <<<<<<<, ======= y >>>>>>>.")
 			}
 			number++
 		}
+		if err == io.EOF {
+			return problems, nil
+		}
 	}
-	return problems
+}
+
+func inCommit(commit string) string {
+	if commit == "" {
+		return ""
+	}
+	return " (commit " + commit + ")"
+}
+
+func historyFix(commit string) string {
+	return "Todavía no sale de tu equipo. Quítalo del historial antes de subir, con: git rebase -i " + commit + "^. Si ya se compartió, cámbialo en el servicio. Si es un ejemplo, agrega el archivo a allow_secrets en " + ConfigPath + "."
 }

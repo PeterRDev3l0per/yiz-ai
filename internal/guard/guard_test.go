@@ -42,10 +42,45 @@ func TestSecretsAreRecognisedAndSamplesAreNot(t *testing.T) {
 	}
 }
 
+// Every shape that got through on 2026-12-30, and what looks like it.
+func TestSecretsWithoutQuotesAndServiceKeys(t *testing.T) {
+	random := "q8Zt3Lw9" + "Vb2Nc7Xk4Rm6Pj1Hd5Gs0Fa"
+	for line, secret := range map[string]bool{
+		"DB_PASSWORD=" + random:                                           true,
+		"export STRIPE_SECRET=" + random + " # x":                         true,
+		"  db_password: " + random:                                        true,
+		"- API_TOKEN=" + random:                                           true,
+		"eyJhbGciOiJIUzI1NiJ9" + ".eyJzdWIiOiIxMjM0NTY3ODkwIn0." + random: true,
+		"hf_" + random + "abc":                                            true,
+		"npm_" + random + "abcde":                                         true,
+		"glpat-" + random[:20]:                                            true,
+		"bot 123456789:AA" + random + "ab":                                true,
+
+		"postgres://app:" + random + "@db:5432/app": true,
+		"postgres://app:app_password@db:5432/app":   false,
+
+		"DB_PASSWORD=${DB_PASSWORD_2025}":          false,
+		"DB_PASSWORD=your-password-1234":           false,
+		"JWT_SECRET=replace-with-32-random-chars1": false,
+		"API_TOKEN=": false,
+		"token = createSessionToken12(user, time9)": false,
+		"token: sessionToken12Value,":               false,
+		"api_key: string":                           false,
+		"max_tokens: 128000":                        false,
+		"PASSWORD_FILE=/run/secrets/db_password_1":  false,
+		"token := next9TokenValue2":                 false,
+		"npm_config_registry=https://registry.x":    false,
+	} {
+		if got := secretIn(line); (got != "") != secret {
+			t.Errorf("secretIn(%q) = %q, want secret %v", line, got, secret)
+		}
+	}
+}
+
 func TestPrivateFiles(t *testing.T) {
 	for name, private := range map[string]bool{
 		".env": true, "api/.env.production": true, ".env.example": false, "id_ed25519": true, "id_ed25519.pub": false,
-		"cert.p12": true, "environment.ts": false, "docs/env.md": false,
+		"cert.p12": true, "gcp/credentials.json": true, "client_secret_12.json": true, ".netrc": true, "environment.ts": false, "docs/env.md": false,
 	} {
 		if privateFile(name) != private {
 			t.Errorf("privateFile(%q) = %v", name, !private)
@@ -89,6 +124,15 @@ func (p project) try(args ...string) (string, error) {
 	cmd.Dir = p.dir
 	out, err := cmd.CombinedOutput()
 	return string(out), err
+}
+
+func (p project) head(args ...string) string {
+	p.t.Helper()
+	out, err := p.try(append(append([]string{"rev-parse"}, args...), "HEAD")...)
+	if err != nil {
+		p.t.Fatal(out)
+	}
+	return strings.TrimSpace(out)
 }
 
 func (p project) write(name, content string) {
@@ -317,6 +361,140 @@ func TestHookStopsRealCommitsAndKeepsTheOneThatWasThere(t *testing.T) {
 	p.write(".git/hooks/pre-commit", "#!/usr/bin/env python3\nprint(1)\n")
 	if _, err := Enable(p.dir); err == nil {
 		t.Fatal("a Python hook was edited")
+	}
+}
+
+// A commit made with --no-verify, or before the guard was on, is checked on its
+// way out, with every commit of the push and not only the last state.
+func TestPushStopsSecretsInTheHistory(t *testing.T) {
+	p := newProject(t)
+	remote := t.TempDir()
+	p.git("init", "-q", "--bare", remote)
+	p.git("remote", "add", "origin", remote)
+	p.write("viejo.txt", "id = "+awsKey+"\n")
+	p.git("add", ".")
+	p.git("commit", "-qm", "already published")
+	p.git("push", "-q", "origin", "HEAD:main")
+
+	p.write("a.txt", "uno\nid = "+awsKey+"\n")
+	p.write("cert.p12", "")
+	p.git("add", ".")
+	p.git("commit", "-qm", "leak")
+	leak := p.head("--short")
+	p.write("a.txt", "uno\n")
+	p.git("rm", "-qf", "cert.p12")
+	p.git("add", ".")
+	p.git("commit", "-qm", "clean")
+
+	push := func(refs string) []Problem {
+		t.Helper()
+		result, err := RunPush(p.dir, "origin", strings.NewReader(refs))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result.Problems
+	}
+	zero := strings.Repeat("0", 40)
+	refs := "refs/heads/x " + p.head() + " refs/heads/x " + zero + "\n"
+	problems := push(refs)
+	var where []string
+	for _, problem := range problems {
+		where = append(where, problem.Where)
+		if strings.Contains(problem.What+problem.Fix, awsKey) || !strings.Contains(problem.Fix, leak) {
+			t.Errorf("problem = %+v", problem)
+		}
+	}
+	if got, want := strings.Join(where, " | "), "cert.p12 (commit "+leak+") | a.txt:2 (commit "+leak+")"; got != want {
+		t.Fatalf("problems at %q, want %q", got, want)
+	}
+	if problems := push("(delete) " + zero + " refs/heads/x " + p.head() + "\n"); len(problems) != 0 {
+		t.Fatalf("deleting a branch was stopped: %+v", problems)
+	}
+	if problems := push(""); len(problems) != 0 {
+		t.Fatalf("an empty push was stopped: %+v", problems)
+	}
+	p.write(ConfigPath, `{"checks":[],"allow_secrets":["a.txt","cert.p12"]}`)
+	if problems := push(refs); len(problems) != 0 {
+		t.Fatalf("allowed files still stop the push: %+v", problems)
+	}
+}
+
+// What a merge adds by hand is in neither of its parents.
+func TestPushReadsWhatAMergeAddsByHand(t *testing.T) {
+	p := newProject(t)
+	p.write("a.txt", "a\n")
+	p.git("add", ".")
+	p.git("commit", "-qm", "a")
+	base := p.head()
+	p.git("checkout", "-qb", "otra")
+	p.write("b.txt", "b\n")
+	p.git("add", ".")
+	p.git("commit", "-qm", "b")
+	p.git("checkout", "-q", "-")
+	p.git("merge", "-q", "--no-ff", "--no-commit", "otra")
+	p.write("b.txt", "b\nid = "+awsKey+"\n")
+	p.write(".env", "A=1\n")
+	p.git("add", ".")
+	p.git("commit", "-qm", "merge")
+	result, err := RunPush(p.dir, "origin", strings.NewReader("refs/heads/x "+p.head()+" refs/heads/x "+base+"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Problems) != 2 || !strings.HasPrefix(result.Problems[0].Where, ".env ") || !strings.HasPrefix(result.Problems[1].Where, "b.txt:2 ") {
+		t.Fatalf("problems = %+v", result.Problems)
+	}
+}
+
+func TestPushHookPassesItsInputToTheOneThatWasThere(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stub program is a shell script")
+	}
+	p := newProject(t)
+	bin, remote := t.TempDir(), t.TempDir()
+	stub := "#!/bin/sh\n[ \"$2\" = push ] || exit 0\n[ \"$3\" = origin ] || exit 9\nif grep -q refs/heads/malo; then exit 1; fi\n"
+	if err := os.WriteFile(filepath.Join(bin, "yiz-ai"), []byte(stub), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	p.git("init", "-q", "--bare", remote)
+	p.git("remote", "add", "origin", remote)
+	previous := "#!/bin/sh\ncat > visto\n"
+	p.write(".git/hooks/pre-push", previous)
+	if err := os.Chmod(filepath.Join(p.dir, ".git/hooks/pre-push"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if status, err := Enable(p.dir); err != nil || !status.On {
+		t.Fatalf("Enable = %+v, %v", status, err)
+	}
+	p.write("a.txt", "a\n")
+	p.git("add", "a.txt")
+	p.git("commit", "-qm", "a")
+	if out, err := p.try("push", "-q", "origin", "HEAD:malo"); err == nil {
+		t.Fatalf("the push went through: %s", out)
+	}
+	p.git("push", "-q", "origin", "HEAD:refs/heads/bueno")
+	if seen := p.read("visto"); !strings.Contains(seen, "refs/heads/bueno") || strings.Count(seen, "\n") != 1 {
+		t.Fatalf("the previous hook read %q", seen)
+	}
+
+	// With one of the two hooks gone the guard is not on, and "on" repairs it.
+	if err := os.Remove(filepath.Join(p.dir, ".git/hooks/pre-commit")); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := Inspect(p.dir); status.On {
+		t.Fatal("half a guard counts as on")
+	}
+	if status, err := Enable(p.dir); err != nil || !status.On {
+		t.Fatalf("Enable = %+v, %v", status, err)
+	}
+	if hook := p.read(".git/hooks/pre-push"); strings.Count(hook, blockStart) != 1 {
+		t.Fatalf("hook =\n%s", hook)
+	}
+	if err := Disable(p.dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := p.read(".git/hooks/pre-push"); got != previous {
+		t.Fatalf("hook after off =\n%s", got)
 	}
 }
 

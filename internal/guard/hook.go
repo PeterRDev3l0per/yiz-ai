@@ -14,18 +14,36 @@ const (
 	blockEnd   = "# <<< yiz-ai guardia <<<"
 )
 
-// block is what the guard adds to the hook. Without yiz-ai the commit goes on
-// with a warning: removing the program must not lock a repository.
-const block = blockStart + `
+// hooks are the lines the guard adds to each hook. Without yiz-ai git goes on
+// with a warning: removing the program must not lock a repository. The push
+// hook gives its input back, because the hook that was there may read it too.
+var hooks = []struct{ name, block string }{
+	{"pre-commit", blockStart + `
 if command -v yiz-ai >/dev/null 2>&1; then
   yiz-ai guardia || exit 1
 else
   echo "guardia: yiz-ai no está instalado; este commit no se revisó." >&2
 fi
-` + blockEnd + "\n"
+` + blockEnd + "\n"},
+	{"pre-push", blockStart + `
+if command -v yiz-ai >/dev/null 2>&1; then
+  yiz_refs=$(cat)
+  printf '%s\n' "$yiz_refs" | yiz-ai guardia push "$@" || exit 1
+  if [ -n "$yiz_refs" ]; then
+    exec <<YIZ_REFS
+$yiz_refs
+YIZ_REFS
+  else
+    exec </dev/null
+  fi
+else
+  echo "guardia: yiz-ai no está instalado; lo que subes no se revisó." >&2
+fi
+` + blockEnd + "\n"},
+}
 
-// hookPath is the pre-commit file git runs in this repository.
-func (r *repo) hookPath() (string, error) {
+// hookPath is the file git runs for a hook in this repository.
+func (r *repo) hookPath(name string) (string, error) {
 	dir, err := r.git("rev-parse", "--git-path", "hooks")
 	if err != nil {
 		return "", err
@@ -38,13 +56,13 @@ func (r *repo) hookPath() (string, error) {
 	if filepath.Base(dir) == "_" && filepath.Base(filepath.Dir(dir)) == ".husky" {
 		dir = filepath.Dir(dir)
 	}
-	return filepath.Join(dir, "pre-commit"), nil
+	return filepath.Join(dir, name), nil
 }
 
 // Status describes the guard of a repository.
 type Status struct {
+	// On is true when both hooks, commit and push, call the guard.
 	On     bool
-	Hook   string
 	Checks []Check
 	// Created says that this call wrote ConfigPath.
 	Created bool
@@ -60,19 +78,32 @@ func Inspect(cwd string) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	hook, err := r.hookPath()
+	status := Status{On: true, Checks: config.Checks}
+	for _, hook := range hooks {
+		_, raw, err := r.readHook(hook.name)
+		if err != nil {
+			return Status{}, err
+		}
+		status.On = status.On && strings.Contains(raw, blockStart)
+	}
+	return status, nil
+}
+
+// readHook returns the path and the content of a hook, empty when it is missing.
+func (r *repo) readHook(name string) (string, string, error) {
+	path, err := r.hookPath(name)
 	if err != nil {
-		return Status{}, err
+		return "", "", err
 	}
-	raw, err := os.ReadFile(hook)
+	raw, err := os.ReadFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return Status{}, err
+		return "", "", err
 	}
-	return Status{On: strings.Contains(string(raw), blockStart), Hook: hook, Checks: config.Checks}, nil
+	return path, string(raw), nil
 }
 
 // Enable turns the guard on: it writes the commands it found, so the project
-// keeps them, and adds its lines to the hook without touching what is there.
+// keeps them, and adds its lines to the hooks without touching what is there.
 // With nothing found there is no file, and later commits look again.
 func Enable(cwd string) (Status, error) {
 	status, err := Inspect(cwd)
@@ -100,48 +131,67 @@ func Enable(cwd string) (Status, error) {
 	if status.On {
 		return status, nil
 	}
-	raw, err := os.ReadFile(status.Hook)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return Status{}, err
-	}
-	first, rest := "#!/bin/sh\n", string(raw)
-	if strings.HasPrefix(rest, "#!") {
-		line, after, _ := strings.Cut(rest, "\n")
-		if !strings.Contains(line, "sh") {
-			return Status{}, fmt.Errorf("%s no es un script de shell. Agrega ahí una llamada a: yiz-ai guardia", status.Hook)
+	pending := map[string]string{}
+	for _, hook := range hooks {
+		path, content, err := r.readHook(hook.name)
+		if err != nil {
+			return Status{}, err
 		}
-		first, rest = line+"\n", after
+		if strings.Contains(content, blockStart) {
+			continue
+		}
+		first, rest := "#!/bin/sh\n", content
+		if strings.HasPrefix(rest, "#!") {
+			line, after, _ := strings.Cut(rest, "\n")
+			if !strings.Contains(line, "sh") {
+				return Status{}, fmt.Errorf("%s no es un script de shell. Agrega ahí una llamada a: yiz-ai guardia", path)
+			}
+			first, rest = line+"\n", after
+		}
+		pending[path] = first + hook.block + rest
 	}
-	if err := os.MkdirAll(filepath.Dir(status.Hook), 0o755); err != nil {
-		return Status{}, err
-	}
-	if err := writeHook(status.Hook, first+block+rest); err != nil {
-		return Status{}, err
+	for path, content := range pending {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return Status{}, err
+		}
+		if err := writeHook(path, content); err != nil {
+			return Status{}, err
+		}
 	}
 	status.On = true
 	return status, nil
 }
 
-// Disable removes the guard's lines, and the hook when nothing else is left.
+// Disable removes the guard's lines, and each hook when nothing else is left.
 // The project's configuration stays.
 func Disable(cwd string) error {
-	status, err := Inspect(cwd)
-	if err != nil || !status.On {
-		return err
-	}
-	raw, err := os.ReadFile(status.Hook)
+	r, err := open(cwd)
 	if err != nil {
 		return err
 	}
-	before, rest, _ := strings.Cut(string(raw), blockStart)
-	_, after, closed := strings.Cut(rest, blockEnd+"\n")
-	if !closed {
-		return fmt.Errorf("el bloque del guardia en %s está incompleto. Bórralo a mano", status.Hook)
+	for _, hook := range hooks {
+		path, content, err := r.readHook(hook.name)
+		if err != nil {
+			return err
+		}
+		before, rest, found := strings.Cut(content, blockStart)
+		if !found {
+			continue
+		}
+		_, after, closed := strings.Cut(rest, blockEnd+"\n")
+		if !closed {
+			return fmt.Errorf("el bloque del guardia en %s está incompleto. Bórralo a mano", path)
+		}
+		if strings.TrimSpace(after) == "" && strings.TrimSpace(before) == "#!/bin/sh" {
+			err = os.Remove(path)
+		} else {
+			err = writeHook(path, before+after)
+		}
+		if err != nil {
+			return err
+		}
 	}
-	if strings.TrimSpace(after) == "" && strings.TrimSpace(before) == "#!/bin/sh" {
-		return os.Remove(status.Hook)
-	}
-	return writeHook(status.Hook, before+after)
+	return nil
 }
 
 // writeHook keeps the hook executable; git ignores the ones that are not.

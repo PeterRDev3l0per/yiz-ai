@@ -25,8 +25,8 @@ COMANDOS
   preferencias [iniciar]
                Muestra tus reglas y skills de ~/yiz, o crea esa carpeta
   guardia [on|off|status]
-               Revisa los cambios listos para commit, o lo enciende o apaga
-               en este proyecto
+               Revisa los cambios listos para commit, o enciende o apaga en
+               este proyecto la revisión de cada commit y cada push
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]
