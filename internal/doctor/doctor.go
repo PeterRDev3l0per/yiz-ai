@@ -11,6 +11,7 @@ const (
 	CheckInstalledAssetVersion CheckID = "installed:asset_version"
 	CheckBrainReachable        CheckID = "yiz-brain:reachable"
 	CheckDiskSpace             CheckID = "disk:space"
+	CheckPanel                 CheckID = "panel"
 	CheckOpenCodeProfile       CheckID = "opencode:managed_profile"
 )
 
@@ -36,6 +37,7 @@ const (
 	RemedyRepairState        RemedyID = "repair-state"
 	RemedyInspectStateAccess RemedyID = "inspect-state-access"
 	RemedySync               RemedyID = "sync"
+	RemedyStartPanel         RemedyID = "start-panel"
 	RemedyEditShellPath      RemedyID = "edit-shell-path"
 	RemedyReorderPath        RemedyID = "reorder-path"
 	RemedyStartBrain         RemedyID = "start-yiz-brain"
@@ -103,6 +105,8 @@ func NewRemedy(id RemedyID, description string) *Remedy {
 	case RemedySync:
 		r.Category, r.ActionMode, r.Eligible = RemedyCategoryConfiguration, ActionConfirmation, true
 		r.EligibilityReason = "requires managed state and existing sync safeguards"
+	case RemedyStartPanel:
+		r.Category, r.EligibilityReason = RemedyCategoryService, "the owner decides when the panel runs"
 	case RemedyStartBrain, RemedyInspectBrain:
 		r.Category, r.EligibilityReason = RemedyCategoryService, "external process and log ownership is unknown"
 	case RemedyFreeDiskSpace:

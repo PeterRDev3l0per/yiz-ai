@@ -22,6 +22,8 @@ COMANDOS
   doctor       Revisa que todo esté en su lugar
   compact [auto|10-100]
                Muestra o cambia cuándo se compacta la conversación
+  panel [on|off|status]
+               Abre tu panel en vivo, lo enciende o lo apaga
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

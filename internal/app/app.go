@@ -84,7 +84,9 @@ func RunArgs(args []string, stdout io.Writer) error {
 		case "codegraph":
 			return cli.RunCodeGraph(args[1:], stdout)
 		case "statusline":
-			return cli.RunStatusLine(os.Stdin, stdout)
+			return cli.RunStatusLine(os.Stdin, stdout, Version)
+		case "panel":
+			return cli.RunPanel(args[1:], Version, stdout)
 		case "compact":
 			return cli.RunCompact(args[1:], stdout)
 		case "install":
@@ -217,6 +219,13 @@ func RunArgs(args []string, stdout io.Writer) error {
 		} else {
 			_, _ = fmt.Fprint(stdout, verify.RenderReport(installResult.Verify))
 			_, _ = fmt.Fprint(stdout, cli.RenderInstallManualActions(installResult))
+			if home, err := appUserHomeDir(); err == nil {
+				if err := cli.StartPanel(home, Version); err != nil {
+					_, _ = fmt.Fprintf(stdout, "El panel no arrancó: %v. Inténtalo con: yiz-ai panel\n", err)
+				} else {
+					_, _ = fmt.Fprintln(stdout, "Mira tu trabajo en vivo con: yiz-ai panel")
+				}
+			}
 		}
 
 		return nil
@@ -244,6 +253,9 @@ func runUninstall(args []string, stdout io.Writer) error {
 	result, err := cli.RunUninstall(args, stdout)
 	if result.Manifest.ID != "" {
 		_, _ = fmt.Fprintln(stdout, cli.RenderUninstallReport(result))
+		if home, homeErr := appUserHomeDir(); homeErr == nil && err == nil {
+			err = cli.RemovePanelIfUnused(home)
+		}
 	}
 	return err
 }
@@ -580,6 +592,9 @@ func tuiExecuteWithSDK(
 		}
 	}
 
+	if execResult.Err == nil {
+		_ = cli.StartPanel(homeDir, Version) // the last screen says how to open it
+	}
 	return execResult
 }
 
@@ -685,7 +700,11 @@ func tuiUninstall(homeDir string) tui.UninstallFunc {
 		if err != nil {
 			return componentuninstall.Result{}, fmt.Errorf("resolve workspace directory: %w", err)
 		}
-		return cli.RunUninstallWithSelection(homeDir, workspaceDir, agentIDs, componentIDs)
+		result, err := cli.RunUninstallWithSelection(homeDir, workspaceDir, agentIDs, componentIDs)
+		if err == nil {
+			err = cli.RemovePanelIfUnused(homeDir)
+		}
+		return result, err
 	}
 }
 
@@ -695,7 +714,11 @@ func tuiUninstallWithBrainScope(homeDir string) tui.UninstallWithBrainScopeFunc 
 		if err != nil {
 			return componentuninstall.Result{}, fmt.Errorf("resolve workspace directory: %w", err)
 		}
-		return cli.RunUninstallWithSelectionAndBrainScope(homeDir, workspaceDir, agentIDs, componentIDs, brainScope)
+		result, err := cli.RunUninstallWithSelectionAndBrainScope(homeDir, workspaceDir, agentIDs, componentIDs, brainScope)
+		if err == nil {
+			err = cli.RemovePanelIfUnused(homeDir)
+		}
+		return result, err
 	}
 }
 

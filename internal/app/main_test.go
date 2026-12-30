@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
@@ -14,5 +15,7 @@ func TestMain(m *testing.M) {
 	catalog.OfferAgentsForTest(model.AgentClaudeCode, model.AgentOpenCode, model.AgentGeminiCLI, model.AgentCodex)
 	// yiz-brain is "present" whatever the machine running the tests has.
 	brain.BrainLookPath = func(name string) (string, error) { return "/usr/local/bin/" + name, nil }
+	// The installer must not start a real panel from a test.
+	cli.StartPanel = func(string, string) error { return nil }
 	os.Exit(m.Run())
 }

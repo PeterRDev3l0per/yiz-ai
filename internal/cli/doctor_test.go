@@ -1020,8 +1020,9 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
   [ok]  installed:asset_version        el estado no registra la versión instalada — se omite la revisión
   [ok]  yiz-brain:reachable            yiz-brain MCP (stdio) respondió el saludo initialize con la configuración guardada: %s
   [ok]  disk:space                     1024 MB libres en el disco de %s
+  [ok]  panel                          El panel está apagado. Para encenderlo: yiz-ai panel on
 
-Resumen: 8 correctas, 0 fallidas, 0 avisos
+Resumen: 9 correctas, 0 fallidas, 0 avisos
 Estado:  correcto
 `, configPath, filepath.Join(homeDir, ".yiz-ai"))
 	if got := buf.String(); got != want {

@@ -69,6 +69,8 @@ func renderCompleteSuccess(data CompletePayload) string {
 	b.WriteString(styles.UnselectedStyle.Render("  2. Describe el cambio que quieres"))
 	b.WriteString("\n")
 	b.WriteString(styles.UnselectedStyle.Render("  3. Si es pequeño lo hace directo; si es grande, lleva bitácora"))
+	b.WriteString("\n")
+	b.WriteString(styles.UnselectedStyle.Render("  4. Míralo en vivo en tu panel: yiz-ai panel"))
 	b.WriteString("\n\n")
 
 	if data.GGAInstalled {

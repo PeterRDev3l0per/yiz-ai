@@ -10,6 +10,7 @@ import (
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/claude"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/statusline"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/panel"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
@@ -19,16 +20,24 @@ const maxStatusInput = 1 << 20
 
 // RunStatusLine draws the line for the data Claude Code sends. It never fails:
 // an error here would be shown in every session.
-func RunStatusLine(stdin io.Reader, stdout io.Writer) error {
+func RunStatusLine(stdin io.Reader, stdout io.Writer, version string) error {
 	raw, _ := io.ReadAll(io.LimitReader(stdin, maxStatusInput))
 	width, _ := strconv.Atoi(os.Getenv("COLUMNS"))
 	ready := false
-	if home, err := os.UserHomeDir(); err == nil {
+	home, err := os.UserHomeDir()
+	if err == nil {
 		_, err = os.Stat(state.Path(home))
 		ready = err == nil
 	}
-	_, err := fmt.Fprintln(stdout, statusline.Render(raw, ready, width, time.Now()))
-	return err
+	if _, err := fmt.Fprintln(stdout, statusline.Render(raw, ready, width, time.Now())); err != nil {
+		return err
+	}
+	// The line is already on screen: the panel never delays or breaks it.
+	if ready {
+		_ = panel.SaveStatus(home, raw, time.Now())
+		panel.Check(home, version, time.Now())
+	}
+	return nil
 }
 
 // RunCompact shows or changes the point where Claude Code compacts.
