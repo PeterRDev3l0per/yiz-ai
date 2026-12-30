@@ -232,7 +232,7 @@ func RenderDependencyReport(report DependencyReport) string {
 	b.WriteString("Dependencies:\n")
 
 	for _, dep := range report.Dependencies {
-		status := "NOT FOUND"
+		status := "NO ENCONTRADA"
 		marker := "x"
 		if dep.Installed {
 			marker = "v"
@@ -244,20 +244,20 @@ func RenderDependencyReport(report DependencyReport) string {
 
 		suffix := ""
 		if !dep.Installed && dep.Required {
-			suffix = " (required)"
+			suffix = " (requerida)"
 		} else if !dep.Required {
-			suffix = " (optional)"
+			suffix = " (opcional)"
 		}
 
 		b.WriteString(fmt.Sprintf("  %s: %s %s%s\n", dep.Name, marker, status, suffix))
 	}
 
 	if len(report.MissingRequired) > 0 {
-		b.WriteString(fmt.Sprintf("Missing required: %s\n", strings.Join(report.MissingRequired, ", ")))
+		b.WriteString(fmt.Sprintf("Faltan (requeridas): %s\n", strings.Join(report.MissingRequired, ", ")))
 	}
 
 	if len(report.MissingOptional) > 0 {
-		b.WriteString(fmt.Sprintf("Missing optional: %s\n", strings.Join(report.MissingOptional, ", ")))
+		b.WriteString(fmt.Sprintf("Faltan (opcionales): %s\n", strings.Join(report.MissingOptional, ", ")))
 	}
 
 	return strings.TrimRight(b.String(), "\n")

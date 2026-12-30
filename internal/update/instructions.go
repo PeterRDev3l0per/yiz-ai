@@ -12,7 +12,7 @@ func updateHint(tool ToolInfo, profile system.PlatformProfile) string {
 	case "gga":
 		return ggaHint(profile)
 	case "opencode-subagent-statusline", "opencode-sdd-engram-manage":
-		return "yiz-ai upgrade updates ~/.config/opencode npm deps, clears this plugin's @latest cache, then requires OpenCode restart/reload"
+		return "yiz-ai upgrade actualiza las dependencias npm de ~/.config/opencode, borra la caché @latest de este plugin y requiere reiniciar OpenCode"
 	default:
 		return ""
 	}
@@ -29,5 +29,5 @@ func ggaHint(profile system.PlatformProfile) string {
 	if profile.PackageManager == "brew" && homebrewPackageInstalled("gga") {
 		return "brew upgrade gga"
 	}
-	return "See https://github.com/Gentleman-Programming/gentleman-guardian-angel"
+	return "Consulta https://github.com/Gentleman-Programming/gentleman-guardian-angel"
 }

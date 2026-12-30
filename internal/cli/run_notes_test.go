@@ -10,11 +10,11 @@ import (
 )
 
 func TestWithPostInstallNotesAddsGGANextSteps(t *testing.T) {
-	report := verify.Report{Ready: true, FinalNote: "You're ready."}
+	report := verify.Report{Ready: true, FinalNote: "Todo listo."}
 	resolved := planner.ResolvedPlan{OrderedComponents: []model.ComponentID{model.ComponentGGA}}
 
 	updated := withPostInstallNotes(report, resolved, false)
-	if !strings.Contains(updated.FinalNote, "GGA is now installed globally") {
+	if !strings.Contains(updated.FinalNote, "GGA quedó instalado de forma global") {
 		t.Fatalf("FinalNote missing GGA global install note: %q", updated.FinalNote)
 	}
 	if !strings.Contains(updated.FinalNote, "gga init") || !strings.Contains(updated.FinalNote, "gga install") {
@@ -23,11 +23,11 @@ func TestWithPostInstallNotesAddsGGANextSteps(t *testing.T) {
 }
 
 func TestWithPostInstallNotesOmitsGGANextStepsWhenInstallDeferred(t *testing.T) {
-	report := verify.Report{Ready: true, FinalNote: "You're ready."}
+	report := verify.Report{Ready: true, FinalNote: "Todo listo."}
 	resolved := planner.ResolvedPlan{OrderedComponents: []model.ComponentID{model.ComponentGGA}}
 
 	updated := withPostInstallNotes(report, resolved, true)
-	if strings.Contains(updated.FinalNote, "GGA is now installed globally") {
+	if strings.Contains(updated.FinalNote, "GGA quedó instalado de forma global") {
 		t.Fatalf("FinalNote claims GGA was installed although its install was deferred: %q", updated.FinalNote)
 	}
 }
@@ -39,7 +39,7 @@ func TestWithPostInstallNotesDoesNotChangeNonGGA(t *testing.T) {
 	t.Setenv("GOBIN", gobin)
 	t.Setenv("PATH", gobin)
 
-	report := verify.Report{Ready: true, FinalNote: "You're ready."}
+	report := verify.Report{Ready: true, FinalNote: "Todo listo."}
 	resolved := planner.ResolvedPlan{OrderedComponents: []model.ComponentID{model.ComponentBrain}}
 
 	updated := withPostInstallNotes(report, resolved, false)

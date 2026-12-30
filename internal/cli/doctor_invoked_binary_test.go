@@ -61,7 +61,7 @@ func TestCheckOneTool_YizAIFlagsWhenInvokedDiffersFromPath(t *testing.T) {
 
 	got := checkOneTool("yiz-ai", nil)
 
-	if !strings.Contains(got.Detail, "differs") {
+	if !strings.Contains(got.Detail, "es distinto") {
 		t.Fatalf("Detail does not flag that the invoked build differs from the PATH copy: %q", got.Detail)
 	}
 }
@@ -81,7 +81,7 @@ func TestCheckOneTool_YizAISameExecutableAsPathIsNotFlagged(t *testing.T) {
 
 	got := checkOneTool("yiz-ai", nil)
 
-	if strings.Contains(got.Detail, "differs") {
+	if strings.Contains(got.Detail, "es distinto") {
 		t.Fatalf("Detail spuriously flags a mismatch when invoked == PATH-resolved: %q", got.Detail)
 	}
 }
@@ -104,7 +104,7 @@ func TestCheckOneTool_OtherToolsUnaffected(t *testing.T) {
 
 	got := checkOneTool("yiz-brain", nil)
 
-	want := "yiz-brain found at " + resolved
+	want := "yiz-brain encontrado en " + resolved
 	if got.Detail != want {
 		t.Fatalf("Detail = %q, want %q", got.Detail, want)
 	}
@@ -151,10 +151,10 @@ func TestCheckOneTool_YizAIDuplicatesStillNameInvokedExecutable(t *testing.T) {
 	if got.Status != CheckStatusWarn {
 		t.Fatalf("expected warn for duplicate copies, got %s: %s", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "2 copies found") {
+	if !strings.Contains(got.Detail, "2 copias en el PATH") {
 		t.Fatalf("duplicate detection message missing: %q", got.Detail)
 	}
-	if !strings.Contains(got.Detail, "invoked executable: "+invokedCopy) {
+	if !strings.Contains(got.Detail, "ejecutable invocado: "+invokedCopy) {
 		t.Fatalf("Detail dropped the invoked-executable clause on the duplicate branch: %q", got.Detail)
 	}
 	if got.Remedy == nil || got.Remedy.ID != doctor.RemedyRemoveDuplicates {
@@ -167,7 +167,7 @@ func TestCheckOneTool_YizAIDuplicatesStillNameInvokedExecutable(t *testing.T) {
 // there is no PATH-resolved copy to compare against, but the executable
 // currently running THIS doctor check is still independently derivable via
 // osExecutableDoctor. The clause must name it honestly, without fabricating
-// a "differs from the PATH-resolved copy" comparison that has nothing to
+// a "es distinto de la copia del PATH" comparison that has nothing to
 // compare against.
 func TestCheckOneTool_YizAINotFoundNamesInvokedExecutableWithoutComparison(t *testing.T) {
 	stubDoctorToolProbe(t)
@@ -184,13 +184,13 @@ func TestCheckOneTool_YizAINotFoundNamesInvokedExecutableWithoutComparison(t *te
 	if got.Status != CheckStatusFail {
 		t.Fatalf("expected fail, got %s: %s", got.Status, got.Detail)
 	}
-	if !strings.Contains(got.Detail, "not found in PATH") {
+	if !strings.Contains(got.Detail, "no está en el PATH") {
 		t.Fatalf("Detail dropped the not-found message: %q", got.Detail)
 	}
-	if !strings.Contains(got.Detail, "invoked executable: "+invokedCopy) {
+	if !strings.Contains(got.Detail, "ejecutable invocado: "+invokedCopy) {
 		t.Fatalf("Detail dropped the invoked-executable clause on the not-found branch: %q", got.Detail)
 	}
-	if strings.Contains(got.Detail, "differs") {
+	if strings.Contains(got.Detail, "es distinto") {
 		t.Fatalf("Detail fabricated a PATH-resolved comparison with nothing to compare against: %q", got.Detail)
 	}
 }
@@ -226,7 +226,7 @@ func TestCheckOneTool_YizAIExecutableUnresolvable(t *testing.T) {
 
 	got := checkOneTool("yiz-ai", []string{dir1, dir2})
 
-	if strings.Contains(got.Detail, "invoked executable") {
+	if strings.Contains(got.Detail, "ejecutable invocado") {
 		t.Fatalf("Detail fabricated an invoked-executable clause despite resolution failure: %q", got.Detail)
 	}
 }

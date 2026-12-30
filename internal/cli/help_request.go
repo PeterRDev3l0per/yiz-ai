@@ -35,6 +35,7 @@ func (e *helpRequestError) Error() string {
 func parseCommandFlags(fs *flag.FlagSet, args []string) error {
 	var usage bytes.Buffer
 	fs.SetOutput(&usage)
+	spanishUsage(fs)
 	err := fs.Parse(args)
 	if err == nil {
 		return nil
@@ -46,7 +47,18 @@ func parseCommandFlags(fs *flag.FlagSet, args []string) error {
 	if text == "" {
 		return err
 	}
-	return fmt.Errorf("%w — run `yiz-ai %s --help` for the supported flags:\n%s", err, fs.Name(), text)
+	return fmt.Errorf("%w — ejecuta `yiz-ai %s --help` para ver las opciones soportadas:\n%s", err, fs.Name(), text)
+}
+
+// spanishUsage replaces the flag package's English header. A command with its
+// own Usage keeps it.
+func spanishUsage(fs *flag.FlagSet) {
+	if fs.Usage == nil {
+		fs.Usage = func() {
+			fmt.Fprintf(fs.Output(), "Uso de %s:\n", fs.Name())
+			fs.PrintDefaults()
+		}
+	}
 }
 
 // writeHelpRequest answers a help request by printing the derived usage and
@@ -65,7 +77,7 @@ func writeHelpRequest(err error, stdout io.Writer) error {
 // block is not preceded by the same message its caller is about to report.
 func derivedUsageText(usage *bytes.Buffer) string {
 	text := usage.String()
-	if index := strings.Index(text, "Usage of "); index >= 0 {
+	if index := strings.Index(text, "Uso de "); index >= 0 {
 		text = text[index:]
 	}
 	return strings.TrimRight(text, "\n")

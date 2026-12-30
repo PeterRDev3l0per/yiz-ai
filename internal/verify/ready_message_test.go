@@ -12,8 +12,8 @@ func TestReadyMessageForCommandsNamesOnlyTheGivenCommands(t *testing.T) {
 		want     string
 	}{
 		{name: "no runnable commands falls back to the generic ready message", commands: nil, want: readyMessage},
-		{name: "single command", commands: []string{"opencode"}, want: "You're ready. Run `opencode` and start building."},
-		{name: "two commands", commands: []string{"claude", "opencode"}, want: "You're ready. Run `claude` or `opencode` and start building."},
+		{name: "single command", commands: []string{"opencode"}, want: "Todo listo. Ejecuta `opencode` y empieza."},
+		{name: "two commands", commands: []string{"claude", "opencode"}, want: "Todo listo. Ejecuta `claude` o `opencode` y empieza."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

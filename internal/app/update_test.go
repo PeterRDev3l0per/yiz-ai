@@ -33,15 +33,15 @@ func TestRunUpdate_ReturnsErrorWhenChecksFail(t *testing.T) {
 	if err == nil {
 		t.Fatal("runUpdate() error = nil, want non-nil")
 	}
-	if !strings.Contains(err.Error(), "update check failed for: yiz-brain") {
+	if !strings.Contains(err.Error(), "falló la búsqueda de actualizaciones de: yiz-brain") {
 		t.Fatalf("runUpdate() error = %v, want update check failure", err)
 	}
 
 	out := buf.String()
-	if strings.Contains(out, "All tools are up to date!") {
+	if strings.Contains(out, "Todas las herramientas están al día.") {
 		t.Fatalf("runUpdate() output incorrectly claimed tools are up to date:\n%s", out)
 	}
-	if !strings.Contains(out, "Update check incomplete") {
+	if !strings.Contains(out, "Búsqueda incompleta") {
 		t.Fatalf("runUpdate() output missing incomplete check warning:\n%s", out)
 	}
 }
@@ -82,7 +82,7 @@ func TestRunUpgrade_ReturnsErrorBeforeExecutingWhenAllChecksFail(t *testing.T) {
 	if err == nil {
 		t.Fatal("runUpgrade() error = nil, want non-nil")
 	}
-	if !strings.Contains(err.Error(), "update check failed for: yiz-brain") {
+	if !strings.Contains(err.Error(), "falló la búsqueda de actualizaciones de: yiz-brain") {
 		t.Fatalf("runUpgrade() error = %v, want update check failure", err)
 	}
 	if called {
@@ -90,10 +90,10 @@ func TestRunUpgrade_ReturnsErrorBeforeExecutingWhenAllChecksFail(t *testing.T) {
 	}
 
 	out := buf.String()
-	if !strings.Contains(out, "Update Check") {
+	if !strings.Contains(out, "Búsqueda de actualizaciones") {
 		t.Fatalf("runUpgrade() output missing check report:\n%s", out)
 	}
-	if strings.Contains(out, "All tools are up to date!") {
+	if strings.Contains(out, "Todas las herramientas están al día.") {
 		t.Fatalf("runUpgrade() output incorrectly claimed tools are up to date:\n%s", out)
 	}
 	if strings.Contains(out, "Upgrade\n") {
@@ -139,7 +139,7 @@ func TestPartialUpdateChecks(t *testing.T) {
 					err = runUpgrade(context.Background(), upgradeArgs{dryRun: command == "dry-run", noBackup: true}, system.DetectionResult{System: system.SystemInfo{Profile: profile}}, &out)
 				}
 				if command == "upgrade-failure" {
-					if err == nil || !strings.Contains(err.Error(), "upgrade failed for \"gga\"") {
+					if err == nil || !strings.Contains(err.Error(), "falló la actualización de \"gga\"") {
 						t.Fatalf("error = %v, want actual upgrade failure", err)
 					}
 				} else if err != nil {
@@ -153,18 +153,18 @@ func TestPartialUpdateChecks(t *testing.T) {
 					t.Fatalf("executor calls = %d, want %d", calls, wantCalls)
 				}
 				text := out.String()
-				for _, want := range []string{"[!!] yiz-brain", "check failed", "gga"} {
+				for _, want := range []string{"[!!] yiz-brain", "falló la consulta", "gga"} {
 					if !strings.Contains(text, want) {
 						t.Fatalf("missing %q in output:\n%s", want, text)
 					}
 				}
-				if healthyStatus == update.UpdateAvailable && !strings.Contains(text, "1 update(s) available. 1 check(s) failed.") {
+				if healthyStatus == update.UpdateAvailable && !strings.Contains(text, "1 actualización(es) disponibles. 1 consulta(s) fallaron.") {
 					t.Fatalf("missing mixed summary:\n%s", text)
 				}
-				if healthyStatus == update.UpToDate && !strings.Contains(text, "Update check incomplete") {
+				if healthyStatus == update.UpToDate && !strings.Contains(text, "Búsqueda incompleta") {
 					t.Fatalf("missing partial warning:\n%s", text)
 				}
-				if strings.Contains(text, "All tools are up to date!") {
+				if strings.Contains(text, "Todas las herramientas están al día.") {
 					t.Fatalf("misleading output:\n%s", text)
 				}
 			})

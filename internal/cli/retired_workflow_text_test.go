@@ -37,7 +37,7 @@ func TestCLIHelpShowsNoRetiredWorkflowText(t *testing.T) {
 // entry must still match, so the list can only shrink.
 var retiredWorkflowLiteralAllowlist = map[string]map[string]string{
 	"internal/cli/validate.go": {
-		"unsupported sdd-mode %q (valid: single, multi)": "unreachable validation of an install flag field nothing assigns",
+		"sdd-mode no soportado %q (válidos: single, multi)": "unreachable validation of an install flag field nothing assigns",
 	},
 	"internal/tui/model.go": {
 		"sdd-orchestrator": "legacy OpenCode coordinator key",

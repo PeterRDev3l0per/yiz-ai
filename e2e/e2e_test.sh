@@ -82,11 +82,11 @@ test_dry_run_output_format() {
     output=$($BINARY install --dry-run 2>&1) || true
 
     assert_output_contains "$output" "dry-run" "Output contains 'dry-run' marker"
-    assert_output_contains "$output" "Agents:" "Output contains 'Agents:' header"
+    assert_output_contains "$output" "Agentes:" "Output contains 'Agentes:' header"
     assert_output_contains "$output" "Persona:" "Output contains 'Persona:' header"
-    assert_output_contains "$output" "Preset:" "Output contains 'Preset:' header"
-    assert_output_contains "$output" "Components order:" "Output contains 'Components order:' header"
-    assert_output_contains "$output" "Platform decision:" "Output contains 'Platform decision:' header"
+    assert_output_contains "$output" "Paquete:" "Output contains 'Paquete:' header"
+    assert_output_contains "$output" "Orden de componentes:" "Output contains 'Orden de componentes:' header"
+    assert_output_contains "$output" "Decisión de plataforma:" "Output contains 'Decisión de plataforma:' header"
 }
 
 test_dry_run_platform_detection() {
@@ -94,7 +94,7 @@ test_dry_run_platform_detection() {
 
     output=$($BINARY install --dry-run 2>&1) || true
 
-    assert_output_contains "$output" "Platform decision" "Platform decision present in dry-run"
+    assert_output_contains "$output" "Decisión de plataforma" "Decisión de plataforma present in dry-run"
 }
 
 test_dry_run_detects_linux() {
@@ -155,7 +155,7 @@ test_dry_run_preset_minimal() {
 
     output=$($BINARY install --preset minimal --dry-run 2>&1) || true
 
-    assert_output_contains "$output" "Preset: minimal" "Shows minimal preset"
+    assert_output_contains "$output" "Paquete: minimal" "Shows minimal preset"
 }
 
 test_dry_run_preset_ecosystem() {
@@ -163,7 +163,7 @@ test_dry_run_preset_ecosystem() {
 
     output=$($BINARY install --preset ecosystem-only --dry-run 2>&1) || true
 
-    assert_output_contains "$output" "Preset: ecosystem-only" "Shows ecosystem-only preset"
+    assert_output_contains "$output" "Paquete: ecosystem-only" "Shows ecosystem-only preset"
 }
 
 test_dry_run_preset_full() {
@@ -171,7 +171,7 @@ test_dry_run_preset_full() {
 
     output=$($BINARY install --preset full-gentleman --dry-run 2>&1) || true
 
-    assert_output_contains "$output" "Preset: full-gentleman" "Shows full-gentleman preset"
+    assert_output_contains "$output" "Paquete: full-gentleman" "Shows full-gentleman preset"
 }
 
 test_dry_run_preset_custom() {
@@ -179,7 +179,7 @@ test_dry_run_preset_custom() {
 
     output=$($BINARY install --preset custom --dry-run 2>&1) || true
 
-    assert_output_contains "$output" "Preset: custom" "Shows custom preset"
+    assert_output_contains "$output" "Paquete: custom" "Shows custom preset"
 }
 
 # --- Category 1e: Preset component order validation ---
@@ -194,7 +194,7 @@ test_preset_minimal_components() {
     # The component list should contain yiz-brain
     assert_output_contains "$output" "yiz-brain" "Minimal preset includes yiz-brain"
     # Persona is excluded when the user selects custom.
-    assert_output_not_contains "$output" "Components order:.*persona" "Minimal + persona=custom excludes persona"
+    assert_output_not_contains "$output" "Orden de componentes:.*persona" "Minimal + persona=custom excludes persona"
 }
 
 test_preset_minimal_with_default_persona_includes_persona() {
@@ -205,7 +205,7 @@ test_preset_minimal_with_default_persona_includes_persona() {
     output=$($BINARY install --preset minimal --agent claude-code --dry-run 2>&1) || true
 
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
 
     assert_output_contains "$components_line" "brain" "Minimal includes yiz-brain"
     assert_output_contains "$components_line" "persona" "Minimal + default Gentleman persona includes persona"
@@ -220,7 +220,7 @@ test_preset_ecosystem_components() {
 
     # ecosystem-only (without persona) includes yiz-brain, skills, context7 and gga.
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
 
     assert_output_contains "$components_line" "brain" "Ecosystem includes yiz-brain"
     assert_output_contains "$components_line" "skills" "Ecosystem includes skills"
@@ -238,7 +238,7 @@ test_preset_full_with_custom_persona_excludes_persona() {
     output=$($BINARY install --preset full-gentleman --persona custom --agent claude-code --dry-run 2>&1) || true
 
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
 
     assert_output_contains "$components_line" "brain" "Full + persona=custom keeps yiz-brain"
     assert_output_contains "$components_line" "permissions" "Full + persona=custom keeps permissions"
@@ -251,7 +251,7 @@ test_preset_full_components() {
     output=$($BINARY install --preset full-gentleman --agent claude-code --dry-run 2>&1) || true
 
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
 
     assert_output_contains "$components_line" "brain" "Full includes yiz-brain"
     assert_output_contains "$components_line" "skills" "Full includes skills"
@@ -269,7 +269,7 @@ test_dry_run_full_preset_persona_before_brain() {
     output=$($BINARY install --preset full-gentleman --agent opencode --dry-run 2>&1) || true
 
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
 
     # Verify all are present
     assert_output_contains "$components_line" "persona" "Full preset has persona"
@@ -278,7 +278,7 @@ test_dry_run_full_preset_persona_before_brain() {
     # Verify ordering: persona before yiz-brain
     # Extract the order string and check persona comes first
     local order_str
-    order_str=$(echo "$components_line" | sed 's/.*Components order: *//')
+    order_str=$(echo "$components_line" | sed 's/.*Orden de componentes: *//')
 
     local persona_idx brain_idx
     persona_idx=$(echo "$order_str" | tr ',' '\n' | grep -n '^persona$' | cut -d: -f1)
@@ -298,9 +298,9 @@ test_preset_no_legacy_theme_in_any_preset() {
     for preset in minimal ecosystem-only full-gentleman; do
         output=$($BINARY install --preset "$preset" --agent claude-code --dry-run 2>&1) || true
         local components_line
-        components_line=$(echo "$output" | grep "Components order:")
+        components_line=$(echo "$output" | grep "Orden de componentes:")
         local order_str
-        order_str=${components_line#*Components order:}
+        order_str=${components_line#*Orden de componentes:}
         order_str=${order_str# }
         if echo "$order_str" | tr ',' '\n' | grep -qx "theme"; then
             log_fail "Preset '$preset' unexpectedly includes unsafe generic theme component"
@@ -328,7 +328,7 @@ test_preset_custom_no_components() {
 
     # Custom preset without explicit components = empty
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
     assert_output_not_contains "$components_line" "brain" "Custom preset without components excludes yiz-brain"
     assert_output_not_contains "$components_line" "skills" "Custom preset without components excludes skills"
 }
@@ -339,7 +339,7 @@ test_preset_custom_explicit_components() {
     output=$($BINARY install --preset custom --persona custom --agent claude-code --component brain --component skills --dry-run 2>&1) || true
 
     local components_line
-    components_line=$(echo "$output" | grep "Components order:")
+    components_line=$(echo "$output" | grep "Orden de componentes:")
     assert_output_contains "$components_line" "brain" "Custom + explicit components includes yiz-brain"
     assert_output_contains "$components_line" "skills" "Custom + explicit components includes skills"
     assert_output_not_contains "$components_line" "persona" "Custom + explicit components excludes persona"

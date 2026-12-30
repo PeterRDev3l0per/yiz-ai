@@ -59,7 +59,7 @@ func TestOpenCodeHostSDKMatrix(t *testing.T) {
 				if syncErr != nil {
 					t.Fatalf("dry-run error = %v", syncErr)
 				}
-				if !strings.Contains(RenderSyncReport(result), "Would stop: OpenCode runtime version unavailable or unsupported") {
+				if !strings.Contains(RenderSyncReport(result), "Detendría: OpenCode runtime version unavailable or unsupported") {
 					t.Errorf("missing unsupported-runtime refusal: %s", RenderSyncReport(result))
 				}
 			case tc.localRequired:
@@ -74,7 +74,7 @@ func TestOpenCodeHostSDKMatrix(t *testing.T) {
 				if syncErr != nil {
 					t.Fatalf("dry-run error = %v", syncErr)
 				}
-				if !strings.Contains(RenderSyncReport(result), "Would stop: OpenCode V2 requires installed @opencode/plugin@2.0.4") {
+				if !strings.Contains(RenderSyncReport(result), "Detendría: OpenCode V2 requires installed @opencode/plugin@2.0.4") {
 					t.Errorf("missing older-host SDK refusal: %s", RenderSyncReport(result))
 				}
 			default:
@@ -84,7 +84,7 @@ func TestOpenCodeHostSDKMatrix(t *testing.T) {
 				if syncErr != nil {
 					t.Fatalf("dry-run error = %v", syncErr)
 				}
-				if strings.Contains(RenderSyncReport(result), "Would stop:") {
+				if strings.Contains(RenderSyncReport(result), "Detendría:") {
 					t.Errorf("unexpected dry-run refusal: %s", RenderSyncReport(result))
 				}
 			}

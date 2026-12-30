@@ -86,7 +86,7 @@ func TestClaudeModuleOptInRejectsWorkspaceAndNonClaudeBeforeWriting(t *testing.T
 		want   string
 		agents string
 	}{
-		{name: "workspace scope", args: claudeInstallArgs("--scope", "workspace", claudeModulesFlag), want: "--scope global", agents: "claude-code"},
+		{name: "alcance workspace", args: claudeInstallArgs("--scope", "workspace", claudeModulesFlag), want: "--scope global", agents: "claude-code"},
 		{name: "selection without Claude", args: []string{"--agent", "opencode", "--components", "persona", claudeModulesFlag}, want: string(model.AgentClaudeCode), agents: "opencode,claude-code"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -186,7 +186,7 @@ func TestClaudeModuleOptInMalformedLedgerFailsWithoutPilotWrites(t *testing.T) {
 	before := pilotFileBytes(t, paths)
 
 	_, err := RunInstall(claudeInstallArgs(claudeModulesFlag), system.DetectionResult{})
-	if err == nil || !strings.Contains(err.Error(), "execute install pipeline") {
+	if err == nil || !strings.Contains(err.Error(), "falló la instalación") {
 		t.Fatalf("RunInstall(malformed ledger) error = %v, want the install pipeline to fail", err)
 	}
 	if after := pilotFileBytes(t, paths); !maps.Equal(after, before) {

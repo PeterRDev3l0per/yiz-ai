@@ -30,21 +30,21 @@ func ParseUninstallFlags(args []string) (UninstallFlags, error) {
 	registerListFlag(fs, "agents", &opts.Agents)
 	registerListFlag(fs, "component", &opts.Components)
 	registerListFlag(fs, "components", &opts.Components)
-	fs.BoolVar(&opts.All, "all", false, "remove managed configuration for all supported agents")
-	fs.BoolVar(&opts.Yes, "yes", false, "skip confirmation prompt")
-	fs.BoolVar(&opts.Yes, "y", false, "skip confirmation prompt")
+	fs.BoolVar(&opts.All, "all", false, "quita la configuración administrada de todos los agentes soportados")
+	fs.BoolVar(&opts.Yes, "yes", false, "no pide confirmación")
+	fs.BoolVar(&opts.Yes, "y", false, "no pide confirmación")
 
 	if err := parseCommandFlags(fs, args); err != nil {
 		return UninstallFlags{}, err
 	}
 	if fs.NArg() > 0 {
-		return UninstallFlags{}, fmt.Errorf("unexpected uninstall argument %q", fs.Arg(0))
+		return UninstallFlags{}, fmt.Errorf("argumento de uninstall no esperado %q", fs.Arg(0))
 	}
 	if opts.All && (len(opts.Agents) > 0 || len(opts.Components) > 0) {
-		return UninstallFlags{}, fmt.Errorf("--all cannot be combined with --agent/--agents or --component/--components")
+		return UninstallFlags{}, fmt.Errorf("--all no se puede combinar con --agent/--agents ni con --component/--components")
 	}
 	if !opts.All && len(opts.Agents) == 0 {
-		return UninstallFlags{}, fmt.Errorf("partial uninstall requires at least one --agent/--agents or use --all")
+		return UninstallFlags{}, fmt.Errorf("la desinstalación parcial requiere al menos un --agent/--agents, o usa --all")
 	}
 
 	return opts, nil
@@ -86,24 +86,24 @@ func RenderUninstallReport(result componentuninstall.Result) string {
 	// so "complete" would be a lie the user reads before the failure detail
 	// printed further down under manual cleanup.
 	if len(result.FailedAgents) > 0 {
-		_, _ = fmt.Fprintf(&b, "Managed uninstall partially complete: %s failed\n", strings.Join(agentLabels(result.FailedAgents), ", "))
+		_, _ = fmt.Fprintf(&b, "Desinstalación completada en parte: falló %s\n", strings.Join(agentLabels(result.FailedAgents), ", "))
 	} else {
-		_, _ = fmt.Fprintln(&b, "Managed uninstall complete")
+		_, _ = fmt.Fprintln(&b, "Desinstalación completada")
 	}
 	if result.Manifest.ID != "" {
-		_, _ = fmt.Fprintf(&b, "Backup: %s (%s)\n", result.Manifest.ID, result.Manifest.DisplayLabel())
-		_, _ = fmt.Fprintf(&b, "Backup path: %s\n", result.BackupPath)
+		_, _ = fmt.Fprintf(&b, "Respaldo: %s (%s)\n", result.Manifest.ID, result.Manifest.DisplayLabel())
+		_, _ = fmt.Fprintf(&b, "Ruta del respaldo: %s\n", result.BackupPath)
 	}
-	_, _ = fmt.Fprintf(&b, "Changed files: %d\n", len(result.ChangedFiles))
-	_, _ = fmt.Fprintf(&b, "Removed files: %d\n", len(result.RemovedFiles))
-	_, _ = fmt.Fprintf(&b, "Removed directories: %d\n", len(result.RemovedDirectories))
+	_, _ = fmt.Fprintf(&b, "Archivos modificados: %d\n", len(result.ChangedFiles))
+	_, _ = fmt.Fprintf(&b, "Archivos eliminados: %d\n", len(result.RemovedFiles))
+	_, _ = fmt.Fprintf(&b, "Carpetas eliminadas: %d\n", len(result.RemovedDirectories))
 	if len(result.AgentsRemovedFromState) > 0 {
-		_, _ = fmt.Fprintf(&b, "Updated state.json: removed %s\n", strings.Join(agentLabels(result.AgentsRemovedFromState), ", "))
+		_, _ = fmt.Fprintf(&b, "state.json actualizado: se quitó %s\n", strings.Join(agentLabels(result.AgentsRemovedFromState), ", "))
 	}
-	appendPathSection(&b, "Rewritten files", result.ChangedFiles)
-	appendPathSection(&b, "Deleted files", result.RemovedFiles)
-	appendPathSection(&b, "Deleted directories", result.RemovedDirectories)
-	appendPathSection(&b, "Manual cleanup required", result.ManualActions)
+	appendPathSection(&b, "Archivos reescritos", result.ChangedFiles)
+	appendPathSection(&b, "Archivos borrados", result.RemovedFiles)
+	appendPathSection(&b, "Carpetas borradas", result.RemovedDirectories)
+	appendPathSection(&b, "Falta limpieza manual", result.ManualActions)
 
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -131,7 +131,7 @@ func runUninstallWithInput(args []string, stdout io.Writer, stdin io.Reader) (co
 			return componentuninstall.Result{}, err
 		}
 		if !confirmed {
-			_, _ = fmt.Fprintln(stdout, "uninstall cancelled")
+			_, _ = fmt.Fprintln(stdout, "desinstalación cancelada")
 			return componentuninstall.Result{}, nil
 		}
 	}
@@ -144,24 +144,24 @@ func runUninstallWithInput(args []string, stdout io.Writer, stdin io.Reader) (co
 
 func promptUninstallConfirm(flags UninstallFlags, stdout io.Writer, stdin io.Reader) (bool, error) {
 	if flags.All {
-		_, _ = fmt.Fprintln(stdout, "This will remove yiz-ai managed configuration from all supported agents.")
+		_, _ = fmt.Fprintln(stdout, "Se quitará la configuración administrada por yiz-ai de todos los agentes soportados.")
 	} else {
-		_, _ = fmt.Fprintf(stdout, "This will remove yiz-ai managed configuration from: %s\n", strings.Join(agentLabelsFromStrings(flags.Agents), ", "))
+		_, _ = fmt.Fprintf(stdout, "Se quitará la configuración administrada por yiz-ai de: %s\n", strings.Join(agentLabelsFromStrings(flags.Agents), ", "))
 	}
 	if len(flags.Components) > 0 {
-		_, _ = fmt.Fprintf(stdout, "Components: %s\n", strings.Join(flags.Components, ", "))
+		_, _ = fmt.Fprintf(stdout, "Componentes: %s\n", strings.Join(flags.Components, ", "))
 	} else {
-		_, _ = fmt.Fprintln(stdout, "Components: all managed uninstallable components")
+		_, _ = fmt.Fprintln(stdout, "Componentes: todos los administrados que se pueden desinstalar")
 	}
-	_, _ = fmt.Fprintln(stdout, "A backup snapshot will be created before any file is modified.")
-	_, _ = fmt.Fprint(stdout, "Type 'yes' to confirm: ")
+	_, _ = fmt.Fprintln(stdout, "Antes de modificar cualquier archivo se crea un respaldo.")
+	_, _ = fmt.Fprint(stdout, "Escribe 'yes' para confirmar: ")
 
 	scanner := bufio.NewScanner(stdin)
 	if !scanner.Scan() {
 		if err := scanner.Err(); err != nil {
-			return false, fmt.Errorf("read uninstall confirmation: %w", err)
+			return false, fmt.Errorf("no se pudo leer la confirmación: %w", err)
 		}
-		return false, fmt.Errorf("no confirmation provided (use --yes to skip prompt)")
+		return false, fmt.Errorf("no se recibió confirmación (usa --yes para omitirla)")
 	}
 	return strings.EqualFold(strings.TrimSpace(scanner.Text()), "yes"), nil
 }

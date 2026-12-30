@@ -259,7 +259,7 @@ func TestSyncDryRunReportsMissingOpenCodeV2PluginSDK(t *testing.T) {
 		t.Fatalf("dry-run error = %v", err)
 	}
 	report := RenderSyncReport(result)
-	for _, want := range []string{"Would stop:", "OpenCode V2 requires", "@opencode/plugin"} {
+	for _, want := range []string{"Detendría:", "OpenCode V2 requires", "@opencode/plugin"} {
 		if !strings.Contains(report, want) {
 			t.Errorf("dry-run report missing %q:\n%s", want, report)
 		}
@@ -276,7 +276,7 @@ func TestSyncDryRunWithOpenCodeV2PluginSDKReportsNoStop(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dry-run error = %v", err)
 	}
-	if report := RenderSyncReport(result); strings.Contains(report, "Would stop:") {
+	if report := RenderSyncReport(result); strings.Contains(report, "Detendría:") {
 		t.Fatalf("dry-run reported a stop with the SDK installed:\n%s", report)
 	}
 }

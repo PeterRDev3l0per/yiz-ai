@@ -166,7 +166,7 @@ func TestRunInstallGeminiRollbackLeavesNoNewModules(t *testing.T) {
 	}
 
 	_, err := RunInstall([]string{"--agent", "gemini-cli", "--component", "persona", "--component", "brain"}, macOSDetectionResult())
-	if err == nil || !strings.Contains(err.Error(), "post-apply verification failed") {
+	if err == nil || !strings.Contains(err.Error(), "falló la verificación posterior a la instalación") {
 		t.Fatalf("RunInstall() error = %v, want a post-apply verification failure", err)
 	}
 	if !published {

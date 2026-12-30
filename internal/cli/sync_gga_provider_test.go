@@ -38,7 +38,7 @@ func TestSyncGGAProviderNotices(t *testing.T) {
 					t.Fatalf("repeat changed %d files: %v", result.FilesChanged, result.ChangedFiles)
 				}
 				rendered := RenderSyncReport(result)
-				if i == 1 && (!result.NoOp || len(result.ChangedFiles) != 0 || !strings.Contains(rendered, "No managed files changed; review the manual actions below.\n")) {
+				if i == 1 && (!result.NoOp || len(result.ChangedFiles) != 0 || !strings.Contains(rendered, "No cambiaron archivos administrados; revisa las acciones manuales de abajo.\n")) {
 					t.Fatalf("repeat must report a no-op with neutral manual guidance: %+v\n%s", result, rendered)
 				}
 				if strings.Count(rendered, "GGA config unchanged:") != 1 || !strings.Contains(rendered, "rerun yiz-ai sync") || !strings.Contains(rendered, path) {

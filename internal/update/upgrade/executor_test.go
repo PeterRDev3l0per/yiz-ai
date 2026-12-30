@@ -129,7 +129,7 @@ func TestExecute_VersionUnknownIsSurfacedAsSkipped(t *testing.T) {
 	if report.Results[0].Status != UpgradeSkipped {
 		t.Fatalf("status = %q, want %q", report.Results[0].Status, UpgradeSkipped)
 	}
-	want := "installed binary was found but its version could not be determined — check `yiz-brain version` and reinstall if it is a stale source/dev build"
+	want := "se encontró el programa instalado pero no su versión — revisa `yiz-brain version` y reinstala si es una compilación vieja"
 	if report.Results[0].ManualHint != want {
 		t.Fatalf("ManualHint = %q, want %q", report.Results[0].ManualHint, want)
 	}
@@ -144,13 +144,13 @@ func TestRenderUpgradeReport_DryRunManualHintNotCountedAsPending(t *testing.T) {
 	report := UpgradeReport{
 		DryRun: true,
 		Results: []ToolUpgradeResult{
-			{ToolName: "yiz-brain", Status: UpgradeSkipped, ManualHint: "source build — upgrade manually"},
+			{ToolName: "yiz-brain", Status: UpgradeSkipped, ManualHint: "compilación desde código — actualiza a mano"},
 		},
 	}
 
 	output := RenderUpgradeReport(report)
 
-	if strings.Contains(output, "upgrade(s) pending") {
+	if strings.Contains(output, "actualización(es) pendientes") {
 		t.Fatalf("manual-hint skips must NOT be counted as pending upgrades in dry-run:\n%s", output)
 	}
 	if !strings.Contains(output, "manual") {
@@ -225,7 +225,7 @@ func TestExecuteProgressDoesNotIncludeBackupExclusionDiagnostics(t *testing.T) {
 	if strings.Contains(got, "backup: excluding directory") {
 		t.Fatalf("progress output leaked backup exclusion diagnostics:\n%s", got)
 	}
-	if !strings.Contains(got, "Creating pre-upgrade backup") {
+	if !strings.Contains(got, "Creando respaldo previo a la actualización") {
 		t.Fatalf("progress output should still show user-visible backup progress, got:\n%s", got)
 	}
 }
@@ -603,7 +603,7 @@ func TestExecute_ForcedSnapshotFailureSurfacesWarningEndToEnd(t *testing.T) {
 	if report.BackupWarning == "" {
 		t.Errorf("BackupWarning is empty — failure must be surfaced explicitly")
 	}
-	if !strings.Contains(report.BackupWarning, "pre-upgrade backup failed") {
+	if !strings.Contains(report.BackupWarning, "falló el respaldo previo") {
 		t.Errorf("BackupWarning = %q, want it to mention 'pre-upgrade backup failed'", report.BackupWarning)
 	}
 	if !strings.Contains(report.BackupWarning, "simulated snapshot failure") {
@@ -620,10 +620,10 @@ func TestExecute_ForcedSnapshotFailureSurfacesWarningEndToEnd(t *testing.T) {
 
 	// RenderUpgradeReport must include the WARNING line in its output.
 	rendered := RenderUpgradeReport(report)
-	if !strings.Contains(rendered, "WARNING:") {
-		t.Errorf("RenderUpgradeReport output must contain 'WARNING:' when BackupWarning is set;\ngot:\n%s", rendered)
+	if !strings.Contains(rendered, "AVISO:") {
+		t.Errorf("RenderUpgradeReport output must contain 'AVISO:' when BackupWarning is set;\ngot:\n%s", rendered)
 	}
-	if !strings.Contains(rendered, "pre-upgrade backup failed") {
+	if !strings.Contains(rendered, "falló el respaldo previo") {
 		t.Errorf("RenderUpgradeReport output must include the backup failure message;\ngot:\n%s", rendered)
 	}
 }
@@ -718,8 +718,8 @@ func TestExecute_SuccessfulSnapshotHasNoWarning(t *testing.T) {
 	}
 
 	rendered := RenderUpgradeReport(report)
-	if strings.Contains(rendered, "WARNING:") {
-		t.Errorf("RenderUpgradeReport must NOT contain 'WARNING:' on success;\ngot:\n%s", rendered)
+	if strings.Contains(rendered, "AVISO:") {
+		t.Errorf("RenderUpgradeReport must NOT contain 'AVISO:' on success;\ngot:\n%s", rendered)
 	}
 }
 

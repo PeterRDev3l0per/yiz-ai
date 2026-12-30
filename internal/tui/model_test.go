@@ -6458,7 +6458,7 @@ func TestCompletionViewOmitsGGAInstalledWhenInstallDeferred(t *testing.T) {
 	if strings.Contains(view, "GGA quedó instalado en tu equipo") {
 		t.Fatalf("view reports GGA as installed although its install was deferred:\n%s", view)
 	}
-	if !strings.Contains(view, "Install Homebrew") {
+	if !strings.Contains(view, "Instálalo") {
 		t.Fatalf("view is missing the Homebrew manual action:\n%s", view)
 	}
 }

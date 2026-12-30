@@ -77,7 +77,7 @@ func TestCodexHomeStandaloneRestoreExternalRoot(t *testing.T) {
 			if err := RunRestore([]string{"codex-root", "--yes"}, &output); err != nil {
 				t.Fatalf("restore: %v; output=%s", err, output.String())
 			}
-			wantOutput := fmt.Sprintf("restore complete — restored backup %s (%s)\n", manifest.ID, manifest.DisplayLabel())
+			wantOutput := fmt.Sprintf("restauración completada — se restauró el respaldo %s (%s)\n", manifest.ID, manifest.DisplayLabel())
 			if output.String() != wantOutput {
 				t.Fatalf("restore output = %q, want %q", output.String(), wantOutput)
 			}
@@ -129,7 +129,7 @@ func TestCodexHomeRestoreStillRejectsUnrelatedRoot(t *testing.T) {
 			}
 			var output bytes.Buffer
 			err = RunRestore([]string{"unrelated", "--yes"}, &output)
-			wantError := fmt.Sprintf("restore failed: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, allowed)
+			wantError := fmt.Sprintf("falló la restauración: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, allowed)
 			if err == nil || err.Error() != wantError {
 				t.Fatalf("restore error = %v, want %q", err, wantError)
 			}
@@ -161,7 +161,7 @@ func TestCodexHomeRestorePreservesOrdinaryHomeScope(t *testing.T) {
 	if err := RunRestore([]string{"ordinary", "--yes"}, &output); err != nil {
 		t.Fatalf("ordinary restore: %v", err)
 	}
-	wantOutput := fmt.Sprintf("restore complete — restored backup %s (%s)\n", manifest.ID, manifest.DisplayLabel())
+	wantOutput := fmt.Sprintf("restauración completada — se restauró el respaldo %s (%s)\n", manifest.ID, manifest.DisplayLabel())
 	if output.String() != wantOutput {
 		t.Fatalf("restore output = %q, want %q", output.String(), wantOutput)
 	}

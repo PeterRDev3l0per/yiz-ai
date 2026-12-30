@@ -21,7 +21,7 @@ type upgradeArgs struct {
 // unsupported dash-prefixed argument appears before the standalone "--"
 // delimiter. Callers can match it with errors.Is to surface the offending
 // token deterministically.
-var errUnsupportedUpgradeArgument = errors.New("unsupported upgrade argument")
+var errUnsupportedUpgradeArgument = errors.New("argumento de upgrade no soportado")
 
 // parseUpgradeArgs parses the upgrade command's argument list in a single
 // pass, honouring the standalone "--" delimiter. Before the delimiter it

@@ -88,7 +88,7 @@ func TestRunRestore_ListEmptyShowsNoBackupsMessage(t *testing.T) {
 	}
 
 	output := out.String()
-	if !strings.Contains(strings.ToLower(output), "no backup") {
+	if !strings.Contains(strings.ToLower(output), "no hay respaldos") {
 		t.Errorf("expected 'no backup' message when empty; got:\n%s", output)
 	}
 }
@@ -117,7 +117,7 @@ func TestRunRestore_ByIDWithYesRestoresSuccessfully(t *testing.T) {
 	}
 
 	output := out.String()
-	if !strings.Contains(strings.ToLower(output), "restor") {
+	if !strings.Contains(output, "restauración completada") {
 		t.Errorf("output should confirm restore; got:\n%s", output)
 	}
 }
@@ -236,7 +236,7 @@ func TestRunRestore_InteractiveTypedYesConfirmationRestores(t *testing.T) {
 
 	output := out.String()
 	// Output must mention restore completion.
-	if !strings.Contains(strings.ToLower(output), "restor") {
+	if !strings.Contains(output, "restauración completada") {
 		t.Errorf("output should confirm restore after typed yes; got:\n%s", output)
 	}
 }
@@ -284,10 +284,10 @@ func TestRunRestore_UnknownFlagReturnsError(t *testing.T) {
 // forms through the public restore entry point without touching real config.
 func TestRunRestore_BooleanFlagValues(t *testing.T) {
 	label := "install — " + time.Date(2026, 3, 20, 10, 0, 0, 0, time.UTC).Local().Format("2006-01-02 15:04")
-	complete := "restore complete — restored backup backup-000 (" + label + ")\n"
-	prompt := "Restore backup backup-000 (" + label + ")?\nThis will overwrite your current configuration. Type 'yes' to confirm: "
-	const usage = "usage: yiz-ai restore [--list | latest | <id>] [--yes]"
-	listing := "Available backups (1):\n  [1] backup-000  " + label + "\n"
+	complete := "restauración completada — se restauró el respaldo backup-000 (" + label + ")\n"
+	prompt := "¿Restaurar el respaldo backup-000 (" + label + ")?\nSe sobrescribirá tu configuración actual. Escribe 'yes' para confirmar: "
+	const usage = "uso: yiz-ai restore [--list | latest | <id>] [--yes]"
+	listing := "Respaldos disponibles (1):\n  [1] backup-000  " + label + "\n"
 	for _, test := range []struct {
 		name      string
 		args      []string
@@ -298,9 +298,9 @@ func TestRunRestore_BooleanFlagValues(t *testing.T) {
 	}{
 		{name: "yes false without target", args: []string{"--yes=false"}, wantErr: usage},
 		{name: "list false without target", args: []string{"--list=false"}, wantErr: usage},
-		{name: "yes false requires confirmation", args: []string{"latest", "--yes=false"}, wantOut: prompt, wantErr: "confirmation: no confirmation provided (use --yes to skip prompt)"},
+		{name: "yes false requires confirmation", args: []string{"latest", "--yes=false"}, wantOut: prompt, wantErr: "confirmación: no se recibió confirmación (usa --yes para omitirla)"},
 		{name: "yes false accepts confirmation", args: []string{"--yes=false", "latest"}, input: "yes\n", wantOut: prompt + complete, wantCalls: 1},
-		{name: "yes false cancellation", args: []string{"latest", "--yes=false"}, input: "no\n", wantOut: prompt + "restore cancelled\n"},
+		{name: "yes false cancellation", args: []string{"latest", "--yes=false"}, input: "no\n", wantOut: prompt + "restauración cancelada\n"},
 		{name: "yes true after target", args: []string{"latest", "--yes=true"}, wantOut: complete, wantCalls: 1},
 		{name: "yes true before target", args: []string{"--yes=true", "latest"}, wantOut: complete, wantCalls: 1},
 		{name: "list true", args: []string{"--list=true"}, wantOut: listing},
@@ -310,7 +310,7 @@ func TestRunRestore_BooleanFlagValues(t *testing.T) {
 		{name: "bare yes", args: []string{"latest", "--yes"}, wantOut: complete, wantCalls: 1},
 		{name: "single dash yes", args: []string{"latest", "-yes"}, wantOut: complete, wantCalls: 1},
 		{name: "short yes", args: []string{"latest", "-y"}, wantOut: complete, wantCalls: 1},
-		{name: "last yes value wins", args: []string{"--yes", "latest", "--yes=false"}, input: "no\n", wantOut: prompt + "restore cancelled\n"},
+		{name: "last yes value wins", args: []string{"--yes", "latest", "--yes=false"}, input: "no\n", wantOut: prompt + "restauración cancelada\n"},
 		{name: "last list value wins", args: []string{"--list", "--list=false"}, wantErr: usage},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -345,8 +345,8 @@ func TestRunRestore_BooleanFlagValues(t *testing.T) {
 
 func TestRunRestore_EndOfFlagsAndExtraArguments(t *testing.T) {
 	label := "install — " + time.Date(2026, 3, 20, 10, 0, 0, 0, time.UTC).Local().Format("2006-01-02 15:04")
-	prompt := "Restore backup backup-000 (" + label + ")?\nThis will overwrite your current configuration. Type 'yes' to confirm: "
-	const usage = "usage: yiz-ai restore [--list | latest | <id>] [--yes]"
+	prompt := "¿Restaurar el respaldo backup-000 (" + label + ")?\nSe sobrescribirá tu configuración actual. Escribe 'yes' para confirmar: "
+	const usage = "uso: yiz-ai restore [--list | latest | <id>] [--yes]"
 	for _, test := range []struct {
 		name    string
 		args    []string
@@ -358,9 +358,9 @@ func TestRunRestore_EndOfFlagsAndExtraArguments(t *testing.T) {
 		{name: "short yes after terminator", args: []string{"latest", "--", "-y"}, wantErr: usage},
 		{name: "extra target without terminator", args: []string{"latest", "backup-000", "--yes"}, wantErr: usage},
 		{name: "extra targets in list mode", args: []string{"--list", "latest", "backup-000"}, wantErr: usage},
-		{name: "target after terminator requires confirmation", args: []string{"--", "latest"}, wantOut: prompt, wantErr: "confirmation: no confirmation provided (use --yes to skip prompt)"},
-		{name: "terminator after target requires confirmation", args: []string{"latest", "--"}, wantOut: prompt, wantErr: "confirmation: no confirmation provided (use --yes to skip prompt)"},
-		{name: "list after terminator is a target", args: []string{"--", "--list"}, wantErr: "backup \"--list\" not found — use `yiz-ai restore --list` to see available backups"},
+		{name: "target after terminator requires confirmation", args: []string{"--", "latest"}, wantOut: prompt, wantErr: "confirmación: no se recibió confirmación (usa --yes para omitirla)"},
+		{name: "terminator after target requires confirmation", args: []string{"latest", "--"}, wantOut: prompt, wantErr: "confirmación: no se recibió confirmación (usa --yes para omitirla)"},
+		{name: "list after terminator is a target", args: []string{"--", "--list"}, wantErr: "no existe el respaldo \"--list\" — usa `yiz-ai restore --list` para ver los disponibles"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			home := setupRestoreHome(t, 1)
@@ -416,7 +416,7 @@ func TestRunRestore_InvalidFlagsDoNotRestore(t *testing.T) {
 					t.Fatal(err)
 				}
 				err := RunRestoreWithFnAndInput(args, restorer, &out, strings.NewReader("yes\n"))
-				wantErr := "parse restore flags: " + test.err + " — run `yiz-ai restore --help` for the supported flags:\n" + strings.TrimSuffix(help.String(), "\n")
+				wantErr := "opciones de restore no válidas: " + test.err + " — ejecuta `yiz-ai restore --help` para ver las opciones soportadas:\n" + strings.TrimSuffix(help.String(), "\n")
 				if err == nil || err.Error() != wantErr {
 					t.Errorf("error = %v, want %q", err, wantErr)
 				}

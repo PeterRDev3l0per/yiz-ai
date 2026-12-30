@@ -43,7 +43,7 @@ func TestPrepareBackupStep_InstallWritesMetadataToManifest(t *testing.T) {
 		targets:     []string{configPath},
 		state:       state,
 		source:      backup.BackupSourceInstall,
-		description: "pre-install snapshot",
+		description: "respaldo previo a la instalación",
 		appVersion:  "1.2.3",
 	}
 
@@ -62,8 +62,8 @@ func TestPrepareBackupStep_InstallWritesMetadataToManifest(t *testing.T) {
 	if manifest.Source != backup.BackupSourceInstall {
 		t.Errorf("manifest.Source = %q, want %q", manifest.Source, backup.BackupSourceInstall)
 	}
-	if manifest.Description != "pre-install snapshot" {
-		t.Errorf("manifest.Description = %q, want %q", manifest.Description, "pre-install snapshot")
+	if manifest.Description != "respaldo previo a la instalación" {
+		t.Errorf("manifest.Description = %q, want %q", manifest.Description, "respaldo previo a la instalación")
 	}
 	if manifest.CreatedByVersion != "1.2.3" {
 		t.Errorf("manifest.CreatedByVersion = %q, want %q", manifest.CreatedByVersion, "1.2.3")
@@ -100,7 +100,7 @@ func TestPrepareBackupStep_SyncWritesMetadataToManifest(t *testing.T) {
 		targets:     []string{configPath},
 		state:       state,
 		source:      backup.BackupSourceSync,
-		description: "pre-sync snapshot",
+		description: "respaldo previo a la sincronización",
 		appVersion:  "2.0.0",
 	}
 
@@ -120,8 +120,8 @@ func TestPrepareBackupStep_SyncWritesMetadataToManifest(t *testing.T) {
 	if manifest.CreatedByVersion != "2.0.0" {
 		t.Errorf("manifest.CreatedByVersion = %q, want 2.0.0", manifest.CreatedByVersion)
 	}
-	if manifest.Description != "pre-sync snapshot" {
-		t.Errorf("manifest.Description = %q, want %q", manifest.Description, "pre-sync snapshot")
+	if manifest.Description != "respaldo previo a la sincronización" {
+		t.Errorf("manifest.Description = %q, want %q", manifest.Description, "respaldo previo a la sincronización")
 	}
 }
 

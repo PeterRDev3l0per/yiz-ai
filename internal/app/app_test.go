@@ -112,7 +112,7 @@ func TestListBackupsWithSourceMetadata(t *testing.T) {
 		CreatedAt:   time.Now().UTC(),
 		RootDir:     filepath.Join(backupRoot, "test-with-source"),
 		Source:      backup.BackupSourceInstall,
-		Description: "pre-install snapshot",
+		Description: "respaldo previo a la instalación",
 		Entries:     []backup.ManifestEntry{},
 	}
 
@@ -136,14 +136,14 @@ func TestListBackupsWithSourceMetadata(t *testing.T) {
 	if got.Source != backup.BackupSourceInstall {
 		t.Errorf("Source = %q, want %q", got.Source, backup.BackupSourceInstall)
 	}
-	if got.Description != "pre-install snapshot" {
-		t.Errorf("Description = %q, want %q", got.Description, "pre-install snapshot")
+	if got.Description != "respaldo previo a la instalación" {
+		t.Errorf("Description = %q, want %q", got.Description, "respaldo previo a la instalación")
 	}
 }
 
 // TestRunArgsRestoreListIsDispatched verifies that `yiz-ai restore --list`
 // is correctly dispatched through RunArgs and produces a meaningful response
-// (either a backup list or a "no backups" message — never "unknown command").
+// (either a backup list or a "no hay respaldos" message — never "comando desconocido").
 func TestRunArgsRestoreListIsDispatched(t *testing.T) {
 	home := t.TempDir()
 	setupMockHome(t, home)
@@ -159,8 +159,8 @@ func TestRunArgsRestoreListIsDispatched(t *testing.T) {
 		t.Fatalf("restore --list produced no output")
 	}
 
-	// Must not produce "unknown command".
-	if strings.Contains(out, "unknown command") {
+	// Must not produce "comando desconocido".
+	if strings.Contains(out, "comando desconocido") {
 		t.Errorf("restore is not registered in RunArgs; got: %s", out)
 	}
 }
@@ -208,7 +208,7 @@ func TestRunArgsRestoreByIDWithYes(t *testing.T) {
 	}
 
 	out := buf.String()
-	if !strings.Contains(strings.ToLower(out), "restor") {
+	if !strings.Contains(out, "restauración completada") {
 		t.Errorf("restore output should confirm restoration; got:\n%s", out)
 	}
 }
@@ -224,8 +224,8 @@ func TestRunArgsRestoreUnknownIDReturnsError(t *testing.T) {
 	if err == nil {
 		t.Fatalf("RunArgs(restore no-such-backup) expected error")
 	}
-	if strings.Contains(err.Error(), "unknown command") {
-		t.Errorf("restore returned 'unknown command' — not dispatched: %v", err)
+	if strings.Contains(err.Error(), "comando desconocido") {
+		t.Errorf("restore returned 'comando desconocido' — not dispatched: %v", err)
 	}
 }
 
@@ -269,7 +269,7 @@ func TestRunArgsUninstallReportsBackupOnFailure(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "read install state") {
 		t.Fatalf("RunArgs(uninstall) error = %v, want install state read failure", err)
 	}
-	for _, want := range []string{"Backup:", "Backup path:"} {
+	for _, want := range []string{"Respaldo:", "Ruta del respaldo:"} {
 		if !strings.Contains(output.String(), want) {
 			t.Fatalf("RunArgs(uninstall) output missing %q:\n%s", want, output.String())
 		}
@@ -323,8 +323,8 @@ func TestRunArgsRestoreHelpBypassesSystemDetection(t *testing.T) {
 			out := buf.String()
 			for _, want := range []string{
 				"yiz-ai restore [--list | latest | <id>] [--yes]",
-				"list available backups without restoring",
-				"skip confirmation prompt",
+				"lista los respaldos sin restaurar",
+				"no pide confirmación",
 			} {
 				if !strings.Contains(out, want) {
 					t.Fatalf("restore help missing %q; output:\n%s", want, out)
@@ -367,8 +367,8 @@ func TestRunArgsNativeSDDCommandsNoLongerDispatch(t *testing.T) {
 		t.Run(command, func(t *testing.T) {
 			var output bytes.Buffer
 			err := RunArgs([]string{command, "--help"}, &output)
-			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("unknown command %q", command)) {
-				t.Fatalf("RunArgs(%s --help) error = %v, want unknown command; output = %q", command, err, output.String())
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("comando desconocido %q", command)) {
+				t.Fatalf("RunArgs(%s --help) error = %v, want comando desconocido; output = %q", command, err, output.String())
 			}
 		})
 	}
@@ -1342,10 +1342,10 @@ func TestUnknownCommandSuggestsHelp(t *testing.T) {
 	var buf bytes.Buffer
 	err := RunArgs([]string{"notacommand"}, &buf)
 	if err == nil {
-		t.Fatal("unknown command should return error")
+		t.Fatal("comando desconocido should return error")
 	}
 	if !strings.Contains(err.Error(), "yiz-ai help") {
-		t.Error("unknown command error should suggest 'yiz-ai help'")
+		t.Error("comando desconocido error should suggest 'yiz-ai help'")
 	}
 }
 
@@ -1373,10 +1373,10 @@ func TestRunArgsRetiredWorkCommandsNoLongerDispatch(t *testing.T) {
 			var buf bytes.Buffer
 			err := RunArgs([]string{command}, &buf)
 			if err == nil {
-				t.Fatalf("RunArgs(%q) error = nil, want unknown command", command)
+				t.Fatalf("RunArgs(%q) error = nil, want comando desconocido", command)
 			}
-			if !strings.Contains(err.Error(), fmt.Sprintf("unknown command %q", command)) {
-				t.Fatalf("RunArgs(%q) error = %v, want unknown command", command, err)
+			if !strings.Contains(err.Error(), fmt.Sprintf("comando desconocido %q", command)) {
+				t.Fatalf("RunArgs(%q) error = %v, want comando desconocido", command, err)
 			}
 		})
 	}
@@ -2092,7 +2092,7 @@ func TestRunArgs_UpgradeUnsupportedOptionStopsBeforeAnyEffect(t *testing.T) {
 			if err == nil {
 				t.Fatalf("RunArgs(upgrade %s) error = nil, want error", token)
 			}
-			want := fmt.Sprintf(`unsupported upgrade argument: %q`, token)
+			want := fmt.Sprintf(`argumento de upgrade no soportado: %q`, token)
 			if !strings.Contains(err.Error(), want) {
 				t.Fatalf("RunArgs(upgrade %s) error = %v, want %q", token, err, want)
 			}

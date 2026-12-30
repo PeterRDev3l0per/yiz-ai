@@ -189,7 +189,7 @@ func TestRunArgsUnknownCommandReturnsError(t *testing.T) {
 	if err == nil {
 		t.Fatalf("RunArgs(bogus) expected error")
 	}
-	if !strings.Contains(err.Error(), `unknown command "bogus"`) {
+	if !strings.Contains(err.Error(), `comando desconocido "bogus"`) {
 		t.Fatalf("RunArgs(bogus) error = %v", err)
 	}
 }
@@ -198,7 +198,7 @@ func TestRunArgsUnknownCommandReturnsError(t *testing.T) {
 
 // TestRunArgsSyncDryRunIsDispatchedAndPrintsReport verifies that
 // `RunArgs(["sync", "--dry-run", ...])` is correctly wired through app.go
-// and produces output about the sync plan — not a "unknown command" error.
+// and produces output about the sync plan — not a "comando desconocido" error.
 func TestRunArgsSyncDryRunIsDispatchedAndPrintsReport(t *testing.T) {
 	var buf bytes.Buffer
 	err := RunArgs([]string{"sync", "--agents", "opencode", "--dry-run"}, &buf)
@@ -226,8 +226,8 @@ func TestRunArgsSyncUnknownFlagReturnsError(t *testing.T) {
 	if err == nil {
 		t.Fatalf("RunArgs(sync --unknown) expected error")
 	}
-	// Must not be "unknown command" — sync IS a known command.
-	if err.Error() == `unknown command "sync"` {
+	// Must not be "comando desconocido" — sync IS a known command.
+	if err.Error() == `comando desconocido "sync"` {
 		t.Fatalf("sync command is not registered in app.go dispatch")
 	}
 }

@@ -27,7 +27,7 @@ func TestRenderDryRunIncludesPlatformDecision(t *testing.T) {
 
 	output := RenderDryRun(result)
 
-	want := "Platform decision: os=linux distro=ubuntu package-manager=apt status=supported"
+	want := "Decisión de plataforma: so=linux distro=ubuntu gestor-de-paquetes=apt estado=soportado"
 	if !strings.Contains(output, want) {
 		t.Fatalf("RenderDryRun() missing platform decision\noutput=%s", output)
 	}

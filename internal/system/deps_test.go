@@ -238,7 +238,7 @@ func TestRenderDependencyReportMissing(t *testing.T) {
 	}
 
 	output := RenderDependencyReport(report)
-	if !containsAll(output, "node", "x NOT FOUND", "Missing required: node") {
+	if !containsAll(output, "node", "x NO ENCONTRADA", "Faltan (requeridas): node") {
 		t.Fatalf("output missing expected content:\n%s", output)
 	}
 }

@@ -29,7 +29,7 @@ func TestRunArgs_UpgradeDryRun(t *testing.T) {
 	// subcommand path being short-circuited before the TUI is launched.
 	err := RunArgs([]string{"upgrade", "--dry-run"}, &buf)
 	if err != nil {
-		if !strings.Contains(err.Error(), "update check failed") {
+		if !strings.Contains(err.Error(), "falló la búsqueda de actualizaciones") {
 			t.Fatalf("RunArgs(upgrade --dry-run) error = %v", err)
 		}
 	}
@@ -38,9 +38,9 @@ func TestRunArgs_UpgradeDryRun(t *testing.T) {
 
 	// Must mention it is dry-run or no-op.
 	if !strings.Contains(out, "dry") && !strings.Contains(out, "Dry") &&
-		!strings.Contains(out, "no upgrade") && !strings.Contains(out, "No upgrade") &&
-		!strings.Contains(out, "up to date") && !strings.Contains(out, "Up to date") &&
-		!strings.Contains(out, "Update check incomplete") &&
+		!strings.Contains(out, "no upgrade") && !strings.Contains(out, "No hay actualizaciones") &&
+		!strings.Contains(out, "al día") && !strings.Contains(out, "Up to date") &&
+		!strings.Contains(out, "Búsqueda incompleta") &&
 		!strings.Contains(out, "0 upgrade") {
 		t.Logf("upgrade --dry-run output:\n%s", out)
 		t.Errorf("output should mention dry-run or no upgrades available")
@@ -60,8 +60,8 @@ func TestRunArgs_UpgradeNoArgs(t *testing.T) {
 	// Allow error only if it's a network/check failure, not a missing command error.
 	if err != nil {
 		errStr := err.Error()
-		// "unknown command" means the command is not wired — that's a failure.
-		if strings.Contains(errStr, "unknown command") {
+		// "comando desconocido" means the command is not wired — that's a failure.
+		if strings.Contains(errStr, "comando desconocido") {
 			t.Fatalf("upgrade command is not registered: %v", err)
 		}
 		// Network failures in CI are acceptable for this test.
@@ -76,7 +76,7 @@ func TestRunArgs_UpgradeToolFilter(t *testing.T) {
 	err := RunArgs([]string{"upgrade", "yiz-brain"}, &buf)
 	if err != nil {
 		errStr := err.Error()
-		if strings.Contains(errStr, "unknown command") {
+		if strings.Contains(errStr, "comando desconocido") {
 			t.Fatalf("upgrade command is not registered: %v", err)
 		}
 		t.Logf("upgrade yiz-brain got non-fatal error (likely network/not installed): %v", err)
@@ -96,7 +96,7 @@ func TestRunArgs_UpgradeOutput_BinariesOnly(t *testing.T) {
 	var buf bytes.Buffer
 	err := RunArgs([]string{"upgrade", "--dry-run"}, &buf)
 	if err != nil {
-		if !strings.Contains(err.Error(), "update check failed") {
+		if !strings.Contains(err.Error(), "falló la búsqueda de actualizaciones") {
 			t.Fatalf("upgrade --dry-run: %v", err)
 		}
 	}
@@ -126,7 +126,7 @@ func TestRenderUpgradeReport_Empty(t *testing.T) {
 		t.Errorf("RenderUpgradeReport with empty results should still produce some output")
 	}
 	if !strings.Contains(out, "upgrade") && !strings.Contains(out, "Upgrade") &&
-		!strings.Contains(out, "up to date") && !strings.Contains(out, "Up to date") {
+		!strings.Contains(out, "al día") && !strings.Contains(out, "Up to date") {
 		t.Errorf("empty upgrade report should mention 'upgrade' or 'up to date', got: %q", out)
 	}
 }
@@ -163,7 +163,7 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 				},
 			},
 			wantContains:   []string{"yiz-brain", "0.3.0", "0.4.0", "[ok]"},
-			wantNotContain: []string{"FAILED", "manual update required"},
+			wantNotContain: []string{"FALLÓ", "requiere actualización manual"},
 		},
 		{
 			name: "dev-build skipped shows skipped status not failure",
@@ -173,11 +173,11 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 					OldVersion: "dev",
 					NewVersion: "1.0.0",
 					Status:     upgrade.UpgradeSkipped,
-					ManualHint: "source build — upgrade manually or install a release binary",
+					ManualHint: "compilación desde código — actualiza a mano o instala un binario",
 				},
 			},
-			wantContains:   []string{"yiz-ai", "[--]", "source build"},
-			wantNotContain: []string{"[!!]", "FAILED"},
+			wantContains:   []string{"yiz-ai", "[--]", "compilación desde código"},
+			wantNotContain: []string{"[!!]", "FALLÓ"},
 		},
 		{
 			name: "manual fallback shows hint not failure",
@@ -190,8 +190,8 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 					ManualHint: "Download from https://github.com/Gentleman-Programming/gentle-ai/releases",
 				},
 			},
-			wantContains:   []string{"yiz-ai", "manual update required", "github.com", "[--]"},
-			wantNotContain: []string{"[!!]", "FAILED"},
+			wantContains:   []string{"yiz-ai", "requiere actualización manual", "github.com", "[--]"},
+			wantNotContain: []string{"[!!]", "FALLÓ"},
 		},
 		{
 			name: "real failure shows error details",
@@ -204,8 +204,8 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 					Err:        errors.New("brew upgrade gga: exit status 1"),
 				},
 			},
-			wantContains:   []string{"gga", "FAILED", "exit status 1", "[!!]"},
-			wantNotContain: []string{"manual update required"},
+			wantContains:   []string{"gga", "FALLÓ", "exit status 1", "[!!]"},
+			wantNotContain: []string{"requiere actualización manual"},
 		},
 		{
 			name:   "dry-run shows pending upgrades",
@@ -219,7 +219,7 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 				},
 			},
 			wantContains:   []string{"dry", "yiz-brain", "0.3.0", "0.4.0"},
-			wantNotContain: []string{"FAILED"},
+			wantNotContain: []string{"FALLÓ"},
 		},
 		{
 			name: "mixed: success + skip + manual in same report",
@@ -235,7 +235,7 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 					OldVersion: "dev",
 					NewVersion: "1.5.0",
 					Status:     upgrade.UpgradeSkipped,
-					ManualHint: "source build — upgrade manually",
+					ManualHint: "compilación desde código — actualiza a mano",
 				},
 				{
 					ToolName:   "gga",
@@ -245,8 +245,8 @@ func TestRenderUpgradeReport_PerToolSemantics_Deterministic(t *testing.T) {
 					ManualHint: "Download from https://github.com/Gentleman-Programming/gga/releases",
 				},
 			},
-			wantContains:   []string{"yiz-brain", "[ok]", "yiz-ai", "[--]", "gga", "1 succeeded", "2 skipped"},
-			wantNotContain: []string{"FAILED", "[!!]"},
+			wantContains:   []string{"yiz-brain", "[ok]", "yiz-ai", "[--]", "gga", "1 correctas", "2 omitidas"},
+			wantNotContain: []string{"FALLÓ", "[!!]"},
 		},
 	}
 

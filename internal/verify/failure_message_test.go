@@ -19,12 +19,12 @@ func TestVerificationIssuesMessageForCommandNamesTheGivenCommand(t *testing.T) {
 		{
 			name:    "install retry command",
 			command: "yiz-ai install --agent claude-code",
-			want:    "Installation completed with verification issues. Run `yiz-ai install --agent claude-code` to retry the failed checks.",
+			want:    "La instalación terminó con problemas de verificación. Ejecuta `yiz-ai install --agent claude-code` para repetir las revisiones que fallaron.",
 		},
 		{
 			name:    "sync retry command",
 			command: "yiz-ai sync",
-			want:    "Installation completed with verification issues. Run `yiz-ai sync` to retry the failed checks.",
+			want:    "La instalación terminó con problemas de verificación. Ejecuta `yiz-ai sync` para repetir las revisiones que fallaron.",
 		},
 	}
 	for _, tt := range tests {

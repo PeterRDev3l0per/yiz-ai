@@ -86,15 +86,15 @@ func TestRunDoctor_AssetVersionRemediation(t *testing.T) {
 					line = candidate
 				}
 			}
-			want := "installed assets match running binary version (" + AppVersion + ")"
+			want := "lo instalado coincide con la versión del programa (" + AppVersion + ")"
 			if !tc.matching {
-				want = "installed assets were configured by yiz-ai v0.9.0, but running binary is " + AppVersion
+				want = "lo instalado lo configuró yiz-ai v0.9.0, pero el programa actual es " + AppVersion
 				if tc.want == "" {
-					want += " — cannot determine the absolute invoked executable path; run sync using the absolute path of this running build to update installed assets"
+					want += " — no se puede determinar la ruta absoluta del ejecutable; ejecuta sync con la ruta absoluta de este programa para actualizar lo instalado"
 				} else {
-					want += " — run `" + tc.want + "` to update installed assets"
+					want += " — ejecuta `" + tc.want + "` para actualizar lo instalado"
 					if tc.invoked != tc.pathCopy {
-						want += "; yiz-ai on PATH resolves to " + tc.pathCopy + ", which differs from the running executable; use the invoked path above"
+						want += "; el yiz-ai del PATH es " + tc.pathCopy + ", distinto del que se está ejecutando; usa la ruta invocada de arriba"
 					}
 				}
 			}

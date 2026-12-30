@@ -70,7 +70,7 @@ func TestStandaloneRestoreAuthorizesWorkspaceEntryInsideWorkingDirectory(t *test
 	if err := RunRestore([]string{"workspace-root", "--yes"}, &output); err != nil {
 		t.Fatalf("restore workspace snapshot: %v; output=%s", err, output.String())
 	}
-	wantOutput := fmt.Sprintf("restore complete — restored backup %s (%s)\n", manifest.ID, manifest.DisplayLabel())
+	wantOutput := fmt.Sprintf("restauración completada — se restauró el respaldo %s (%s)\n", manifest.ID, manifest.DisplayLabel())
 	if output.String() != wantOutput {
 		t.Fatalf("restore output = %q, want %q", output.String(), wantOutput)
 	}
@@ -98,7 +98,7 @@ func TestStandaloneRestoreRefusesEntryOutsideWorkspaceAndHome(t *testing.T) {
 	}
 
 	var output bytes.Buffer
-	wantError := fmt.Sprintf("restore failed: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, home)
+	wantError := fmt.Sprintf("falló la restauración: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, home)
 	if err := RunRestore([]string{"outside-root", "--yes"}, &output); err == nil || err.Error() != wantError {
 		t.Fatalf("restore error = %v, want %q", err, wantError)
 	}
@@ -127,7 +127,7 @@ func TestStandaloneRestoreKeepsHomeOnlyRootsWhenWorkingDirectoryIsHome(t *testin
 	}
 
 	var output bytes.Buffer
-	wantError := fmt.Sprintf("restore failed: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, home)
+	wantError := fmt.Sprintf("falló la restauración: manifest entry has invalid OriginalPath %q: must be an absolute path under an allowed root (%s)", path, home)
 	if err := RunRestore([]string{"home-root", "--yes"}, &output); err == nil || err.Error() != wantError {
 		t.Fatalf("restore error = %v, want %q", err, wantError)
 	}

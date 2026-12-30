@@ -88,9 +88,9 @@ func NormalizeInstallFlags(flags InstallFlags, detection system.DetectionResult)
 			}
 			agents := strings.Join(agentNames, ",")
 			if scope != ScopeGlobal {
-				return InstallInput{}, fmt.Errorf("--claude-orchestrator-modules requires --scope global, got %q; rerun yiz-ai install --agent %s --scope global --claude-orchestrator-modules", scope, agents)
+				return InstallInput{}, fmt.Errorf("--claude-orchestrator-modules requiere --scope global, se recibió %q; vuelve a ejecutar yiz-ai install --agent %s --scope global --claude-orchestrator-modules", scope, agents)
 			}
-			return InstallInput{}, fmt.Errorf("--claude-orchestrator-modules requires the claude-code agent in the selection; rerun yiz-ai install --agent %s --scope global --claude-orchestrator-modules", agents)
+			return InstallInput{}, fmt.Errorf("--claude-orchestrator-modules requiere el agente claude-code en la selección; vuelve a ejecutar yiz-ai install --agent %s --scope global --claude-orchestrator-modules", agents)
 		}
 	}
 
@@ -121,7 +121,7 @@ func validateInstallModifierConsumers(flags InstallFlags, selection model.Select
 			}
 		}
 		if !found {
-			return fmt.Errorf("%s requires component %s in the resolved install plan; rerun yiz-ai install with --component %s added to your existing component list, or remove %s", modifier.flag, modifier.consumer, modifier.consumer, modifier.flag)
+			return fmt.Errorf("%s requiere el componente %s en el plan de instalación; vuelve a ejecutar yiz-ai install agregando --component %s a tu lista de componentes, o quita %s", modifier.flag, modifier.consumer, modifier.consumer, modifier.flag)
 		}
 	}
 	return nil
@@ -129,7 +129,7 @@ func validateInstallModifierConsumers(flags InstallFlags, selection model.Select
 
 // personaAliasRemapNotice is printed whenever the legacy
 // gentleman-neutral-artifacts alias is remapped to the neutral persona.
-const personaAliasRemapNotice = `"gentleman-neutral-artifacts" now maps to "neutral". For a voseo conversation use --persona gentleman.`
+const personaAliasRemapNotice = "\"gentleman-neutral-artifacts\" ahora equivale a \"neutral\". Para conversar con voseo usa --persona gentleman."
 
 // personaNoticeWriter is swappable in tests.
 var personaNoticeWriter io.Writer = os.Stderr
@@ -149,7 +149,7 @@ func normalizePersona(value string) (model.PersonaID, bool, error) {
 	case model.PersonaGentleman, model.PersonaNeutral, model.PersonaCustom:
 		return model.PersonaID(value), false, nil
 	default:
-		return "", false, fmt.Errorf("unsupported persona %q", value)
+		return "", false, fmt.Errorf("persona no soportada %q", value)
 	}
 }
 
@@ -162,7 +162,7 @@ func normalizePreset(value string) (model.PresetID, error) {
 	case model.PresetFullGentleman, model.PresetEcosystemOnly, model.PresetMinimal, model.PresetCustom:
 		return model.PresetID(value), nil
 	default:
-		return "", fmt.Errorf("unsupported preset %q", value)
+		return "", fmt.Errorf("paquete no soportado %q", value)
 	}
 }
 
@@ -180,7 +180,7 @@ func normalizeComponents(values []string, preset model.PresetID, persona model.P
 	for _, raw := range values {
 		component := model.ComponentID(raw)
 		if _, ok := allowed[component]; !ok {
-			return nil, fmt.Errorf("unsupported component %q", raw)
+			return nil, fmt.Errorf("componente no soportado %q", raw)
 		}
 		components = append(components, component)
 	}
@@ -202,7 +202,7 @@ func normalizeSkills(values []string) ([]model.SkillID, error) {
 	for _, raw := range values {
 		skill := model.SkillID(raw)
 		if _, ok := allowed[skill]; !ok {
-			return nil, fmt.Errorf("unsupported skill %q", raw)
+			return nil, fmt.Errorf("skill no soportada %q", raw)
 		}
 		skills = append(skills, skill)
 	}
@@ -219,7 +219,7 @@ func normalizeSDDMode(value string) (model.SDDModeID, error) {
 	case model.SDDModeSingle, model.SDDModeMulti:
 		return model.SDDModeID(value), nil
 	default:
-		return "", fmt.Errorf("unsupported sdd-mode %q (valid: single, multi)", value)
+		return "", fmt.Errorf("sdd-mode no soportado %q (válidos: single, multi)", value)
 	}
 }
 
@@ -282,7 +282,7 @@ func asAgentIDs(values []string) ([]model.AgentID, error) {
 	for _, value := range values {
 		id := model.AgentID(value)
 		if _, ok := allowed[id]; !ok {
-			return nil, fmt.Errorf("unsupported agent %q (valid: %s)", value, strings.Join(names, ", "))
+			return nil, fmt.Errorf("agente no soportado %q (válidos: %s)", value, strings.Join(names, ", "))
 		}
 		agents = append(agents, id)
 	}

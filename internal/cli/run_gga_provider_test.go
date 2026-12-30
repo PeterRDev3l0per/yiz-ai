@@ -160,7 +160,7 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 				if err == nil || !strings.Contains(err.Error(), "intentional later failure") {
 					t.Fatalf("later failure not exercised: %v", err)
 				}
-			} else if err != nil && !strings.Contains(err.Error(), "post-apply verification failed") {
+			} else if err != nil && !strings.Contains(err.Error(), "falló la verificación posterior a la instalación") {
 				t.Fatalf("pipeline did not reach verification: %v", err)
 			}
 			// Only GGA ran: missing unrelated Claude Code assets may fail verification.
@@ -169,7 +169,7 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 			if readErr != nil {
 				t.Fatal(readErr)
 			}
-			if strings.Count(string(stderr), "WARNING: GGA config unchanged:") != 1 || !strings.Contains(string(stderr), gga.ConfigPath(home)) || !strings.Contains(string(stderr), "rerun yiz-ai sync") {
+			if strings.Count(string(stderr), "AVISO: GGA config unchanged:") != 1 || !strings.Contains(string(stderr), gga.ConfigPath(home)) || !strings.Contains(string(stderr), "rerun yiz-ai sync") {
 				t.Fatalf("CLI wrapper lost/duplicated GGA notice: %q", stderr)
 			}
 		})
@@ -242,7 +242,7 @@ func TestGGAProviderInstallNotice(t *testing.T) {
 		}
 		var stderr bytes.Buffer
 		writeGGAProviderNotices(&stderr, res.Notices)
-		if strings.Count(stderr.String(), "WARNING: GGA config unchanged:") != 1 || !strings.Contains(stderr.String(), "WARNING: GGA config unchanged: no provider") || !strings.Contains(stderr.String(), gga.ConfigPath(home)) {
+		if strings.Count(stderr.String(), "AVISO: GGA config unchanged:") != 1 || !strings.Contains(stderr.String(), "AVISO: GGA config unchanged: no provider") || !strings.Contains(stderr.String(), gga.ConfigPath(home)) {
 			t.Fatalf("installation discarded notice: %q", stderr.String())
 		}
 	}
