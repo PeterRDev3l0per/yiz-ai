@@ -13,7 +13,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func newE2EServer(t *testing.T) (*store.Store, *httptest.Server) {
@@ -40,18 +40,18 @@ func newE2EServer(t *testing.T) (*store.Store, *httptest.Server) {
 
 func TestContextHistoryE2E(t *testing.T) {
 	st, ts := newE2EServer(t)
-	if err := st.CreateSession("history", "engram", t.TempDir()); err != nil {
+	if err := st.CreateSession("history", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 35; i++ {
 		title := "History é " + strconv.Itoa(i)
-		if _, err := st.AddObservation(store.AddObservationParams{SessionID: "history", Project: "engram", Scope: "project", Type: "note", Title: title, Content: title}); err != nil {
+		if _, err := st.AddObservation(store.AddObservationParams{SessionID: "history", Project: "yiz-brain", Scope: "project", Type: "note", Title: title, Content: title}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	get := func(query string) string {
 		t.Helper()
-		resp, err := ts.Client().Get(ts.URL + "/context?project=engram&scope=project" + query)
+		resp, err := ts.Client().Get(ts.URL + "/context?project=yiz-brain&scope=project" + query)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -104,7 +104,7 @@ func decodeJSON[T any](t *testing.T, resp *http.Response) T {
 }
 
 func TestObservationExpectedProjectRouteE2E(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	st, ts := newE2EServer(t)
 	if err := st.CreateSession("owner-route", "owner", t.TempDir()); err != nil {
 		t.Fatal(err)
@@ -160,8 +160,8 @@ func TestObservationsTopicUpsertAndDeleteE2E(t *testing.T) {
 
 	sessionResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":        "s-e2e",
-		"project":   "engram",
-		"directory": "/tmp/engram",
+		"project":   "yiz-brain",
+		"directory": "/tmp/yiz-brain",
 	})
 	if sessionResp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", sessionResp.StatusCode)
@@ -173,7 +173,7 @@ func TestObservationsTopicUpsertAndDeleteE2E(t *testing.T) {
 		"type":       "architecture",
 		"title":      "Auth architecture",
 		"content":    "Use middleware chain for auth",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"scope":      "project",
 		"topic_key":  "architecture/auth-model",
 	})
@@ -188,7 +188,7 @@ func TestObservationsTopicUpsertAndDeleteE2E(t *testing.T) {
 		"type":       "architecture",
 		"title":      "Auth architecture",
 		"content":    "Move auth to gateway and middleware chain",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"scope":      "project",
 		"topic_key":  "architecture/auth-model",
 	})
@@ -221,7 +221,7 @@ func TestObservationsTopicUpsertAndDeleteE2E(t *testing.T) {
 		"type":       "bugfix",
 		"title":      "Fix auth panic",
 		"content":    "Fix nil token panic",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"scope":      "project",
 		"topic_key":  "bug/auth-nil-panic",
 	})
@@ -234,7 +234,7 @@ func TestObservationsTopicUpsertAndDeleteE2E(t *testing.T) {
 		t.Fatalf("expected different topic to create new observation")
 	}
 
-	deleteReq, err := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(firstID, 10)+"?expected_project=engram", nil)
+	deleteReq, err := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(firstID, 10)+"?expected_project=yiz-brain", nil)
 	if err != nil {
 		t.Fatalf("new delete request: %v", err)
 	}
@@ -256,7 +256,7 @@ func TestObservationsTopicUpsertAndDeleteE2E(t *testing.T) {
 	}
 	deletedGetResp.Body.Close()
 
-	searchResp, err := client.Get(ts.URL + "/search?q=panic&project=engram&scope=project&limit=10")
+	searchResp, err := client.Get(ts.URL + "/search?q=panic&project=yiz-brain&scope=project&limit=10")
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -278,8 +278,8 @@ func TestObservationPinContextLifecycleE2E(t *testing.T) {
 
 	sessionResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":        "s-pin-context",
-		"project":   "engram",
-		"directory": "/tmp/engram",
+		"project":   "yiz-brain",
+		"directory": "/tmp/yiz-brain",
 	})
 	if sessionResp.StatusCode != http.StatusCreated {
 		t.Fatalf("create session: got %d", sessionResp.StatusCode)
@@ -291,7 +291,7 @@ func TestObservationPinContextLifecycleE2E(t *testing.T) {
 		"type":       "decision",
 		"title":      "Pinned through HTTP",
 		"content":    "This memory should appear in the pinned context section.",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"scope":      "project",
 	})
 	if observationResp.StatusCode != http.StatusCreated {
@@ -320,7 +320,7 @@ func TestObservationPinContextLifecycleE2E(t *testing.T) {
 	}
 	context := func() string {
 		t.Helper()
-		resp, err := client.Get(ts.URL + "/context?project=engram&scope=project&observations=-1&prompts=-1&sessions=-1")
+		resp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project&observations=-1&prompts=-1&sessions=-1")
 		if err != nil {
 			t.Fatalf("get context: %v", err)
 		}
@@ -350,8 +350,8 @@ func TestPassiveCaptureEndpointE2E(t *testing.T) {
 	// Create session
 	sessionResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":        "s-passive",
-		"project":   "engram",
-		"directory": "/tmp/engram",
+		"project":   "yiz-brain",
+		"directory": "/tmp/yiz-brain",
 	})
 	if sessionResp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", sessionResp.StatusCode)
@@ -361,7 +361,7 @@ func TestPassiveCaptureEndpointE2E(t *testing.T) {
 	// POST passive capture with learnings
 	captureResp := postJSON(t, client, ts.URL+"/observations/passive", map[string]any{
 		"session_id": "s-passive",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"source":     "subagent-stop",
 		"content":    "## Key Learnings:\n\n1. bcrypt cost=12 is the right balance for our server performance\n2. JWT refresh tokens need atomic rotation to prevent race conditions\n",
 	})
@@ -377,7 +377,7 @@ func TestPassiveCaptureEndpointE2E(t *testing.T) {
 	}
 
 	// Verify observations are searchable
-	searchResp, err := client.Get(ts.URL + "/search?q=bcrypt&project=engram&limit=10")
+	searchResp, err := client.Get(ts.URL + "/search?q=bcrypt&project=yiz-brain&limit=10")
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -396,8 +396,8 @@ func TestPassiveCaptureEndpointEmptyContentE2E(t *testing.T) {
 
 	sessionResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":        "s-empty",
-		"project":   "engram",
-		"directory": "/tmp/engram",
+		"project":   "yiz-brain",
+		"directory": "/tmp/yiz-brain",
 	})
 	if sessionResp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", sessionResp.StatusCode)
@@ -407,7 +407,7 @@ func TestPassiveCaptureEndpointEmptyContentE2E(t *testing.T) {
 	captureResp := postJSON(t, client, ts.URL+"/observations/passive", map[string]any{
 		"session_id": "s-empty",
 		"content":    "just some text without any learning section",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if captureResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 for empty capture, got %d", captureResp.StatusCode)
@@ -444,7 +444,7 @@ func TestPassiveCaptureEndpointRequiresSessionID(t *testing.T) {
 	client := ts.Client()
 
 	captureResp := postJSON(t, client, ts.URL+"/observations/passive", map[string]any{
-		"project": "engram",
+		"project": "yiz-brain",
 		"content": "## Key Learnings:\n\n1. This should fail because session_id is missing",
 	})
 	if captureResp.StatusCode != http.StatusBadRequest {
@@ -474,7 +474,7 @@ func TestPassiveCaptureEndpointReturnsNotFoundWhenSessionMissing(t *testing.T) {
 	// No session created; passive capture now fails before attempting a DB insert.
 	captureResp := postJSON(t, client, ts.URL+"/observations/passive", map[string]any{
 		"session_id": "missing-session",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"content":    "## Key Learnings:\n\n1. This long learning should trigger validation before DB insert",
 	})
 	if captureResp.StatusCode != http.StatusNotFound {
@@ -488,15 +488,15 @@ func TestDeleteSessionPropagatesForCloudEnrolledProjectE2E(t *testing.T) {
 
 	createResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":        "s-cloud-enrolled",
-		"project":   "engram",
-		"directory": "/tmp/engram",
+		"project":   "yiz-brain",
+		"directory": "/tmp/yiz-brain",
 	})
 	if createResp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", createResp.StatusCode)
 	}
 	createResp.Body.Close()
 
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 
@@ -547,7 +547,7 @@ func TestCoreReadHandlersAndHelpersE2E(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-core",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
@@ -559,7 +559,7 @@ func TestCoreReadHandlersAndHelpersE2E(t *testing.T) {
 		"type":       "decision",
 		"title":      "Core test",
 		"content":    "exercise handlers",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if obs.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating observation, got %d", obs.StatusCode)
@@ -567,7 +567,7 @@ func TestCoreReadHandlersAndHelpersE2E(t *testing.T) {
 	obsData := decodeJSON[map[string]any](t, obs)
 	obsID := int64(obsData["id"].(float64))
 
-	recentSessionsResp, err := client.Get(ts.URL + "/sessions/recent?project=engram&limit=oops")
+	recentSessionsResp, err := client.Get(ts.URL + "/sessions/recent?project=yiz-brain&limit=oops")
 	if err != nil {
 		t.Fatalf("recent sessions: %v", err)
 	}
@@ -587,11 +587,11 @@ func TestCoreReadHandlersAndHelpersE2E(t *testing.T) {
 		t.Fatalf("expected 200 get session, got %d", getSessionResp.StatusCode)
 	}
 	getSession := decodeJSON[map[string]any](t, getSessionResp)
-	if getSession["started_at"] == "" || getSession["project"] != "engram" {
+	if getSession["started_at"] == "" || getSession["project"] != "yiz-brain" {
 		t.Fatalf("expected get session JSON with started_at/project, got %#v", getSession)
 	}
 
-	recentObsResp, err := client.Get(ts.URL + "/observations/recent?project=engram&scope=project&limit=bad")
+	recentObsResp, err := client.Get(ts.URL + "/observations/recent?project=yiz-brain&scope=project&limit=bad")
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -603,7 +603,7 @@ func TestCoreReadHandlersAndHelpersE2E(t *testing.T) {
 		t.Fatalf("expected recent observations")
 	}
 
-	listObsResp, err := client.Get(ts.URL + "/observations?project=engram&limit=1&sort=created_at:desc")
+	listObsResp, err := client.Get(ts.URL + "/observations?project=yiz-brain&limit=1&sort=created_at:desc")
 	if err != nil {
 		t.Fatalf("list observations compatibility endpoint: %v", err)
 	}
@@ -627,7 +627,7 @@ func TestCoreReadHandlersAndHelpersE2E(t *testing.T) {
 		t.Fatalf("expected focus observation in timeline")
 	}
 
-	contextResp, err := client.Get(ts.URL + "/context?project=engram&scope=project")
+	contextResp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project")
 	if err != nil {
 		t.Fatalf("context: %v", err)
 	}
@@ -668,7 +668,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-ctx-params",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
@@ -681,7 +681,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 		"type":       "decision",
 		"title":      "Context params observation",
 		"content":    "Long body so compact mode has something to drop. " + bodyMarker,
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"scope":      "project",
 	})
 	if obsResp.StatusCode != http.StatusCreated {
@@ -692,7 +692,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 	promptResp := postJSON(t, client, ts.URL+"/prompts", map[string]any{
 		"session_id": "s-ctx-params",
 		"content":    "prompt for context params test",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if promptResp.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating prompt, got %d", promptResp.StatusCode)
@@ -714,7 +714,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 			"type":       "decision",
 			"title":      title,
 			"content":    "Pinned body so compact mode has something to drop here too.",
-			"project":    "engram",
+			"project":    "yiz-brain",
 			"scope":      "project",
 		})
 		if pinResp.StatusCode != http.StatusCreated {
@@ -737,7 +737,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 	)
 	newerSession := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-ctx-params-newer",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if newerSession.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating second session, got %d", newerSession.StatusCode)
@@ -757,7 +757,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 
 	// ── No params: byte-identical to the legacy FormatContext call — the
 	// contract must not change for existing callers.
-	defaultResp, err := client.Get(ts.URL + "/context?project=engram&scope=project")
+	defaultResp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project")
 	if err != nil {
 		t.Fatalf("context default: %v", err)
 	}
@@ -766,7 +766,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 	}
 	defaultData := decodeJSON[map[string]string](t, defaultResp)
 
-	legacy, err := s.FormatContext("engram", "project")
+	legacy, err := s.FormatContext("yiz-brain", "project")
 	if err != nil {
 		t.Fatalf("legacy FormatContext: %v", err)
 	}
@@ -791,7 +791,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 	}
 
 	// ── compact=1&observations=1: strictly smaller than default, no body preview.
-	compactResp, err := client.Get(ts.URL + "/context?project=engram&scope=project&compact=1&observations=1")
+	compactResp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project&compact=1&observations=1")
 	if err != nil {
 		t.Fatalf("context compact: %v", err)
 	}
@@ -810,7 +810,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 	// ── prompts=-1: negative cap omits the prompts section AND its header
 	// (this is the behavior PR #162's `err == nil && n > 0` parsing would
 	// have silently discarded — negatives must reach the store as-is).
-	noPromptsResp, err := client.Get(ts.URL + "/context?project=engram&scope=project&prompts=-1")
+	noPromptsResp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project&prompts=-1")
 	if err != nil {
 		t.Fatalf("context prompts=-1: %v", err)
 	}
@@ -827,7 +827,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 
 	// ── observations=abc: unparseable value is ignored (never a 4xx), falls
 	// back to the same zero-value default as the no-params request.
-	garbageResp, err := client.Get(ts.URL + "/context?project=engram&scope=project&observations=abc")
+	garbageResp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project&observations=abc")
 	if err != nil {
 		t.Fatalf("context garbage observations: %v", err)
 	}
@@ -845,7 +845,7 @@ func TestContextQueryParamsE2E(t *testing.T) {
 	// err/status/decode boilerplate five more times.
 	contextFor := func(params string) string {
 		t.Helper()
-		resp, err := client.Get(ts.URL + "/context?project=engram&scope=project&" + params)
+		resp, err := client.Get(ts.URL + "/context?project=yiz-brain&scope=project&" + params)
 		if err != nil {
 			t.Fatalf("context %s: %v", params, err)
 		}
@@ -952,14 +952,14 @@ func TestValidationAndImportExportErrorsE2E(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-validate",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
 	}
 	create.Body.Close()
 
-	updateBadIDReq, _ := http.NewRequest(http.MethodPatch, ts.URL+"/observations/not-a-number?expected_project=engram", strings.NewReader(`{"title":"x"}`))
+	updateBadIDReq, _ := http.NewRequest(http.MethodPatch, ts.URL+"/observations/not-a-number?expected_project=yiz-brain", strings.NewReader(`{"title":"x"}`))
 	updateBadIDReq.Header.Set("Content-Type", "application/json")
 	updateBadIDResp, err := client.Do(updateBadIDReq)
 	if err != nil {
@@ -1019,7 +1019,7 @@ func TestValidationAndImportExportErrorsE2E(t *testing.T) {
 	}
 	reimportResp.Body.Close()
 
-	recentPromptsResp, err := client.Get(ts.URL + "/prompts/recent?project=engram&limit=bad")
+	recentPromptsResp, err := client.Get(ts.URL + "/prompts/recent?project=yiz-brain&limit=bad")
 	if err != nil {
 		t.Fatalf("recent prompts: %v", err)
 	}
@@ -1034,7 +1034,7 @@ func TestCompactionContextE2EIsSessionScoped(t *testing.T) {
 	client := ts.Client()
 
 	for _, sessionID := range []string{"runtime-a", "runtime-b"} {
-		resp := postJSON(t, client, ts.URL+"/sessions", map[string]any{"id": sessionID, "project": "engram"})
+		resp := postJSON(t, client, ts.URL+"/sessions", map[string]any{"id": sessionID, "project": "yiz-brain"})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("create %s: got %d", sessionID, resp.StatusCode)
 		}
@@ -1051,7 +1051,7 @@ func TestCompactionContextE2EIsSessionScoped(t *testing.T) {
 		{"runtime-b", "pinned-b", "pinned-content-b", true},
 		{"runtime-b", "recent-b", "recent-content-b", false},
 	} {
-		resp := postJSON(t, client, ts.URL+"/observations", map[string]any{"session_id": item.sessionID, "type": "decision", "title": item.title, "content": item.content, "project": "engram"})
+		resp := postJSON(t, client, ts.URL+"/observations", map[string]any{"session_id": item.sessionID, "type": "decision", "title": item.title, "content": item.content, "project": "yiz-brain"})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("create %s: got %d", item.title, resp.StatusCode)
 		}
@@ -1064,7 +1064,7 @@ func TestCompactionContextE2EIsSessionScoped(t *testing.T) {
 	}
 
 	for _, item := range []struct{ sessionID, content string }{{"runtime-a", "prompt-a"}, {"runtime-b", "prompt-b"}} {
-		resp := postJSON(t, client, ts.URL+"/prompts", map[string]any{"session_id": item.sessionID, "content": item.content, "project": "engram"})
+		resp := postJSON(t, client, ts.URL+"/prompts", map[string]any{"session_id": item.sessionID, "content": item.content, "project": "yiz-brain"})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("create %s: got %d", item.content, resp.StatusCode)
 		}
@@ -1108,7 +1108,7 @@ func TestCompactionContextE2EIsSessionScoped(t *testing.T) {
 	}
 	unknown.Body.Close()
 
-	manual, err := client.Get(ts.URL + "/context?project=engram")
+	manual, err := client.Get(ts.URL + "/context?project=yiz-brain")
 	if err != nil {
 		t.Fatalf("get manual context: %v", err)
 	}
@@ -1128,7 +1128,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-mutate",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
@@ -1138,7 +1138,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 	addPrompt := postJSON(t, client, ts.URL+"/prompts", map[string]any{
 		"session_id": "s-mutate",
 		"content":    "How to fix auth panic?",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if addPrompt.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 adding prompt, got %d", addPrompt.StatusCode)
@@ -1153,7 +1153,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 	}
 	addPromptMissing.Body.Close()
 
-	searchPromptResp, err := client.Get(ts.URL + "/prompts/search?q=auth&project=engram&limit=5")
+	searchPromptResp, err := client.Get(ts.URL + "/prompts/search?q=auth&project=yiz-brain&limit=5")
 	if err != nil {
 		t.Fatalf("search prompts: %v", err)
 	}
@@ -1170,7 +1170,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 		"type":       "decision",
 		"title":      "Auth handling",
 		"content":    "Use middleware",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if obs.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 adding observation, got %d", obs.StatusCode)
@@ -1178,7 +1178,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 	obsBody := decodeJSON[map[string]any](t, obs)
 	obsID := int64(obsBody["id"].(float64))
 
-	updateReq, err := http.NewRequest(http.MethodPatch, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram", strings.NewReader(`{"title":"Auth handling updated","topic_key":"architecture/auth"}`))
+	updateReq, err := http.NewRequest(http.MethodPatch, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain", strings.NewReader(`{"title":"Auth handling updated","topic_key":"architecture/auth"}`))
 	if err != nil {
 		t.Fatalf("new patch request: %v", err)
 	}
@@ -1195,7 +1195,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 		t.Fatalf("expected updated title, got %v", updated["title"])
 	}
 
-	emptyUpdateReq, _ := http.NewRequest(http.MethodPatch, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram", strings.NewReader(`{}`))
+	emptyUpdateReq, _ := http.NewRequest(http.MethodPatch, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain", strings.NewReader(`{}`))
 	emptyUpdateReq.Header.Set("Content-Type", "application/json")
 	emptyUpdateResp, err := client.Do(emptyUpdateReq)
 	if err != nil {
@@ -1206,7 +1206,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 	}
 	emptyUpdateResp.Body.Close()
 
-	badUpdateReq, _ := http.NewRequest(http.MethodPatch, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram", strings.NewReader("{"))
+	badUpdateReq, _ := http.NewRequest(http.MethodPatch, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain", strings.NewReader("{"))
 	badUpdateReq.Header.Set("Content-Type", "application/json")
 	badUpdateResp, err := client.Do(badUpdateReq)
 	if err != nil {
@@ -1217,7 +1217,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 	}
 	badUpdateResp.Body.Close()
 
-	deleteHardReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram&hard=true", nil)
+	deleteHardReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain&hard=true", nil)
 	deleteHardResp, err := client.Do(deleteHardReq)
 	if err != nil {
 		t.Fatalf("delete hard observation: %v", err)
@@ -1227,7 +1227,7 @@ func TestPromptAndObservationMutationHandlersE2E(t *testing.T) {
 	}
 	deleteHardResp.Body.Close()
 
-	deleteInvalidBoolReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram&hard=not-bool", nil)
+	deleteInvalidBoolReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain&hard=not-bool", nil)
 	deleteInvalidBoolResp, err := client.Do(deleteInvalidBoolReq)
 	if err != nil {
 		t.Fatalf("delete with invalid bool: %v", err)
@@ -1262,7 +1262,7 @@ func TestServerHandlersReturn500WhenStoreClosed(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-closed",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
@@ -1276,7 +1276,7 @@ func TestServerHandlersReturn500WhenStoreClosed(t *testing.T) {
 	addPrompt := postJSON(t, client, ts.URL+"/prompts", map[string]any{
 		"session_id": "s-closed",
 		"content":    "prompt",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if addPrompt.StatusCode != http.StatusInternalServerError {
 		t.Fatalf("expected 500 add prompt with closed store, got %d", addPrompt.StatusCode)
@@ -1368,7 +1368,7 @@ func TestObservationAndSessionErrorBranchesE2E(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-errors",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
@@ -1380,7 +1380,7 @@ func TestObservationAndSessionErrorBranchesE2E(t *testing.T) {
 		"type":       "decision",
 		"title":      "Delete me",
 		"content":    "content",
-		"project":    "engram",
+		"project":    "yiz-brain",
 	})
 	if obs.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 adding observation, got %d", obs.StatusCode)
@@ -1388,7 +1388,7 @@ func TestObservationAndSessionErrorBranchesE2E(t *testing.T) {
 	obsData := decodeJSON[map[string]any](t, obs)
 	obsID := int64(obsData["id"].(float64))
 
-	deleteBadIDReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/not-number?expected_project=engram", nil)
+	deleteBadIDReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/not-number?expected_project=yiz-brain", nil)
 	deleteBadIDResp, err := client.Do(deleteBadIDReq)
 	if err != nil {
 		t.Fatalf("delete bad id: %v", err)
@@ -1398,7 +1398,7 @@ func TestObservationAndSessionErrorBranchesE2E(t *testing.T) {
 	}
 	deleteBadIDResp.Body.Close()
 
-	deleteReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram", nil)
+	deleteReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain", nil)
 	deleteResp, err := client.Do(deleteReq)
 	if err != nil {
 		t.Fatalf("delete observation: %v", err)
@@ -1408,7 +1408,7 @@ func TestObservationAndSessionErrorBranchesE2E(t *testing.T) {
 	}
 	deleteResp.Body.Close()
 
-	deleteMissingReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=engram", nil)
+	deleteMissingReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/"+strconv.FormatInt(obsID, 10)+"?expected_project=yiz-brain", nil)
 	deleteMissingResp, err := client.Do(deleteMissingReq)
 	if err != nil {
 		t.Fatalf("delete missing observation: %v", err)
@@ -1443,7 +1443,7 @@ func TestStoreClosedExtraServerBranchesE2E(t *testing.T) {
 
 	create := postJSON(t, client, ts.URL+"/sessions", map[string]any{
 		"id":      "s-closed-2",
-		"project": "engram",
+		"project": "yiz-brain",
 	})
 	if create.StatusCode != http.StatusCreated {
 		t.Fatalf("expected 201 creating session, got %d", create.StatusCode)
@@ -1454,7 +1454,7 @@ func TestStoreClosedExtraServerBranchesE2E(t *testing.T) {
 		t.Fatalf("close store: %v", err)
 	}
 
-	createSessionResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{"id": "s2", "project": "engram"})
+	createSessionResp := postJSON(t, client, ts.URL+"/sessions", map[string]any{"id": "s2", "project": "yiz-brain"})
 	if createSessionResp.StatusCode != http.StatusInternalServerError {
 		t.Fatalf("expected 500 creating session on closed store, got %d", createSessionResp.StatusCode)
 	}
@@ -1513,7 +1513,7 @@ func TestStoreClosedExtraServerBranchesE2E(t *testing.T) {
 	}
 	getResp.Body.Close()
 
-	deleteReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/1?expected_project=engram", nil)
+	deleteReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/observations/1?expected_project=yiz-brain", nil)
 	deleteResp, err := client.Do(deleteReq)
 	if err != nil {
 		t.Fatalf("delete observation closed store: %v", err)

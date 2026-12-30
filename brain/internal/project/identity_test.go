@@ -152,7 +152,7 @@ func TestDetectProjectFull_NonGitAndConfigRemainCompatible(t *testing.T) {
 	}
 
 	repo := newIdentityGitRepo(t, "repo")
-	configDir := filepath.Join(repo, ".engram")
+	configDir := filepath.Join(repo, ".yiz-brain")
 	if err := os.Mkdir(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

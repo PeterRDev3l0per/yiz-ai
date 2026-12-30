@@ -1,5 +1,5 @@
 // Package daemon owns the local serve daemon lifecycle primitives shared by
-// the engram CLI verbs: pidfile custody, daemon health probing, and the
+// the yiz-brain CLI verbs: pidfile custody, daemon health probing, and the
 // daemon log sink. It is deliberately free of store and server dependencies
 // so CLI commands can inspect daemon state without opening a database.
 package daemon
@@ -14,7 +14,7 @@ import (
 	"strings"
 )
 
-// PidfileName is the pidfile basename under the engram data dir (issue #2228).
+// PidfileName is the pidfile basename under the yiz-brain data dir (issue #2228).
 const PidfileName = "serve.pid"
 
 // ErrNoPidfile reports that no pidfile exists: no daemon start is recorded.
@@ -28,7 +28,7 @@ const maxPid = math.MaxInt32
 
 // PidRecord is the pidfile payload: the daemon process id, the TCP port it
 // serves, and the start token tying the record to one daemon start. Port is
-// what `engram ps` and `engram stop` need when the daemon was started with a
+// what `yiz-brain ps` and `yiz-brain stop` need when the daemon was started with a
 // custom `-p` port; Token is what lets them confirm the pid still belongs to
 // that daemon (the pidfile pid is never signaled without it, see the daemon
 // verbs). Legacy records without a token stay readable.
@@ -38,7 +38,7 @@ type PidRecord struct {
 	Token string `json:"token,omitempty"`
 }
 
-// PidfilePath returns the pidfile location for an engram data dir.
+// PidfilePath returns the pidfile location for a yiz-brain data dir.
 func PidfilePath(dataDir string) string {
 	return filepath.Join(dataDir, PidfileName)
 }

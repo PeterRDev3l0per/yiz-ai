@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // Exercise registration, closure, continuation and capture through production HTTP
@@ -162,7 +162,7 @@ func TestCodexSubagentStopConfirmedIdentity(t *testing.T) {
 					exit = 1
 				}
 				stub := "#!/bin/bash -p\nprintf '%s' " + codexIntentQuote(tc.confirmation) + fmt.Sprintf("\nexit %d\n", exit)
-				if err := os.WriteFile(filepath.Join(root, "bin", "engram"), []byte(stub), 0700); err != nil {
+				if err := os.WriteFile(filepath.Join(root, "bin", "yiz-brain"), []byte(stub), 0700); err != nil {
 					t.Fatal(err)
 				}
 			}

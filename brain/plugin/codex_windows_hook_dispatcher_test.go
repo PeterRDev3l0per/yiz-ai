@@ -259,11 +259,11 @@ func codexDispatcherTracePrelude(t *testing.T, tracePath, label string, stages .
 	})
 	// Windows PowerShell reads a BOM-less script using its ANSI code page.
 	// Keep the injected path ASCII-only and decode its UTF-8 bytes explicitly.
-	return "$engramTestClock = [Diagnostics.Stopwatch]::StartNew()\n" +
-		"$engramTestTracePath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + base64.StdEncoding.EncodeToString([]byte(tracePath)) + "'))\n" +
-		"function Write-EngramTestStage($stage) { [IO.File]::AppendAllText($engramTestTracePath, " +
-		"([DateTime]::UtcNow.ToString('o') + ' ' + $stage + ' elapsed_ms=' + $engramTestClock.Elapsed.TotalMilliseconds + [Environment]::NewLine)) }\n" +
-		"Write-EngramTestStage 'entry'\n"
+	return "$yizBrainTestClock = [Diagnostics.Stopwatch]::StartNew()\n" +
+		"$yizBrainTestTracePath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + base64.StdEncoding.EncodeToString([]byte(tracePath)) + "'))\n" +
+		"function Write-YizBrainTestStage($stage) { [IO.File]::AppendAllText($yizBrainTestTracePath, " +
+		"([DateTime]::UtcNow.ToString('o') + ' ' + $stage + ' elapsed_ms=' + $yizBrainTestClock.Elapsed.TotalMilliseconds + [Environment]::NewLine)) }\n" +
+		"Write-YizBrainTestStage 'entry'\n"
 }
 
 func traceCodexMissingGit(t *testing.T, source []byte, tracePath string) []byte {
@@ -272,8 +272,8 @@ func traceCodexMissingGit(t *testing.T, source []byte, tracePath string) []byte 
 	text := string(source)
 	for _, point := range []struct{ anchor, insertion string }{
 		{"$ProgressPreference = 'SilentlyContinue'", prelude},
-		{"    $git = Get-Command", "    Write-EngramTestStage 'git-lookup'\n"},
-		{"    $gitDirectory = [System.IO.DirectoryInfo]", "    Write-EngramTestStage 'git-found'\n"},
+		{"    $git = Get-Command", "    Write-YizBrainTestStage 'git-lookup'\n"},
+		{"    $gitDirectory = [System.IO.DirectoryInfo]", "    Write-YizBrainTestStage 'git-found'\n"},
 	} {
 		if strings.Count(text, point.anchor) != 1 {
 			t.Fatalf("missing-Git trace anchor changed: %q", point.anchor)
@@ -284,7 +284,7 @@ func traceCodexMissingGit(t *testing.T, source []byte, tracePath string) []byte 
 	if strings.Count(text, handler) != 1 {
 		t.Fatal("missing-Git trace requires one catch block")
 	}
-	return []byte(strings.Replace(text, handler, handler+"\n    Write-EngramTestStage ('git-error-' + $_.Exception.GetType().Name)", 1))
+	return []byte(strings.Replace(text, handler, handler+"\n    Write-YizBrainTestStage ('git-error-' + $_.Exception.GetType().Name)", 1))
 }
 
 func traceCodexDispatcherStages(t *testing.T, source []byte, tracePath string) []byte {
@@ -304,7 +304,7 @@ func traceCodexDispatcherStages(t *testing.T, source []byte, tracePath string) [
 		if strings.Count(text, point.anchor) != 1 {
 			t.Fatalf("dispatcher trace anchor changed: %q", point.anchor)
 		}
-		insert := "    Write-EngramTestStage '" + point.stage + "'\n"
+		insert := "    Write-YizBrainTestStage '" + point.stage + "'\n"
 		switch point.stage {
 		case "":
 			insert = prelude
@@ -313,7 +313,7 @@ func traceCodexDispatcherStages(t *testing.T, source []byte, tracePath string) [
 				"    [IO.File]::WriteAllText($scriptPath + '.wait', '')\n"
 		case "child-exited":
 			// Waiting for the streams can mask a missing process wait.
-			insert = "    if ($process.HasExited) { Write-EngramTestStage 'child-exited' } else { Write-EngramTestStage 'child-still-running' }\n"
+			insert = "    if ($process.HasExited) { Write-YizBrainTestStage 'child-exited' } else { Write-YizBrainTestStage 'child-still-running' }\n"
 		}
 		text = strings.Replace(text, point.anchor, insert+point.anchor, 1)
 	}
@@ -371,7 +371,7 @@ func TestCodexWindowsBashHookDispatcherRealSessionContext(t *testing.T) {
 		t.Setenv(key, value)
 	}
 	t.Setenv("PLUGIN_ROOT", pluginRoot)
-	t.Setenv("ENGRAM_URL", fixture.URL)
+	t.Setenv("YIZ_BRAIN_URL", fixture.URL)
 	command := codexBashHookWindowsCommand(t, root, `"${PLUGIN_ROOT}/scripts/session-start.sh"`)
 	stdout, stderr, code := runCodexWindowsManifestCommand(t, command, `{"session_id":"fixture-session","cwd":`+jsonQuote(t.TempDir())+`}`, "")
 	if code != 0 || !strings.Contains(stdout, "DISTINCTIVE SESSION CONTEXT FROM FIXTURE") || !strings.Contains(stdout, "Registered runtime session") {
@@ -460,7 +460,7 @@ func TestCodexWindowsConsoleCodePagesRestoreIndependently(t *testing.T) {
 }
 
 // TestCodexWindowsBashHookDispatcherBackground exercises the actual CLI launcher
-// through the manifest dispatcher. Set ENGRAM_TEST_ORIGINAL_LAUNCH=1 to substitute
+// through the manifest dispatcher. Set YIZ_BRAIN_TEST_ORIGINAL_LAUNCH=1 to substitute
 // the pre-fix Bash launch in an isolated copy and observe the EOF assertion RED.
 func TestCodexWindowsBashHookDispatcherBackground(t *testing.T) {
 	if runtime.GOOS != "windows" || testing.Short() {
@@ -476,8 +476,8 @@ func TestCodexWindowsBashHookDispatcherBackground(t *testing.T) {
 	}
 	root := repoRoot(t)
 	dir := t.TempDir()
-	binary := filepath.Join(dir, "engram.exe")
-	build := exec.Command("go", "build", "-o", binary, "./cmd/engram")
+	binary := filepath.Join(dir, "yiz-brain.exe")
+	build := exec.Command("go", "build", "-o", binary, "./cmd/yiz-brain")
 	build.Dir = root
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build isolated CLI: %v: %s", err, output)
@@ -492,12 +492,12 @@ func TestCodexWindowsBashHookDispatcherBackground(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if name == "session-start.sh" && os.Getenv("ENGRAM_TEST_ORIGINAL_LAUNCH") == "1" {
-			before := []byte("engram serve-background \"$ENGRAM_SERVE_ERR_LOG\" || true")
+		if name == "session-start.sh" && os.Getenv("YIZ_BRAIN_TEST_ORIGINAL_LAUNCH") == "1" {
+			before := []byte("yiz-brain serve-background \"$YIZ_BRAIN_SERVE_ERR_LOG\" || true")
 			if !bytes.Contains(data, before) {
 				t.Fatal("cannot reconstruct original Bash launch")
 			}
-			data = bytes.Replace(data, before, []byte("engram serve > /dev/null 2>> \"$ENGRAM_SERVE_ERR_LOG\" &"), 1)
+			data = bytes.Replace(data, before, []byte("yiz-brain serve > /dev/null 2>> \"$YIZ_BRAIN_SERVE_ERR_LOG\" &"), 1)
 		}
 		if err := os.WriteFile(filepath.Join(scripts, name), data, 0755); err != nil {
 			t.Fatal(err)
@@ -519,7 +519,7 @@ func TestCodexWindowsBashHookDispatcherBackground(t *testing.T) {
 		}
 	}))
 	defer external.Close()
-	baseEnv := append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "PLUGIN_ROOT="+pluginRoot, "ENGRAM_DATA_DIR="+filepath.Join(dir, "data"))
+	baseEnv := append(os.Environ(), "PATH="+dir+string(os.PathListSeparator)+os.Getenv("PATH"), "PLUGIN_ROOT="+pluginRoot, "YIZ_BRAIN_DATA_DIR="+filepath.Join(dir, "data"))
 	for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "CURL_HOME", "CODEX_HOME", "TMPDIR", "TMP", "TEMP"} {
 		baseEnv = append(baseEnv, key+"="+dir)
 	}
@@ -615,7 +615,7 @@ func TestCodexWindowsBashHookDispatcherBackground(t *testing.T) {
 		}
 		return hookResult{string(read.output), string(stderr), code, wait.at.Sub(start), read.at.Sub(start), lag}
 	}
-	externalResult := run(append(append([]string{}, baseEnv...), "ENGRAM_URL="+external.URL))
+	externalResult := run(append(append([]string{}, baseEnv...), "YIZ_BRAIN_URL="+external.URL))
 	t.Logf("external exit=%s EOF=%s lag=%s", externalResult.exitAfter, externalResult.eofAfter, externalResult.eofLag)
 	if externalResult.code != 0 || externalResult.eofAfter >= 5*time.Second || externalResult.eofLag >= time.Second || !strings.Contains(externalResult.stdout, "EXTERNAL CONTEXT") || !strings.Contains(externalResult.stdout, `{"session_id":"fixture-session"}`) || externalResult.stderr != "" {
 		t.Fatalf("external ownership: exit=%d processExit=%s EOF=%s lag=%s context=%t stderr=%q", externalResult.code, externalResult.exitAfter, externalResult.eofAfter, externalResult.eofLag, strings.Contains(externalResult.stdout, "EXTERNAL CONTEXT"), externalResult.stderr)
@@ -659,7 +659,7 @@ func TestCodexWindowsBashHookDispatcherBackground(t *testing.T) {
 			}
 		}
 	})
-	cold := run(append(append([]string{}, baseEnv...), "ENGRAM_URL=", fmt.Sprintf("ENGRAM_PORT=%d", port)))
+	cold := run(append(append([]string{}, baseEnv...), "YIZ_BRAIN_URL=", fmt.Sprintf("YIZ_BRAIN_PORT=%d", port)))
 	t.Logf("cold start exit=%s EOF=%s lag=%s", cold.exitAfter, cold.eofAfter, cold.eofLag)
 	if cold.code != 0 || cold.eofAfter >= 10*time.Second || cold.eofLag >= time.Second || !strings.Contains(cold.stdout, "RUNTIME SESSION IDENTITY") || cold.stderr != "" {
 		t.Errorf("cold start: exit=%d processExit=%s EOF=%s lag=%s identity=%t stderr=%q", cold.code, cold.exitAfter, cold.eofAfter, cold.eofLag, strings.Contains(cold.stdout, "RUNTIME SESSION IDENTITY"), cold.stderr)

@@ -76,11 +76,11 @@ func hookStateDir() string {
 }
 
 func stateFilePath(sessionID string) string {
-	return filepath.Join(hookStateDir(), "engram-claude-"+sessionID+"-tools-loaded")
+	return filepath.Join(hookStateDir(), "yiz-brain-claude-"+sessionID+"-tools-loaded")
 }
 
 func nudgeFilePath(sessionID string) string {
-	return filepath.Join(hookStateDir(), "engram-claude-"+sessionID+"-last-nudge")
+	return filepath.Join(hookStateDir(), "yiz-brain-claude-"+sessionID+"-last-nudge")
 }
 
 func TestNewSessionIDPreservesUnrelatedMarker(t *testing.T) {
@@ -118,7 +118,7 @@ func newSessionID(t *testing.T) string {
 	id = id[:8] + "-" + id[8:12] + "-" + id[12:16] + "-" + id[16:20] + "-" + id[20:]
 	// Keep cleanup bound to the exact directory checked for this invocation.
 	dir := hookStateDir()
-	paths := []string{filepath.Join(dir, "engram-claude-"+id+"-tools-loaded"), filepath.Join(dir, "engram-claude-"+id+"-last-nudge")}
+	paths := []string{filepath.Join(dir, "yiz-brain-claude-"+id+"-tools-loaded"), filepath.Join(dir, "yiz-brain-claude-"+id+"-last-nudge")}
 	for _, path := range paths {
 		if _, err := os.Stat(path); err == nil || !os.IsNotExist(err) {
 			t.Fatalf("refuse to reuse existing session marker %q: %v", path, err)
@@ -172,7 +172,7 @@ func runHookWithStderrInDir(t *testing.T, scriptName, stdin string, env map[stri
 	cmd.Env = make([]string, 0, len(os.Environ())+len(env)+1)
 	for _, entry := range os.Environ() {
 		upper := strings.ToUpper(entry)
-		if strings.HasPrefix(upper, "ENGRAM_URL=") || strings.HasPrefix(upper, "ENGRAM_PORT=") || strings.HasPrefix(upper, "ENGRAM_SOCKET=") {
+		if strings.HasPrefix(upper, "YIZ_BRAIN_URL=") || strings.HasPrefix(upper, "YIZ_BRAIN_PORT=") || strings.HasPrefix(upper, "YIZ_BRAIN_SOCKET=") {
 			continue
 		}
 		// Skip any other entry the caller's env map overrides, so the
@@ -191,7 +191,7 @@ func runHookWithStderrInDir(t *testing.T, scriptName, stdin string, env map[stri
 		}
 		cmd.Env = append(cmd.Env, entry)
 	}
-	cmd.Env = append(cmd.Env, "ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE=0")
+	cmd.Env = append(cmd.Env, "YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE=0")
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
@@ -208,11 +208,11 @@ func runHookWithStderrInDir(t *testing.T, scriptName, stdin string, env map[stri
 func resolveClaudeHookURL(t *testing.T, env map[string]string) string {
 	t.Helper()
 	helper := filepath.Join(repoRoot(t), "plugin", "claude-code", "scripts", "_helpers.sh")
-	cmd := exec.Command("bash", "-c", `source "$1"; printf '%s' "$ENGRAM_URL"`, "bash", bashScriptPath(t, helper))
+	cmd := exec.Command("bash", "-c", `source "$1"; printf '%s' "$YIZ_BRAIN_URL"`, "bash", bashScriptPath(t, helper))
 	cmd.Env = make([]string, 0, len(os.Environ())+len(env))
 	for _, entry := range os.Environ() {
 		upper := strings.ToUpper(entry)
-		if strings.HasPrefix(upper, "ENGRAM_URL=") || strings.HasPrefix(upper, "ENGRAM_PORT=") || strings.HasPrefix(upper, "ENGRAM_SOCKET=") {
+		if strings.HasPrefix(upper, "YIZ_BRAIN_URL=") || strings.HasPrefix(upper, "YIZ_BRAIN_PORT=") || strings.HasPrefix(upper, "YIZ_BRAIN_SOCKET=") {
 			continue
 		}
 		cmd.Env = append(cmd.Env, entry)
@@ -249,15 +249,15 @@ func bashScriptPath(t *testing.T, path string) string {
 func normalizedClaudeHookMaxTime(t *testing.T, configured, callerDefault string) string {
 	t.Helper()
 	helper := filepath.Join(repoRoot(t), "plugin", "claude-code", "scripts", "_helpers.sh")
-	cmd := exec.Command("bash", "-c", `source "$1" "__engram_hook_default_max_time=$2"; printf '%s' "$ENGRAM_HOOK_MAX_TIME"`, "bash", bashScriptPath(t, helper), callerDefault)
+	cmd := exec.Command("bash", "-c", `source "$1" "__yiz_brain_hook_default_max_time=$2"; printf '%s' "$YIZ_BRAIN_HOOK_MAX_TIME"`, "bash", bashScriptPath(t, helper), callerDefault)
 	cmd.Env = make([]string, 0, len(os.Environ())+1)
 	for _, entry := range os.Environ() {
-		if !strings.HasPrefix(strings.ToUpper(entry), "ENGRAM_HOOK_MAX_TIME=") {
+		if !strings.HasPrefix(strings.ToUpper(entry), "YIZ_BRAIN_HOOK_MAX_TIME=") {
 			cmd.Env = append(cmd.Env, entry)
 		}
 	}
 	if configured != "" {
-		cmd.Env = append(cmd.Env, "ENGRAM_HOOK_MAX_TIME="+configured)
+		cmd.Env = append(cmd.Env, "YIZ_BRAIN_HOOK_MAX_TIME="+configured)
 	}
 	output, err := cmd.Output()
 	if err != nil {
@@ -291,10 +291,10 @@ func capturedUserPromptMaxTimes(t *testing.T, configured string) []string {
 	argsPath := filepath.Join(t.TempDir(), "curl-args")
 	bashEnv := filepath.Join(t.TempDir(), "fake-curl.sh")
 	const fakeCurlScript = `curl() {
-  printf '%s\n' "$@" >> "$ENGRAM_TEST_CURL_ARGS"
+  printf '%s\n' "$@" >> "$YIZ_BRAIN_TEST_CURL_ARGS"
   for arg in "$@"; do
     case "$arg" in
-      */project/current*) printf '%s' '{"project":"engram","project_source":"config"}' ;;
+      */project/current*) printf '%s' '{"project":"yiz-brain","project_source":"config"}' ;;
       */sessions/*) printf '%s' '{}' ;;
       */observations*) printf '%s' '[]' ;;
     esac
@@ -308,10 +308,10 @@ func capturedUserPromptMaxTimes(t *testing.T, configured string) []string {
 	sessionID := newSessionID(t)
 	stateDir := t.TempDir()
 	env := map[string]string{
-		"ENGRAM_HOOK_MAX_TIME":  configured,
-		"ENGRAM_TEST_CURL_ARGS": argsPath,
-		"BASH_ENV":              bashEnv,
-		"TMPDIR":                stateDir,
+		"YIZ_BRAIN_HOOK_MAX_TIME":  configured,
+		"YIZ_BRAIN_TEST_CURL_ARGS": argsPath,
+		"BASH_ENV":                 bashEnv,
+		"TMPDIR":                   stateDir,
 	}
 	stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, sessionID, t.TempDir())
 	runHook(t, "user-prompt-submit.sh", stdin, env)
@@ -331,8 +331,8 @@ func capturedUserPromptMaxTimes(t *testing.T, configured string) []string {
 	return maxTimes
 }
 
-// serverPort extracts the port of a test server for ENGRAM_PORT. The hooks
-// build their URL as http://127.0.0.1:${ENGRAM_PORT}, which is the interface
+// serverPort extracts the port of a test server for YIZ_BRAIN_PORT. The hooks
+// build their URL as http://127.0.0.1:${YIZ_BRAIN_PORT}, which is the interface
 // httptest listens on.
 func serverPort(t *testing.T, srv *httptest.Server) string {
 	t.Helper()
@@ -380,7 +380,7 @@ var claudeCodeBootstrapTools = []string{
 func assertToolSearchNames(t *testing.T, listed []string) {
 	t.Helper()
 	want := make([]string, 0, len(claudeCodeBootstrapTools)*2)
-	for _, prefix := range []string{"mcp__plugin_engram_engram__", "mcp__engram__"} {
+	for _, prefix := range []string{"mcp__plugin_yiz-brain_yiz-brain__", "mcp__yiz-brain__"} {
 		for _, tool := range claudeCodeBootstrapTools {
 			want = append(want, prefix+tool)
 		}
@@ -418,7 +418,7 @@ func decodeHookPayload(t *testing.T, stdout string) hookPayload {
 	return payload
 }
 
-// deadServer stands in for the engram server on paths that must not depend on
+// deadServer stands in for the yiz-brain server on paths that must not depend on
 // it. It answers 404 to everything, which is what the hooks' `curl -sf` treats
 // as "no data".
 func deadServer(t *testing.T) *httptest.Server {
@@ -437,7 +437,7 @@ func TestBootstrapEmitsToolSearchPayload(t *testing.T) {
 
 	stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, sessionID, t.TempDir())
 	payload := decodeHookPayload(t, runHook(t, "user-prompt-submit.sh", stdin,
-		map[string]string{"ENGRAM_PORT": serverPort(t, srv)}))
+		map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)}))
 
 	if payload.SystemMessage != "" {
 		t.Errorf("hook emitted systemMessage %q - it renders to the terminal and never reaches the model (issue #145)", payload.SystemMessage)
@@ -458,7 +458,7 @@ func TestSecondMessageEmitsNoContext(t *testing.T) {
 	requireHookBinaries(t)
 	sessionID := newSessionID(t)
 	srv := deadServer(t)
-	env := map[string]string{"ENGRAM_PORT": serverPort(t, srv)}
+	env := map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)}
 	stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, sessionID, t.TempDir())
 
 	runHook(t, "user-prompt-submit.sh", stdin, env)
@@ -473,7 +473,7 @@ func TestSecondMessageEmitsNoContext(t *testing.T) {
 	}
 }
 
-// observationsServer impersonates the engram server for the nudge path. It
+// observationsServer impersonates the yiz-brain server for the nudge path. It
 // answers /observations with a single observation saved lastSaveAge ago, and
 // 404s /sessions/<id> so the hook skips its session-age gate (user-prompt-
 // submit.sh:223 only applies that gate when a start time was returned).
@@ -482,7 +482,7 @@ func observationsServer(t *testing.T, lastSaveAge time.Duration) *httptest.Serve
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && r.URL.Path == "/project/current" {
 			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"project":"engram","project_source":"config"}`)
+			fmt.Fprint(w, `{"project":"yiz-brain","project_source":"config"}`)
 			return
 		}
 		if !strings.HasPrefix(r.URL.Path, "/observations") {
@@ -525,7 +525,7 @@ func TestNudgeBehavior(t *testing.T) {
 			markSessionBootstrapped(t, sessionID)
 			srv := observationsServer(t, tt.lastSaveAge)
 			stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, sessionID, t.TempDir())
-			env := map[string]string{"ENGRAM_PORT": serverPort(t, srv)}
+			env := map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)}
 
 			first := decodeHookPayload(t, runHook(t, "user-prompt-submit.sh", stdin, env))
 			gotNudge := strings.Contains(first.HookSpecificOutput.AdditionalContext, "MEMORY REMINDER")
@@ -566,7 +566,7 @@ func TestNudgeFailsClosedForIncompleteObservations(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/project/current":
-					_, _ = io.WriteString(w, `{"project":"engram","project_source":"config"}`)
+					_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"config"}`)
 				case "/sessions/" + sessionID:
 					_, _ = fmt.Fprintf(w, `{"started_at":%q}`, time.Now().Add(-20*time.Minute).UTC().Format(time.RFC3339))
 				case "/observations":
@@ -579,7 +579,7 @@ func TestNudgeFailsClosedForIncompleteObservations(t *testing.T) {
 
 			stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, sessionID, t.TempDir())
 			payload := decodeHookPayload(t, runHook(t, "user-prompt-submit.sh", stdin,
-				map[string]string{"ENGRAM_PORT": serverPort(t, srv)}))
+				map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)}))
 			if strings.Contains(payload.HookSpecificOutput.AdditionalContext, "MEMORY REMINDER") {
 				t.Fatalf("nudge emitted for incomplete observations: %q", payload.HookSpecificOutput.AdditionalContext)
 			}
@@ -606,7 +606,7 @@ func captureServer(t *testing.T) (*httptest.Server, func() []passiveCapture) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && r.URL.Path == "/project/current" {
 			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"project":"engram","project_source":"config"}`)
+			fmt.Fprint(w, `{"project":"yiz-brain","project_source":"config"}`)
 			return
 		}
 		body, err := io.ReadAll(r.Body)
@@ -660,7 +660,7 @@ func TestSubagentStopPayloadHandling(t *testing.T) {
 			if err != nil {
 				t.Fatalf("marshal fixture: %v", err)
 			}
-			runHook(t, "subagent-stop.sh", string(payload), map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
+			runHook(t, "subagent-stop.sh", string(payload), map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)})
 
 			got := captured()
 			if tt.want == "" {
@@ -702,7 +702,7 @@ func TestSubagentStopExplicitEmptyMessageSelection(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
+			runHook(t, "subagent-stop.sh", string(input), map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)})
 			got := captured()
 			if tt.want == "" {
 				if len(got) != 0 {
@@ -710,7 +710,7 @@ func TestSubagentStopExplicitEmptyMessageSelection(t *testing.T) {
 				}
 				return
 			}
-			if len(got) != 1 || got[0].Content != tt.want || got[0].SessionID != "explicit-fields" || got[0].Source != "subagent-stop" || got[0].Project != "engram" {
+			if len(got) != 1 || got[0].Content != tt.want || got[0].SessionID != "explicit-fields" || got[0].Source != "subagent-stop" || got[0].Project != "yiz-brain" {
 				t.Fatalf("passive POSTs = %+v, want one capture of %q", got, tt.want)
 			}
 		})
@@ -721,7 +721,7 @@ func TestSubagentStopUsesUnixSocketTransport(t *testing.T) {
 	requireHookBinaries(t)
 	requireUnixSocketHooks(t)
 
-	socketPath := filepath.Join(t.TempDir(), "engram.sock")
+	socketPath := filepath.Join(t.TempDir(), "yiz-brain.sock")
 	listener, err := net.Listen("unix", socketPath)
 	if err != nil {
 		t.Fatalf("listen on Unix socket: %v", err)
@@ -734,7 +734,7 @@ func TestSubagentStopUsesUnixSocketTransport(t *testing.T) {
 		defer mu.Unlock()
 		switch r.URL.Path {
 		case "/project/current":
-			_, _ = io.WriteString(w, `{"project":"engram","project_source":"config"}`)
+			_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"config"}`)
 		case "/observations/passive":
 			host = r.Host
 			var capture passiveCapture
@@ -755,7 +755,7 @@ func TestSubagentStopUsesUnixSocketTransport(t *testing.T) {
 	})
 
 	input := fmt.Sprintf(`{"session_id":%q,"cwd":%q,"last_assistant_message":"captured over UDS"}`, "uds-session", t.TempDir())
-	runHook(t, "subagent-stop.sh", input, map[string]string{"ENGRAM_SOCKET": "  " + socketPath + "  ", "ENGRAM_PORT": " 7437 "})
+	runHook(t, "subagent-stop.sh", input, map[string]string{"YIZ_BRAIN_SOCKET": "  " + socketPath + "  ", "YIZ_BRAIN_PORT": " 7447 "})
 
 	mu.Lock()
 	defer mu.Unlock()
@@ -775,12 +775,12 @@ func TestUserPromptSocketFailureWarnsAndReturnsValidJSON(t *testing.T) {
 	socketPath := filepath.Join(t.TempDir(), "unreachable.sock")
 	stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, sessionID, t.TempDir())
 
-	stdout, stderr := runHookWithStderr(t, "user-prompt-submit.sh", stdin, map[string]string{"ENGRAM_SOCKET": socketPath})
+	stdout, stderr := runHookWithStderr(t, "user-prompt-submit.sh", stdin, map[string]string{"YIZ_BRAIN_SOCKET": socketPath})
 	if got := strings.TrimSpace(stdout); got != "{}" {
 		t.Fatalf("socket failure stdout = %q, want valid empty JSON", got)
 	}
-	if !strings.Contains(stderr, "warning: Engram") {
-		t.Fatalf("socket failure stderr = %q, want actionable Engram warning", stderr)
+	if !strings.Contains(stderr, "warning: yiz-brain") {
+		t.Fatalf("socket failure stderr = %q, want actionable yiz-brain warning", stderr)
 	}
 }
 
@@ -791,64 +791,64 @@ func TestClaudeHookWhitespacePortFallsBackToDefault(t *testing.T) {
 		env  map[string]string
 		want string
 	}{
-		{name: "whitespace port uses default", env: map[string]string{"ENGRAM_PORT": " \t "}, want: "http://127.0.0.1:7437"},
-		{name: "nonnumeric port uses default", env: map[string]string{"ENGRAM_PORT": "invalid"}, want: "http://127.0.0.1:7437"},
-		{name: "zero port uses default", env: map[string]string{"ENGRAM_PORT": "0"}, want: "http://127.0.0.1:7437"},
-		{name: "all-zero port uses default", env: map[string]string{"ENGRAM_PORT": "0000"}, want: "http://127.0.0.1:7437"},
-		{name: "leading-zero port is valid", env: map[string]string{"ENGRAM_PORT": "00080"}, want: "http://127.0.0.1:80"},
-		{name: "negative port uses default", env: map[string]string{"ENGRAM_PORT": "-1"}, want: "http://127.0.0.1:7437"},
-		{name: "plus-signed port uses default", env: map[string]string{"ENGRAM_PORT": "+7437"}, want: "http://127.0.0.1:7437"},
-		{name: "maximum port is valid", env: map[string]string{"ENGRAM_PORT": "65535"}, want: "http://127.0.0.1:65535"},
-		{name: "out-of-range port uses default", env: map[string]string{"ENGRAM_PORT": "65536"}, want: "http://127.0.0.1:7437"},
-		{name: "very long port uses default", env: map[string]string{"ENGRAM_PORT": strings.Repeat("9", 1_000)}, want: "http://127.0.0.1:7437"},
-		{name: "non-empty port is trimmed", env: map[string]string{"ENGRAM_PORT": " 8123 "}, want: "http://127.0.0.1:8123"},
-		{name: "socket takes precedence", env: map[string]string{"ENGRAM_PORT": " \t ", "ENGRAM_SOCKET": " /tmp/engram.sock "}, want: "http://localhost"},
+		{name: "whitespace port uses default", env: map[string]string{"YIZ_BRAIN_PORT": " \t "}, want: "http://127.0.0.1:7447"},
+		{name: "nonnumeric port uses default", env: map[string]string{"YIZ_BRAIN_PORT": "invalid"}, want: "http://127.0.0.1:7447"},
+		{name: "zero port uses default", env: map[string]string{"YIZ_BRAIN_PORT": "0"}, want: "http://127.0.0.1:7447"},
+		{name: "all-zero port uses default", env: map[string]string{"YIZ_BRAIN_PORT": "0000"}, want: "http://127.0.0.1:7447"},
+		{name: "leading-zero port is valid", env: map[string]string{"YIZ_BRAIN_PORT": "00080"}, want: "http://127.0.0.1:80"},
+		{name: "negative port uses default", env: map[string]string{"YIZ_BRAIN_PORT": "-1"}, want: "http://127.0.0.1:7447"},
+		{name: "plus-signed port uses default", env: map[string]string{"YIZ_BRAIN_PORT": "+7447"}, want: "http://127.0.0.1:7447"},
+		{name: "maximum port is valid", env: map[string]string{"YIZ_BRAIN_PORT": "65535"}, want: "http://127.0.0.1:65535"},
+		{name: "out-of-range port uses default", env: map[string]string{"YIZ_BRAIN_PORT": "65536"}, want: "http://127.0.0.1:7447"},
+		{name: "very long port uses default", env: map[string]string{"YIZ_BRAIN_PORT": strings.Repeat("9", 1_000)}, want: "http://127.0.0.1:7447"},
+		{name: "non-empty port is trimmed", env: map[string]string{"YIZ_BRAIN_PORT": " 8123 "}, want: "http://127.0.0.1:8123"},
+		{name: "socket takes precedence", env: map[string]string{"YIZ_BRAIN_PORT": " \t ", "YIZ_BRAIN_SOCKET": " /tmp/yiz-brain.sock "}, want: "http://localhost"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := resolveClaudeHookURL(t, tt.env); got != tt.want {
-				t.Fatalf("ENGRAM_URL = %q, want %q", got, tt.want)
+				t.Fatalf("YIZ_BRAIN_URL = %q, want %q", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestClaudeHookEnvironmentFiltersInheritedEngramURL(t *testing.T) {
-	t.Setenv("ENGRAM_URL", "http://127.0.0.1:1")
-	if got, want := resolveClaudeHookURL(t, map[string]string{"ENGRAM_PORT": "8123"}), "http://127.0.0.1:8123"; got != want {
-		t.Fatalf("inherited ENGRAM_URL leaked into helper: got %q, want %q", got, want)
+func TestClaudeHookEnvironmentFiltersInheritedYizBrainURL(t *testing.T) {
+	t.Setenv("YIZ_BRAIN_URL", "http://127.0.0.1:1")
+	if got, want := resolveClaudeHookURL(t, map[string]string{"YIZ_BRAIN_PORT": "8123"}), "http://127.0.0.1:8123"; got != want {
+		t.Fatalf("inherited YIZ_BRAIN_URL leaked into helper: got %q, want %q", got, want)
 	}
-	if got, want := resolveClaudeHookURL(t, map[string]string{"ENGRAM_URL": "http://127.0.0.1:9999"}), "http://127.0.0.1:9999"; got != want {
-		t.Fatalf("explicit ENGRAM_URL = %q, want %q", got, want)
+	if got, want := resolveClaudeHookURL(t, map[string]string{"YIZ_BRAIN_URL": "http://127.0.0.1:9999"}), "http://127.0.0.1:9999"; got != want {
+		t.Fatalf("explicit YIZ_BRAIN_URL = %q, want %q", got, want)
 	}
 }
 
 func TestCodexSessionStartWhitespaceURLUsesManagedLocalMode(t *testing.T) {
 	requireHookBinaries(t)
 	srv := healthyServer(t)
-	stubDir := writeRecordingEngramStub(t)
-	logPath := filepath.Join(t.TempDir(), "engram-invocations.log")
+	stubDir := writeRecordingYizBrainStub(t)
+	logPath := filepath.Join(t.TempDir(), "yiz-brain-invocations.log")
 	script := bashScriptPath(t, filepath.Join(repoRoot(t), "plugin", "codex", "scripts", "session-start.sh"))
 	cmd := exec.Command("bash", script)
 	cmd.Stdin = strings.NewReader(fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, "codex-session", t.TempDir()))
 	for _, entry := range os.Environ() {
 		upper := strings.ToUpper(entry)
-		if strings.HasPrefix(upper, "ENGRAM_URL=") || strings.HasPrefix(upper, "ENGRAM_PORT=") || strings.HasPrefix(upper, "ENGRAM_SOCKET=") {
+		if strings.HasPrefix(upper, "YIZ_BRAIN_URL=") || strings.HasPrefix(upper, "YIZ_BRAIN_PORT=") || strings.HasPrefix(upper, "YIZ_BRAIN_SOCKET=") {
 			continue
 		}
 		cmd.Env = append(cmd.Env, entry)
 	}
 	cmd.Env = append(cmd.Env,
-		"ENGRAM_URL= \t ",
-		"ENGRAM_PORT="+serverPort(t, srv),
+		"YIZ_BRAIN_URL= \t ",
+		"YIZ_BRAIN_PORT="+serverPort(t, srv),
 		"PATH="+stubDir+":"+os.Getenv("PATH"),
-		"ENGRAM_TEST_ENGRAM_LOG="+logPath,
+		"YIZ_BRAIN_TEST_YIZ_BRAIN_LOG="+logPath,
 	)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("Codex session-start must exit successfully: %v\n%s", err, output)
 	}
 
-	if got := readEngramInvocations(t, logPath); len(got) != 1 || got[0] != "instance-id" {
-		t.Fatalf("whitespace ENGRAM_URL selected external mode; invocations = %v, want [instance-id]", got)
+	if got := readYizBrainInvocations(t, logPath); len(got) != 1 || got[0] != "instance-id" {
+		t.Fatalf("whitespace YIZ_BRAIN_URL selected external mode; invocations = %v, want [instance-id]", got)
 	}
 }
 
@@ -872,7 +872,7 @@ func TestClaudeHookMaxTimeNormalization(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := normalizedClaudeHookMaxTime(t, tt.configured, tt.callerDefault); got != tt.want {
-				t.Fatalf("ENGRAM_HOOK_MAX_TIME = %q, want %q", got, tt.want)
+				t.Fatalf("YIZ_BRAIN_HOOK_MAX_TIME = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -913,38 +913,38 @@ func equalStrings(got, want []string) bool {
 	return true
 }
 
-// writeRecordingEngramStub writes a fake `engram` binary that logs each invocation's args to $ENGRAM_TEST_ENGRAM_LOG and exits 0.
-func writeRecordingEngramStub(t *testing.T) string {
+// writeRecordingYizBrainStub writes a fake `yiz-brain` binary that logs each invocation's args to $YIZ_BRAIN_TEST_YIZ_BRAIN_LOG and exits 0.
+func writeRecordingYizBrainStub(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	path := filepath.Join(dir, "engram")
-	content := "#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$ENGRAM_TEST_ENGRAM_LOG\"\nif [ \"$*\" = \"instance-id\" ]; then printf '00000000000000000000000000000000\\n'; fi\nexit 0\n"
+	path := filepath.Join(dir, "yiz-brain")
+	content := "#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$YIZ_BRAIN_TEST_YIZ_BRAIN_LOG\"\nif [ \"$*\" = \"instance-id\" ]; then printf '00000000000000000000000000000000\\n'; fi\nexit 0\n"
 	if err := os.WriteFile(path, []byte(content), 0o755); err != nil {
-		t.Fatalf("write recording engram stub: %v", err)
+		t.Fatalf("write recording yiz-brain stub: %v", err)
 	}
 	return dir
 }
 
-func writeMigratingEngramStub(t *testing.T) string {
+func writeMigratingYizBrainStub(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	path := filepath.Join(dir, "engram")
-	content := "#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$ENGRAM_TEST_ENGRAM_LOG\"\nif [ \"$*\" = \"instance-id\" ]; then printf '00000000000000000000000000000000\\n'; fi\nif [ \"$*\" = \"setup claude-code --mcp-only\" ]; then\n  mkdir -p \"$(dirname \"$ENGRAM_TEST_MCP_CONFIG\")\"\n  printf '{}' > \"$ENGRAM_TEST_MCP_CONFIG\"\nfi\nexit 0\n"
+	path := filepath.Join(dir, "yiz-brain")
+	content := "#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$YIZ_BRAIN_TEST_YIZ_BRAIN_LOG\"\nif [ \"$*\" = \"instance-id\" ]; then printf '00000000000000000000000000000000\\n'; fi\nif [ \"$*\" = \"setup claude-code --mcp-only\" ]; then\n  mkdir -p \"$(dirname \"$YIZ_BRAIN_TEST_MCP_CONFIG\")\"\n  printf '{}' > \"$YIZ_BRAIN_TEST_MCP_CONFIG\"\nfi\nexit 0\n"
 	if err := os.WriteFile(path, []byte(content), 0o755); err != nil {
-		t.Fatalf("write migrating engram stub: %v", err)
+		t.Fatalf("write migrating yiz-brain stub: %v", err)
 	}
 	return dir
 }
 
-// readEngramInvocations returns the argument lists recorded by writeRecordingEngramStub, in call order.
-func readEngramInvocations(t *testing.T, path string) []string {
+// readYizBrainInvocations returns the argument lists recorded by writeRecordingYizBrainStub, in call order.
+func readYizBrainInvocations(t *testing.T, path string) []string {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil
 		}
-		t.Fatalf("read engram invocation log: %v", err)
+		t.Fatalf("read yiz-brain invocation log: %v", err)
 	}
 	trimmed := strings.TrimSuffix(string(data), "\n")
 	if trimmed == "" {
@@ -981,7 +981,7 @@ func TestSessionStartRegistersProjectOwnedClaudeSession(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/project/current":
-			_, _ = io.WriteString(w, `{"project":"engram","project_source":"config"}`)
+			_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"config"}`)
 		case r.Method == http.MethodPost && r.URL.Path == "/sessions":
 			if err := json.NewDecoder(r.Body).Decode(&registered); err != nil {
 				t.Errorf("decode session registration: %v", err)
@@ -996,21 +996,21 @@ func TestSessionStartRegistersProjectOwnedClaudeSession(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	stubDir := t.TempDir()
-	stub := filepath.Join(stubDir, "engram")
+	stub := filepath.Join(stubDir, "yiz-brain")
 	if err := os.WriteFile(stub, []byte("#!/bin/bash\nif [ \"$*\" = \"protocol-mode claude-code\" ]; then printf 'slim\\n'; fi\nexit 0\n"), 0o755); err != nil {
-		t.Fatalf("write engram stub: %v", err)
+		t.Fatalf("write yiz-brain stub: %v", err)
 	}
 	cwd := t.TempDir()
 	runHook(t, "session-start.sh", `{"session_id":"claude-parent-session","cwd":`+strconv.Quote(cwd)+`}`,
 		map[string]string{
-			"ENGRAM_URL": srv.URL,
-			"PATH":       stubDir + ":" + os.Getenv("PATH"),
+			"YIZ_BRAIN_URL": srv.URL,
+			"PATH":          stubDir + ":" + os.Getenv("PATH"),
 		})
 
 	if registrations != 1 {
 		t.Fatalf("session registrations = %d, want 1", registrations)
 	}
-	if registered.ID != "claude-parent-session" || registered.Project != "engram" || registered.Directory != cwd {
+	if registered.ID != "claude-parent-session" || registered.Project != "yiz-brain" || registered.Directory != cwd {
 		t.Fatalf("session registration = %#v, want Claude authoritative session and resolved project", registered)
 	}
 	if registered.OwnershipMode != "project_owned" {
@@ -1034,7 +1034,7 @@ func TestSessionStartSkipsClaudeMCPRegistration(t *testing.T) {
 			case "/health":
 				_, _ = io.WriteString(w, `{"instance_id":"00000000000000000000000000000000"}`)
 			case "/project/current":
-				_, _ = io.WriteString(w, `{"project":"engram","project_source":"config"}`)
+				_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"config"}`)
 			case "/sessions":
 				registrations.Add(1)
 				w.WriteHeader(http.StatusCreated)
@@ -1047,19 +1047,19 @@ func TestSessionStartSkipsClaudeMCPRegistration(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 		stubDir := t.TempDir()
-		logPath := filepath.Join(t.TempDir(), "engram-invocations.log")
-		stub := filepath.Join(stubDir, "engram")
-		script := "#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$ENGRAM_TEST_ENGRAM_LOG\"\nif [ \"$*\" = \"instance-id\" ]; then printf '00000000000000000000000000000000\\n'; fi\n"
+		logPath := filepath.Join(t.TempDir(), "yiz-brain-invocations.log")
+		stub := filepath.Join(stubDir, "yiz-brain")
+		script := "#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$YIZ_BRAIN_TEST_YIZ_BRAIN_LOG\"\nif [ \"$*\" = \"instance-id\" ]; then printf '00000000000000000000000000000000\\n'; fi\n"
 		if setupFails {
 			script += "if [ \"$*\" = \"setup claude-code --mcp-only\" ]; then exit 1; fi\n"
 		}
 		script += "exit 0\n"
 		if err := os.WriteFile(stub, []byte(script), 0o755); err != nil {
-			t.Fatalf("write engram stub: %v", err)
+			t.Fatalf("write yiz-brain stub: %v", err)
 		}
 
 		configDir := t.TempDir()
-		legacyPath := filepath.Join(configDir, "mcp", "engram.json")
+		legacyPath := filepath.Join(configDir, "mcp", "yiz-brain.json")
 		if err := os.MkdirAll(filepath.Dir(legacyPath), 0o755); err != nil {
 			t.Fatalf("create stale MCP directory: %v", err)
 		}
@@ -1067,12 +1067,12 @@ func TestSessionStartSkipsClaudeMCPRegistration(t *testing.T) {
 			t.Fatalf("write stale MCP config: %v", err)
 		}
 		env := map[string]string{
-			"ENGRAM_PORT":            serverPort(t, srv),
-			"ENGRAM_MANAGED_LOCAL":   "0",
-			"CLAUDE_CONFIG_DIR":      configDir,
-			"HOME":                   t.TempDir(),
-			"PATH":                   stubDir + ":" + os.Getenv("PATH"),
-			"ENGRAM_TEST_ENGRAM_LOG": logPath,
+			"YIZ_BRAIN_PORT":               serverPort(t, srv),
+			"YIZ_BRAIN_MANAGED_LOCAL":      "0",
+			"CLAUDE_CONFIG_DIR":            configDir,
+			"HOME":                         t.TempDir(),
+			"PATH":                         stubDir + ":" + os.Getenv("PATH"),
+			"YIZ_BRAIN_TEST_YIZ_BRAIN_LOG": logPath,
 		}
 		stdin := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, newSessionID(t), t.TempDir())
 		var stderr string
@@ -1086,7 +1086,7 @@ func TestSessionStartSkipsClaudeMCPRegistration(t *testing.T) {
 		if gotRegistrations, gotContexts := registrations.Load(), contexts.Load(); gotRegistrations != 2 || gotContexts != 2 {
 			t.Fatalf("registrations/context requests = %d/%d, want 2/2", gotRegistrations, gotContexts)
 		}
-		return readEngramInvocations(t, logPath), stderr
+		return readYizBrainInvocations(t, logPath), stderr
 	}
 
 	for _, setupFails := range []bool{false, true} {
@@ -1130,7 +1130,7 @@ func TestSessionStartResumeKeepsLegacySharedOwnership(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch {
 				case r.Method == http.MethodGet && r.URL.Path == "/project/current":
-					_, _ = io.WriteString(w, `{"project":"engram","project_source":"config"}`)
+					_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"config"}`)
 				case r.Method == http.MethodGet && r.URL.Path == "/sessions/claude-resumed" && tc.lookup != "":
 					_, _ = io.WriteString(w, tc.lookup)
 				case r.Method == http.MethodPost && r.URL.Path == "/sessions":
@@ -1147,11 +1147,11 @@ func TestSessionStartResumeKeepsLegacySharedOwnership(t *testing.T) {
 			t.Cleanup(srv.Close)
 
 			stubDir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(stubDir, "engram"), []byte("#!/bin/bash\nexit 0\n"), 0o755); err != nil {
-				t.Fatalf("write engram stub: %v", err)
+			if err := os.WriteFile(filepath.Join(stubDir, "yiz-brain"), []byte("#!/bin/bash\nexit 0\n"), 0o755); err != nil {
+				t.Fatalf("write yiz-brain stub: %v", err)
 			}
 			runHook(t, "session-start.sh", `{"session_id":"claude-resumed","cwd":`+strconv.Quote(t.TempDir())+`,"source":"resume"}`,
-				map[string]string{"ENGRAM_URL": srv.URL, "PATH": stubDir + ":" + os.Getenv("PATH")})
+				map[string]string{"YIZ_BRAIN_URL": srv.URL, "PATH": stubDir + ":" + os.Getenv("PATH")})
 
 			if registrations != 1 || !registered.Resume || registered.OwnershipMode != tc.wantMode {
 				t.Fatalf("registrations = %d, registration = %+v, want resume with %s", registrations, registered, tc.wantMode)
@@ -1192,7 +1192,7 @@ func TestPostCompactionRegistersResumableClaudeSession(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch {
 				case r.Method == http.MethodGet && r.URL.Path == "/project/current":
-					_, _ = io.WriteString(w, `{"project":"engram","project_source":"config"}`)
+					_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"config"}`)
 				case r.Method == http.MethodGet && r.URL.Path == "/sessions/claude-compacted" && tc.lookup != "":
 					_, _ = io.WriteString(w, tc.lookup)
 				case r.Method == http.MethodPost && r.URL.Path == "/sessions":
@@ -1209,17 +1209,17 @@ func TestPostCompactionRegistersResumableClaudeSession(t *testing.T) {
 			t.Cleanup(srv.Close)
 
 			stubDir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(stubDir, "engram"), []byte("#!/bin/bash\nexit 0\n"), 0o755); err != nil {
-				t.Fatalf("write engram stub: %v", err)
+			if err := os.WriteFile(filepath.Join(stubDir, "yiz-brain"), []byte("#!/bin/bash\nexit 0\n"), 0o755); err != nil {
+				t.Fatalf("write yiz-brain stub: %v", err)
 			}
 			cwd := t.TempDir()
 			runHook(t, "post-compaction.sh", `{"session_id":"claude-compacted","cwd":`+strconv.Quote(cwd)+`,"source":"compact"}`,
-				map[string]string{"ENGRAM_URL": srv.URL, "PATH": stubDir + ":" + os.Getenv("PATH")})
+				map[string]string{"YIZ_BRAIN_URL": srv.URL, "PATH": stubDir + ":" + os.Getenv("PATH")})
 
 			if registrations != 1 {
 				t.Fatalf("session registrations = %d, want 1", registrations)
 			}
-			if registered.ID != "claude-compacted" || registered.Project != "engram" || registered.Directory != cwd {
+			if registered.ID != "claude-compacted" || registered.Project != "yiz-brain" || registered.Directory != cwd {
 				t.Fatalf("session registration = %+v, want the Claude session, resolved project and cwd", registered)
 			}
 			if !registered.Resume || registered.OwnershipMode != tc.wantMode {
@@ -1232,7 +1232,7 @@ func TestPostCompactionRegistersResumableClaudeSession(t *testing.T) {
 func TestCoreClaudeBootstrap(t *testing.T) {
 	requireHookBinaries(t)
 	input := fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, newSessionID(t), t.TempDir())
-	out := decodeHookPayload(t, runHook(t, "user-prompt-submit.sh", input, map[string]string{"ENGRAM_PROFILE": "core", "ENGRAM_PORT": serverPort(t, deadServer(t))}))
+	out := decodeHookPayload(t, runHook(t, "user-prompt-submit.sh", input, map[string]string{"YIZ_BRAIN_PROFILE": "core", "YIZ_BRAIN_PORT": serverPort(t, deadServer(t))}))
 	message := out.HookSpecificOutput.AdditionalContext
 	if !strings.Contains(message, "mem_context") || strings.Contains(message, "ToolSearch") || strings.Contains(message, "mem_session_") {
 		t.Fatal(message)

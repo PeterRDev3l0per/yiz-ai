@@ -22,8 +22,8 @@ import (
 	"testing"
 	"time"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	_ "modernc.org/sqlite"
 )
 
@@ -266,20 +266,20 @@ func TestCreateSessionResume(t *testing.T) {
 			t.Fatal(ack)
 		}
 	}
-	post(`{"id":"root","project":"engram","resume":true}`, 201, "root", "")
-	post(`{"id":"root","project":"engram","resume":true}`, 201, "root", "")
+	post(`{"id":"root","project":"yiz-brain","resume":true}`, 201, "root", "")
+	post(`{"id":"root","project":"yiz-brain","resume":true}`, 201, "root", "")
 	if err := st.EndSession("root", ""); err != nil {
 		t.Fatal(err)
 	}
-	post(`{"id":"root","project":"engram"}`, 409, "", "")
-	post(`{"id":"root","project":"engram","resume":false}`, 409, "", "")
-	post(`{"id":"root","project":"engram","resume":true}`, 201, "root:resume:2", "root")
-	post(`{"id":"root","project":"engram","resume":true}`, 201, "root:resume:2", "root")
+	post(`{"id":"root","project":"yiz-brain"}`, 409, "", "")
+	post(`{"id":"root","project":"yiz-brain","resume":false}`, 409, "", "")
+	post(`{"id":"root","project":"yiz-brain","resume":true}`, 201, "root:resume:2", "root")
+	post(`{"id":"root","project":"yiz-brain","resume":true}`, 201, "root:resume:2", "root")
 	if err := st.EndSession("root:resume:2", ""); err != nil {
 		t.Fatal(err)
 	}
-	post(`{"id":"root","project":"engram","resume":true}`, 201, "root:resume:3", "root")
-	post(`{"id":"root","project":"engram","resume":"yes"}`, 400, "", "")
+	post(`{"id":"root","project":"yiz-brain","resume":true}`, 201, "root:resume:3", "root")
+	post(`{"id":"root","project":"yiz-brain","resume":"yes"}`, 400, "", "")
 }
 
 func TestCreateSessionResumeConflict(t *testing.T) {
@@ -287,7 +287,7 @@ func TestCreateSessionResumeConflict(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			st := newServerTestStore(t)
 			srv := New(st, 0)
-			if err := st.StartSession("root", "engram", "/work"); err != nil {
+			if err := st.StartSession("root", "yiz-brain", "/work"); err != nil {
 				t.Fatal(err)
 			}
 			if err := st.EndSession("root", ""); err != nil {
@@ -297,12 +297,12 @@ func TestCreateSessionResumeConflict(t *testing.T) {
 				t.Fatal(err)
 			}
 			rec := httptest.NewRecorder()
-			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(fmt.Sprintf(`{"id":"root","project":"engram","resume":true,"ownership_mode":%q}`, mode))))
+			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(fmt.Sprintf(`{"id":"root","project":"yiz-brain","resume":true,"ownership_mode":%q}`, mode))))
 			var ack map[string]string
 			if err := json.Unmarshal(rec.Body.Bytes(), &ack); err != nil {
 				t.Fatal(err)
 			}
-			if rec.Code != 409 || ack["code"] != "session_project_conflict" || ack["session_id"] != "root:resume:2" || ack["owner_project"] != "foreign" || ack["requested_project"] != "engram" {
+			if rec.Code != 409 || ack["code"] != "session_project_conflict" || ack["session_id"] != "root:resume:2" || ack["owner_project"] != "foreign" || ack["requested_project"] != "yiz-brain" {
 				t.Fatalf("conflict: %d %v", rec.Code, ack)
 			}
 			if _, err := st.GetSession("root:resume:3"); err == nil {
@@ -353,7 +353,7 @@ func TestCreateSessionResumeEndedRootProjectConflict(t *testing.T) {
 func TestCreateSessionResumeConcurrent(t *testing.T) {
 	st := newServerTestStore(t)
 	srv := New(st, 0)
-	if err := st.StartSession("root", "engram", "/work"); err != nil {
+	if err := st.StartSession("root", "yiz-brain", "/work"); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.EndSession("root", ""); err != nil {
@@ -363,7 +363,7 @@ func TestCreateSessionResumeConcurrent(t *testing.T) {
 	for i := 0; i < 16; i++ {
 		go func() {
 			rec := httptest.NewRecorder()
-			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"id":"root","project":"engram","resume":true}`)))
+			srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"id":"root","project":"yiz-brain","resume":true}`)))
 			var ack map[string]string
 			err := json.Unmarshal(rec.Body.Bytes(), &ack)
 			done <- err == nil && rec.Code == 201 && ack["id"] == "root:resume:2" && ack["resumed_from"] == "root"
@@ -616,7 +616,7 @@ func TestClaudeSaveNudgeCompatibilityRoutes(t *testing.T) {
 	st := newServerTestStore(t)
 	h := New(st, 0).Handler()
 
-	createReq := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"id":"s-nudge","project":"engram","directory":"/work/engram"}`))
+	createReq := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"id":"s-nudge","project":"yiz-brain","directory":"/work/yiz-brain"}`))
 	createReq.Header.Set("Content-Type", "application/json")
 	createRec := httptest.NewRecorder()
 	h.ServeHTTP(createRec, createReq)
@@ -634,12 +634,12 @@ func TestClaudeSaveNudgeCompatibilityRoutes(t *testing.T) {
 	if err := json.Unmarshal(getSessionRec.Body.Bytes(), &session); err != nil {
 		t.Fatalf("decode session: %v", err)
 	}
-	if session["started_at"] == "" || session["project"] != "engram" {
+	if session["started_at"] == "" || session["project"] != "yiz-brain" {
 		t.Fatalf("expected session JSON with started_at and project, got %#v", session)
 	}
 
 	for _, title := range []string{"Older save", "Newest save"} {
-		obsReq := httptest.NewRequest(http.MethodPost, "/observations", strings.NewReader(fmt.Sprintf(`{"session_id":"s-nudge","type":"note","title":%q,"content":"body","project":"engram"}`, title)))
+		obsReq := httptest.NewRequest(http.MethodPost, "/observations", strings.NewReader(fmt.Sprintf(`{"session_id":"s-nudge","type":"note","title":%q,"content":"body","project":"yiz-brain"}`, title)))
 		obsReq.Header.Set("Content-Type", "application/json")
 		obsRec := httptest.NewRecorder()
 		h.ServeHTTP(obsRec, obsReq)
@@ -648,7 +648,7 @@ func TestClaudeSaveNudgeCompatibilityRoutes(t *testing.T) {
 		}
 	}
 
-	listReq := httptest.NewRequest(http.MethodGet, "/observations?project=engram&limit=1&sort=created_at:desc", nil)
+	listReq := httptest.NewRequest(http.MethodGet, "/observations?project=yiz-brain&limit=1&sort=created_at:desc", nil)
 	listRec := httptest.NewRecorder()
 	h.ServeHTTP(listRec, listReq)
 	if listRec.Code != http.StatusOK {
@@ -828,7 +828,7 @@ func TestHandleCreateSessionStoresRuntimeWorktreeDirectory(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/resume=%t", tc.id, resume), func(t *testing.T) {
 				id := fmt.Sprintf("%s-%t", tc.id, resume)
 				rec := httptest.NewRecorder()
-				body := fmt.Sprintf(`{"id":%q,"project":"engram","resume":%t}`, id, resume)
+				body := fmt.Sprintf(`{"id":%q,"project":"yiz-brain","resume":%t}`, id, resume)
 				if !tc.omit {
 					body = strings.TrimSuffix(body, "}") + fmt.Sprintf(`,"directory":%q}`, tc.directory)
 				}
@@ -847,7 +847,7 @@ func TestHandleCreateSessionStoresRuntimeWorktreeDirectory(t *testing.T) {
 				if session.Directory != want {
 					t.Errorf("stored directory = %q, want %q", session.Directory, want)
 				}
-				candidates, err := st.ActiveRuntimeSessions("engram", want)
+				candidates, err := st.ActiveRuntimeSessions("yiz-brain", want)
 				if err != nil {
 					t.Fatalf("active runtime sessions: %v", err)
 				}
@@ -865,7 +865,7 @@ func TestHandleCreateSessionStoresRuntimeWorktreeDirectory(t *testing.T) {
 
 func TestHandleRescueProjectOwnershipRequiresConfirmedBoundedRescue(t *testing.T) {
 	const token = "rescue-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 	h := New(newServerTestStore(t), 0).Handler()
 	for _, body := range []string{
 		`{"target_project":"target","observation_ids":[1]}`,
@@ -892,7 +892,7 @@ func newServerTestStoreWithLegacyNullableSessions(t *testing.T, sessionIDs ...st
 		t.Fatalf("DefaultConfig: %v", err)
 	}
 	cfg.DataDir = t.TempDir()
-	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open legacy database: %v", err)
 	}
@@ -977,15 +977,15 @@ func TestHandleAddObservationUnresolvableOwnershipReturnsActionableConflict(t *t
 		t.Fatalf("code = %v, want project_ownership_required", response["code"])
 	}
 	remedy, _ := response["remedy"].(string)
-	if !strings.Contains(remedy, "engram projects rescue-ownership") {
+	if !strings.Contains(remedy, "yiz-brain projects rescue-ownership") {
 		t.Fatalf("remedy = %q, must name the reachable repair", remedy)
 	}
 }
 
-// The zero-config recovery path: no ENGRAM_HTTP_TOKEN anywhere, the HTTP rescue
+// The zero-config recovery path: no YIZ_BRAIN_HTTP_TOKEN anywhere, the HTTP rescue
 // endpoint is unavailable by design, and the CLI repair is what closes the loop.
 func TestRescueOwnershipEndpointUnavailableWithoutTokenButStoreRepairSucceeds(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	st := newServerTestStoreWithLegacyNullableSessions(t, "legacy-session")
 	srv := New(st, 0)
 
@@ -1019,7 +1019,7 @@ func TestRescueOwnershipEndpointUnavailableWithoutTokenButStoreRepairSucceeds(t 
 // partial one without inferring it from counters.
 func TestHandleRescueProjectOwnershipReportsWhatWasLeftBehind(t *testing.T) {
 	const token = "rescue-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 	st := newServerTestStoreWithLegacyNullableSessions(t, "legacy-session")
 	if _, err := st.DB().Exec(
 		`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope) VALUES ('obs-foreign', 'legacy-session', 'note', 'foreign', 'content', 'other', 'project')`,
@@ -1062,7 +1062,7 @@ func TestHandleRescueProjectOwnershipReportsWhatWasLeftBehind(t *testing.T) {
 
 func TestHandleRescueProjectOwnershipRescuesNullOwnershipAndReportsLocalJournal(t *testing.T) {
 	const token = "rescue-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 	st := newServerTestStore(t)
 	if err := st.EnrollProject("target"); err != nil {
 		t.Fatalf("enroll target project: %v", err)
@@ -1139,7 +1139,7 @@ func TestHandleRescueProjectOwnershipRejectsUnauthorizedRequestsOnCanonicalAndAl
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("ENGRAM_HTTP_TOKEN", tt.serverToken)
+			t.Setenv("YIZ_BRAIN_HTTP_TOKEN", tt.serverToken)
 			st := newServerTestStore(t)
 			if err := st.CreateSession("legacy-session", "legacy", "/tmp"); err != nil {
 				t.Fatalf("CreateSession: %v", err)
@@ -1201,7 +1201,7 @@ func TestHandleRescueProjectOwnershipRejectsUnauthorizedRequestsOnCanonicalAndAl
 
 func TestHandleRescueProjectOwnershipNotifiesForMissingJournalWithoutRescue(t *testing.T) {
 	const token = "rescue-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 	st := newServerTestStore(t)
 	if err := st.EnrollProject("target"); err != nil {
 		t.Fatalf("enroll target project: %v", err)
@@ -1240,7 +1240,7 @@ func TestHandleRescueProjectOwnershipNotifiesForMissingJournalWithoutRescue(t *t
 
 func TestHandleRescueProjectOwnershipClassifiesValidationAndInfrastructureErrors(t *testing.T) {
 	const token = "rescue-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 	t.Run("validation", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/projects/rescue-ownership", strings.NewReader(`{"target_project":"target","confirmed":true,"prompt_ids":[0]}`))
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -1495,7 +1495,7 @@ func TestCollectionHandlersNoResultsReturnEmptyArrays(t *testing.T) {
 }
 
 func TestCollectionHandlersReportProjectResolutionErrors(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 
 	st := newServerTestStore(t)
 	for _, project := range []string{"alpha", "beta"} {
@@ -1614,9 +1614,9 @@ func TestHandleSearchRejectsInvalidMatchMode(t *testing.T) {
 }
 
 func TestObservationPinRoutesRemainOpenWithConfiguredToken(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "secret-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "secret-token")
 	st := newServerTestStore(t)
-	if err := st.CreateSession("s-pin-http", "engram", "/tmp/engram"); err != nil {
+	if err := st.CreateSession("s-pin-http", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := st.AddObservation(store.AddObservationParams{
@@ -1624,7 +1624,7 @@ func TestObservationPinRoutesRemainOpenWithConfiguredToken(t *testing.T) {
 		Type:      "decision",
 		Title:     "Keep HTTP pinning local",
 		Content:   "Pin state must not enter sync payloads.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -1636,7 +1636,7 @@ func TestObservationPinRoutesRemainOpenWithConfiguredToken(t *testing.T) {
 	}
 	assertBackupPinned := func(stage string, wantPinned bool) {
 		t.Helper()
-		exported, err := st.ExportProject("engram")
+		exported, err := st.ExportProject("yiz-brain")
 		if err != nil {
 			t.Fatalf("export %s: %v", stage, err)
 		}
@@ -1768,7 +1768,7 @@ func TestObservationPinRoutesRemainOpenWithConfiguredToken(t *testing.T) {
 }
 
 func TestSuggestTopicKeyRouteRemainsOpenWithConfiguredToken(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "secret-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "secret-token")
 	srv := New(newServerTestStore(t), 0)
 	h := srv.Handler()
 
@@ -1842,7 +1842,7 @@ func TestAdditionalServerErrorBranches(t *testing.T) {
 	srv := New(st, 0)
 	h := srv.Handler()
 
-	createReq := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"id":"s-test","project":"engram"}`))
+	createReq := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"id":"s-test","project":"yiz-brain"}`))
 	createReq.Header.Set("Content-Type", "application/json")
 	createRec := httptest.NewRecorder()
 	h.ServeHTTP(createRec, createReq)
@@ -1857,7 +1857,7 @@ func TestAdditionalServerErrorBranches(t *testing.T) {
 		t.Fatalf("expected 400 for invalid observation id, got %d", getBadIDRec.Code)
 	}
 
-	updateNotFoundReq := httptest.NewRequest(http.MethodPatch, "/observations/99999?expected_project=engram", strings.NewReader(`{"title":"updated"}`))
+	updateNotFoundReq := httptest.NewRequest(http.MethodPatch, "/observations/99999?expected_project=yiz-brain", strings.NewReader(`{"title":"updated"}`))
 	updateNotFoundReq.Header.Set("Content-Type", "application/json")
 	updateNotFoundRec := httptest.NewRecorder()
 	h.ServeHTTP(updateNotFoundRec, updateNotFoundReq)
@@ -1904,7 +1904,7 @@ func TestWriteHandlersRejectWhitespaceOnlyRequiredFields(t *testing.T) {
 	srv := New(st, 0)
 	h := srv.Handler()
 
-	if err := st.CreateSession("s-whitespace", "engram", "/tmp/engram"); err != nil {
+	if err := st.CreateSession("s-whitespace", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	observationID, err := st.AddObservation(store.AddObservationParams{
@@ -1912,7 +1912,7 @@ func TestWriteHandlersRejectWhitespaceOnlyRequiredFields(t *testing.T) {
 		Type:      "decision",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -1939,11 +1939,11 @@ func TestWriteHandlersRejectWhitespaceOnlyRequiredFields(t *testing.T) {
 		}
 	}
 
-	assertBadRequest(http.MethodPost, "/observations", `{"session_id":"s-whitespace","type":"decision","title":" \t\n ","content":"Invalid observation","project":"engram"}`, store.ErrObservationTitleRequired)
-	assertBadRequest(http.MethodPost, "/observations", `{"session_id":"s-whitespace","type":"decision","title":"Valid title","content":" \t\n ","project":"engram"}`, store.ErrObservationContentRequired)
-	assertBadRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=engram", observationID), `{"title":" \t\n "}`, store.ErrObservationTitleRequired)
-	assertBadRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=engram", observationID), `{"content":" \t\n "}`, store.ErrObservationContentRequired)
-	assertBadRequest(http.MethodPost, "/prompts", `{"session_id":"s-whitespace","content":" \t\n ","project":"engram"}`, store.ErrPromptContentRequired)
+	assertBadRequest(http.MethodPost, "/observations", `{"session_id":"s-whitespace","type":"decision","title":" \t\n ","content":"Invalid observation","project":"yiz-brain"}`, store.ErrObservationTitleRequired)
+	assertBadRequest(http.MethodPost, "/observations", `{"session_id":"s-whitespace","type":"decision","title":"Valid title","content":" \t\n ","project":"yiz-brain"}`, store.ErrObservationContentRequired)
+	assertBadRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=yiz-brain", observationID), `{"title":" \t\n "}`, store.ErrObservationTitleRequired)
+	assertBadRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=yiz-brain", observationID), `{"content":" \t\n "}`, store.ErrObservationContentRequired)
+	assertBadRequest(http.MethodPost, "/prompts", `{"session_id":"s-whitespace","content":" \t\n ","project":"yiz-brain"}`, store.ErrPromptContentRequired)
 
 	var observationCount, promptCount int
 	if err := st.DB().QueryRow(`SELECT count(*) FROM observations`).Scan(&observationCount); err != nil {
@@ -1976,10 +1976,10 @@ func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 	srv := New(st, 0)
 	h := srv.Handler()
 
-	if err := st.CreateSession("s-http-review", "engram", "/tmp/engram"); err != nil {
+	if err := st.CreateSession("s-http-review", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	id, err := st.AddObservation(store.AddObservationParams{SessionID: "s-http-review", Type: "decision", Title: "Review me", Content: "Needs lifecycle review", Project: "engram"})
+	id, err := st.AddObservation(store.AddObservationParams{SessionID: "s-http-review", Type: "decision", Title: "Review me", Content: "Needs lifecycle review", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
@@ -1988,7 +1988,7 @@ func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 		t.Fatalf("backdate review_after: %v", err)
 	}
 
-	listReq := httptest.NewRequest(http.MethodGet, "/review?project=engram&limit=5", nil)
+	listReq := httptest.NewRequest(http.MethodGet, "/review?project=yiz-brain&limit=5", nil)
 	listRec := httptest.NewRecorder()
 	h.ServeHTTP(listRec, listReq)
 	if listRec.Code != http.StatusOK {
@@ -2007,7 +2007,7 @@ func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 		t.Fatalf("expected needs_review state, got %v", entry["state"])
 	}
 
-	markReq := httptest.NewRequest(http.MethodPost, "/review/mark_reviewed?project=engram", strings.NewReader(fmt.Sprintf(`{"observation_id":%d}`, id)))
+	markReq := httptest.NewRequest(http.MethodPost, "/review/mark_reviewed?project=yiz-brain", strings.NewReader(fmt.Sprintf(`{"observation_id":%d}`, id)))
 	markReq.Header.Set("Content-Type", "application/json")
 	markRec := httptest.NewRecorder()
 	h.ServeHTTP(markRec, markReq)
@@ -2060,10 +2060,10 @@ func TestHandleReviewMarkReviewedAcceptsIDAlias(t *testing.T) {
 	srv := New(st, 0)
 	h := srv.Handler()
 
-	if err := st.CreateSession("s-http-review-alias", "engram", "/tmp/engram"); err != nil {
+	if err := st.CreateSession("s-http-review-alias", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	id, err := st.AddObservation(store.AddObservationParams{SessionID: "s-http-review-alias", Type: "decision", Title: "Review alias", Content: "Needs lifecycle review", Project: "engram"})
+	id, err := st.AddObservation(store.AddObservationParams{SessionID: "s-http-review-alias", Type: "decision", Title: "Review alias", Content: "Needs lifecycle review", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
@@ -2072,7 +2072,7 @@ func TestHandleReviewMarkReviewedAcceptsIDAlias(t *testing.T) {
 		t.Fatalf("backdate review_after: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/review/mark_reviewed?project=engram", strings.NewReader(fmt.Sprintf(`{"id":%d}`, id)))
+	req := httptest.NewRequest(http.MethodPost, "/review/mark_reviewed?project=yiz-brain", strings.NewReader(fmt.Sprintf(`{"id":%d}`, id)))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -2185,7 +2185,7 @@ func TestPromptInboxIdentityHTTP(t *testing.T) {
 	h := srv.Handler()
 	var writes atomic.Int32
 	srv.SetOnWrite(func() { writes.Add(1) })
-	if err := st.CreateSession("inbox-http", "engram", "/tmp"); err != nil {
+	if err := st.CreateSession("inbox-http", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	request := func(body string) (int, string) {
@@ -2193,7 +2193,7 @@ func TestPromptInboxIdentityHTTP(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/prompts", strings.NewReader(body)))
 		return rec.Code, rec.Body.String()
 	}
-	payload := `{"session_id":"inbox-http","project":"engram","content":"same","source_inbox_id":"a"}`
+	payload := `{"session_id":"inbox-http","project":"yiz-brain","content":"same","source_inbox_id":"a"}`
 	code, first := request(payload)
 	if code != http.StatusCreated || writes.Load() != 1 {
 		t.Fatalf("first: %d %s writes=%d", code, first, writes.Load())
@@ -2227,10 +2227,10 @@ func TestPromptInboxDeletedReplayHTTP(t *testing.T) {
 	st := newServerTestStore(t)
 	srv := New(st, 0)
 	h := srv.Handler()
-	if err := st.CreateSession("deleted-http", "engram", "/tmp"); err != nil {
+	if err := st.CreateSession("deleted-http", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	id, err := st.AddPrompt(store.AddPromptParams{SessionID: "deleted-http", Project: "engram", Content: "same", SourceInboxID: "one"})
+	id, err := st.AddPrompt(store.AddPromptParams{SessionID: "deleted-http", Project: "yiz-brain", Content: "same", SourceInboxID: "one"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2244,7 +2244,7 @@ func TestPromptInboxDeletedReplayHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/prompts", strings.NewReader(`{"session_id":"deleted-http","project":"engram","content":"same","source_inbox_id":"one"}`)))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/prompts", strings.NewReader(`{"session_id":"deleted-http","project":"yiz-brain","content":"same","source_inbox_id":"one"}`)))
 	if rec.Code != http.StatusConflict || strings.Contains(rec.Body.String(), `"id"`) || writes.Load() != 0 {
 		t.Fatalf("replay: status=%d body=%s writes=%d", rec.Code, rec.Body.String(), writes.Load())
 	}
@@ -2252,7 +2252,7 @@ func TestPromptInboxDeletedReplayHTTP(t *testing.T) {
 		t.Fatalf("mutations %d -> %d: %v", before, after, err)
 	}
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/prompts", strings.NewReader(`{"session_id":"deleted-http","project":"engram","content":"same","source_inbox_id":"two"}`)))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/prompts", strings.NewReader(`{"session_id":"deleted-http","project":"yiz-brain","content":"same","source_inbox_id":"two"}`)))
 	if rec.Code != http.StatusCreated || writes.Load() != 1 {
 		t.Fatalf("new ID: status=%d body=%s writes=%d", rec.Code, rec.Body.String(), writes.Load())
 	}
@@ -2272,7 +2272,7 @@ func TestOnWriteCalledAfterSuccessfulWrites(t *testing.T) {
 
 	// Create session → should trigger onWrite.
 	createReq := httptest.NewRequest(http.MethodPost, "/sessions",
-		strings.NewReader(`{"id":"s-test","project":"engram"}`))
+		strings.NewReader(`{"id":"s-test","project":"yiz-brain"}`))
 	createReq.Header.Set("Content-Type", "application/json")
 	createRec := httptest.NewRecorder()
 	h.ServeHTTP(createRec, createReq)
@@ -2660,7 +2660,7 @@ func conflictsTestStore(t *testing.T) (*store.Store, *sql.DB) {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 
-	rawDB, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	rawDB, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open raw db: %v", err)
 	}
@@ -3696,14 +3696,14 @@ func TestG2_ExistingRoutes_Unaffected(t *testing.T) {
 
 func TestProjectCurrentDoctorJudgeAndCompareRoutes(t *testing.T) {
 	st := newServerTestStore(t)
-	if err := st.CreateSession("s-parity", "engram", "/tmp/engram"); err != nil {
+	if err := st.CreateSession("s-parity", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
-	idA, err := st.AddObservation(store.AddObservationParams{SessionID: "s-parity", Type: "decision", Title: "Old auth", Content: "sessions", Project: "engram", Scope: "project"})
+	idA, err := st.AddObservation(store.AddObservationParams{SessionID: "s-parity", Type: "decision", Title: "Old auth", Content: "sessions", Project: "yiz-brain", Scope: "project"})
 	if err != nil {
 		t.Fatalf("AddObservation A: %v", err)
 	}
-	idB, err := st.AddObservation(store.AddObservationParams{SessionID: "s-parity", Type: "decision", Title: "New auth", Content: "jwt", Project: "engram", Scope: "project"})
+	idB, err := st.AddObservation(store.AddObservationParams{SessionID: "s-parity", Type: "decision", Title: "New auth", Content: "jwt", Project: "yiz-brain", Scope: "project"})
 	if err != nil {
 		t.Fatalf("AddObservation B: %v", err)
 	}
@@ -3718,7 +3718,7 @@ func TestProjectCurrentDoctorJudgeAndCompareRoutes(t *testing.T) {
 	srv.SetOnWrite(func() { atomic.AddInt32(&writes, 1) })
 	h := srv.Handler()
 
-	projectReq := httptest.NewRequest(http.MethodGet, "/project/current?cwd=/tmp/engram", nil)
+	projectReq := httptest.NewRequest(http.MethodGet, "/project/current?cwd=/tmp/yiz-brain", nil)
 	projectRec := httptest.NewRecorder()
 	h.ServeHTTP(projectRec, projectReq)
 	if projectRec.Code != http.StatusOK {
@@ -3728,11 +3728,11 @@ func TestProjectCurrentDoctorJudgeAndCompareRoutes(t *testing.T) {
 	if err := json.Unmarshal(projectRec.Body.Bytes(), &projectResp); err != nil {
 		t.Fatalf("decode project response: %v", err)
 	}
-	if projectResp["project"] == "" || projectResp["cwd"] != "/tmp/engram" {
+	if projectResp["project"] == "" || projectResp["cwd"] != "/tmp/yiz-brain" {
 		t.Fatalf("unexpected project response: %#v", projectResp)
 	}
 
-	doctorReq := httptest.NewRequest(http.MethodGet, "/doctor?project=engram&check=session_project_directory_mismatch", nil)
+	doctorReq := httptest.NewRequest(http.MethodGet, "/doctor?project=yiz-brain&check=session_project_directory_mismatch", nil)
 	doctorRec := httptest.NewRecorder()
 	h.ServeHTTP(doctorRec, doctorReq)
 	if doctorRec.Code != http.StatusOK {
@@ -3742,7 +3742,7 @@ func TestProjectCurrentDoctorJudgeAndCompareRoutes(t *testing.T) {
 	if err := json.Unmarshal(doctorRec.Body.Bytes(), &doctorResp); err != nil {
 		t.Fatalf("decode doctor response: %v", err)
 	}
-	if doctorResp["project"] != "engram" || doctorResp["status"] == "" {
+	if doctorResp["project"] != "yiz-brain" || doctorResp["status"] == "" {
 		t.Fatalf("unexpected doctor response: %#v", doctorResp)
 	}
 
@@ -3830,7 +3830,7 @@ func TestProjectCurrentDoctorJudgeAndCompareRoutes(t *testing.T) {
 }
 
 func TestProjectCurrentUsesProcessOverrideBeforeCWD(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "  Trusted Project  ")
+	t.Setenv("YIZ_BRAIN_PROJECT", "  Trusted Project  ")
 
 	srv := New(newServerTestStore(t), 0)
 	rec := httptest.NewRecorder()
@@ -3860,7 +3860,7 @@ func TestProjectCurrentUsesProcessOverrideBeforeCWD(t *testing.T) {
 
 func TestProjectScopedEndpointsResolveAndValidateProcessOverrides(t *testing.T) {
 	t.Run("known override scopes context", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", "override-project")
+		t.Setenv("YIZ_BRAIN_PROJECT", "override-project")
 		st := newServerTestStore(t)
 		if err := st.CreateSession("override-session", "override-project", t.TempDir()); err != nil {
 			t.Fatal(err)
@@ -3876,7 +3876,7 @@ func TestProjectScopedEndpointsResolveAndValidateProcessOverrides(t *testing.T) 
 	})
 
 	t.Run("unknown override is rejected for current scoped reads", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", "missing-project")
+		t.Setenv("YIZ_BRAIN_PROJECT", "missing-project")
 		rec := httptest.NewRecorder()
 		New(newServerTestStore(t), 0).Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/context", nil))
 		if rec.Code != http.StatusNotFound {
@@ -3885,7 +3885,7 @@ func TestProjectScopedEndpointsResolveAndValidateProcessOverrides(t *testing.T) 
 	})
 
 	t.Run("path-like override is rejected by discovery", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", `C:\\workspace`)
+		t.Setenv("YIZ_BRAIN_PROJECT", `C:\\workspace`)
 		rec := httptest.NewRecorder()
 		New(newServerTestStore(t), 0).Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/project/current", nil))
 		if rec.Code != http.StatusBadRequest {
@@ -4044,7 +4044,7 @@ func TestJudgeAndCompareRoutesValidateInput(t *testing.T) {
 
 func TestMigrateProjectRejectsLegacyRenamePayload(t *testing.T) {
 	const token = "rescue-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 	h := New(newServerTestStore(t), 0).Handler()
 	req := httptest.NewRequest(http.MethodPost, "/projects/migrate", bytes.NewBufferString(`{"old_project":"repo_name","new_project":"Repo_Name"}`))
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -4065,13 +4065,13 @@ func TestHandleAddObservationRejectsBlankTitle(t *testing.T) {
 	var writeCount atomic.Int32
 	srv.SetOnWrite(func() { writeCount.Add(1) })
 
-	if err := st.CreateSession("s-blank-title", "engram", t.TempDir()); err != nil {
+	if err := st.CreateSession("s-blank-title", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
 	for _, body := range []string{
-		`{"session_id":"s-blank-title","type":"note","title":"","content":"body","project":"engram"}`,
-		`{"session_id":"s-blank-title","type":"note","title":"   ","content":"body","project":"engram"}`,
+		`{"session_id":"s-blank-title","type":"note","title":"","content":"body","project":"yiz-brain"}`,
+		`{"session_id":"s-blank-title","type":"note","title":"   ","content":"body","project":"yiz-brain"}`,
 	} {
 		req := httptest.NewRequest(http.MethodPost, "/observations", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
@@ -4101,7 +4101,7 @@ func TestHandleAddObservationBlankTitleNotMaskedBySessionError(t *testing.T) {
 	srv.SetOnWrite(func() { writeCount.Add(1) })
 
 	// Exists, but bound to a different project than the request claims.
-	if err := st.CreateSession("s-mismatched", "engram", t.TempDir()); err != nil {
+	if err := st.CreateSession("s-mismatched", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -4111,7 +4111,7 @@ func TestHandleAddObservationBlankTitleNotMaskedBySessionError(t *testing.T) {
 	}{
 		{
 			name: "nonexistent session",
-			body: `{"session_id":"s-does-not-exist","type":"note","title":"   ","content":"body","project":"engram"}`,
+			body: `{"session_id":"s-does-not-exist","type":"note","title":"   ","content":"body","project":"yiz-brain"}`,
 		},
 		{
 			name: "mismatched project",
@@ -4213,16 +4213,16 @@ func TestHandleUpdateObservationFindReplace(t *testing.T) {
 	st := newServerTestStore(t)
 	srv := New(st, 0)
 	h := srv.Handler()
-	if err := st.CreateSession("s-find-replace", "engram", t.TempDir()); err != nil {
+	if err := st.CreateSession("s-find-replace", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	id, err := st.AddObservation(store.AddObservationParams{SessionID: "s-find-replace", Type: "note", Title: "Original", Content: "old old", Project: "engram", Scope: "project"})
+	id, err := st.AddObservation(store.AddObservationParams{SessionID: "s-find-replace", Type: "note", Title: "Original", Content: "old old", Project: "yiz-brain", Scope: "project"})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
 
 	replace := httptest.NewRecorder()
-	h.ServeHTTP(replace, httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=engram", id), strings.NewReader(`{"find":"old","replace":"new"}`)))
+	h.ServeHTTP(replace, httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=yiz-brain", id), strings.NewReader(`{"find":"old","replace":"new"}`)))
 	if replace.Code != http.StatusOK {
 		t.Fatalf("replacement PATCH = %d: %s", replace.Code, replace.Body.String())
 	}
@@ -4236,14 +4236,14 @@ func TestHandleUpdateObservationFindReplace(t *testing.T) {
 
 	for _, body := range []string{`{"find":"new"}`, `{"find":"new","replace":"old","content":"other"}`} {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=engram", id), strings.NewReader(body)))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=yiz-brain", id), strings.NewReader(body)))
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("invalid replacement PATCH %s = %d: %s", body, rec.Code, rec.Body.String())
 		}
 	}
 
 	missing := httptest.NewRecorder()
-	h.ServeHTTP(missing, httptest.NewRequest(http.MethodPatch, "/observations/999999?expected_project=engram", strings.NewReader(`{"find":"old","replace":"new"}`)))
+	h.ServeHTTP(missing, httptest.NewRequest(http.MethodPatch, "/observations/999999?expected_project=yiz-brain", strings.NewReader(`{"find":"old","replace":"new"}`)))
 	if missing.Code != http.StatusNotFound {
 		t.Fatalf("missing replacement PATCH = %d: %s", missing.Code, missing.Body.String())
 	}
@@ -4256,7 +4256,7 @@ func TestHandleUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T
 	var writeCount atomic.Int32
 	srv.SetOnWrite(func() { writeCount.Add(1) })
 
-	if err := st.CreateSession("s-update-title-guard", "engram", t.TempDir()); err != nil {
+	if err := st.CreateSession("s-update-title-guard", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := st.AddObservation(store.AddObservationParams{
@@ -4264,7 +4264,7 @@ func TestHandleUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T
 		Type:      "note",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -4293,7 +4293,7 @@ func TestHandleUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T
 	for _, title := range []string{"", " \t\n "} {
 		title := title
 		t.Run("blank title", func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=engram", id), strings.NewReader(fmt.Sprintf(`{"title":%q}`, title)))
+			req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/observations/%d?expected_project=yiz-brain", id), strings.NewReader(fmt.Sprintf(`{"title":%q}`, title)))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
@@ -4323,7 +4323,7 @@ func TestHandleUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T
 		t.Fatalf("expected no onWrite calls for rejected updates, got %d", writeCount.Load())
 	}
 
-	req := httptest.NewRequest(http.MethodPatch, "/observations/999999?expected_project=engram", strings.NewReader(`{"title":"updated"}`))
+	req := httptest.NewRequest(http.MethodPatch, "/observations/999999?expected_project=yiz-brain", strings.NewReader(`{"title":"updated"}`))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound {

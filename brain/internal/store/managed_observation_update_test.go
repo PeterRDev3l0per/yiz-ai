@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
 )
 
 func TestManagedRuntimeUpdateSurvivesLostResponse(t *testing.T) {

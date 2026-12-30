@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
 )
 
 func TestCoreProfileMatchesHTTP(t *testing.T) {

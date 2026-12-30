@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Engram — SubagentStop hook for Codex (synchronous)
+# yiz-brain — SubagentStop hook for Codex (synchronous)
 #
 # Reads the subagent output from stdin and POSTs it to the passive capture
 # endpoint. All extraction logic lives in the Go server — this script is
 # intentionally minimal.
 #
 # Runs synchronously (Codex does not support async: true). The HTTP call
-# completes well within the 10s timeout on a local engram server.
+# completes well within the 10s timeout on a local yiz-brain server.
 
-ENGRAM_PORT="${ENGRAM_PORT:-7437}"
-ENGRAM_URL="http://127.0.0.1:${ENGRAM_PORT}"
+YIZ_BRAIN_PORT="${YIZ_BRAIN_PORT:-7447}"
+YIZ_BRAIN_URL="http://127.0.0.1:${YIZ_BRAIN_PORT}"
 
 # Codex requires a JSON hook result on every stdout path. Keep diagnostics on
 # stderr so a failed best-effort capture cannot corrupt the hook protocol.
@@ -35,14 +35,14 @@ else
   OUTPUT_JSON=$(jq -n --arg content "$OUTPUT" '$content')
 fi
 PROJECT=$(resolve_project "$CWD") || {
-  printf 'engram: unable to resolve project for cwd %q; skipping passive capture\n' "$CWD" >&2
+  printf 'yiz-brain: unable to resolve project for cwd %q; skipping passive capture\n' "$CWD" >&2
   emit_hook_result
   exit 0
 }
 
 # Resolve, never register: Go owns the live binding and project policy. Keep
 # identity in JSON throughout so shell command substitution cannot trim ID bytes.
-IDENTITY=$(printf '%s' "$INPUT" | engram_native_hook codex-resolve 2>/dev/null) || {
+IDENTITY=$(printf '%s' "$INPUT" | yiz_brain_native_hook codex-resolve 2>/dev/null) || {
   emit_hook_result
   exit 0
 }
@@ -64,7 +64,7 @@ BODY=$(printf '%s' "$IDENTITY" | jq -esc --argjson input "$INPUT" \
 # Native resolution has a 1.5s aggregate deadline; project lookup takes at most
 # 2s and capture 3s. Network budgets fit together within Codex's outer 10s bound.
 # The server handles extraction, dedup, and storage.
-curl -sf "${ENGRAM_URL}/observations/passive" \
+curl -sf "${YIZ_BRAIN_URL}/observations/passive" \
   -X POST \
   -H "Content-Type: application/json" \
   --max-time 3 \

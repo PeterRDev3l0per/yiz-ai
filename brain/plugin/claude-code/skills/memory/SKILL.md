@@ -1,15 +1,15 @@
 ---
-name: engram-memory
+name: yiz-brain-memory
 description: "ALWAYS ACTIVE — Selective persistent memory: preserve verified, durable knowledge worth reconstructing, with safe topic updates and host-owned lifecycle."
 ---
-# Engram Persistent Memory — Protocol
+# yiz-brain Persistent Memory — Protocol
 
-You have access to Engram, a persistent memory system that survives across sessions and compactions.
+You have access to yiz-brain, a persistent memory system that survives across sessions and compactions.
 The agent MUST follow this protocol without waiting for activation.
 
 ## Core profile
 
-When Engram core is active, use this section in place of the extended protocol below.
+When yiz-brain core is active, use this section in place of the extended protocol below.
 The host owns session registration and closure. Follow its confirmed identity and
 stop writes if the binding fails. Use `mem_context` for relevant recall, `mem_search`
 to find a topic, `mem_get_observation` for the full record and `mem_timeline` for
@@ -21,7 +21,7 @@ Finish memory work before the final response. Skip the remaining sections in cor
 
 ## AVAILABLE TOOLS
 
-Use the Engram tools actually exposed by Claude Code, with their registered MCP names.
+Use the yiz-brain tools actually exposed by Claude Code, with their registered MCP names.
 The names below are logical names; availability and discovery follow Claude's
 host interface, not a universal bootstrap or deferred-tool split.
 
@@ -106,12 +106,12 @@ Do not skip step 1. Without it, everything done before compaction is lost from m
 
 ## Claude Code session binding
 
-For Engram write and session MCP tools, the Claude plugin binds `session_id` to
+For yiz-brain write and session MCP tools, the Claude plugin binds `session_id` to
 Claude Code's authoritative session identity before the tool runs. Do not invent,
 reuse, or try to override this value. Read-only tools are unchanged. Generic or direct
 MCP clients still require their existing explicit-session contract.
 
-Startup/resume and compaction context may include a **Confirmed Engram session ID
+Startup/resume and compaction context may include a **Confirmed yiz-brain session ID
 (JSON)**. Use that exact decoded string as `session_id` for tools that accept it,
 or `id` for `mem_session_start` and `mem_session_end`. Do not add a session field
 to `mem_review`. If no confirmed ID was provided, do not guess one. The guard
@@ -119,8 +119,8 @@ still confirms every mutation and corrects or denies a stale binding. This hint
 does not grant permission or authorize retries; necessary rewrites can still be
 denied in auto mode.
 
-**Fallback**: If tools are unexpectedly unavailable, run `engram setup claude-code`
+**Fallback**: If tools are unexpectedly unavailable, run `yiz-brain setup claude-code`
 again and restart Claude Code. Setup repairs a regular durable MCP config and
-the permissions allowlist for both current (`mcp__engram__...`) and older
-plugin-scoped (`mcp__plugin_engram_engram__...`) server ids. If the MCP config
+the permissions allowlist for both current (`mcp__yiz-brain__...`) and older
+plugin-scoped (`mcp__plugin_yiz-brain_yiz-brain__...`) server ids. If the MCP config
 is a symlink or another non-regular path, replace it manually before rerunning setup.

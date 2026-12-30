@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
 func TestHandleSaveTimingOptIn(t *testing.T) {
 	for _, mode := range []string{"", "0", "true", "1"} {
 		t.Run("mode="+mode, func(t *testing.T) {
-			t.Setenv("ENGRAM_MEM_SAVE_TIMING", mode)
+			t.Setenv("YIZ_BRAIN_MEM_SAVE_TIMING", mode)
 			s := newMCPTestStore(t)
 			if err := s.CreateSession("timing-session", "timing-test", ""); err != nil {
 				t.Fatal(err)
@@ -140,7 +140,7 @@ func TestHandleSaveTimingOptIn(t *testing.T) {
 				t.Fatalf("want one diagnostic per call, got %q", output)
 			}
 			for i, line := range lines {
-				const prefix = "engram: mem_save_timing "
+				const prefix = "yiz-brain: mem_save_timing "
 				if !strings.HasPrefix(line, prefix) {
 					t.Fatalf("unexpected diagnostic: %q", line)
 				}

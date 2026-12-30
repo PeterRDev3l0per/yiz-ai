@@ -16,8 +16,8 @@ import (
 
 func TestClaudeOrdinaryOwnershipProbeFallback(t *testing.T) {
 	const probe = "plugin marketplace list --json"
-	const add = "plugin marketplace add " + claudeCodeMarketplace
-	const install = "plugin install engram"
+	add := "plugin marketplace add " + testMarketplaceDir()
+	const install = "plugin install yiz-brain"
 	for _, tc := range []struct {
 		name        string
 		owned       bool
@@ -63,7 +63,7 @@ func TestClaudeOrdinaryOwnershipProbeFallback(t *testing.T) {
 				legacy = append(legacy, invocation)
 				if invocation == probe {
 					if tc.owned {
-						return json.Marshal([]claudeMarketplace{{Name: "engram", Source: "directory", Path: root}})
+						return json.Marshal([]claudeMarketplace{{Name: "yiz-brain", Source: "directory", Path: root}})
 					}
 					return []byte("[]"), nil
 				}
@@ -98,7 +98,7 @@ func TestManagedClaudePromptBundlePreservesAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pin := filepath.Join(root, "pinned core", "engram.exe")
+	pin := filepath.Join(root, "pinned core", "yiz-brain.exe")
 	native, err := files.stage(root, pin)
 	if err != nil {
 		t.Fatal(err)
@@ -265,8 +265,8 @@ func TestManagedClaudePromptFindsDecodedUserOverride(t *testing.T) {
 		hook string
 		want bool
 	}{
-		{"documented PowerShell", `{"type":"command","command":"pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:\\path\\to\\engram\\plugin\\claude-code\\scripts\\user-prompt-submit\u002eps1\"","timeout":10}`, true},
-		{"native exec arguments", `{"type":"command","command":"engram.exe","args":["hook","claude-windows-user-prompt-submit"]}`, true},
+		{"documented PowerShell", `{"type":"command","command":"pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:\\path\\to\\yiz-brain\\plugin\\claude-code\\scripts\\user-prompt-submit\u002eps1\"","timeout":10}`, true},
+		{"native exec arguments", `{"type":"command","command":"yiz-brain.exe","args":["hook","claude-windows-user-prompt-submit"]}`, true},
 		{"legacy Bash", `{"type":"command","command":"bash user-prompt-submit.sh"}`, true},
 		{"unrelated hook status text", `{"type":"command","command":"echo fixture","statusMessage":"user-prompt-submit.sh"}`, false},
 	} {
@@ -310,10 +310,10 @@ func TestManagedClaudePromptDisableWithoutDependenciesOrOverrideAdmission(t *tes
 	runCommand = func(_ string, args ...string) ([]byte, error) {
 		switch strings.Join(args, " ") {
 		case "plugin marketplace list --json":
-			return json.Marshal([]claudeMarketplace{{Name: "engram", Source: "directory", Path: root}})
+			return json.Marshal([]claudeMarketplace{{Name: "yiz-brain", Source: "directory", Path: root}})
 		case "plugin list --json":
 			return json.Marshal([]claudeInstalledPlugin{{ID: managedClaudePlugin, Scope: "user", Enabled: true, Version: bash.version, ReadFromFolder: bash.folder}})
-		case "plugin marketplace update engram", "plugin update engram@engram --scope user":
+		case "plugin marketplace update yiz-brain", "plugin update yiz-brain@yiz-brain --scope user":
 			return nil, nil
 		default:
 			t.Fatalf("unexpected Claude operation %v", args)

@@ -16,7 +16,7 @@ func TestClaudeMemoryWritePermissionOptIn(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		t.Fatal(err)
 	}
-	before := `{"theme":"dark","permissions":{"allow":["Read"],"deny":["mcp__engram__mem_save"],"ask":["Bash"]}}`
+	before := `{"theme":"dark","permissions":{"allow":["Read"],"deny":["mcp__yiz-brain__mem_save"],"ask":["Bash"]}}`
 	if err := os.WriteFile(path, []byte(before), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -44,12 +44,12 @@ func TestClaudeMemoryWritePermissionOptIn(t *testing.T) {
 	if err := json.Unmarshal(second, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Theme != "dark" || !reflect.DeepEqual(got.Permissions.Deny, []string{"mcp__engram__mem_save"}) || !reflect.DeepEqual(got.Permissions.Ask, []string{"Bash"}) {
+	if got.Theme != "dark" || !reflect.DeepEqual(got.Permissions.Deny, []string{"mcp__yiz-brain__mem_save"}) || !reflect.DeepEqual(got.Permissions.Ask, []string{"Bash"}) {
 		t.Fatalf("other settings changed: %s", second)
 	}
 	// Independent expected list: no wildcard, destructive tool or future profile expansion.
 	want := []string{"Read"}
-	for _, prefix := range []string{"mcp__engram__", "mcp__plugin_engram_engram__"} {
+	for _, prefix := range []string{"mcp__yiz-brain__", "mcp__plugin_yiz-brain_yiz-brain__"} {
 		for _, tool := range []string{"mem_save", "mem_update", "mem_review", "mem_save_prompt", "mem_pin", "mem_unpin", "mem_session_summary", "mem_session_start", "mem_session_end", "mem_capture_passive", "mem_judge", "mem_compare"} {
 			want = append(want, prefix+tool)
 		}

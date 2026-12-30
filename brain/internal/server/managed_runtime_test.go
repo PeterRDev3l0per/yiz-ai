@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	"github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestManagedRuntimeScopeInventory(t *testing.T) {

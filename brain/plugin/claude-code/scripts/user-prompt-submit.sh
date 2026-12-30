@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Engram — UserPromptSubmit hook for Claude Code
+# yiz-brain — UserPromptSubmit hook for Claude Code
 #
 # On the FIRST message of a session: injects a ToolSearch instruction to force
-# Claude Code to load all engram memory tools (which are deferred by default).
+# Claude Code to load all yiz-brain memory tools (which are deferred by default).
 #
 # On subsequent messages: checks when the last mem_save was for the current
 # project. If it's been at least 15 minutes AND the session has been active > 5
 # minutes, injects a nudge reminding the agent to save.
 #
 # The nudge is debounced per session: once shown, it stays quiet for
-# ENGRAM_NUDGE_COOLDOWN_SECS (default 900s) before it can fire again. Without
+# YIZ_BRAIN_NUDGE_COOLDOWN_SECS (default 900s) before it can fire again. Without
 # this, an agent that genuinely has nothing to save never resets the
 # last-save clock, so the reminder would fire on every single message forever.
 #
 # MUST exit 0 always and output valid JSON — otherwise Claude Code blocks the message.
 
-ENGRAM_HOOK_MAX_TIME="${ENGRAM_HOOK_MAX_TIME:-0.2}"
+YIZ_BRAIN_HOOK_MAX_TIME="${YIZ_BRAIN_HOOK_MAX_TIME:-0.2}"
 
 # Windows Git Bash/MSYS2 can fail while forking helper processes under
 # enterprise Defender/EDR, which makes Claude Code wait on prompt submission.
@@ -72,16 +72,16 @@ session_state_key_part() {
 # "UserPromptSubmit says: ..." (issue #145) and never reaches the model, so the
 # bootstrap silently no-ops. session-start.sh already uses additionalContext.
 #
-# The select list carries BOTH tool-name prefixes: mcp__plugin_engram_engram__*
-# for plugin/marketplace installs and mcp__engram__* for direct MCP-server
+# The select list carries BOTH tool-name prefixes: mcp__plugin_yiz-brain_yiz-brain__*
+# for plugin/marketplace installs and mcp__yiz-brain__* for direct MCP-server
 # installs. ToolSearch select: returns whichever names exist and silently
 # ignores the rest, so one list covers both install modes (issue #534).
 print_toolsearch_message() {
-  if [ "${ENGRAM_PROFILE:-}" = core ]; then
-    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"Engram core is active. Use mem_context only when prior context is missing or insufficient. Discover individual tools as needed."}}'
+  if [ "${YIZ_BRAIN_PROFILE:-}" = core ]; then
+    printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"yiz-brain core is active. Use mem_context only when prior context is missing or insufficient. Discover individual tools as needed."}}'
     return
   fi
-  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"CRITICAL FIRST ACTION - Execute this ToolSearch NOW before responding to the user:\nselect:mcp__plugin_engram_engram__mem_save,mcp__plugin_engram_engram__mem_search,mcp__plugin_engram_engram__mem_context,mcp__plugin_engram_engram__mem_session_summary,mcp__plugin_engram_engram__mem_session_start,mcp__plugin_engram_engram__mem_session_end,mcp__plugin_engram_engram__mem_get_observation,mcp__plugin_engram_engram__mem_suggest_topic_key,mcp__plugin_engram_engram__mem_capture_passive,mcp__plugin_engram_engram__mem_save_prompt,mcp__plugin_engram_engram__mem_update,mcp__plugin_engram_engram__mem_current_project,mcp__plugin_engram_engram__mem_judge,mcp__plugin_engram_engram__mem_doctor,mcp__plugin_engram_engram__mem_review,mcp__plugin_engram_engram__mem_pin,mcp__plugin_engram_engram__mem_unpin,mcp__engram__mem_save,mcp__engram__mem_search,mcp__engram__mem_context,mcp__engram__mem_session_summary,mcp__engram__mem_session_start,mcp__engram__mem_session_end,mcp__engram__mem_get_observation,mcp__engram__mem_suggest_topic_key,mcp__engram__mem_capture_passive,mcp__engram__mem_save_prompt,mcp__engram__mem_update,mcp__engram__mem_current_project,mcp__engram__mem_judge,mcp__engram__mem_doctor,mcp__engram__mem_review,mcp__engram__mem_pin,mcp__engram__mem_unpin\n\nAfter loading tools, use usable prior-session context already provided by SessionStart. Only call mem_context before responding if no prior-session context was provided or it is not useful."}}'
+  printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"CRITICAL FIRST ACTION - Execute this ToolSearch NOW before responding to the user:\nselect:mcp__plugin_yiz-brain_yiz-brain__mem_save,mcp__plugin_yiz-brain_yiz-brain__mem_search,mcp__plugin_yiz-brain_yiz-brain__mem_context,mcp__plugin_yiz-brain_yiz-brain__mem_session_summary,mcp__plugin_yiz-brain_yiz-brain__mem_session_start,mcp__plugin_yiz-brain_yiz-brain__mem_session_end,mcp__plugin_yiz-brain_yiz-brain__mem_get_observation,mcp__plugin_yiz-brain_yiz-brain__mem_suggest_topic_key,mcp__plugin_yiz-brain_yiz-brain__mem_capture_passive,mcp__plugin_yiz-brain_yiz-brain__mem_save_prompt,mcp__plugin_yiz-brain_yiz-brain__mem_update,mcp__plugin_yiz-brain_yiz-brain__mem_current_project,mcp__plugin_yiz-brain_yiz-brain__mem_judge,mcp__plugin_yiz-brain_yiz-brain__mem_doctor,mcp__plugin_yiz-brain_yiz-brain__mem_review,mcp__plugin_yiz-brain_yiz-brain__mem_pin,mcp__plugin_yiz-brain_yiz-brain__mem_unpin,mcp__yiz-brain__mem_save,mcp__yiz-brain__mem_search,mcp__yiz-brain__mem_context,mcp__yiz-brain__mem_session_summary,mcp__yiz-brain__mem_session_start,mcp__yiz-brain__mem_session_end,mcp__yiz-brain__mem_get_observation,mcp__yiz-brain__mem_suggest_topic_key,mcp__yiz-brain__mem_capture_passive,mcp__yiz-brain__mem_save_prompt,mcp__yiz-brain__mem_update,mcp__yiz-brain__mem_current_project,mcp__yiz-brain__mem_judge,mcp__yiz-brain__mem_doctor,mcp__yiz-brain__mem_review,mcp__yiz-brain__mem_pin,mcp__yiz-brain__mem_unpin\n\nAfter loading tools, use usable prior-session context already provided by SessionStart. Only call mem_context before responding if no prior-session context was provided or it is not useful."}}'
 }
 
 json_string_value_without_jq() {
@@ -372,7 +372,7 @@ resolve_project_without_jq() {
   [ -n "$dir" ] || return 1
   url_encode_without_jq "$dir"
   encoded="$JSON_VALUE"
-  response=$(engram_curl -sf "${ENGRAM_URL}/project/current?cwd=${encoded}" --max-time 2 2>/dev/null) || return 1
+  response=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/project/current?cwd=${encoded}" --max-time 2 2>/dev/null) || return 1
   json_string_value_without_jq "project" "$response" || return 1
   project="$JSON_VALUE"
   json_string_value_without_jq "project_source" "$response" || return 1
@@ -459,7 +459,7 @@ resolve_capture_project() {
   escaped_cwd="$JSON_VALUE"
   json_escape_without_jq "$prompt"
   escaped_prompt="$JSON_VALUE"
-  response=$(engram_curl -sf -X POST "${ENGRAM_URL}/prompts/capture-decision" --max-time 2 -w $'\n%{http_code}' \
+  response=$(yiz_brain_curl -sf -X POST "${YIZ_BRAIN_URL}/prompts/capture-decision" --max-time 2 -w $'\n%{http_code}' \
     -H 'Content-Type: application/json' \
     -d "{\"source\":\"claude-code\",\"cwd\":\"${escaped_cwd}\",\"content\":\"${escaped_prompt}\"}" 2>/dev/null) || return 1
   status="${response##*$'\n'}"
@@ -487,7 +487,7 @@ user_prompt_submit_without_jq() {
       json_escape_without_jq "$project"
       local escaped_project="$JSON_VALUE"
       json_escape_without_jq "$prompt"
-      engram_curl -sf -X POST "${ENGRAM_URL}/prompts" --max-time 2 \
+      yiz_brain_curl -sf -X POST "${YIZ_BRAIN_URL}/prompts" --max-time 2 \
         -H 'Content-Type: application/json' \
         -d "{\"session_id\":\"${escaped_session}\",\"project\":\"${escaped_project}\",\"content\":\"${JSON_VALUE}\"}" >/dev/null 2>&1 || true
     ) &
@@ -495,9 +495,9 @@ user_prompt_submit_without_jq() {
 
   if [ -n "$session_id" ]; then
     session_state_key_part "$session_id"
-    session_key="engram-claude-${JSON_VALUE}-tools-loaded"
+    session_key="yiz-brain-claude-${JSON_VALUE}-tools-loaded"
   else
-    session_key="engram-claude-unknown-$$-tools-loaded"
+    session_key="yiz-brain-claude-unknown-$$-tools-loaded"
   fi
   state_dir="${TMPDIR:-/tmp}"
   state_file="${state_dir}/${session_key}"
@@ -514,7 +514,7 @@ user_prompt_submit_without_jq() {
   }
 
   if [ -n "$session_id" ]; then
-    session_start=$(engram_curl -sf "${ENGRAM_URL}/sessions/${session_id}" --max-time "$ENGRAM_HOOK_MAX_TIME" 2>/dev/null)
+    session_start=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/sessions/${session_id}" --max-time "$YIZ_BRAIN_HOOK_MAX_TIME" 2>/dev/null)
     json_string_value_without_jq "started_at" "$session_start" && session_start="$JSON_VALUE" || session_start=""
   fi
   if [ -n "$session_start" ]; then
@@ -527,7 +527,7 @@ user_prompt_submit_without_jq() {
 
   url_encode_without_jq "$project"
   encoded_project="$JSON_VALUE"
-  last_save_json=$(engram_curl -sf "${ENGRAM_URL}/observations?project=${encoded_project}&limit=1&sort=created_at:desc" --max-time "$ENGRAM_HOOK_MAX_TIME" 2>/dev/null) || {
+  last_save_json=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/observations?project=${encoded_project}&limit=1&sort=created_at:desc" --max-time "$YIZ_BRAIN_HOOK_MAX_TIME" 2>/dev/null) || {
     printf '%s\n' '{}'
     return 0
   }
@@ -549,7 +549,7 @@ user_prompt_submit_without_jq() {
   fi
 
   if [ "$elapsed" -ge 900 ]; then
-    nudge_cooldown="${ENGRAM_NUDGE_COOLDOWN_SECS:-900}"
+    nudge_cooldown="${YIZ_BRAIN_NUDGE_COOLDOWN_SECS:-900}"
     nudge_state_file="${state_file%-tools-loaded}-last-nudge"
     if [ -f "$nudge_state_file" ]; then
       read -r last_nudge_epoch < "$nudge_state_file" 2>/dev/null || last_nudge_epoch=""
@@ -566,7 +566,7 @@ user_prompt_submit_without_jq() {
   printf '%s\n' '{}'
 }
 
-if is_windows_bash && [ "${ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE:-auto}" != "0" ]; then
+if is_windows_bash && [ "${YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE:-auto}" != "0" ]; then
   INPUT=""
   while IFS= read -r LINE || [ -n "$LINE" ]; do
     INPUT+="${LINE}"$'\n'
@@ -576,9 +576,9 @@ if is_windows_bash && [ "${ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE:-auto}" != "0" ]
   SESSION_ID="$JSON_VALUE"
   if [ -n "$SESSION_ID" ]; then
     session_state_key_part "$SESSION_ID"
-    SESSION_KEY="engram-claude-${JSON_VALUE}-tools-loaded"
+    SESSION_KEY="yiz-brain-claude-${JSON_VALUE}-tools-loaded"
   else
-    SESSION_KEY="engram-claude-windows-$$-tools-loaded"
+    SESSION_KEY="yiz-brain-claude-windows-$$-tools-loaded"
   fi
   STATE_DIR="${TMPDIR:-/tmp}"
   STATE_FILE="${STATE_DIR}/${SESSION_KEY}"
@@ -597,7 +597,7 @@ fi
 # Load shared helpers after the Windows-safe fast path so Git Bash does not fork
 # for dirname/pwd before deciding whether the safe path applies.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-source "${SCRIPT_DIR}/_helpers.sh" "__engram_hook_default_max_time=0.2"
+source "${SCRIPT_DIR}/_helpers.sh" "__yiz_brain_hook_default_max_time=0.2"
 
 parse_epoch() {
   TS="$1"
@@ -672,7 +672,7 @@ if [ -n "$PROMPT" ] && [ -n "$SESSION_ID" ]; then
     json_escape_without_jq "$PROJECT"
     ESCAPED_PROJECT="$JSON_VALUE"
     json_escape_without_jq "$PROMPT"
-    engram_curl -sf -X POST "${ENGRAM_URL}/prompts" --max-time 2 \
+    yiz_brain_curl -sf -X POST "${YIZ_BRAIN_URL}/prompts" --max-time 2 \
       -H 'Content-Type: application/json' \
       -d "{\"session_id\":\"${ESCAPED_SESSION}\",\"project\":\"${ESCAPED_PROJECT}\",\"content\":\"${JSON_VALUE}\"}" >/dev/null 2>&1 || true
   ) &
@@ -691,9 +691,9 @@ OUTPUT="{}"
 # Build a stable session key — prefer SESSION_ID, then a process-local fallback.
 if [ -n "$SESSION_ID" ]; then
   session_state_key_part "$SESSION_ID"
-  SESSION_KEY="engram-claude-${JSON_VALUE}-tools-loaded"
+  SESSION_KEY="yiz-brain-claude-${JSON_VALUE}-tools-loaded"
 else
-  SESSION_KEY="engram-claude-unknown-$$-tools-loaded"
+  SESSION_KEY="yiz-brain-claude-unknown-$$-tools-loaded"
 fi
 
 STATE_FILE="${TMPDIR:-/tmp}/${SESSION_KEY}"
@@ -726,7 +726,7 @@ fi
 # Get session start time to check if session is > 5 minutes old
 SESSION_START=""
 if [ -n "$SESSION_ID" ]; then
-  SESSION_START=$(engram_curl -sf "${ENGRAM_URL}/sessions/${SESSION_ID}" --max-time "$ENGRAM_HOOK_MAX_TIME" 2>/dev/null \
+  SESSION_START=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/sessions/${SESSION_ID}" --max-time "$YIZ_BRAIN_HOOK_MAX_TIME" 2>/dev/null \
     | jq -r '.started_at // empty' 2>/dev/null)
 fi
 
@@ -749,9 +749,9 @@ fi
 
 # Fetch the most recent observation for this project (any type)
 ENCODED_PROJECT=$(printf '%s' "$PROJECT" | jq -sRr @uri)
-LAST_SAVE_JSON=$(engram_curl -sf \
-  "${ENGRAM_URL}/observations?project=${ENCODED_PROJECT}&limit=1&sort=created_at:desc" \
-  --max-time "$ENGRAM_HOOK_MAX_TIME")
+LAST_SAVE_JSON=$(yiz_brain_curl -sf \
+  "${YIZ_BRAIN_URL}/observations?project=${ENCODED_PROJECT}&limit=1&sort=created_at:desc" \
+  --max-time "$YIZ_BRAIN_HOOK_MAX_TIME")
 
 if [ -z "$LAST_SAVE_JSON" ]; then
   # Server not responding or slow — fail silently, no nudge
@@ -794,7 +794,7 @@ fi
 # Nudge if the last save was at least 15 minutes ago (900 seconds), but debounce so we do
 # not repeat the reminder on every message while the agent has nothing to save.
 if [ "$ELAPSED" -ge 900 ]; then
-  NUDGE_COOLDOWN="${ENGRAM_NUDGE_COOLDOWN_SECS:-900}"
+  NUDGE_COOLDOWN="${YIZ_BRAIN_NUDGE_COOLDOWN_SECS:-900}"
   NUDGE_STATE_FILE="${STATE_FILE%-tools-loaded}-last-nudge"
 
   LAST_NUDGE_EPOCH=""

@@ -63,7 +63,7 @@ func (s *LocalStartup) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"status": "starting", "service": "engram"})
+	jsonResponse(w, http.StatusServiceUnavailable, map[string]string{"status": "starting", "service": "yiz-brain"})
 }
 
 // UseLocalStartup hands the established loopback listener to this server.

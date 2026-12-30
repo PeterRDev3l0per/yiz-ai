@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 const (
@@ -464,9 +464,9 @@ func observationSourceRepairHint(project string, missingFields []string) string 
 }
 
 func syncMutationRequiredFieldsRepairHint(project string) string {
-	command := "engram doctor repair --check sync_mutation_required_fields --dry-run"
+	command := "yiz-brain doctor repair --check sync_mutation_required_fields --dry-run"
 	if project = strings.TrimSpace(project); project != "" {
-		command = "engram doctor repair --project " + project + " --check sync_mutation_required_fields --dry-run"
+		command = "yiz-brain doctor repair --project " + project + " --check sync_mutation_required_fields --dry-run"
 	}
 	return "Run `" + command + "` to inspect local repairs."
 }
@@ -653,7 +653,7 @@ func (c InvalidSessionIdentityCheck) Run(ctx context.Context, scope Scope) (Chec
 			Message:              "A pulled session mutation was skipped because its identity is blank or does not match its payload; the pull cursor advanced past it.",
 			Why:                  "Halting the pull on a historical blank identity would pin the cursor forever, so the mutation is quarantined as evidence instead.",
 			Evidence:             mustJSON(item),
-			SafeNextStep:         "Inspect the quarantined mutation with `engram conflicts deferred`; it can only be applied once the remote side publishes a canonical session ID.",
+			SafeNextStep:         "Inspect the quarantined mutation with `yiz-brain conflicts deferred`; it can only be applied once the remote side publishes a canonical session ID.",
 			RequiresConfirmation: true,
 		})
 	}
@@ -671,7 +671,7 @@ func (c InvalidSessionIdentityCheck) Run(ctx context.Context, scope Scope) (Chec
 //
 // The listing is deliberately unscoped even when scope.Project is set: an
 // unowned session belongs to no project, so a project-scoped query can never
-// return it, and a user who runs `engram doctor --project <name>` after an
+// return it, and a user who runs `yiz-brain doctor --project <name>` after an
 // ownership failure must still be shown the rows that caused it.
 func (c UnownedSessionProjectCheck) Run(ctx context.Context, scope Scope) (CheckResult, error) {
 	_ = ctx
@@ -719,7 +719,7 @@ func (c OrphanedObservationSessionCheck) Run(ctx context.Context, scope Scope) (
 			Message:              fmt.Sprintf("%d observation(s) reference missing session %q.", item.ObservationCount, item.SessionID),
 			Why:                  "Observations reference a missing session, so their canonical session cannot be reconstructed automatically.",
 			Evidence:             mustJSON(item),
-			SafeNextStep:         "Review the affected reference, then run `engram doctor repair --project <project> --check orphaned_observation_session --plan`; apply only after confirming the local placeholder session is appropriate.",
+			SafeNextStep:         "Review the affected reference, then run `yiz-brain doctor repair --project <project> --check orphaned_observation_session --plan`; apply only after confirming the local placeholder session is appropriate.",
 			RequiresConfirmation: true,
 		})
 	}
@@ -728,7 +728,7 @@ func (c OrphanedObservationSessionCheck) Run(ctx context.Context, scope Scope) (
 
 // Run reports legacy pending relations whose source AND target observations
 // are absent from the active observation set. Such rows can never show a title
-// in `engram conflicts show` and no verdict can ever be recorded against them,
+// in `yiz-brain conflicts show` and no verdict can ever be recorded against them,
 // so they only inflate the pending backlog. The listing is deliberately
 // unscoped even when scope.Project is set: a relation with both endpoints
 // absent belongs to no project, so a project-scoped query could never return
@@ -754,7 +754,7 @@ func (c OrphanedPendingRelationsCheck) Run(ctx context.Context, scope Scope) (Ch
 				"live_pending":         evidence.LivePending,
 				"sample":               evidence.Sample,
 			}),
-			SafeNextStep:         "Review the sample, then run `engram doctor repair --check orphaned_pending_relations --dry-run`; apply reclassifies only these rows into the audited `orphaned` disposition after creating a SQLite backup.",
+			SafeNextStep:         "Review the sample, then run `yiz-brain doctor repair --check orphaned_pending_relations --dry-run`; apply reclassifies only these rows into the audited `orphaned` disposition after creating a SQLite backup.",
 			RequiresConfirmation: true,
 		})
 	}
@@ -772,7 +772,7 @@ func (c SQLiteLockContentionCheck) Run(ctx context.Context, scope Scope) (CheckR
 	}
 	snapshot, err := readSnapshot(ctx)
 	if err != nil {
-		finding := Finding{CheckID: c.Code(), Severity: SeverityError, ReasonCode: "sqlite_lock_probe_failed", Message: err.Error(), Why: "Doctor could not read SQLite lock state, so contention cannot be ruled out.", Evidence: mustJSON(map[string]any{"error": err.Error()}), SafeNextStep: "Close other Engram processes and rerun `engram doctor --check sqlite_lock_contention`.", RequiresConfirmation: false}
+		finding := Finding{CheckID: c.Code(), Severity: SeverityError, ReasonCode: "sqlite_lock_probe_failed", Message: err.Error(), Why: "Doctor could not read SQLite lock state, so contention cannot be ruled out.", Evidence: mustJSON(map[string]any{"error": err.Error()}), SafeNextStep: "Close other yiz-brain processes and rerun `yiz-brain doctor --check sqlite_lock_contention`.", RequiresConfirmation: false}
 		return resultFromFindings(c.Code(), map[string]any{"probe": "failed"}, []Finding{finding}), nil
 	}
 	findings := make([]Finding, 0)
@@ -784,7 +784,7 @@ func (c SQLiteLockContentionCheck) Run(ctx context.Context, scope Scope) (CheckR
 			Message:              "SQLite lock probe reported contention indicators.",
 			Why:                  "Lock contention can cause writes or sync enrollment to fail; doctor only reports the condition and does not repair it.",
 			Evidence:             mustJSON(snapshot),
-			SafeNextStep:         "Stop other Engram processes, wait for active operations to finish, then rerun `engram doctor --check sqlite_lock_contention`.",
+			SafeNextStep:         "Stop other yiz-brain processes, wait for active operations to finish, then rerun `yiz-brain doctor --check sqlite_lock_contention`.",
 			RequiresConfirmation: false,
 		})
 	}

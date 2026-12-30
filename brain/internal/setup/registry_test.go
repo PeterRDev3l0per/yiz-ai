@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const testEngramBin = "/usr/local/bin/engram"
+const testYizBrainBin = "/usr/local/bin/yiz-brain"
 
 // declarativeAgent describes a registry agent installed through the generic
 // driver (no custom installer), for table-driven assertions.
@@ -43,7 +43,7 @@ func stubRegistryEnv(t *testing.T) string {
 	resetSetupSeams(t)
 	home := useTestHome(t)
 	runtimeGOOS = "linux"
-	osExecutable = func() (string, error) { return testEngramBin, nil }
+	osExecutable = func() (string, error) { return testYizBrainBin, nil }
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("APPDATA", "")
 	t.Setenv("KIMI_CODE_HOME", "")
@@ -52,7 +52,7 @@ func stubRegistryEnv(t *testing.T) string {
 
 func TestStaleMCPCommands(t *testing.T) {
 	stubRegistryEnv(t)
-	missing := filepath.Join(t.TempDir(), "missing-engram")
+	missing := filepath.Join(t.TempDir(), "missing-yiz-brain")
 	for _, agent := range declarativeAgents() {
 		t.Run(agent.slug, func(t *testing.T) {
 			path := agent.mcpPath()
@@ -63,7 +63,7 @@ func TestStaleMCPCommands(t *testing.T) {
 			if agent.mcpFormat == opencodeObject {
 				command = []string{missing, "mcp", "--tools=agent"}
 			}
-			raw, _ := json.Marshal(map[string]any{agent.topKey: map[string]any{"other": map[string]any{"command": missing}, "engram": staleTestEntry(agent.mcpFormat, command)}})
+			raw, _ := json.Marshal(map[string]any{agent.topKey: map[string]any{"other": map[string]any{"command": missing}, "yiz-brain": staleTestEntry(agent.mcpFormat, command)}})
 			if err := os.WriteFile(path, raw, 0644); err != nil {
 				t.Fatal(err)
 			}
@@ -80,7 +80,7 @@ func TestStaleMCPCommands(t *testing.T) {
 			if !seen {
 				t.Fatalf("missing finding for %s: %+v", agent.slug, found)
 			}
-			raw, _ = json.Marshal(map[string]any{agent.topKey: map[string]any{"other": map[string]any{"command": missing}, "engram": map[string]any{"command": "engram"}}})
+			raw, _ = json.Marshal(map[string]any{agent.topKey: map[string]any{"other": map[string]any{"command": missing}, "yiz-brain": map[string]any{"command": "yiz-brain"}}})
 			if err := os.WriteFile(path, raw, 0644); err != nil {
 				t.Fatal(err)
 			}
@@ -167,7 +167,7 @@ func TestStaleMCPCommandsRejectsCustomEntries(t *testing.T) {
 					if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 						t.Fatal(err)
 					}
-					raw, err := json.Marshal(map[string]any{agent.topKey: map[string]any{"engram": copyEntry}})
+					raw, err := json.Marshal(map[string]any{agent.topKey: map[string]any{"yiz-brain": copyEntry}})
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -233,16 +233,16 @@ func TestStaleMCPCommandsIgnoreUnconfiguredAndCustom(t *testing.T) {
 	}
 	checkNone() // config exists without the MCP servers key
 	write(map[string]any{"other": map[string]any{"command": filepath.Join(t.TempDir(), "missing")}})
-	checkNone() // no Engram entry
-	existing := filepath.Join(t.TempDir(), "engram")
+	checkNone() // no yiz-brain entry
+	existing := filepath.Join(t.TempDir(), "yiz-brain")
 	if err := os.WriteFile(existing, []byte("test"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	write(map[string]any{"engram": map[string]any{"command": existing}})
+	write(map[string]any{"yiz-brain": map[string]any{"command": existing}})
 	checkNone() // path exists
-	write(map[string]any{"engram": map[string]any{"command": "custom-engram"}})
+	write(map[string]any{"yiz-brain": map[string]any{"command": "custom-yiz-brain"}})
 	checkNone() // bare command
-	write(map[string]any{"engram": map[string]any{"command": []string{"custom"}}})
+	write(map[string]any{"yiz-brain": map[string]any{"command": []string{"custom"}}})
 	checkNone() // custom shape, not the adapter format
 }
 
@@ -269,9 +269,9 @@ func TestSupportedAgentsIncludesAllRegistryAgents(t *testing.T) {
 	}
 }
 
-// readEngramEntry parses the MCP config at path and returns the engram server
+// readYizBrainEntry parses the MCP config at path and returns the yiz-brain server
 // entry stored under topKey.
-func readEngramEntry(t *testing.T, path, topKey string) map[string]any {
+func readYizBrainEntry(t *testing.T, path, topKey string) map[string]any {
 	t.Helper()
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -285,9 +285,9 @@ func readEngramEntry(t *testing.T, path, topKey string) map[string]any {
 	if !ok {
 		t.Fatalf("expected %q object in %s, got %#v", topKey, path, cfg[topKey])
 	}
-	entry, ok := block["engram"].(map[string]any)
+	entry, ok := block["yiz-brain"].(map[string]any)
 	if !ok {
-		t.Fatalf("expected %s.engram object in %s", topKey, path)
+		t.Fatalf("expected %s.yiz-brain object in %s", topKey, path)
 	}
 	return entry
 }
@@ -309,7 +309,7 @@ func TestInstallDeclarativeAgentsRegisterMCPAndInstructions(t *testing.T) {
 			}
 
 			// MCP entry shape per format.
-			entry := readEngramEntry(t, agent.mcpPath(), agent.topKey)
+			entry := readYizBrainEntry(t, agent.mcpPath(), agent.topKey)
 			switch agent.mcpFormat {
 			case opencodeObject:
 				if entry["type"] != "local" {
@@ -319,12 +319,12 @@ func TestInstallDeclarativeAgentsRegisterMCPAndInstructions(t *testing.T) {
 					t.Errorf("%s: expected enabled true, got %#v", agent.slug, entry["enabled"])
 				}
 				cmd, ok := entry["command"].([]any)
-				if !ok || len(cmd) != 3 || cmd[0] != testEngramBin || cmd[1] != "mcp" || cmd[2] != "--tools=agent" {
+				if !ok || len(cmd) != 3 || cmd[0] != testYizBrainBin || cmd[1] != "mcp" || cmd[2] != "--tools=agent" {
 					t.Errorf("%s: unexpected command array %#v", agent.slug, entry["command"])
 				}
 			default:
-				if entry["command"] != testEngramBin {
-					t.Errorf("%s: expected command %q, got %#v", agent.slug, testEngramBin, entry["command"])
+				if entry["command"] != testYizBrainBin {
+					t.Errorf("%s: expected command %q, got %#v", agent.slug, testYizBrainBin, entry["command"])
 				}
 				args, ok := entry["args"].([]any)
 				if !ok || len(args) != 2 || args[0] != "mcp" || args[1] != "--tools=agent" {
@@ -354,7 +354,7 @@ func TestInstallDeclarativeAgentsRegisterMCPAndInstructions(t *testing.T) {
 			}
 			instr := string(instrRaw)
 			assertGeneratedDeliveryGuarantee(t, instr)
-			if !strings.Contains(instr, "Engram Persistent Memory") {
+			if !strings.Contains(instr, "yiz-brain Persistent Memory") {
 				t.Errorf("%s: instruction file missing protocol content", agent.slug)
 			}
 			if !strings.Contains(instr, "SESSION CLOSE PROTOCOL") {
@@ -364,8 +364,8 @@ func TestInstallDeclarativeAgentsRegisterMCPAndInstructions(t *testing.T) {
 				t.Errorf("%s: instruction file missing full-protocol AFTER COMPACTION section (adapter is full-only, not slim-eligible)", agent.slug)
 			}
 			if agent.style == markerBlock {
-				begin := strings.Index(instr, engramMarkerBegin)
-				end := strings.Index(instr, engramMarkerEnd)
+				begin := strings.Index(instr, yizBrainMarkerBegin)
+				end := strings.Index(instr, yizBrainMarkerEnd)
 				if begin == -1 {
 					t.Errorf("%s: marker-block instruction missing begin marker", agent.slug)
 				}
@@ -387,10 +387,10 @@ func TestInstallDeclarativeAgentsRegisterMCPAndInstructions(t *testing.T) {
 			}
 			if agent.style == markerBlock {
 				instr2 := string(instr2Raw)
-				if n := strings.Count(instr2, engramMarkerBegin); n != 1 {
+				if n := strings.Count(instr2, yizBrainMarkerBegin); n != 1 {
 					t.Errorf("%s: expected 1 marker block after re-run, got %d", agent.slug, n)
 				}
-				if n := strings.Count(instr2, engramMarkerEnd); n != 1 {
+				if n := strings.Count(instr2, yizBrainMarkerEnd); n != 1 {
 					t.Errorf("%s: expected 1 marker end after re-run, got %d", agent.slug, n)
 				}
 			}
@@ -420,9 +420,9 @@ func TestCursorMemoryProtocolHasNoFrontmatter(t *testing.T) {
 	}
 
 	// The old .mdc path must NOT exist — we no longer write a global rule file.
-	oldMDCPath := filepath.Join(home, ".cursor", "rules", "engram.mdc")
+	oldMDCPath := filepath.Join(home, ".cursor", "rules", "yiz-brain.mdc")
 	if _, err := os.Stat(oldMDCPath); err == nil {
-		t.Errorf("cursor: ~/.cursor/rules/engram.mdc should not be written (Cursor ignores global rule files)")
+		t.Errorf("cursor: ~/.cursor/rules/yiz-brain.mdc should not be written (Cursor ignores global rule files)")
 	}
 
 	// The new informational file must exist, contain the protocol, and have no YAML frontmatter.
@@ -431,7 +431,7 @@ func TestCursorMemoryProtocolHasNoFrontmatter(t *testing.T) {
 		t.Fatalf("cursor: memory protocol file not written at %s: %v", cursorMemoryProtocolPath(), err)
 	}
 	content := string(protocolRaw)
-	if !strings.Contains(content, "Engram Persistent Memory") {
+	if !strings.Contains(content, "yiz-brain Persistent Memory") {
 		t.Errorf("cursor: memory protocol file missing expected content")
 	}
 	if strings.Contains(content, "alwaysApply") {
@@ -481,8 +481,8 @@ func TestInjectMCPPreservesExistingServersAndKeys(t *testing.T) {
 	if _, ok := servers["other"]; !ok {
 		t.Errorf("expected existing 'other' server preserved")
 	}
-	if _, ok := servers["engram"]; !ok {
-		t.Errorf("expected engram server added")
+	if _, ok := servers["yiz-brain"]; !ok {
+		t.Errorf("expected yiz-brain server added")
 	}
 }
 
@@ -533,7 +533,7 @@ func TestInstallCommandCodePreservesExistingUserConfig(t *testing.T) {
 	if other.Command != "other-server" || len(other.Args) != 1 || other.Args[0] != "serve" {
 		t.Errorf("existing MCP server changed: %#v", other)
 	}
-	entry := readEngramEntry(t, mcpPath, "mcpServers")
+	entry := readYizBrainEntry(t, mcpPath, "mcpServers")
 	if entry["transport"] != "stdio" || entry["enabled"] != true {
 		t.Errorf("CommandCode entry missing stdio transport or enabled flag: %#v", entry)
 	}
@@ -546,7 +546,7 @@ func TestInstallCommandCodePreservesExistingUserConfig(t *testing.T) {
 	if !strings.HasPrefix(text, userInstructions) {
 		t.Errorf("existing user instructions changed: %q", text)
 	}
-	if strings.Count(text, engramMarkerBegin) != 1 || strings.Count(text, engramMarkerEnd) != 1 {
+	if strings.Count(text, yizBrainMarkerBegin) != 1 || strings.Count(text, yizBrainMarkerEnd) != 1 {
 		t.Errorf("expected one managed protocol block after two installs: %q", text)
 	}
 }
@@ -559,10 +559,10 @@ func TestUpsertMarkerBlockPreservesUserContentAndReplaces(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 
-	if err := upsertMarkerBlock(path, engramMarkerBegin, engramMarkerEnd, "BODY ONE"); err != nil {
+	if err := upsertMarkerBlock(path, yizBrainMarkerBegin, yizBrainMarkerEnd, "BODY ONE"); err != nil {
 		t.Fatalf("first upsert: %v", err)
 	}
-	if err := upsertMarkerBlock(path, engramMarkerBegin, engramMarkerEnd, "BODY TWO"); err != nil {
+	if err := upsertMarkerBlock(path, yizBrainMarkerBegin, yizBrainMarkerEnd, "BODY TWO"); err != nil {
 		t.Fatalf("second upsert: %v", err)
 	}
 
@@ -577,7 +577,7 @@ func TestUpsertMarkerBlockPreservesUserContentAndReplaces(t *testing.T) {
 	if !strings.Contains(text, "BODY TWO") {
 		t.Errorf("new managed block missing: %q", text)
 	}
-	if n := strings.Count(text, engramMarkerBegin); n != 1 {
+	if n := strings.Count(text, yizBrainMarkerBegin); n != 1 {
 		t.Errorf("expected exactly 1 marker block, got %d", n)
 	}
 }
@@ -589,15 +589,15 @@ func TestUpsertMarkerBlockStrayEndMarkerStaysIdempotent(t *testing.T) {
 	resetSetupSeams(t)
 	home := useTestHome(t)
 	path := filepath.Join(home, "notes.md")
-	seed := "# My notes\n\n" + engramMarkerEnd + "\n\nkeep me\n"
+	seed := "# My notes\n\n" + yizBrainMarkerEnd + "\n\nkeep me\n"
 	if err := os.WriteFile(path, []byte(seed), 0644); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 
-	if err := upsertMarkerBlock(path, engramMarkerBegin, engramMarkerEnd, "BODY ONE"); err != nil {
+	if err := upsertMarkerBlock(path, yizBrainMarkerBegin, yizBrainMarkerEnd, "BODY ONE"); err != nil {
 		t.Fatalf("first upsert: %v", err)
 	}
-	if err := upsertMarkerBlock(path, engramMarkerBegin, engramMarkerEnd, "BODY TWO"); err != nil {
+	if err := upsertMarkerBlock(path, yizBrainMarkerBegin, yizBrainMarkerEnd, "BODY TWO"); err != nil {
 		t.Fatalf("second upsert: %v", err)
 	}
 
@@ -612,7 +612,7 @@ func TestUpsertMarkerBlockStrayEndMarkerStaysIdempotent(t *testing.T) {
 	if !strings.Contains(text, "BODY TWO") {
 		t.Errorf("new managed block missing: %q", text)
 	}
-	if n := strings.Count(text, engramMarkerBegin); n != 1 {
+	if n := strings.Count(text, yizBrainMarkerBegin); n != 1 {
 		t.Errorf("expected exactly 1 managed block despite stray end marker, got %d: %q", n, text)
 	}
 }
@@ -647,7 +647,7 @@ func TestInstallDeclarativeAgentInstructionWriteError(t *testing.T) {
 
 // TestInjectMCPHandlesNullServersObject guards the case where an existing config
 // stores the top-level servers key as JSON null — unmarshalling leaves the map
-// nil, and the engram assignment must not panic.
+// nil, and the yiz-brain assignment must not panic.
 func TestInjectMCPHandlesNullServersObject(t *testing.T) {
 	stubRegistryEnv(t)
 	path := windsurfMCPPath()
@@ -661,9 +661,9 @@ func TestInjectMCPHandlesNullServersObject(t *testing.T) {
 	if err := injectMCP(path, mcpServersObject); err != nil {
 		t.Fatalf("injectMCP with null servers: %v", err)
 	}
-	entry := readEngramEntry(t, path, "mcpServers")
-	if entry["command"] != testEngramBin {
-		t.Errorf("expected engram entry written, got %#v", entry)
+	entry := readYizBrainEntry(t, path, "mcpServers")
+	if entry["command"] != testYizBrainBin {
+		t.Errorf("expected yiz-brain entry written, got %#v", entry)
 	}
 }
 
@@ -761,16 +761,16 @@ func TestKimiCodeHomeHonorsAbsoluteEnv(t *testing.T) {
 		t.Fatalf("expected 2 files, got %d", result.Files)
 	}
 
-	entry := readEngramEntry(t, mcpPath, "mcpServers")
-	if entry["command"] != testEngramBin {
-		t.Errorf("expected command %q under the override, got %#v", testEngramBin, entry["command"])
+	entry := readYizBrainEntry(t, mcpPath, "mcpServers")
+	if entry["command"] != testYizBrainBin {
+		t.Errorf("expected command %q under the override, got %#v", testYizBrainBin, entry["command"])
 	}
 
 	instr, err := os.ReadFile(agentsPath)
 	if err != nil {
 		t.Fatalf("read %s: %v", agentsPath, err)
 	}
-	if !strings.Contains(string(instr), engramMarkerBegin) {
+	if !strings.Contains(string(instr), yizBrainMarkerBegin) {
 		t.Errorf("AGENTS.md under the override is missing the Memory Protocol marker block")
 	}
 

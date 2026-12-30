@@ -79,8 +79,8 @@ func TestPluginAssetsDoNotLeakSpanishTriggers(t *testing.T) {
 
 func TestOpenCodeEmbeddedAssetMatchesCanonicalSource(t *testing.T) {
 	root := repoRoot(t)
-	canonicalPath := filepath.Join(root, "plugin", "opencode", "engram.ts")
-	embeddedPath := filepath.Join(root, "internal", "setup", "plugins", "opencode", "engram.ts")
+	canonicalPath := filepath.Join(root, "plugin", "opencode", "yiz-brain.ts")
+	embeddedPath := filepath.Join(root, "internal", "setup", "plugins", "opencode", "yiz-brain.ts")
 
 	canonical, err := os.ReadFile(canonicalPath)
 	if err != nil {
@@ -133,7 +133,7 @@ func TestCodexPluginDoesNotShipMCPManifestOrReference(t *testing.T) {
 }
 
 // marketplaceJSON is the minimal structure of .claude-plugin/marketplace.json
-// needed to extract the version declared for the engram plugin entry.
+// needed to extract the version declared for the yiz-brain plugin entry.
 type marketplaceJSON struct {
 	Plugins []struct {
 		Name    string `json:"name"`
@@ -178,16 +178,16 @@ func TestPluginVersionsMatch(t *testing.T) {
 		t.Fatalf("cannot parse plugin.json: %v", err)
 	}
 
-	// Find the engram plugin entry in marketplace.json
+	// Find the yiz-brain plugin entry in marketplace.json
 	var marketplaceVersion string
 	for _, p := range marketplace.Plugins {
-		if p.Name == "engram" {
+		if p.Name == "yiz-brain" {
 			marketplaceVersion = p.Version
 			break
 		}
 	}
 	if marketplaceVersion == "" {
-		t.Fatal("marketplace.json contains no plugin entry named 'engram'")
+		t.Fatal("marketplace.json contains no plugin entry named 'yiz-brain'")
 	}
 
 	if marketplaceVersion != plugin.Version {

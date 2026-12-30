@@ -34,7 +34,7 @@ func TestDiagnosticUnboundGitIsNotRepairAuthority(t *testing.T) {
 	if err != nil || len(plan.Actions) != 0 {
 		t.Fatalf("repair=%+v err=%v", plan, err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 		t.Fatalf("diagnostic initialized binding: %v", err)
 	}
 }

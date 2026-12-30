@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
 func TestManualFallbackAvoidsForeignOwner(t *testing.T) {
 	for _, tool := range []string{"save", "prompt", "summary"} {
 		t.Run(tool, func(t *testing.T) {
-			t.Setenv("ENGRAM_PROJECT", "dotfiles")
+			t.Setenv("YIZ_BRAIN_PROJECT", "dotfiles")
 			s := newMCPTestStore(t)
 			if err := s.EnrollProject("dotfiles"); err != nil {
 				t.Fatal(err)

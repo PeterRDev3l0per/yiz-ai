@@ -8,13 +8,13 @@ import (
 	"time"
 )
 
-// StartLockName is the start-lock basename under the engram data dir: an
+// StartLockName is the start-lock basename under the yiz-brain data dir: an
 // empty file whose platform lock (flock / LockFileEx) serializes concurrent
-// `engram run -d` starts per data directory.
+// `yiz-brain run -d` starts per data directory.
 const StartLockName = "serve.lock"
 
 // ErrStartLockHeld reports that the per-data-dir start lock is held by
-// another process: another `engram run -d` is mid-start on the same data
+// another process: another `yiz-brain run -d` is mid-start on the same data
 // directory.
 var ErrStartLockHeld = errors.New("daemon: another start is in progress on this data directory")
 
@@ -22,7 +22,7 @@ var ErrStartLockHeld = errors.New("daemon: another start is in progress on this 
 // a concurrent starter to finish.
 const startLockRetryInterval = 50 * time.Millisecond
 
-// StartLockPath returns the start-lock location for an engram data dir.
+// StartLockPath returns the start-lock location for a yiz-brain data dir.
 func StartLockPath(dataDir string) string {
 	return filepath.Join(dataDir, StartLockName)
 }

@@ -10,7 +10,7 @@ import (
 )
 
 // This file holds the agent registry: a data-driven description of every agent
-// engram knows how to set up. Adding a new agent is (almost) only a matter of
+// yiz-brain knows how to set up. Adding a new agent is (almost) only a matter of
 // appending an entry to agentAdapters() — the generic injectMCP / writeInstruction
 // machinery below handles the actual file writes. Agents with bespoke needs
 // (embedded plugins, package managers, CLI bootstrapping, TOML configs) provide a
@@ -44,14 +44,14 @@ const (
 	// markerBlock writes the protocol as a marker-delimited block inside a shared
 	// file, replacing only the managed block on re-run and preserving user content.
 	markerBlock instrStyle = iota
-	// wholeFile writes a dedicated file fully owned by engram (overwrite on re-run).
+	// wholeFile writes a dedicated file fully owned by yiz-brain (overwrite on re-run).
 	wholeFile
 )
 
-// engramMarkerBegin/End delimit the managed Memory Protocol block in shared
+// yizBrainMarkerBegin/End delimit the managed Memory Protocol block in shared
 // instruction surfaces so re-running setup replaces only that block.
-const engramMarkerBegin = "<!-- BEGIN ENGRAM MEMORY PROTOCOL — managed by engram setup -->"
-const engramMarkerEnd = "<!-- END ENGRAM MEMORY PROTOCOL -->"
+const yizBrainMarkerBegin = "<!-- BEGIN YIZ_BRAIN MEMORY PROTOCOL — managed by yiz-brain setup -->"
+const yizBrainMarkerEnd = "<!-- END YIZ_BRAIN MEMORY PROTOCOL -->"
 
 // instrSurface is one instruction/prompt file an agent reads for the Memory Protocol.
 type instrSurface struct {
@@ -75,7 +75,7 @@ type agentAdapter struct {
 	postInstall  []string      // "next steps" lines shown after install (nil = handled specially)
 }
 
-// displayDir returns the path shown to the user in `engram setup --help`.
+// displayDir returns the path shown to the user in `yiz-brain setup --help`.
 func (a agentAdapter) displayDir() string {
 	switch {
 	case a.installDir != nil:
@@ -116,11 +116,11 @@ func mcpTopKey(format mcpFormat) string {
 	}
 }
 
-// mcpEntry builds the engram server entry in the shape the given format expects,
+// mcpEntry builds the yiz-brain server entry in the shape the given format expects,
 // always resolving the absolute binary path so headless/Windows subprocesses
 // don't depend on PATH.
 func mcpEntry(format mcpFormat) any {
-	cmd := resolveEngramCommand()
+	cmd := resolveYizBrainCommand()
 	switch format {
 	case opencodeObject:
 		return map[string]any{
@@ -149,9 +149,9 @@ func mcpEntry(format mcpFormat) any {
 	}
 }
 
-// injectMCP registers the engram MCP server in the JSON config at path using the
+// injectMCP registers the yiz-brain MCP server in the JSON config at path using the
 // given format, preserving any other servers and top-level keys. Idempotent:
-// re-running updates the engram entry in place. Parent dirs are created as needed.
+// re-running updates the yiz-brain entry in place. Parent dirs are created as needed.
 func injectMCP(path string, format mcpFormat) error {
 	config, err := readJSONConfig(path)
 	if err != nil {
@@ -164,7 +164,7 @@ func injectMCP(path string, format mcpFormat) error {
 		if err := json.Unmarshal(raw, &servers); err != nil {
 			return fmt.Errorf("parse %s block in %s: %w", topKey, path, err)
 		}
-		// Unmarshalling a JSON null leaves the map nil; re-init so the engram
+		// Unmarshalling a JSON null leaves the map nil; re-init so the yiz-brain
 		// assignment below doesn't panic on configs like "mcpServers": null.
 		if servers == nil {
 			servers = make(map[string]json.RawMessage)
@@ -173,9 +173,9 @@ func injectMCP(path string, format mcpFormat) error {
 
 	entryJSON, err := jsonMarshalFn(mcpEntry(format))
 	if err != nil {
-		return fmt.Errorf("marshal engram entry: %w", err)
+		return fmt.Errorf("marshal yiz-brain entry: %w", err)
 	}
-	servers["engram"] = json.RawMessage(entryJSON)
+	servers["yiz-brain"] = json.RawMessage(entryJSON)
 
 	blockJSON, err := jsonMarshalFn(servers)
 	if err != nil {
@@ -192,7 +192,7 @@ type StaleMCPCommand struct {
 	Command string `json:"command"`
 }
 
-// StaleMCPCommands inspects only existing generic Engram registrations without
+// StaleMCPCommands inspects only existing generic yiz-brain registrations without
 // executing the configured command or modifying client configuration.
 func StaleMCPCommands() ([]StaleMCPCommand, error) {
 	if _, err := userHome(); err != nil {
@@ -240,7 +240,7 @@ func StaleMCPCommands() ([]StaleMCPCommand, error) {
 			keys = append(keys, "transport", "enabled")
 		}
 		var fields map[string]json.RawMessage
-		if err := json.Unmarshal(servers["engram"], &fields); err != nil || len(fields) != len(keys) {
+		if err := json.Unmarshal(servers["yiz-brain"], &fields); err != nil || len(fields) != len(keys) {
 			continue
 		}
 		matches := true
@@ -260,7 +260,7 @@ func StaleMCPCommands() ([]StaleMCPCommand, error) {
 			Transport string          `json:"transport"`
 			Enabled   *bool           `json:"enabled"`
 		}
-		if err := json.Unmarshal(servers["engram"], &entry); err != nil {
+		if err := json.Unmarshal(servers["yiz-brain"], &entry); err != nil {
 			continue
 		}
 		var command string
@@ -349,7 +349,7 @@ func writeInstruction(ins instrSurface) error {
 		}
 		return nil
 	}
-	return upsertMarkerBlock(path, engramMarkerBegin, engramMarkerEnd, ins.body)
+	return upsertMarkerBlock(path, yizBrainMarkerBegin, yizBrainMarkerEnd, ins.body)
 }
 
 // installFromAdapter runs a declarative adapter's install steps: MCP registration,

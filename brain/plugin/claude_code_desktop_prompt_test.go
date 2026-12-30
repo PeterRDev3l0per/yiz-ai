@@ -9,14 +9,14 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // Use the actual decision handler and prompt store: successful skip cases must
 // reach Go, preserve historical captures, and leave bootstrap output intact.
 func TestClaudeCodeDesktopSyntheticPromptPersistence(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	for _, route := range []string{"jq", "no-jq", "powershell"} {
 		t.Run(route, func(t *testing.T) {
 			db, err := store.New(store.FallbackConfig(t.TempDir()))
@@ -29,10 +29,10 @@ func TestClaudeCodeDesktopSyntheticPromptPersistence(t *testing.T) {
 				}
 			})
 			cwd := t.TempDir()
-			if err := os.Mkdir(filepath.Join(cwd, ".engram"), 0700); err != nil {
+			if err := os.Mkdir(filepath.Join(cwd, ".yiz-brain"), 0700); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(cwd, ".engram", "config.json"), []byte(`{"project_name":"desktop-project"}`), 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(cwd, ".yiz-brain", "config.json"), []byte(`{"project_name":"desktop-project"}`), 0600); err != nil {
 				t.Fatal(err)
 			}
 			if err := db.CreateSession("historical", "desktop-project", cwd); err != nil {
@@ -81,7 +81,7 @@ func TestClaudeCodeDesktopSyntheticPromptPersistence(t *testing.T) {
 						stdout = runClaudeCodeWindowsPromptHook(t, claudeCodePowerShell(t), filepath.Join(repoRoot(t), "plugin", "claude-code", "scripts", "user-prompt-submit.ps1"), port, session, cwd, tc.prompt, true)
 					} else {
 						requireHookBinaries(t)
-						env := map[string]string{"ENGRAM_PORT": port, "TMPDIR": t.TempDir()}
+						env := map[string]string{"YIZ_BRAIN_PORT": port, "TMPDIR": t.TempDir()}
 						if route == "no-jq" {
 							bashEnv := filepath.Join(t.TempDir(), "without-jq.sh")
 							if err := os.WriteFile(bashEnv, []byte(`command() { if [[ "$1" == "-v" && "$2" == "jq" ]]; then return 1; fi; builtin command "$@"; }`), 0600); err != nil {

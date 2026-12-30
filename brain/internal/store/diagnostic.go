@@ -31,7 +31,7 @@ func ReadRuntimeSessionDiagnostic(ctx context.Context, dataDir, root string) (Ru
 	}
 	// Use an explicit file URI so SQLite recognizes the access mode on both
 	// POSIX and Windows. A drive letter belongs in the path, not the authority.
-	dbPath := filepath.ToSlash(filepath.Join(dataDir, "engram.db"))
+	dbPath := filepath.ToSlash(filepath.Join(dataDir, "yiz-brain.db"))
 	if !strings.HasPrefix(dbPath, "/") {
 		dbPath = "/" + dbPath
 	}
@@ -64,7 +64,7 @@ func ReadRuntimeSessionDiagnostic(ctx context.Context, dataDir, root string) (Ru
 		case current.Project != session.Project || current.Directory != session.Directory ||
 			current.OwnershipMode != session.OwnershipMode ||
 			(current.EndedAt != nil && current.StartedAt != session.StartedAt):
-			return "", errors.New("engram: runtime session changed during diagnostic read")
+			return "", errors.New("yiz-brain: runtime session changed during diagnostic read")
 		case current.EndedAt == nil:
 			return RuntimeSessionDiagnosticActive, nil
 		default:
@@ -436,7 +436,7 @@ func orphanedObservationProjects(tx *sql.Tx, sessionID string) (_ map[string]str
 
 // OrphanedPendingRelationEvidence identifies one legacy pending relation whose
 // source and target observations are both absent from the active observation
-// set. Such a row can never show a title in `engram conflicts show` and no
+// set. Such a row can never show a title in `yiz-brain conflicts show` and no
 // verdict can ever be recorded against it.
 type OrphanedPendingRelationEvidence struct {
 	ID       int64  `json:"id"`
@@ -1415,7 +1415,7 @@ func (s *Store) sqliteRepairBackupPath() (string, error) {
 	if err := os.MkdirAll(backupDir, 0700); err != nil {
 		return "", fmt.Errorf("create sqlite backup dir: %w", err)
 	}
-	path := filepath.Join(backupDir, "engram-repair-"+time.Now().UTC().Format("20060102T150405.000000000Z")+".db")
+	path := filepath.Join(backupDir, "yiz-brain-repair-"+time.Now().UTC().Format("20060102T150405.000000000Z")+".db")
 	// Reserve privately before SQLite opens the path, including in existing directories.
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
@@ -1453,7 +1453,7 @@ func (s *Store) backupSQLiteUnderWriteLock() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	backupDB, err := openDB(filepath.Join(s.cfg.DataDir, "engram.db"), s.generation)
+	backupDB, err := openDB(filepath.Join(s.cfg.DataDir, "yiz-brain.db"), s.generation)
 	if err != nil {
 		return "", fmt.Errorf("backup sqlite database: open snapshot connection: %w", err)
 	}

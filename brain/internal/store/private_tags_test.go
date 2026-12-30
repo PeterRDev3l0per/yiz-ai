@@ -16,13 +16,13 @@ func TestAddPromptRedactsNestedPrivateBlocks(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("private-tags", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("private-tags", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.AddPrompt(AddPromptParams{SessionID: "private-tags", Project: "engram", Content: tc.content}); err != nil {
+			if _, err := s.AddPrompt(AddPromptParams{SessionID: "private-tags", Project: "yiz-brain", Content: tc.content}); err != nil {
 				t.Fatal(err)
 			}
-			prompts, err := s.RecentPrompts("engram", 1)
+			prompts, err := s.RecentPrompts("yiz-brain", 1)
 			if err != nil || len(prompts) != 1 {
 				t.Fatalf("prompts = %v, err = %v", prompts, err)
 			}

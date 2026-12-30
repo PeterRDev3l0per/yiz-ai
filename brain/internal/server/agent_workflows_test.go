@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestAgentWorkflow(t *testing.T) {
@@ -146,7 +146,7 @@ func TestAgentWorkflow(t *testing.T) {
 }
 
 func TestAgentWorkflowAuth(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "test-workflow-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "test-workflow-token")
 	srv := New(newServerTestStore(t), 0)
 	for _, path := range []string{"/observations/consolidate", "/conflicts/judge-many", "/sessions/exact/finalize"} {
 		rec := httptest.NewRecorder()

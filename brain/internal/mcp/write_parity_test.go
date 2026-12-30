@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
 	sdk "github.com/mark3labs/mcp-go/mcp"
 )
 

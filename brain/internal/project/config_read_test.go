@@ -10,7 +10,7 @@ import (
 
 func TestConfigReadFailureDiagnostic(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, ".engram", "config.json")
+	path := filepath.Join(dir, ".yiz-brain", "config.json")
 	cause := &os.PathError{Op: "open", Path: path, Err: os.ErrPermission}
 	res, found := readConfigAtWithReader(dir, func(got string) ([]byte, error) {
 		if got != path {
@@ -21,7 +21,7 @@ func TestConfigReadFailureDiagnostic(t *testing.T) {
 	if !found || res.Project != "" || res.Source != SourceConfig || res.Path != dir || res.Error == nil {
 		t.Fatalf("read failure must remain authoritative and fail closed: found=%v result=%+v", found, res)
 	}
-	if !strings.HasPrefix(res.Error.Error(), "cannot read .engram/config.json: ") || !strings.Contains(res.Error.Error(), cause.Error()) {
+	if !strings.HasPrefix(res.Error.Error(), "cannot read .yiz-brain/config.json: ") || !strings.Contains(res.Error.Error(), cause.Error()) {
 		t.Errorf("read-specific diagnostic must retain cause: %v", res.Error)
 	}
 	if !errors.Is(res.Error, ErrInvalidConfig) || !errors.Is(res.Error, os.ErrPermission) {
@@ -48,7 +48,7 @@ func TestConfigReadDiagnosticControls(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
 			if !tc.missing {
-				configDir := filepath.Join(dir, ".engram")
+				configDir := filepath.Join(dir, ".yiz-brain")
 				if err := os.Mkdir(configDir, 0o700); err != nil {
 					t.Fatal(err)
 				}
@@ -63,7 +63,7 @@ func TestConfigReadDiagnosticControls(t *testing.T) {
 					t.Fatalf("missing config must permit existing fallback: found=%v result=%+v", found, res)
 				}
 			case tc.invalid:
-				if !found || res.Project != "" || !errors.Is(res.Error, ErrInvalidConfig) || !strings.HasPrefix(res.Error.Error(), "invalid .engram/config.json") {
+				if !found || res.Project != "" || !errors.Is(res.Error, ErrInvalidConfig) || !strings.HasPrefix(res.Error.Error(), "invalid .yiz-brain/config.json") {
 					t.Fatalf("invalid content classification changed: found=%v result=%+v", found, res)
 				}
 			default:

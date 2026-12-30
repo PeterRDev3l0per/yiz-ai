@@ -14,16 +14,16 @@ func TestProjectCurrentIncludesConfiguredOrg(t *testing.T) {
 	for _, override := range []string{"", "override-project"} {
 		for _, org := range []string{"  acme-corp  ", ""} {
 			t.Run("override="+override+"/org="+org, func(t *testing.T) {
-				t.Setenv("ENGRAM_PROJECT", override)
+				t.Setenv("YIZ_BRAIN_PROJECT", override)
 				root := t.TempDir()
-				if err := os.Mkdir(filepath.Join(root, ".engram"), 0o755); err != nil {
+				if err := os.Mkdir(filepath.Join(root, ".yiz-brain"), 0o755); err != nil {
 					t.Fatal(err)
 				}
 				config, err := json.Marshal(map[string]string{"project_name": "org-project", "org": org})
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(root, ".engram", "config.json"), config, 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(root, ".yiz-brain", "config.json"), config, 0o600); err != nil {
 					t.Fatal(err)
 				}
 				rec := httptest.NewRecorder()

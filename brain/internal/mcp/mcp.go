@@ -1,17 +1,17 @@
-// Package mcp implements the Model Context Protocol server for Engram.
+// Package mcp implements the Model Context Protocol server for yiz-brain.
 //
 // This exposes memory tools via MCP stdio transport so ANY agent
-// (OpenCode, Claude Code, Cursor, Windsurf, etc.) can use Engram's
+// (OpenCode, Claude Code, Cursor, Windsurf, etc.) can use yiz-brain's
 // persistent memory just by adding it as an MCP server.
 //
 // Tool profiles allow agents to load only the tools they need:
 //
-//	engram mcp                    → all 27 tools by default
-//	engram mcp --tools=agent      → 23 agent tools
-//	engram mcp --tools=core       → 6 everyday memory tools
-//	engram mcp --tools=admin      → 6 administrative tools
-//	engram mcp --tools=agent,admin → combine profiles
-//	engram mcp --tools=mem_save,mem_search → individual tool names
+//	yiz-brain mcp                    → all 27 tools by default
+//	yiz-brain mcp --tools=agent      → 23 agent tools
+//	yiz-brain mcp --tools=core       → 6 everyday memory tools
+//	yiz-brain mcp --tools=admin      → 6 administrative tools
+//	yiz-brain mcp --tools=agent,admin → combine profiles
+//	yiz-brain mcp --tools=mem_save,mem_search → individual tool names
 package mcp
 
 import (
@@ -30,12 +30,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/agentops"
-	"github.com/Gentleman-Programming/engram/v3/internal/diagnostic"
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	"github.com/Gentleman-Programming/engram/v3/internal/timeutil"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/agentops"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/diagnostic"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/timeutil"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -55,8 +55,8 @@ type MCPConfig struct {
 	Version string
 
 	// DefaultProject is a trusted process-level project override supplied by
-	// long-lived MCP hosts (for example, `engram mcp --project NAME` or
-	// ENGRAM_PROJECT). When set, it is used before cwd detection for MCP
+	// long-lived MCP hosts (for example, `yiz-brain mcp --project NAME` or
+	// YIZ_BRAIN_PROJECT). When set, it is used before cwd detection for MCP
 	// auto-resolution; per-call project arguments remain separately validated.
 	DefaultProject string
 
@@ -273,7 +273,7 @@ var ProfileAgent = map[string]bool{
 	"mem_save_prompt":       true, // save user prompts
 	"mem_update":            true, // update observation by ID — skills say "use mem_update when you have an exact ID to correct"
 	"mem_current_project":   true, // detect current project — recommended first call for agents (REQ-313)
-	"mem_list_projects":     true, // enumerate all known projects for cross-project discovery (engram#675)
+	"mem_list_projects":     true, // enumerate all known projects for cross-project discovery (yiz-brain#675)
 	"mem_judge_many":        true,
 	"mem_session_finalize":  true,
 	"mem_judge":             true, // record verdict on a pending memory conflict (REQ-003, Phase D)
@@ -289,8 +289,8 @@ var ProfileAgent = map[string]bool{
 var ProfileAdmin = map[string]bool{
 	"mem_judge_many":       true,
 	"mem_session_finalize": true,
-	"mem_delete":           true, // only in OpenCode's ENGRAM_TOOLS filter, not in any agent instructions
-	"mem_stats":            true, // only in OpenCode's ENGRAM_TOOLS filter, not in any agent instructions
+	"mem_delete":           true, // only in OpenCode's YIZ_BRAIN_TOOLS filter, not in any agent instructions
+	"mem_stats":            true, // only in OpenCode's YIZ_BRAIN_TOOLS filter, not in any agent instructions
 	"mem_timeline":         true, // shared with core for chronological context
 	"mem_merge_projects":   true, // destructive curation tool — not for agent use
 }
@@ -386,10 +386,10 @@ func hasRegisteredMemoryWriter(allowlist map[string]bool) bool {
 // based on which tools are allowed/registered.
 func buildServerInstructions(allowlist map[string]bool) string {
 	var b strings.Builder
-	b.WriteString("Engram provides persistent memory that survives across sessions and compactions.\n\n")
+	b.WriteString("yiz-brain provides persistent memory that survives across sessions and compactions.\n\n")
 
 	if maps.Equal(allowlist, ProfileCore) {
-		return b.String() + "Engram core: use mem_context for relevant recall, mem_search for a specific topic, mem_get_observation for full details and mem_timeline for neighboring events. Use mem_update with expected_project for an existing record. Use mem_save for new durable knowledge. Never invent a session ID. For significant handoffs, save a summary once with type session_summary, a title and content. Keep unresolved conflicts pending. Complete memory work before the final reply. If memory work fails or needs follow-up, still send the answer."
+		return b.String() + "yiz-brain core: use mem_context for relevant recall, mem_search for a specific topic, mem_get_observation for full details and mem_timeline for neighboring events. Use mem_update with expected_project for an existing record. Use mem_save for new durable knowledge. Never invent a session ID. For significant handoffs, save a summary once with type session_summary, a title and content. Keep unresolved conflicts pending. Complete memory work before the final reply. If memory work fails or needs follow-up, still send the answer."
 	}
 	var activeCore []string
 	for _, ct := range coreTools {
@@ -443,7 +443,7 @@ func buildServerInstructions(allowlist map[string]bool) string {
 	return strings.TrimSpace(b.String())
 }
 
-// serverInstructions tells MCP clients when to use Engram's tools.
+// serverInstructions tells MCP clients when to use yiz-brain's tools.
 // Retained as package-level variable for backward compatibility.
 var serverInstructions = buildServerInstructions(nil)
 
@@ -465,7 +465,7 @@ func newServerWithActivity(s *store.Store, cfg MCPConfig, allowlist map[string]b
 		version = "dev"
 	}
 	srv := server.NewMCPServer(
-		"engram",
+		"yiz-brain",
 		version,
 		server.WithToolCapabilities(true),
 		server.WithInstructions(buildServerInstructions(allowlist)),
@@ -624,7 +624,7 @@ Examples:
 					mcp.Description("Optional explicit project for this memory. Accepted only when backed by known context (existing project, matching session, repo config, or ambiguous-project recovery); invalid or unbacked names fail loudly."),
 				),
 				mcp.WithString("org",
-					mcp.Description("Optional org — a free-text grouping axis orthogonal to scope. Overrides the org inherited from .engram/config.json for the current directory, if any."),
+					mcp.Description("Optional org — a free-text grouping axis orthogonal to scope. Overrides the org inherited from .yiz-brain/config.json for the current directory, if any."),
 				),
 				mcp.WithString("project_choice_reason",
 					mcp.Description("Must be user_selected_after_ambiguous_project, and only after the user explicitly chose one of available_projects from an ambiguous_project error."),
@@ -1001,7 +1001,7 @@ GUIDELINES:
 	if shouldRegister("mem_session_start", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_session_start",
-				mcp.WithDescription("Register a caller-provided session ID. Engram does not generate a new ID; the result only confirms the supplied registration. Writer tools may use only a successfully registered ID or authoritative runtime binding, and unknown explicit IDs fail. When session_id is omitted, a writer uses the unique active runtime session matching current project/worktree evidence, falls back to the project's manual-save session when no candidate exists, and rejects multiple candidates instead of selecting by recency."),
+				mcp.WithDescription("Register a caller-provided session ID. yiz-brain does not generate a new ID; the result only confirms the supplied registration. Writer tools may use only a successfully registered ID or authoritative runtime binding, and unknown explicit IDs fail. When session_id is omitted, a writer uses the unique active runtime session matching current project/worktree evidence, falls back to the project's manual-save session when no candidate exists, and rejects multiple candidates instead of selecting by recency."),
 				mcp.WithDeferLoading(true),
 				mcp.WithTitleAnnotation("Start Session"),
 				mcp.WithReadOnlyHintAnnotation(false),
@@ -1010,7 +1010,7 @@ GUIDELINES:
 				mcp.WithOpenWorldHintAnnotation(false),
 				mcp.WithString("id",
 					mcp.Required(),
-					mcp.Description("Caller-provided unique session ID; Engram does not generate one."),
+					mcp.Description("Caller-provided unique session ID; yiz-brain does not generate one."),
 				),
 				mcp.WithString("directory",
 					mcp.Description("Working directory"),
@@ -1086,11 +1086,11 @@ Duplicates are automatically detected and skipped — safe to call multiple time
 				mcp.WithOpenWorldHintAnnotation(false),
 				mcp.WithString("from",
 					mcp.Required(),
-					mcp.Description("Comma-separated list of project names to merge FROM (e.g. 'Engram,engram-memory,ENGRAM')"),
+					mcp.Description("Comma-separated list of project names to merge FROM (e.g. 'yiz-brain,yiz-brain-memory,YIZ_BRAIN')"),
 				),
 				mcp.WithString("to",
 					mcp.Required(),
-					mcp.Description("The canonical project name to merge INTO (e.g. 'engram')"),
+					mcp.Description("The canonical project name to merge INTO (e.g. 'yiz-brain')"),
 				),
 			),
 			queuedWriteHandler(writeQueue, handleMergeProjects(s)),
@@ -1122,7 +1122,7 @@ Duplicates are automatically detected and skipped — safe to call multiple time
 	if shouldRegister("mem_list_projects", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_list_projects",
-				mcp.WithDescription("List every project known to Engram, with per-project observation/session/prompt counts, ordered by observation count (same view as `engram projects list`). Use for cross-project discovery when the working directory matches no known project: pick the right project, then scope mem_search/mem_context to it. Returns a successful empty list when nothing is stored yet; a store failure returns a tool error."),
+				mcp.WithDescription("List every project known to yiz-brain, with per-project observation/session/prompt counts, ordered by observation count (same view as `yiz-brain projects list`). Use for cross-project discovery when the working directory matches no known project: pick the right project, then scope mem_search/mem_context to it. Returns a successful empty list when nothing is stored yet; a store failure returns a tool error."),
 				mcp.WithTitleAnnotation("List Known Projects"),
 				mcp.WithReadOnlyHintAnnotation(true),
 				mcp.WithDestructiveHintAnnotation(false),
@@ -1140,9 +1140,9 @@ Duplicates are automatically detected and skipped — safe to call multiple time
 	if shouldRegister("mem_doctor", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_doctor",
-				mcp.WithDescription("Run read-only operational diagnostics. Returns the same structured envelope as `engram doctor --json`."),
+				mcp.WithDescription("Run read-only operational diagnostics. Returns the same structured envelope as `yiz-brain doctor --json`."),
 				mcp.WithDeferLoading(true),
-				mcp.WithTitleAnnotation("Run Engram Doctor"),
+				mcp.WithTitleAnnotation("Run yiz-brain Doctor"),
 				mcp.WithReadOnlyHintAnnotation(true),
 				mcp.WithDestructiveHintAnnotation(false),
 				mcp.WithIdempotentHintAnnotation(true),
@@ -1229,7 +1229,7 @@ Re-judging an already-judged ID overwrites the verdict (deliberate revision).`),
 	if shouldRegister("mem_compare", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_compare",
-				mcp.WithDescription(`Persist a semantic verdict you have already judged externally (with your LLM) into Engram.
+				mcp.WithDescription(`Persist a semantic verdict you have already judged externally (with your LLM) into yiz-brain.
 
 WHEN TO CALL: After you have evaluated two memories and reached a verdict, call mem_compare to PERSIST that verdict into the relation store. You do the judgment; mem_compare records it.
 
@@ -1242,7 +1242,7 @@ PARAMS:
   model        (optional) — your model identifier, stored for provenance (e.g. "claude-haiku-4-5")
 
 BEHAVIOR:
-  - Persists the verdict via JudgeBySemantic with system provenance (marked_by_actor="engram").
+  - Persists the verdict via JudgeBySemantic with system provenance (marked_by_actor="yiz-brain").
   - not_conflict: persists a judged relation and returns its sync_id, so future scans do not re-evaluate the pair.
   - Idempotent: calling again for the same pair updates the existing row.
   - Cross-project pairs are rejected.
@@ -1285,8 +1285,8 @@ ERROR: Returns IsError=true if IDs are unknown, relation is invalid, or cross-pr
 
 // ─── Tool Handlers ───────────────────────────────────────────────────────────
 
-// handleListProjects serves mem_list_projects (engram#675): the MCP view of
-// `engram projects list`, backed by the same store query (ListProjectsWithStats)
+// handleListProjects serves mem_list_projects (yiz-brain#675): the MCP view of
+// `yiz-brain projects list`, backed by the same store query (ListProjectsWithStats)
 // so CLI and MCP never diverge. An empty store is a successful empty listing;
 // a store-query failure is surfaced as a tool error.
 func handleListProjects(s *store.Store) server.ToolHandlerFunc {
@@ -1324,8 +1324,8 @@ func handleCurrentProject(s *store.Store, cfg MCPConfig) server.ToolHandlerFunc 
 		}
 		var res projectpkg.DetectionResult
 		if processRes, ok, err := processProjectResult(cfg.DefaultProject); ok {
-			// A process-level override (ENGRAM_PROJECT / mcp --project) only
-			// decides Project/Source/Path — it never reads .engram/config.json,
+			// A process-level override (YIZ_BRAIN_PROJECT / mcp --project) only
+			// decides Project/Source/Path — it never reads .yiz-brain/config.json,
 			// so it can't know org. Carry the cwd-detected Org through so the
 			// override doesn't silently hide a repo's org label (#776).
 			// InspectProject, not DetectProject: this lookup only wants the
@@ -1712,7 +1712,7 @@ func handleSaveWithSessionGuidance(s *store.Store, cfg MCPConfig, activity *Sess
 		_ = ensureImplicitSessionWithCWD(s, sessionID, project, provenance)
 
 		// org wins when given explicitly; otherwise inherit from the nearest
-		// .engram/config.json org field for cwd, independent of how the project
+		// .yiz-brain/config.json org field for cwd, independent of how the project
 		// name itself was resolved (#776).
 		if strings.TrimSpace(org) == "" {
 			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
@@ -1756,7 +1756,7 @@ func handleSaveWithSessionGuidance(s *store.Store, cfg MCPConfig, activity *Sess
 			return mcp.NewToolResultError("Failed to save: " + err.Error()), nil
 		}
 		if saved.PromptError != nil {
-			fmt.Fprintf(os.Stderr, "engram: auto prompt capture error (non-fatal): %v\n", saved.PromptError)
+			fmt.Fprintf(os.Stderr, "yiz-brain: auto prompt capture error (non-fatal): %v\n", saved.PromptError)
 		}
 		savedObservation := saved.Observation
 		if activity != nil {
@@ -1783,7 +1783,7 @@ func handleSaveWithSessionGuidance(s *store.Store, cfg MCPConfig, activity *Sess
 		extra := map[string]any{"truncation": truncation}
 		candidates, candErr := saved.Candidates, saved.CandidateError
 		if candErr != nil {
-			fmt.Fprintf(os.Stderr, "engram: FindCandidates error (non-fatal): %v\n", candErr)
+			fmt.Fprintf(os.Stderr, "yiz-brain: FindCandidates error (non-fatal): %v\n", candErr)
 			extra["candidate_detection_status"] = "incomplete"
 			msg += "\nCONFLICT DETECTION INCOMPLETE — observation saved; pending relations may be partially persisted. Returned candidates include only confirmed pending judgments."
 		}
@@ -2604,7 +2604,7 @@ func handleSessionSummary(s *store.Store, cfg MCPConfig, activity *SessionActivi
 		// Preserve evidence atomically when the implicit session is first created.
 		_ = ensureImplicitSessionWithCWD(s, sessionID, project, captureProjectEvidence(s, detRes, sessionID, projectChoice, cfg.DefaultProject))
 
-		// org inherits from the nearest .engram/config.json org field for cwd,
+		// org inherits from the nearest .yiz-brain/config.json org field for cwd,
 		// the same as handleSave (#776) — mem_session_summary has no explicit
 		// org argument, so config inheritance is the only source.
 		var org string
@@ -2880,7 +2880,7 @@ func handleJudge(s *store.Store, activity *SessionActivity) server.ToolHandlerFu
 // observations externally; this handler persists the verdict via JudgeBySemantic.
 //
 // Tool description contract (REQ-011, Design §9):
-// "Persist a semantic verdict you have already judged externally into Engram.
+// "Persist a semantic verdict you have already judged externally into yiz-brain.
 // Accepts int IDs for both observations, resolves them to sync_ids, then
 // calls JudgeBySemantic. Returns the persisted relation's sync_id."
 func handleCompare(s *store.Store, _ *SessionActivity) server.ToolHandlerFunc {
@@ -3124,7 +3124,7 @@ func resolveWriteProjectAtDirectory(s *store.Store, directory string) (projectpk
 
 // processProjectResult applies the single process-level override rule
 // (projectpkg.ProcessOverride): the trusted MCPConfig.DefaultProject first, then
-// ENGRAM_PROJECT, and only then cwd detection by the caller.
+// YIZ_BRAIN_PROJECT, and only then cwd detection by the caller.
 func processProjectResult(defaultProject string) (projectpkg.DetectionResult, bool, error) {
 	_, ok := projectpkg.ProcessOverride(defaultProject)
 	if !ok {
@@ -3743,7 +3743,7 @@ func writeProjectErrorResult(activity *SessionActivity, sessionID string, res pr
 	if errors.Is(err, projectpkg.ErrRepositoryBinding) {
 		return errorWithMeta(
 			"repository_binding_unavailable",
-			fmt.Sprintf("Cannot determine project: %s. Configure the repository's .engram/config.json with the intended canonical project.", err),
+			fmt.Sprintf("Cannot determine project: %s. Configure the repository's .yiz-brain/config.json with the intended canonical project.", err),
 			nil,
 		)
 	}
@@ -3813,7 +3813,7 @@ func writeProjectErrorResult(activity *SessionActivity, sessionID string, res pr
 	var unknownProjectErr *unknownProjectError
 	if errors.As(err, &unknownProjectErr) {
 		return errorWithMeta("unknown_project",
-			fmt.Sprintf("Project %q is not backed by known context. Use an existing project, a matching session, repo .engram/config.json, or ambiguous-project recovery.", unknownProjectErr.Name),
+			fmt.Sprintf("Project %q is not backed by known context. Use an existing project, a matching session, repo .yiz-brain/config.json, or ambiguous-project recovery.", unknownProjectErr.Name),
 			unknownProjectErr.AvailableProjects,
 		)
 	}
@@ -3852,7 +3852,7 @@ func readProjectErrorResult(activity *SessionActivity, res projectpkg.DetectionR
 		result = writeProjectErrorResult(activity, defaultSessionID(""), res, err)
 	}
 	if errors.Is(err, projectpkg.ErrAmbiguousProject) {
-		addErrorMetadata(result, map[string]any{"hint": "Ask the user to choose a project, then retry the same read tool with its project filter; alternatively cd into the target repo or configure repo .engram/config.json. Do not retry a write tool to recover this read."})
+		addErrorMetadata(result, map[string]any{"hint": "Ask the user to choose a project, then retry the same read tool with its project filter; alternatively cd into the target repo or configure repo .yiz-brain/config.json. Do not retry a write tool to recover this read."})
 	}
 	addErrorMetadata(result, map[string]any{
 		"project":        res.Project,
@@ -3901,13 +3901,13 @@ func errorWithMeta(code, msg string, availableProjects []string) *mcp.CallToolRe
 	}
 	switch code {
 	case "explicit_project_required":
-		envelope["hint"] = "Set ENGRAM_PROJECT or .engram/config.json project_name, or supply a supported explicit project; do not guess a folder name."
+		envelope["hint"] = "Set YIZ_BRAIN_PROJECT or .yiz-brain/config.json project_name, or supply a supported explicit project; do not guess a folder name."
 	case "ambiguous_project":
-		envelope["hint"] = "Ask the user to choose one of available_projects, then retry the same write tool with project and project_choice_reason=user_selected_after_ambiguous_project; alternatively cd into the target repo or add repo .engram/config.json."
+		envelope["hint"] = "Ask the user to choose one of available_projects, then retry the same write tool with project and project_choice_reason=user_selected_after_ambiguous_project; alternatively cd into the target repo or add repo .yiz-brain/config.json."
 	case "database_generation_changed":
-		envelope["hint"] = "Restart Engram and retry."
+		envelope["hint"] = "Restart yiz-brain and retry."
 	case "invalid_project_choice":
-		envelope["hint"] = "Use exactly one of available_projects after asking the user, or cd into the target repo, or add repo .engram/config.json."
+		envelope["hint"] = "Use exactly one of available_projects after asking the user, or cd into the target repo, or add repo .yiz-brain/config.json."
 	case "missing_recovery_token":
 		envelope["hint"] = "Retry with the recovery_token returned by the ambiguous_project error after the user selects one available_projects value."
 	case "invalid_recovery_token":
@@ -3915,9 +3915,9 @@ func errorWithMeta(code, msg string, availableProjects []string) *mcp.CallToolRe
 	case "unknown_project":
 		envelope["hint"] = "Use one of the available_projects values, or omit project to auto-detect."
 	case "invalid_project_config":
-		envelope["hint"] = "Fix .engram/config.json so project_name is a non-empty project name."
+		envelope["hint"] = "Fix .yiz-brain/config.json so project_name is a non-empty project name."
 	case "repository_binding_unavailable":
-		envelope["hint"] = "Configure the repository's .engram/config.json with the intended canonical project."
+		envelope["hint"] = "Configure the repository's .yiz-brain/config.json with the intended canonical project."
 	case "invalid_project":
 		envelope["hint"] = "Use a non-empty project name, not a path."
 	case "unknown_session":
@@ -4033,7 +4033,7 @@ func resolveFallbackSessionIDAtDirectory(s *store.Store, project, directory stri
 			case 1:
 				return ids[0], nil
 			default:
-				return "", newSessionResolutionError(errAmbiguousRuntimeSessions, fmt.Sprintf("multiple active runtime sessions match the current project and directory; provide session_id, end other active matching sessions, or save independently with engram save. The resolved project is %q; pass that exact name as the --project value and never invent another. This writes to an independent project manual-save session and does not bind it to this MCP session", project))
+				return "", newSessionResolutionError(errAmbiguousRuntimeSessions, fmt.Sprintf("multiple active runtime sessions match the current project and directory; provide session_id, end other active matching sessions, or save independently with yiz-brain save. The resolved project is %q; pass that exact name as the --project value and never invent another. This writes to an independent project manual-save session and does not bind it to this MCP session", project))
 			}
 		}
 	}

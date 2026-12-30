@@ -10,7 +10,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestRepairBackupReservationCollisionLeavesRelationPending(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRepairBackupReservationCollisionLeavesRelationPending(t *testing.T) {
 			t.Fatal(err)
 		}
 		// The bubble clock cannot race the production helper's time.Now call.
-		path := filepath.Join(directory, "engram-repair-"+time.Now().UTC().Format("20060102T150405.000000000Z")+".db")
+		path := filepath.Join(directory, "yiz-brain-repair-"+time.Now().UTC().Format("20060102T150405.000000000Z")+".db")
 		// SQLite accepts an existing empty destination, so removing O_EXCL would
 		// overwrite this file and allow the relation repair to proceed.
 		contents := []byte{}

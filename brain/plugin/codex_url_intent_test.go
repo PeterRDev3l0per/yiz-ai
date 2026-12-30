@@ -211,11 +211,11 @@ func (f codexIntentFixture) run(t *testing.T, mode, script, intent string) strin
 	cmd.Dir = filepath.ToSlash(f.root)
 	cmd.WaitDelay = time.Second
 	// No inherited PATH, startup files, exported functions, credentials or configs.
-	cmd.Env = []string{"PATH=", "LC_ALL=C", "ENGRAM_PORT=19437", "MSYS_NO_PATHCONV=1"}
+	cmd.Env = []string{"PATH=", "LC_ALL=C", "YIZ_BRAIN_PORT=19437", "MSYS_NO_PATHCONV=1"}
 	if runtime.GOOS == "windows" {
 		cmd.Env = append(cmd.Env, "SystemRoot="+os.Getenv("SystemRoot"), "WINDIR="+os.Getenv("SystemRoot"), "OS=Windows_NT")
 	}
-	for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "CODEX_HOME", "CURL_HOME", "ENGRAM_DATA_DIR", "ENGRAM_CONFIG_DIR", "TMPDIR", "TMP", "TEMP"} {
+	for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "CODEX_HOME", "CURL_HOME", "YIZ_BRAIN_DATA_DIR", "YIZ_BRAIN_CONFIG_DIR", "TMPDIR", "TMP", "TEMP"} {
 		value := f.root
 		if key == "TMP" || key == "TEMP" {
 			value = codexBashStartupTemp(value)
@@ -223,7 +223,7 @@ func (f codexIntentFixture) run(t *testing.T, mode, script, intent string) strin
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
 	if intent != "unset" {
-		cmd.Env = append(cmd.Env, "ENGRAM_URL="+intent)
+		cmd.Env = append(cmd.Env, "YIZ_BRAIN_URL="+intent)
 	}
 	// Keep native cwd DATA unchanged; only filesystem arguments use POSIX paths.
 	input, _ := json.Marshal(map[string]string{"session_id": "intent-host", "cwd": f.root})
@@ -269,7 +269,7 @@ for path in "$trusted_bash" "$cat" "$dirname" "$jq" "$chmod"; do
  [[ "$path" = /* && -x "$path" ]] || exit 91
 done
 export HOME="$root/home" USERPROFILE="$root/home" APPDATA="$root/config" LOCALAPPDATA="$root/data"
-export XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data" ENGRAM_DATA_DIR="$root/data" ENGRAM_CONFIG_DIR="$root/config"
+export XDG_CONFIG_HOME="$root/config" XDG_DATA_HOME="$root/data" YIZ_BRAIN_DATA_DIR="$root/data" YIZ_BRAIN_CONFIG_DIR="$root/config"
 export CODEX_HOME="$root/config" CURL_HOME="$root/config" TMPDIR="$root/tmp" TMP="$root/tmp" TEMP="$root/tmp"
 # Shebangs cannot contain installation paths with spaces; verify this alias.
 [ "$bash_alias" -ef "$trusted_bash" ] || exit 91
@@ -281,27 +281,27 @@ for name in cat dirname jq; do
  printf '#!%s -p\nexec %q "$@"\n' "$bash_alias" "$target" > "$root/bin/$name"
 done
 printf '#!%s -p\n%s\n' "$bash_alias" '
-reject() { printf "engram\n" >> "$INTENT_REJECTED"; exit 97; }
+reject() { printf "yiz-brain\n" >> "$INTENT_REJECTED"; exit 97; }
 case "$*" in
  instance-id) [ "$#" = 1 ] || reject; printf "instance-id\n" >> "$INTENT_CALLS"; printf "fixture-instance\n" ;;
  "hook codex-resolve --local-compaction")
-  [ "$#" = 3 ] && [ "${ENGRAM_HOOK_OUTPUT:-}" = json ] && [ -z "${ENGRAM_URL:-}" ] || reject
+  [ "$#" = 3 ] && [ "${YIZ_BRAIN_HOOK_OUTPUT:-}" = json ] && [ -z "${YIZ_BRAIN_URL:-}" ] || reject
   if [ -f "${INTENT_CALLS%/*}/unexpected-native-failure" ]; then
     printf "failed local compaction\n" >> "$INTENT_CALLS"
     printf "unexpected core failure\n" >&2
     exit 1
   fi
   printf "unsupported local compaction\n" >> "$INTENT_CALLS"
-  printf "usage: engram hook codex-pre-tool-use|codex-user-prompt-submit\n" >&2
+  printf "usage: yiz-brain hook codex-pre-tool-use|codex-user-prompt-submit\n" >&2
   exit 1 ;;
  "hook codex-register"|"hook codex-resolve")
-  [ "$#" = 2 ] && [ "${ENGRAM_HOOK_OUTPUT:-}" = json ] || reject
+  [ "$#" = 2 ] && [ "${YIZ_BRAIN_HOOK_OUTPUT:-}" = json ] || reject
   jq -es --arg cwd "$INTENT_RAW_CWD" '\''length == 1 and (.[0] | type == "object" and .session_id == "intent-host" and .cwd == $cwd and keys == ["cwd","session_id"])'\'' >/dev/null || reject
   printf "hook %s\n" "$2" >> "$INTENT_CALLS"
-  printf "%s" "${ENGRAM_URL:-}" > "$INTENT_MARKER"
+  printf "%s" "${YIZ_BRAIN_URL:-}" > "$INTENT_MARKER"
   printf '\''{"session_id":"intent-host"}\n'\'' ;;
  *) reject ;;
-esac' > "$root/bin/engram"
+esac' > "$root/bin/yiz-brain"
 printf '#!%s -p\n%s\n' "$bash_alias" '
 reject() { printf "curl\n" >> "$INTENT_REJECTED"; exit 97; }
 [ "$#" = 4 ] && [ "$1" = -sf ] && [ "$3" = --max-time ] || reject
@@ -313,28 +313,28 @@ case "$2" in
 esac
 printf "curl %s\n" "$route" >> "$INTENT_CALLS"
 printf "%s" "$body"' > "$root/bin/curl"
-"$chmod" 0700 "$root/bin/cat" "$root/bin/dirname" "$root/bin/jq" "$root/bin/engram" "$root/bin/curl"
+"$chmod" 0700 "$root/bin/cat" "$root/bin/dirname" "$root/bin/jq" "$root/bin/yiz-brain" "$root/bin/curl"
 export PATH="$root/bin"
 hash -r
 # This identical guard precedes both preflight and every public hook invocation.
-for name in engram curl cat dirname jq; do
+for name in yiz-brain curl cat dirname jq; do
  [ "$(type -t "$name")" = file ] && [ "$(command -v "$name")" = "$root/bin/$name" ] || exit 92
 done
-if command -v engram.exe >/dev/null || command -v curl.exe >/dev/null; then exit 93; fi
+if command -v yiz-brain.exe >/dev/null || command -v curl.exe >/dev/null; then exit 93; fi
 # Prove the private working directory and the actual hook cwd before any hook.
 cwd_fs=$(convert "$INTENT_RAW_CWD")
 [ . -ef "$root" ] && [ "$cwd_fs" -ef "$root" ] || exit 98
-[ ! -e "$cwd_fs/.engram" ] && [ ! -L "$cwd_fs/.engram" ] || exit 98
-[ ! -f "$INTENT_RAW_CWD/.engram/manifest.json" ] || exit 98
+[ ! -e "$cwd_fs/.yiz-brain" ] && [ ! -L "$cwd_fs/.yiz-brain" ] || exit 98
+[ ! -f "$INTENT_RAW_CWD/.yiz-brain/manifest.json" ] || exit 98
 case "$1" in
  preflight)
-  [ "$(engram instance-id)" = fixture-instance ] || exit 94
+  [ "$(yiz-brain instance-id)" = fixture-instance ] || exit 94
   [ "$(curl -sf http://127.0.0.1:19437/health --max-time 1)" = '{"instance_id":"fixture-instance"}' ] || exit 94
-  result=$(ENGRAM_HOOK_OUTPUT=json engram hook codex-register < "$root/input.json")
+  result=$(YIZ_BRAIN_HOOK_OUTPUT=json yiz-brain hook codex-register < "$root/input.json")
   [ "$result" = '{"session_id":"intent-host"}' ] || exit 94
-  if engram serve; then exit 95; else [ "$?" = 97 ] || exit 95; fi
+  if yiz-brain serve; then exit 95; else [ "$?" = 97 ] || exit 95; fi
   if curl -sf https://example.invalid --max-time 1; then exit 95; else [ "$?" = 97 ] || exit 95; fi
-  [ "$(< "$INTENT_REJECTED")" = $'engram\ncurl' ] || exit 95
+  [ "$(< "$INTENT_REJECTED")" = $'yiz-brain\ncurl' ] || exit 95
   printf 'isolation-preflight-ok\n' ;;
  hook) [ -f "$script" ] || exit 98; exec "$trusted_bash" --noprofile --norc -p "$script" ;;
  *) exit 96 ;;

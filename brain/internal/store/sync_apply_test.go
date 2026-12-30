@@ -751,10 +751,10 @@ func TestApplyPulledMutation_NonDefaultTombstoneFloorsStayIsolated(t *testing.T)
 
 func TestApplyPulledObservationStoresProjectAsText(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-pulled-project-storage", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-pulled-project-storage", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	project := "engram"
+	project := "yiz-brain"
 	payload, err := json.Marshal(syncObservationPayload{
 		SyncID: "obs-pulled-project-storage", SessionID: "s-pulled-project-storage", Type: "bugfix", Title: "Pulled project as text", Content: "Sync apply boundary stores text", Project: &project, Scope: "project",
 	})
@@ -833,7 +833,7 @@ func TestApplyPulledObservationDeletePreservesTombstoneVersion(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("s-pulled-delete", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("s-pulled-delete", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatalf("create session: %v", err)
 			}
 			observationID, err := s.AddObservation(AddObservationParams{
@@ -841,7 +841,7 @@ func TestApplyPulledObservationDeletePreservesTombstoneVersion(t *testing.T) {
 				Type:      "bugfix",
 				Title:     "Pulled tombstone",
 				Content:   "Sync apply preserves the replicated version",
-				Project:   "engram",
+				Project:   "yiz-brain",
 				Scope:     "project",
 			})
 			if err != nil {

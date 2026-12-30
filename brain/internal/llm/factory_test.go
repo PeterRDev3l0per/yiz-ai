@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/llm"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/llm"
 )
 
 // TestNewRunner_Claude verifies that "claude" returns a *ClaudeRunner without error.
@@ -30,14 +30,14 @@ func TestNewRunner_OpenCode(t *testing.T) {
 }
 
 // TestNewRunner_Empty verifies that an empty string returns a descriptive error
-// naming the ENGRAM_AGENT_CLI env var.
+// naming the YIZ_BRAIN_AGENT_CLI env var.
 func TestNewRunner_Empty(t *testing.T) {
 	_, err := llm.NewRunner("")
 	if err == nil {
 		t.Fatal("NewRunner(\"\"): expected error; got nil")
 	}
-	if !strings.Contains(err.Error(), "ENGRAM_AGENT_CLI") {
-		t.Errorf("error should mention ENGRAM_AGENT_CLI; got: %v", err)
+	if !strings.Contains(err.Error(), "YIZ_BRAIN_AGENT_CLI") {
+		t.Errorf("error should mention YIZ_BRAIN_AGENT_CLI; got: %v", err)
 	}
 }
 
@@ -66,7 +66,7 @@ func TestNewRunner_ErrInvalidRunnerName(t *testing.T) {
 	// We check the type via the exported sentinel from the package.
 	// Since factory uses fmt.Errorf("%w", ErrInvalidRunnerName, ...) the sentinel is wrapped.
 	// Just verify error message content as a proxy.
-	if !strings.Contains(err.Error(), "ENGRAM_AGENT_CLI") && !strings.Contains(err.Error(), "invalid") {
+	if !strings.Contains(err.Error(), "YIZ_BRAIN_AGENT_CLI") && !strings.Contains(err.Error(), "invalid") {
 		t.Errorf("error should reference env var or describe the problem; got: %v", err)
 	}
 }

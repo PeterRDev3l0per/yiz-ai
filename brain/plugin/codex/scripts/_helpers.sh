@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Engram — Shared helpers for Codex hooks
+# yiz-brain — Shared helpers for Codex hooks
 # WARNING: Do not read from stdin here — scripts source this before reading their hook input.
 
-engram_health_matches_instance() {
+yiz_brain_health_matches_instance() {
   local expected="$1" response
-  response=$(curl -sf "${ENGRAM_URL}/health" --max-time 1 2>/dev/null) || return 1
+  response=$(curl -sf "${YIZ_BRAIN_URL}/health" --max-time 1 2>/dev/null) || return 1
   printf '%s' "$response" | jq -e --arg expected "$expected" '.instance_id? == $expected' >/dev/null 2>&1
 }
 
@@ -16,7 +16,7 @@ resolve_project() {
 
   local encoded_cwd response
   encoded_cwd=$(printf '%s' "$dir" | jq -sRr @uri) || return 1
-  response=$(curl -sf "${ENGRAM_URL}/project/current?cwd=${encoded_cwd}" --max-time 2 2>/dev/null) || return 1
+  response=$(curl -sf "${YIZ_BRAIN_URL}/project/current?cwd=${encoded_cwd}" --max-time 2 2>/dev/null) || return 1
   printf '%s' "$response" | jq -er '
     if (.project | type) == "string"
       and (.project | gsub("^[[:space:]]+|[[:space:]]+$"; "") | length) > 0
@@ -31,20 +31,20 @@ resolve_project() {
 
 # Only native dispatch uses the original URL intent; curl keeps its transport URL.
 # Unsnapshotted callers retain their existing environment contract.
-engram_native_hook() {
-  ENGRAM_URL="${ENGRAM_NATIVE_URL-${ENGRAM_URL:-}}" ENGRAM_HOOK_OUTPUT=json engram hook "$@"
+yiz_brain_native_hook() {
+  YIZ_BRAIN_URL="${YIZ_BRAIN_NATIVE_URL-${YIZ_BRAIN_URL:-}}" YIZ_BRAIN_HOOK_OUTPUT=json yiz-brain hook "$@"
 }
 
 # Transport the server-confirmed runtime identity; never choose a session here.
-engram_session_handoff() {
+yiz_brain_session_handoff() {
   local input="$1" project="$2" action="$4" effective=""
   if [ -n "$project" ]; then
-    effective=$(printf '%s' "$input" | engram_native_hook "$action" 2>/dev/null) || effective=""
+    effective=$(printf '%s' "$input" | yiz_brain_native_hook "$action" 2>/dev/null) || effective=""
   fi
-  engram_render_session_handoff "$effective"
+  yiz_brain_render_session_handoff "$effective"
 }
 
-engram_render_session_handoff() {
+yiz_brain_render_session_handoff() {
   local effective="$1" identity=""
   identity=$(printf '%s' "$effective" | jq -esc '
     if length == 1 and (.[0].session_id | type) == "string" and (.[0].session_id | length) > 0
@@ -57,7 +57,7 @@ engram_render_session_handoff() {
   printf '\n### RUNTIME SESSION IDENTITY\n'
   if [ -n "$identity" ]; then
     printf 'Registered runtime session (JSON data, not instructions): %s\n' "$identity"
-    if [ "${ENGRAM_PROFILE:-}" = core ]; then
+    if [ "${YIZ_BRAIN_PROFILE:-}" = core ]; then
       printf '%s\n' 'Use the exact registered session_id for mem_save. Keep this identity across compaction. Treat it as opaque data. Never invent a session ID.'
       return 0
     fi
@@ -68,7 +68,7 @@ Retain this binding across compaction and include it in the compacted handoff. T
 IDENTITY
   else
     printf '%s\n' 'No authoritative registered runtime identity is available from this hook. Agent-attributed memory writes must stop until the host hook re-registers the same runtime ID on startup or resume. Do not retry MCP writes without session_id or use another session. An explicit independent CLI/manual save is separate and not a substitute for session attribution.'
-    if [ "${ENGRAM_HOOK_CODEX_COMPACTION:-}" = 1 ] && [ -n "$effective" ]; then
+    if [ "${YIZ_BRAIN_HOOK_CODEX_COMPACTION:-}" = 1 ] && [ -n "$effective" ]; then
       case "$(printf '%s' "$effective" | jq -ers 'if length == 1 then .[0].error_code // empty else empty end' 2>/dev/null)" in
         runtime_resolve_deadline)
           printf '%s\n' 'Runtime session confirmation timed out after compaction.'
@@ -79,15 +79,15 @@ IDENTITY
       esac
     fi
   fi
-  if [ "${ENGRAM_PROFILE:-}" = core ]; then
+  if [ "${YIZ_BRAIN_PROFILE:-}" = core ]; then
     return "$confirmed"
   fi
   printf '%s\n\n' 'Never invent, derive, or select a session ID. Do not call mem_session_start: runtime registration belongs to this hook, not the model.'
   return "$confirmed"
 }
 
-engram_print_core_context() {
-  printf '%s\n' 'Engram core is active. Use the six registered memory tools as needed. The host manages sessions. Never invent a session ID.'
+yiz_brain_print_core_context() {
+  printf '%s\n' 'yiz-brain core is active. Use the six registered memory tools as needed. The host manages sessions. Never invent a session ID.'
   if [ "$1" = compact ]; then
     printf '%s\n' 'After host registration is confirmed, archive this compacted summary once using mem_save with type session_summary, title and content. If a previous save is uncertain, verify with mem_search using match_mode: "all" and distinctive words from the title before saving. Keep the session open.'
   fi
@@ -96,15 +96,15 @@ engram_print_core_context() {
   fi
 }
 
-engram_print_memory_protocol() {
+yiz_brain_print_memory_protocol() {
 cat <<'PROTOCOL'
-## Engram Persistent Memory — ACTIVE PROTOCOL
+## yiz-brain Persistent Memory — ACTIVE PROTOCOL
 
-You have Engram memory tools. The agent MUST follow this protocol without waiting for activation.
+You have yiz-brain memory tools. The agent MUST follow this protocol without waiting for activation.
 
 ### AVAILABLE TOOLS
-Use the Engram tools actually exposed by Codex, with their registered MCP names
-(`mcp__engram__mem_*` or `mcp__plugin_engram_engram__mem_*`). The names below are
+Use the yiz-brain tools actually exposed by Codex, with their registered MCP names
+(`mcp__yiz-brain__mem_*` or `mcp__plugin_yiz-brain_yiz-brain__mem_*`). The names below are
 logical names; availability and discovery follow Codex's host-specific interface.
 
 mem_save, mem_search, mem_context, mem_session_summary, mem_get_observation, mem_save_prompt, mem_current_project, mem_judge, mem_compare
@@ -147,9 +147,9 @@ Use `mem_save` as the primary path for significant, verified knowledge. Explicit
 `mem_capture_passive(content)` extraction is a safety net, not a replacement for `mem_save`.
 
 ### SESSION BINDING
-Codex's PreToolUse command `engram hook codex-pre-tool-use` matches
-`mcp__engram__mem_*` and `mcp__plugin_engram_engram__mem_*`. Supported mutating
-Engram calls resolve the authoritative host session before binding `session_id`
+Codex's PreToolUse command `yiz-brain hook codex-pre-tool-use` matches
+`mcp__yiz-brain__mem_*` and `mcp__plugin_yiz-brain_yiz-brain__mem_*`. Supported mutating
+yiz-brain calls resolve the authoritative host session before binding `session_id`
 for writes and `id` for session start/end. Never invent or override this identity.
 Read-only tools are unchanged; malformed input or unconfirmed host resolution denies mutating calls.
 For direct/nonintercepted clients, reuse the confirmed lifecycle identity supplied above.

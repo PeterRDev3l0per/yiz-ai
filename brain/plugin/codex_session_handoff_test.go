@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestCodexPromptSubmitRejectsEndedHostSession(t *testing.T) {
@@ -169,7 +169,7 @@ func TestCodexPreToolUseManifestRegistersNativeBinder(t *testing.T) {
 		t.Fatal(err)
 	}
 	entries := manifest.Hooks["PreToolUse"]
-	if len(entries) != 1 || len(entries[0].Hooks) != 1 || entries[0].Matcher != "mcp__engram__mem_*|mcp__plugin_engram_engram__mem_*" || entries[0].Hooks[0].Command != "engram hook codex-pre-tool-use" {
+	if len(entries) != 1 || len(entries[0].Hooks) != 1 || entries[0].Matcher != "mcp__yiz-brain__mem_*|mcp__plugin_yiz-brain_yiz-brain__mem_*" || entries[0].Hooks[0].Command != "yiz-brain hook codex-pre-tool-use" {
 		t.Fatalf("unexpected Codex PreToolUse registration: %+v", entries)
 	}
 }
@@ -198,7 +198,7 @@ func codexDeliveredBinderContract(t *testing.T, binary, prose string) {
 	entry := entries[0]
 	matcher := regexp.MustCompile("^(?:" + strings.ReplaceAll(entry.Matcher, "*", ".*") + ")$")
 	command := strings.Fields(entry.Hooks[0].Command)
-	if len(command) != 3 || command[0] != "engram" {
+	if len(command) != 3 || command[0] != "yiz-brain" {
 		t.Fatalf("unexpected public hook command: %q", entry.Hooks[0].Command)
 	}
 	root := t.TempDir()
@@ -210,7 +210,7 @@ func codexDeliveredBinderContract(t *testing.T, binary, prose string) {
 		}
 		switch r.URL.Path {
 		case "/health":
-			_, _ = io.WriteString(w, `{"status":"ok","service":"engram","capabilities":{"runtime_session_resolution":true}}`)
+			_, _ = io.WriteString(w, `{"status":"ok","service":"yiz-brain","capabilities":{"runtime_session_resolution":true}}`)
 		case "/project/current":
 			_, _ = io.WriteString(w, `{"project":"binder-probe","project_source":"config"}`)
 		case "/runtime-sessions/resolve":
@@ -224,7 +224,7 @@ func codexDeliveredBinderContract(t *testing.T, binary, prose string) {
 	defer fixture.Close()
 	codexFixtureProject(t, root, "binder-probe")
 	env := codexHandoffEnv(t, root, fixture.URL)
-	for _, prefix := range []string{"mcp__engram__", "mcp__plugin_engram_engram__"} {
+	for _, prefix := range []string{"mcp__yiz-brain__", "mcp__plugin_yiz-brain_yiz-brain__"} {
 		for _, tc := range []struct {
 			tool, field string
 			deny, read  bool
@@ -355,7 +355,7 @@ func TestCodexRegisteredSessionHandoff(t *testing.T) {
 						}
 						switch r.URL.Path {
 						case "/external/health":
-							_, _ = io.WriteString(w, `{"status":"ok","service":"engram","capabilities":{"runtime_session_resolution":true}}`)
+							_, _ = io.WriteString(w, `{"status":"ok","service":"yiz-brain","capabilities":{"runtime_session_resolution":true}}`)
 						case "/external/project/current":
 							if tc.noProject {
 								if _, err := io.WriteString(w, `{"project":"","project_source":"ambiguous"}`); err != nil {
@@ -456,7 +456,7 @@ func TestCodexRegisteredSessionHandoff(t *testing.T) {
 					}
 					cmd.Env = codexHandoffEnv(t, cwd, "  "+server.URL+"/external  ", binary)
 					if tc.name == "core" {
-						cmd.Env = append(cmd.Env, "ENGRAM_PROFILE=core")
+						cmd.Env = append(cmd.Env, "YIZ_BRAIN_PROFILE=core")
 					}
 					cmd.Dir = cwd
 					cmd.Stdin = strings.NewReader(string(payload))
@@ -470,7 +470,7 @@ func TestCodexRegisteredSessionHandoff(t *testing.T) {
 					}
 					output := stdout.String()
 					if tc.name == "core" {
-						for _, want := range []string{"Engram core", "runtime-session", "retained-memory-context", "Never invent", "mem_save"} {
+						for _, want := range []string{"yiz-brain core", "runtime-session", "retained-memory-context", "Never invent", "mem_save"} {
 							if !strings.Contains(output, want) {
 								t.Errorf("missing core instruction %q: %s", want, output)
 							}
@@ -508,7 +508,7 @@ func TestCodexRegisteredSessionHandoff(t *testing.T) {
 							for _, want := range []string{
 								"The agent MUST follow this protocol without waiting for activation",
 								"tools actually exposed by Codex", "registered MCP names",
-								"mcp__engram__mem_*", "mcp__plugin_engram_engram__mem_*",
+								"mcp__yiz-brain__mem_*", "mcp__plugin_yiz-brain_yiz-brain__mem_*",
 								"verified knowledge that is durable and costly to reconstruct",
 								"decisions with rationale", "Group related conclusions deliberately",
 								"not every task, response, or event", "### PASSIVE CAPTURE",
@@ -620,12 +620,12 @@ func buildCodexFixtureCLI(t *testing.T) string {
 	t.Helper()
 	root := repoRoot(t)
 	codexFixtureOnce.Do(func() {
-		codexFixtureDir, codexFixtureErr = os.MkdirTemp("", "engram-codex-fixture-")
+		codexFixtureDir, codexFixtureErr = os.MkdirTemp("", "yiz-brain-codex-fixture-")
 		if codexFixtureErr != nil {
 			return
 		}
-		codexFixturePath = filepath.ToSlash(filepath.Join(codexFixtureDir, "engram.exe"))
-		cmd := exec.Command("go", "build", "-o", codexFixturePath, "./cmd/engram")
+		codexFixturePath = filepath.ToSlash(filepath.Join(codexFixtureDir, "yiz-brain.exe"))
+		cmd := exec.Command("go", "build", "-o", codexFixturePath, "./cmd/yiz-brain")
 		cmd.Dir = root
 		if output, err := cmd.CombinedOutput(); err != nil {
 			codexFixtureErr = fmt.Errorf("build fixture CLI: %w: %s", err, output)
@@ -641,11 +641,11 @@ func buildCodexFixtureCLI(t *testing.T) string {
 
 func codexFixtureProject(t *testing.T, cwd, project string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Join(cwd, ".engram"), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".yiz-brain"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	data, _ := json.Marshal(map[string]string{"project_name": project})
-	if err := os.WriteFile(filepath.Join(cwd, ".engram", "config.json"), data, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".yiz-brain", "config.json"), data, 0600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -653,11 +653,11 @@ func codexFixtureProject(t *testing.T, cwd, project string) {
 func codexHandoffToolGuard() string {
 	// MSYS pays for each command-substitution fork. Collect all lookups in one
 	// subprocess while retaining the exact type/path pair for every tool.
-	return `resolved=$(for name in engram curl cat dirname jq date touch bash; do
+	return `resolved=$(for name in yiz-brain curl cat dirname jq date touch bash; do
   type -t "$name" && command -v "$name" || exit 92
 done) || exit 92
 expected=
-for name in engram curl cat dirname jq date touch bash; do
+for name in yiz-brain curl cat dirname jq date touch bash; do
   expected="${expected}file
 $bin/$name
 "
@@ -720,22 +720,22 @@ func codexHandoffEnv(t *testing.T, cwd, serverURL string, binary ...string) []st
 		writeTool(name, "exec "+resolve(name)+` "$@"`)
 	}
 	reject := "printf '%s\\n' rejected >> " + quote(posix[filepath.ToSlash(filepath.Join(cwd, "guard-rejected"))]) + "; exit 97"
-	writeTool("engram", reject)
+	writeTool("yiz-brain", reject)
 	if len(binary) >= 1 {
-		writeTool("engram", `if [ "${FIXTURE_LOCAL:-}" = 1 ] && [ "$ENGRAM_PORT" = `+quote(target.Port())+` ] && [ "$#" = 1 ] && [ "$1" = instance-id ]; then
+		writeTool("yiz-brain", `if [ "${FIXTURE_LOCAL:-}" = 1 ] && [ "$YIZ_BRAIN_PORT" = `+quote(target.Port())+` ] && [ "$#" = 1 ] && [ "$1" = instance-id ]; then
   printf 'fixture-instance\n'
   exit 0
 fi
 if [ "${FIXTURE_LOCAL:-}" = 1 ] && [ "$#" = 2 ] && [ "$1" = protocol-mode ] && [ "$2" = claude-code ]; then
-  [ "$ENGRAM_PORT" = `+quote(target.Port())+` ] && [ "$ENGRAM_URL" = `+quote(strings.TrimSpace(serverURL))+` ] || { `+reject+`; }
+  [ "$YIZ_BRAIN_PORT" = `+quote(target.Port())+` ] && [ "$YIZ_BRAIN_URL" = `+quote(strings.TrimSpace(serverURL))+` ] || { `+reject+`; }
   exec `+quote(posix[binary[0]])+` "$@"
 fi
-[ "$ENGRAM_PORT" = `+quote(target.Port())+` ] && [ "$1" = hook ] && [ "${ENGRAM_URL:-http://127.0.0.1:$ENGRAM_PORT}" = `+quote(strings.TrimSpace(serverURL))+` ] || { `+reject+`; }
+[ "$YIZ_BRAIN_PORT" = `+quote(target.Port())+` ] && [ "$1" = hook ] && [ "${YIZ_BRAIN_URL:-http://127.0.0.1:$YIZ_BRAIN_PORT}" = `+quote(strings.TrimSpace(serverURL))+` ] || { `+reject+`; }
 if [ "$#" -ne 2 ]; then
   [ "$#" -eq 3 ] && [ "$2" = codex-resolve ] && [ "$3" = --local-compaction ] && [ "${FIXTURE_LOCAL:-}" = 1 ] || { `+reject+`; }
 fi
 case "$2" in
-  codex-register|codex-resolve) [ "$ENGRAM_HOOK_OUTPUT" = json ] || { `+reject+`; } ;;
+  codex-register|codex-resolve) [ "$YIZ_BRAIN_HOOK_OUTPUT" = json ] || { `+reject+`; } ;;
   codex-session-end) ;;
   *) `+reject+` ;;
 esac
@@ -780,7 +780,7 @@ cd "$root" || exit 91
 export PATH="$bin"
 hash -r
 ` + codexHandoffToolGuard() + `
-if command -v engram.exe >/dev/null || command -v curl.exe >/dev/null; then
+if command -v yiz-brain.exe >/dev/null || command -v curl.exe >/dev/null; then
   exit 93
 fi
 `
@@ -798,12 +798,12 @@ fi
 	env := []string{
 		"PATH=", "BASH_ENV=" + filepath.ToSlash(gate), "LC_ALL=C", "MSYS_NO_PATHCONV=1",
 		"FIXTURE_LOCAL=" + map[bool]string{true: "1"}[serverURL == ""],
-		"ENGRAM_PORT=" + target.Port(), "ENGRAM_URL=" + serverURL,
+		"YIZ_BRAIN_PORT=" + target.Port(), "YIZ_BRAIN_URL=" + serverURL,
 	}
 	for subdir, keys := range map[string][]string{
 		"home":   {"HOME", "USERPROFILE"},
-		"config": {"APPDATA", "XDG_CONFIG_HOME", "ENGRAM_CONFIG_DIR", "CURL_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR"},
-		"data":   {"LOCALAPPDATA", "XDG_DATA_HOME", "ENGRAM_DATA_DIR"},
+		"config": {"APPDATA", "XDG_CONFIG_HOME", "YIZ_BRAIN_CONFIG_DIR", "CURL_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR"},
+		"data":   {"LOCALAPPDATA", "XDG_DATA_HOME", "YIZ_BRAIN_DATA_DIR"},
 		"tmp":    {"TMPDIR", "TMP", "TEMP"},
 	} {
 		if err := os.Mkdir(filepath.Join(cwd, subdir), 0700); err != nil {
@@ -881,7 +881,7 @@ func TestCodexHandoffTransportBoundary(t *testing.T) {
 	cwd := t.TempDir()
 	env := codexHandoffEnv(t, cwd, server.URL)
 	for _, args := range [][]string{
-		{"http://127.0.0.1:7437/sessions"},
+		{"http://127.0.0.1:7447/sessions"},
 		{server.URL + "@example.invalid/sessions"},
 		{"--location", server.URL + "/sessions"},
 		{"--config", "/outside-fixture", server.URL + "/sessions"},
@@ -893,7 +893,7 @@ func TestCodexHandoffTransportBoundary(t *testing.T) {
 			t.Fatalf("transport guard did not reject arguments %q: %v", args, err)
 		}
 	}
-	guard := exec.Command(codexTestBash(t), filepath.Join(cwd, "bin", "engram"), "hook", "codex-resolve")
+	guard := exec.Command(codexTestBash(t), filepath.Join(cwd, "bin", "yiz-brain"), "hook", "codex-resolve")
 	guard.Env, guard.Dir = env, cwd
 	if err := guard.Run(); err == nil || guard.ProcessState.ExitCode() != 97 {
 		t.Fatal("fixture selected an ambient CLI rather than its rejecting guard")
@@ -905,7 +905,7 @@ func TestCodexHandoffTransportBoundary(t *testing.T) {
 		t.Fatalf("missing rejection evidence: %v", err)
 	}
 	positive := exec.Command(codexTestBash(t), "--noprofile", "--norc", "-c", `
-for name in engram curl cat dirname jq date touch bash; do
+for name in yiz-brain curl cat dirname jq date touch bash; do
   [ "$(type -t "$name")" = file ] && [ "$(command -v "$name")" = "$PATH/$name" ] || exit 92
 done
 curl -sf "$1/sessions" --max-time 1
@@ -962,7 +962,7 @@ func TestCodexLocalCompactionReusesConfirmedProject(t *testing.T) {
 						_ = json.NewEncoder(w).Encode(map[string]string{"project": project, "project_source": "config"})
 					}
 				case "/health":
-					_, _ = io.WriteString(w, `{"status":"ok","service":"engram","capabilities":{"runtime_session_resolution":true}}`)
+					_, _ = io.WriteString(w, `{"status":"ok","service":"yiz-brain","capabilities":{"runtime_session_resolution":true}}`)
 				case "/runtime-sessions/resolve":
 					var body map[string]string
 					if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["project"] != project || body["id"] != host {
@@ -994,7 +994,7 @@ func TestCodexLocalCompactionReusesConfirmedProject(t *testing.T) {
 			defer cancel()
 			cmd := exec.CommandContext(ctx, codexTestBash(t), filepath.Join(repoRoot(t), "plugin", "codex", "scripts", "post-compaction.sh"))
 			cmd.Dir = cwd
-			cmd.Env = append(codexHandoffEnv(t, cwd, server.URL, binary, "managed-local"), "ENGRAM_PROJECT=untrusted-env")
+			cmd.Env = append(codexHandoffEnv(t, cwd, server.URL, binary, "managed-local"), "YIZ_BRAIN_PROJECT=untrusted-env")
 			cmd.Stdin = bytes.NewReader(input)
 			var stdout, stderr strings.Builder
 			cmd.Stdout, cmd.Stderr = &stdout, &stderr

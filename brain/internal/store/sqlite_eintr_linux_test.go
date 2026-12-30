@@ -22,7 +22,7 @@ import (
 	libctime "modernc.org/libc/time"
 )
 
-const sqliteSleepChildEnv = "ENGRAM_SQLITE_SLEEP_CHILD"
+const sqliteSleepChildEnv = "YIZ_BRAIN_SQLITE_SLEEP_CHILD"
 
 // Linux/amd64 errno is a 32-bit C int. GoBytes borrows TLS-owned memory;
 // decode it immediately while tls is live rather than retaining the view.

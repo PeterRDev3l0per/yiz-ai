@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Engram — Shared helpers for Claude Code hooks
+# yiz-brain — Shared helpers for Claude Code hooks
 # WARNING: Do not read from stdin here — scripts source this before reading their hook input.
 
 trim_whitespace() {
@@ -65,51 +65,51 @@ is_valid_hook_max_time() {
 }
 
 case "${1:-}" in
-  __engram_hook_default_max_time=*) ENGRAM_HOOK_CALLER_DEFAULT_MAX_TIME="${1#*=}" ;;
-  *) ENGRAM_HOOK_CALLER_DEFAULT_MAX_TIME=3 ;;
+  __yiz_brain_hook_default_max_time=*) YIZ_BRAIN_HOOK_CALLER_DEFAULT_MAX_TIME="${1#*=}" ;;
+  *) YIZ_BRAIN_HOOK_CALLER_DEFAULT_MAX_TIME=3 ;;
 esac
-if ! is_valid_hook_max_time "$ENGRAM_HOOK_CALLER_DEFAULT_MAX_TIME"; then
-  ENGRAM_HOOK_CALLER_DEFAULT_MAX_TIME=3
+if ! is_valid_hook_max_time "$YIZ_BRAIN_HOOK_CALLER_DEFAULT_MAX_TIME"; then
+  YIZ_BRAIN_HOOK_CALLER_DEFAULT_MAX_TIME=3
 fi
-if ! is_valid_hook_max_time "${ENGRAM_HOOK_MAX_TIME:-}"; then
-  ENGRAM_HOOK_MAX_TIME="$ENGRAM_HOOK_CALLER_DEFAULT_MAX_TIME"
+if ! is_valid_hook_max_time "${YIZ_BRAIN_HOOK_MAX_TIME:-}"; then
+  YIZ_BRAIN_HOOK_MAX_TIME="$YIZ_BRAIN_HOOK_CALLER_DEFAULT_MAX_TIME"
 fi
-unset ENGRAM_HOOK_CALLER_DEFAULT_MAX_TIME
+unset YIZ_BRAIN_HOOK_CALLER_DEFAULT_MAX_TIME
 
-ENGRAM_PORT="$(trim_whitespace "${ENGRAM_PORT:-}")"
-if is_valid_port "$ENGRAM_PORT"; then
-  ENGRAM_PORT="${ENGRAM_PORT#"${ENGRAM_PORT%%[!0]*}"}"
+YIZ_BRAIN_PORT="$(trim_whitespace "${YIZ_BRAIN_PORT:-}")"
+if is_valid_port "$YIZ_BRAIN_PORT"; then
+  YIZ_BRAIN_PORT="${YIZ_BRAIN_PORT#"${YIZ_BRAIN_PORT%%[!0]*}"}"
 else
-  ENGRAM_PORT=7437
+  YIZ_BRAIN_PORT=7447
 fi
-ENGRAM_SOCKET="$(trim_whitespace "${ENGRAM_SOCKET:-}")"
-ENGRAM_EXTERNAL_URL="$(trim_whitespace "${ENGRAM_URL:-}")"
-if [ -n "$ENGRAM_EXTERNAL_URL" ]; then
-  ENGRAM_URL="$ENGRAM_EXTERNAL_URL"
-  ENGRAM_CURL_TRANSPORT=()
-  ENGRAM_MANAGED_LOCAL=0
-elif [ -n "$ENGRAM_SOCKET" ]; then
-	ENGRAM_URL="http://localhost"
-	ENGRAM_CURL_TRANSPORT=(--unix-socket "$ENGRAM_SOCKET")
-	ENGRAM_MANAGED_LOCAL=1
+YIZ_BRAIN_SOCKET="$(trim_whitespace "${YIZ_BRAIN_SOCKET:-}")"
+YIZ_BRAIN_EXTERNAL_URL="$(trim_whitespace "${YIZ_BRAIN_URL:-}")"
+if [ -n "$YIZ_BRAIN_EXTERNAL_URL" ]; then
+  YIZ_BRAIN_URL="$YIZ_BRAIN_EXTERNAL_URL"
+  YIZ_BRAIN_CURL_TRANSPORT=()
+  YIZ_BRAIN_MANAGED_LOCAL=0
+elif [ -n "$YIZ_BRAIN_SOCKET" ]; then
+	YIZ_BRAIN_URL="http://localhost"
+	YIZ_BRAIN_CURL_TRANSPORT=(--unix-socket "$YIZ_BRAIN_SOCKET")
+	YIZ_BRAIN_MANAGED_LOCAL=1
 else
-	ENGRAM_URL="http://127.0.0.1:${ENGRAM_PORT}"
-	ENGRAM_CURL_TRANSPORT=()
-	ENGRAM_MANAGED_LOCAL=1
+	YIZ_BRAIN_URL="http://127.0.0.1:${YIZ_BRAIN_PORT}"
+	YIZ_BRAIN_CURL_TRANSPORT=()
+	YIZ_BRAIN_MANAGED_LOCAL=1
 fi
 
-engram_curl() {
-  curl --max-time "${ENGRAM_HOOK_MAX_TIME:-3}" "${ENGRAM_CURL_TRANSPORT[@]}" "$@"
+yiz_brain_curl() {
+  curl --max-time "${YIZ_BRAIN_HOOK_MAX_TIME:-3}" "${YIZ_BRAIN_CURL_TRANSPORT[@]}" "$@"
   local status=$?
-  if [ "$status" -ne 0 ] && [ -n "$ENGRAM_SOCKET" ]; then
-    printf '%s\n' "warning: Engram Unix-socket request failed; check that the server is running and ENGRAM_SOCKET is configured." >&2
+  if [ "$status" -ne 0 ] && [ -n "$YIZ_BRAIN_SOCKET" ]; then
+    printf '%s\n' "warning: yiz-brain Unix-socket request failed; check that the server is running and YIZ_BRAIN_SOCKET is configured." >&2
   fi
   return "$status"
 }
 
 # Lifecycle hooks register through the server; it owns continuation allocation.
 # Keep the project for the hook's subsequent history request.
-engram_register_claude_session() {
+yiz_brain_register_claude_session() {
   local id="$1" project="$2" dir="$3" source="${4:-}"
   local mode="project_owned" encoded_id session="" persisted_project=""
   local response code lookup_status attempt registration context
@@ -119,7 +119,7 @@ engram_register_claude_session() {
     return 0
   fi
   if [ -z "$project" ]; then
-    printf '%s\n' "warning: Engram session registration failed: project could not be resolved; memory writes may be denied." >&2
+    printf '%s\n' "warning: yiz-brain session registration failed: project could not be resolved; memory writes may be denied." >&2
     return 0
   fi
   encoded_id=$(printf '%s' "$id" | jq -sRr @uri 2>/dev/null)
@@ -127,7 +127,7 @@ engram_register_claude_session() {
     # Two read-only attempts share the previous one-second lookup allowance.
     # Only a received 404 establishes absence; failures never authorize a POST.
     for attempt in 1 2; do
-      response=$(engram_curl -s "${ENGRAM_URL}/sessions/${encoded_id}" --max-time 0.5 -w '\n%{http_code}' 2>/dev/null)
+      response=$(yiz_brain_curl -s "${YIZ_BRAIN_URL}/sessions/${encoded_id}" --max-time 0.5 -w '\n%{http_code}' 2>/dev/null)
       lookup_status=$?
       code=${response##*$'\n'}
       if [ "$lookup_status" -eq 0 ] && [ "$code" = 200 ]; then
@@ -143,7 +143,7 @@ engram_register_claude_session() {
         esac
         [ "$lookup_status" -eq 0 ] || continue
       fi
-      printf '%s\n' "warning: Engram session registration failed: session lookup failed; no registration was attempted. Check the Engram server and retry SessionStart." >&2
+      printf '%s\n' "warning: yiz-brain session registration failed: session lookup failed; no registration was attempted. Check the yiz-brain server and retry SessionStart." >&2
       return 0
     done
   fi
@@ -161,11 +161,11 @@ engram_register_claude_session() {
     fi
   fi
   CLAUDE_LIFECYCLE_PROJECT="$project"
-  [ "${ENGRAM_MANAGED_LOCAL:-0}" = 1 ] || source=""
+  [ "${YIZ_BRAIN_MANAGED_LOCAL:-0}" = 1 ] || source=""
   registration=$(jq -cn --arg id "$id" --arg project "$project" --arg dir "$dir" --arg mode "$mode" --arg source "$source" \
     '{id: $id, project: $project, directory: $dir, ownership_mode: $mode, resume: true}
      + (if $source != "" then {registration_project_source: $source} else {} end)') || return 0
-  if [ "$(engram hook claude-session-context --check 2>/dev/null)" = "claude-register-context-v1" ]; then
+  if [ "$(yiz-brain hook claude-session-context --check 2>/dev/null)" = "claude-register-context-v1" ]; then
     CLAUDE_LIFECYCLE_CONTEXT_HANDLED=1
     # Stream curl through the bounded parser and emit only its successful
     # context. Pipefail also rejects a failed or incomplete curl transfer.
@@ -173,42 +173,42 @@ engram_register_claude_session() {
       set -o pipefail
       {
         printf '%s\n' "$registration"
-        engram_curl -sf "${ENGRAM_URL}/sessions" -X POST -H "Content-Type: application/json" -d "$registration" -w '\n%{http_code}'
-      } 2>/dev/null | ENGRAM_URL="$ENGRAM_EXTERNAL_URL" ENGRAM_PORT="$ENGRAM_PORT" ENGRAM_SOCKET="$ENGRAM_SOCKET" \
-        engram hook claude-session-context --receipt 2>/dev/null
+        yiz_brain_curl -sf "${YIZ_BRAIN_URL}/sessions" -X POST -H "Content-Type: application/json" -d "$registration" -w '\n%{http_code}'
+      } 2>/dev/null | YIZ_BRAIN_URL="$YIZ_BRAIN_EXTERNAL_URL" YIZ_BRAIN_PORT="$YIZ_BRAIN_PORT" YIZ_BRAIN_SOCKET="$YIZ_BRAIN_SOCKET" \
+        yiz-brain hook claude-session-context --receipt 2>/dev/null
     ); then
       [ -z "$context" ] || printf '%s\n' "$context"
     else
-      printf '%s\n' "warning: Engram could not confirm session registration or its context binding." >&2
+      printf '%s\n' "warning: yiz-brain could not confirm session registration or its context binding." >&2
     fi
     return 0
-  elif engram_curl -sf "${ENGRAM_URL}/sessions" -X POST -H "Content-Type: application/json" -d "$registration" >/dev/null 2>/dev/null; then
+  elif yiz_brain_curl -sf "${YIZ_BRAIN_URL}/sessions" -X POST -H "Content-Type: application/json" -d "$registration" >/dev/null 2>/dev/null; then
     return 0
   fi
   # Never log the response body, session ID, project, cwd or credentials.
-  printf '%s\n' "warning: Engram session registration failed: server rejected the request or could not be reached; memory writes may be denied. Check the Engram server and retry SessionStart." >&2
+  printf '%s\n' "warning: yiz-brain session registration failed: server rejected the request or could not be reached; memory writes may be denied. Check the yiz-brain server and retry SessionStart." >&2
 }
 
-engram_health_matches_instance() {
+yiz_brain_health_matches_instance() {
   local expected="$1" response
-  response=$(engram_curl -sf "${ENGRAM_URL}/health" --max-time 1 2>/dev/null) || return 1
+  response=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/health" --max-time 1 2>/dev/null) || return 1
   [ -n "$response" ] || return 1
   printf '%s' "$response" | jq -e --arg expected "$expected" '.instance_id? == $expected' >/dev/null 2>&1
 }
 
-engram_resolve_and_register_claude_session() {
+yiz_brain_resolve_and_register_claude_session() {
   local id="$1" dir="$2" selection
   selection=$(resolve_project "$dir" registration) || selection=""
   # The unit separator avoids Windows jq newline conversion.
-  engram_register_claude_session "$id" "${selection%$'\037'*}" "$dir" "${selection##*$'\037'}"
+  yiz_brain_register_claude_session "$id" "${selection%$'\037'*}" "$dir" "${selection##*$'\037'}"
 }
 
-engram_claude_lifecycle_context() {
+yiz_brain_claude_lifecycle_context() {
   local id="$1" dir="$2" input="$3"
-  engram_resolve_and_register_claude_session "$id" "$dir"
+  yiz_brain_resolve_and_register_claude_session "$id" "$dir"
   # Older cores can still run their independent context hook after registration.
   if [ "$CLAUDE_LIFECYCLE_CONTEXT_HANDLED" = 0 ]; then
-    printf '%s' "$input" | ENGRAM_URL="$ENGRAM_EXTERNAL_URL" ENGRAM_PORT="$ENGRAM_PORT" ENGRAM_SOCKET="$ENGRAM_SOCKET" engram hook claude-session-context 2>/dev/null || true
+    printf '%s' "$input" | YIZ_BRAIN_URL="$YIZ_BRAIN_EXTERNAL_URL" YIZ_BRAIN_PORT="$YIZ_BRAIN_PORT" YIZ_BRAIN_SOCKET="$YIZ_BRAIN_SOCKET" yiz-brain hook claude-session-context 2>/dev/null || true
   fi
 }
 
@@ -220,8 +220,8 @@ resolve_project() {
 
   local encoded_cwd response
   encoded_cwd=$(printf '%s' "$dir" | jq -sRr @uri) || return 1
-  response=$(engram_curl -sf "${ENGRAM_URL}/project/current?cwd=${encoded_cwd}" --max-time 2 2>/dev/null) || {
-    [ -n "$ENGRAM_SOCKET" ] && printf '%s\n' "warning: Engram could not resolve the project over the Unix socket; check that the server is running and ENGRAM_SOCKET is configured." >&2
+  response=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/project/current?cwd=${encoded_cwd}" --max-time 2 2>/dev/null) || {
+    [ -n "$YIZ_BRAIN_SOCKET" ] && printf '%s\n' "warning: yiz-brain could not resolve the project over the Unix socket; check that the server is running and YIZ_BRAIN_SOCKET is configured." >&2
     return 1
   }
   [ -n "$response" ] || return 1
@@ -237,14 +237,14 @@ resolve_project() {
     else error("canonical project resolution failed")
     end
   ' 2>/dev/null || {
-    [ -n "$ENGRAM_SOCKET" ] && printf '%s\n' "warning: Engram could not resolve the project over the Unix socket; check that the server is running and ENGRAM_SOCKET is configured." >&2
+    [ -n "$YIZ_BRAIN_SOCKET" ] && printf '%s\n' "warning: yiz-brain could not resolve the project over the Unix socket; check that the server is running and YIZ_BRAIN_SOCKET is configured." >&2
     return 1
   }
   printf '\n'
 }
 
-engram_print_core_context() {
-  printf '%s\n' 'Engram core is active. Use the six registered memory tools as needed. The host manages sessions. Never invent a session ID.'
+yiz_brain_print_core_context() {
+  printf '%s\n' 'yiz-brain core is active. Use the six registered memory tools as needed. The host manages sessions. Never invent a session ID.'
   if [ "$1" = compact ]; then
     printf '%s\n' 'After host registration is confirmed, archive this compacted summary once using mem_save with type session_summary, title and content. If a previous save is uncertain, verify with mem_search using match_mode: "all" and distinctive words from the title before saving. Keep the session open.'
   fi
@@ -253,11 +253,11 @@ engram_print_core_context() {
   fi
 }
 
-engram_print_memory_protocol() {
+yiz_brain_print_memory_protocol() {
 cat <<'PROTOCOL'
-## Engram Persistent Memory — ACTIVE PROTOCOL
+## yiz-brain Persistent Memory — ACTIVE PROTOCOL
 
-You have engram memory tools. The agent MUST follow this protocol without waiting for activation.
+You have yiz-brain memory tools. The agent MUST follow this protocol without waiting for activation.
 
 ### CORE TOOLS — always available, no ToolSearch needed
 mem_save, mem_search, mem_context, mem_session_summary, mem_get_observation, mem_save_prompt, mem_current_project, mem_judge, mem_compare

@@ -17,7 +17,7 @@ func TestOpenCodeMCPSetupPreservesJSONC(t *testing.T) {
 		"// user settings\r\n{\r\n\t\"z\": 9007199254740993, // number\r\n\t\"a\": [1, 2,],\r\n}\r\n",
 		`{/* root */ "z":true,"mcp":{/* servers */"other":{"command":["https://example.com/* literal */",],},},"a":false,}`,
 		`{ "mcp": { // empty servers` + "\n" + `}, "opaque": "escaped \" // literal" }`,
-		`{ "mcp": {"engram":{"command":["custom"],"enabled":false},}, }`,
+		`{ "mcp": {"yiz-brain":{"command":["custom"],"enabled":false},}, }`,
 	} {
 		t.Run(original, func(t *testing.T) {
 			resetSetupSeams(t)
@@ -55,14 +55,14 @@ func TestOpenCodeMCPSetupPreservesJSONC(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			insertion := []byte(`"mcp":{"engram":` + string(entry) + `},`)
+			insertion := []byte(`"mcp":{"yiz-brain":` + string(entry) + `},`)
 			if strings.Contains(original, `"mcp"`) {
-				insertion = []byte(`"engram":` + string(entry))
+				insertion = []byte(`"yiz-brain":` + string(entry))
 				if strings.Contains(original, `"other"`) {
 					insertion = append(insertion, ',')
 				}
 			}
-			if strings.Contains(original, `"engram"`) {
+			if strings.Contains(original, `"yiz-brain"`) {
 				if string(after) != original || writes != 0 {
 					t.Fatalf("existing entry changed: %s, writes=%d", after, writes)
 				}
@@ -99,7 +99,7 @@ func TestOpenCodeMCPRefreshesExistingLocalCommand(t *testing.T) {
 			original: `{
   // preserve V1 comments and formatting
   "mcp": {
-    "engram": {"type":"local","command":["/removed/engram","mcp","--tools=agent","--custom"],"enabled":false,"environment":{"DEBUG":"1"}},
+    "yiz-brain": {"type":"local","command":["/removed/yiz-brain","mcp","--tools=agent","--custom"],"enabled":false,"environment":{"DEBUG":"1"}},
     "other": {"type":"local","command":["other"]}
   }
 }`,
@@ -111,7 +111,7 @@ func TestOpenCodeMCPRefreshesExistingLocalCommand(t *testing.T) {
     "timeout": {"request": 5000},
     "servers": {
       // preserve V2 comments and formatting
-      "engram": {"type":"local","command":["/removed/engram","mcp","--tools=agent","--custom"],"disabled":true,"environment":{"DEBUG":"1"}},
+      "yiz-brain": {"type":"local","command":["/removed/yiz-brain","mcp","--tools=agent","--custom"],"disabled":true,"environment":{"DEBUG":"1"}},
       "other": {"type":"local","command":["other"]}
     }
   }
@@ -122,7 +122,7 @@ func TestOpenCodeMCPRefreshesExistingLocalCommand(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			resetSetupSeams(t)
 			useIsolatedProfile(t)
-			canonical := filepath.Join(t.TempDir(), "current", "engram")
+			canonical := filepath.Join(t.TempDir(), "current", "yiz-brain")
 			osExecutable = func() (string, error) { return canonical, nil }
 			path := filepath.Join(openCodeConfigDir(), "opencode.jsonc")
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -148,7 +148,7 @@ func TestOpenCodeMCPRefreshesExistingLocalCommand(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := bytes.Replace([]byte(tc.original), []byte(`"/removed/engram"`), canonicalJSON, 1)
+			want := bytes.Replace([]byte(tc.original), []byte(`"/removed/yiz-brain"`), canonicalJSON, 1)
 			if !bytes.Equal(after, want) {
 				t.Fatalf("refresh changed bytes other than command[0]:\nwant:\n%s\ngot:\n%s", want, after)
 			}
@@ -158,19 +158,19 @@ func TestOpenCodeMCPRefreshesExistingLocalCommand(t *testing.T) {
 				t.Fatal(err)
 			}
 			mcp := config["mcp"].(map[string]any)
-			entry := mcp["engram"]
+			entry := mcp["yiz-brain"]
 			if tc.v2 {
-				if _, legacy := mcp["engram"]; legacy {
-					t.Fatalf("V2 configuration gained a legacy mcp.engram entry: %#v", mcp)
+				if _, legacy := mcp["yiz-brain"]; legacy {
+					t.Fatalf("V2 configuration gained a legacy mcp.yiz-brain entry: %#v", mcp)
 				}
-				entry = mcp["servers"].(map[string]any)["engram"]
+				entry = mcp["servers"].(map[string]any)["yiz-brain"]
 			}
-			engram := entry.(map[string]any)
-			if command := engram["command"].([]any); !reflect.DeepEqual(command, []any{canonical, "mcp", "--tools=agent", "--custom"}) {
+			yizBrain := entry.(map[string]any)
+			if command := yizBrain["command"].([]any); !reflect.DeepEqual(command, []any{canonical, "mcp", "--tools=agent", "--custom"}) {
 				t.Fatalf("command = %#v, want canonical executable with preserved arguments", command)
 			}
-			if engram["environment"].(map[string]any)["DEBUG"] != "1" {
-				t.Fatalf("custom options were not preserved: %#v", engram)
+			if yizBrain["environment"].(map[string]any)["DEBUG"] != "1" {
+				t.Fatalf("custom options were not preserved: %#v", yizBrain)
 			}
 
 			if err := injectOpenCodeMCP(); err != nil {
@@ -185,7 +185,7 @@ func TestOpenCodeMCPRefreshesExistingLocalCommand(t *testing.T) {
 }
 
 func TestReconcileOpenCodeMCPCommandGuardsAndFailures(t *testing.T) {
-	canonical := filepath.Join(t.TempDir(), "current", "engram")
+	canonical := filepath.Join(t.TempDir(), "current", "yiz-brain")
 	for _, tc := range []struct {
 		name           string
 		layout         string
@@ -198,14 +198,14 @@ func TestReconcileOpenCodeMCPCommandGuardsAndFailures(t *testing.T) {
 		{
 			name:       "returns marshal command error",
 			layout:     "V1",
-			entry:      `{"type":"local","command":["/removed/engram"]}`,
+			entry:      `{"type":"local","command":["/removed/yiz-brain"]}`,
 			marshalErr: errors.New("marshal failed"),
-			wantErr:    "marshal engram command: marshal failed",
+			wantErr:    "marshal yiz-brain command: marshal failed",
 		},
 		{
 			name:           "returns write config error",
 			layout:         "V2",
-			entry:          `{"type":"local","command":["/removed/engram"]}`,
+			entry:          `{"type":"local","command":["/removed/yiz-brain"]}`,
 			writeErr:       errors.New("disk full"),
 			wantErr:        "write config: disk full",
 			wantWriteCount: 1,
@@ -218,7 +218,7 @@ func TestReconcileOpenCodeMCPCommandGuardsAndFailures(t *testing.T) {
 		{
 			name:   "leaves non array command unchanged",
 			layout: "V2",
-			entry:  `{"type":"local","command":"/removed/engram"}`,
+			entry:  `{"type":"local","command":"/removed/yiz-brain"}`,
 		},
 		{
 			name:   "leaves non string command zero unchanged",
@@ -235,17 +235,17 @@ func TestReconcileOpenCodeMCPCommandGuardsAndFailures(t *testing.T) {
 			resetSetupSeams(t)
 			osExecutable = func() (string, error) { return canonical, nil }
 
-			original := []byte(`{"mcp":{"engram":` + tc.entry + `}}`)
+			original := []byte(`{"mcp":{"yiz-brain":` + tc.entry + `}}`)
 			if tc.layout == "V2" {
-				original = []byte(`{"mcp":{"servers":{"engram":` + tc.entry + `}}}`)
+				original = []byte(`{"mcp":{"servers":{"yiz-brain":` + tc.entry + `}}}`)
 			}
 			config, err := parseOpenCodeJSONC(original)
 			if err != nil {
 				t.Fatal(err)
 			}
-			engram := config.members["mcp"].members["engram"]
+			yizBrain := config.members["mcp"].members["yiz-brain"]
 			if tc.layout == "V2" {
-				engram = config.members["mcp"].members["servers"].members["engram"]
+				yizBrain = config.members["mcp"].members["servers"].members["yiz-brain"]
 			}
 
 			path := filepath.Join(t.TempDir(), "opencode.jsonc")
@@ -264,7 +264,7 @@ func TestReconcileOpenCodeMCPCommandGuardsAndFailures(t *testing.T) {
 				jsonMarshalFn = func(any) ([]byte, error) { return nil, tc.marshalErr }
 			}
 
-			err = reconcileOpenCodeMCPCommand(path, original, engram)
+			err = reconcileOpenCodeMCPCommand(path, original, yizBrain)
 			if got := ""; err != nil {
 				got = err.Error()
 				if got != tc.wantErr {
@@ -294,7 +294,7 @@ func TestOpenCodeMCPV2PreservesRemoteEntryAndAddsNoLegacyDuplicate(t *testing.T)
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		t.Fatal(err)
 	}
-	original := `{"mcp":{"servers":{"engram":{"type":"remote","url":"https://example.com/mcp"},"other":{"type":"local","command":["other"]}}}}`
+	original := `{"mcp":{"servers":{"yiz-brain":{"type":"remote","url":"https://example.com/mcp"},"other":{"type":"local","command":["other"]}}}}`
 	if err := os.WriteFile(path, []byte(original), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -332,12 +332,12 @@ func TestOpenCodeMCPV2AddsMissingServerWithoutLegacyDuplicate(t *testing.T) {
 		t.Fatal(err)
 	}
 	mcp := config["mcp"].(map[string]any)
-	if _, legacy := mcp["engram"]; legacy {
-		t.Fatalf("V2 configuration gained a legacy mcp.engram entry: %#v", mcp)
+	if _, legacy := mcp["yiz-brain"]; legacy {
+		t.Fatalf("V2 configuration gained a legacy mcp.yiz-brain entry: %#v", mcp)
 	}
 	servers := mcp["servers"].(map[string]any)
-	if _, registered := servers["engram"]; !registered {
-		t.Fatalf("missing V2 mcp.servers.engram: %#v", servers)
+	if _, registered := servers["yiz-brain"]; !registered {
+		t.Fatalf("missing V2 mcp.servers.yiz-brain: %#v", servers)
 	}
 	if _, preserved := servers["other"]; !preserved {
 		t.Fatalf("other V2 server was not preserved: %#v", servers)

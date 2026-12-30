@@ -9,7 +9,7 @@ import (
 
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // textOf extracts the text payload of a tool result for assertion.
@@ -27,10 +27,10 @@ func textOf(res *mcppkg.CallToolResult) string {
 func TestMemToolsRejectFractionalIDs(t *testing.T) {
 	seed := func(t *testing.T, s *store.Store) int64 {
 		t.Helper()
-		if err := s.CreateSession("s-fractional", "engram", t.TempDir()); err != nil {
+		if err := s.CreateSession("s-fractional", "yiz-brain", t.TempDir()); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-fractional", Type: "discovery", Title: "Before", Content: "intact", Project: "engram", Scope: "project"})
+		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-fractional", Type: "discovery", Title: "Before", Content: "intact", Project: "yiz-brain", Scope: "project"})
 		if err != nil {
 			t.Fatalf("seed observation: %v", err)
 		}
@@ -41,7 +41,7 @@ func TestMemToolsRejectFractionalIDs(t *testing.T) {
 		s := newMCPTestStore(t)
 		id := seed(t, s)
 
-		res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id) + 0.9, "expected_project": "engram", "title": "Hijacked"}}})
+		res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id) + 0.9, "expected_project": "yiz-brain", "title": "Hijacked"}}})
 		if err != nil {
 			t.Fatalf("mem_update: %v", err)
 		}
@@ -61,7 +61,7 @@ func TestMemToolsRejectFractionalIDs(t *testing.T) {
 		s := newMCPTestStore(t)
 		id := seed(t, s)
 
-		res, err := handleDelete(s)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id) + 0.5, "expected_project": "engram"}}})
+		res, err := handleDelete(s)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id) + 0.5, "expected_project": "yiz-brain"}}})
 		if err != nil {
 			t.Fatalf("mem_delete: %v", err)
 		}
@@ -146,10 +146,10 @@ func TestInt64ArgBoundaries(t *testing.T) {
 func TestHandleCompareIDValidation(t *testing.T) {
 	seedObservation := func(t *testing.T, s *store.Store) int64 {
 		t.Helper()
-		if err := s.CreateSession("s-compare", "engram", t.TempDir()); err != nil {
+		if err := s.CreateSession("s-compare", "yiz-brain", t.TempDir()); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-compare", Type: "discovery", Title: "A", Content: "a", Project: "engram", Scope: "project"})
+		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-compare", Type: "discovery", Title: "A", Content: "a", Project: "yiz-brain", Scope: "project"})
 		if err != nil {
 			t.Fatalf("seed observation: %v", err)
 		}
@@ -196,10 +196,10 @@ func TestHandleCompareIDValidation(t *testing.T) {
 // be rejected and leave the observation unchanged.
 func TestHandleReviewMarkReviewedRejectsFractionalID(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-review", "engram", t.TempDir()); err != nil {
+	if err := s.CreateSession("s-review", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-review", Type: "discovery", Title: "R", Content: "r", Project: "engram", Scope: "project"})
+	id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-review", Type: "discovery", Title: "R", Content: "r", Project: "yiz-brain", Scope: "project"})
 	if err != nil {
 		t.Fatalf("seed observation: %v", err)
 	}

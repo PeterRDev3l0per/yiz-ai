@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 var ErrEmptyUpdate = errors.New("at least one field is required")

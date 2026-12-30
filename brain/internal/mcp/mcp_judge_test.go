@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -18,7 +18,7 @@ import (
 // Returns the sync_id of the pending relation row (judgment_id).
 func seedJudgeFixture(t *testing.T, s *store.Store) (judgmentID string, sourceSyncID string, targetSyncID string) {
 	t.Helper()
-	if err := s.CreateSession("s-judge", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-judge", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	srcID, err := s.AddObservation(store.AddObservationParams{
@@ -26,7 +26,7 @@ func seedJudgeFixture(t *testing.T, s *store.Store) (judgmentID string, sourceSy
 		Type:      "architecture",
 		Title:     "Old auth using sessions",
 		Content:   "We used session-based auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -37,7 +37,7 @@ func seedJudgeFixture(t *testing.T, s *store.Store) (judgmentID string, sourceSy
 		Type:      "architecture",
 		Title:     "New auth using JWT",
 		Content:   "Switched to JWT-based auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {

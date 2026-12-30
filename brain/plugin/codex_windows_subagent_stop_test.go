@@ -315,14 +315,14 @@ func TestCodexWindowsSubagentStopAdapter(t *testing.T) {
 		{name: "rejects zero port", port: "0"},
 		{name: "rejects out of range port", port: "65536"},
 		{name: "rejects signed port", port: "-1"},
-		{name: "rejects padded port", port: " 7437"},
+		{name: "rejects padded port", port: " 7447"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, adapterPath := newTracedCodexSubagentCopy(t, source, false)
 			fixture := newCodexSubagentCaptureFixture(t, root)
 			stdout, stderr, code := runCodexWindowsSubagentStop(t, adapterPath, input, &tc.port)
 			assertCodexSubagentStopHookEnvelope(t, stdout, stderr, code)
-			if strings.Count(stderr, "engram:") != 1 || !strings.Contains(stderr, "invalid ENGRAM_PORT") {
+			if strings.Count(stderr, "yiz-brain:") != 1 || !strings.Contains(stderr, "invalid YIZ_BRAIN_PORT") {
 				t.Fatalf("stderr=%q, want one invalid port diagnostic", stderr)
 			}
 			select {

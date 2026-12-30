@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // ─── OSC 52 sequence generation ──────────────────────────────────────────────
@@ -362,7 +362,7 @@ func TestViewSessionDetailHelpTextIncludesCopy(t *testing.T) {
 	m.Width = 80
 	m.Height = 24
 	m.Screen = ScreenSessionDetail
-	m.Sessions = []store.SessionSummary{{ID: "s1", Project: "engram"}}
+	m.Sessions = []store.SessionSummary{{ID: "s1", Project: "yiz-brain"}}
 	m.SelectedSessionIdx = 0
 	m.SessionObservations = []store.Observation{{ID: 1, Type: "decision", Title: "t", Content: "c"}}
 

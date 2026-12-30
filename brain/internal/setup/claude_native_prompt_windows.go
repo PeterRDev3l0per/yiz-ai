@@ -13,8 +13,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const managedClaudePlugin = "engram@engram"
-const managedClaudeDirectory = ".engram-managed-plugin"
+const managedClaudePlugin = "yiz-brain@yiz-brain"
+const managedClaudeDirectory = ".yiz-brain-managed-plugin"
 
 type claudeMarketplace struct {
 	Name   string `json:"name"`
@@ -33,7 +33,7 @@ type claudeInstalledPlugin struct {
 }
 
 // SetClaudeWindowsNativePrompt manages only the Claude user plugin. Claude
-// owns its registration, while Engram owns the catalog steering that plugin.
+// owns its registration, while yiz-brain owns the catalog steering that plugin.
 func SetClaudeWindowsNativePrompt(enable bool) error {
 	return setClaudeWindowsNativePrompt(enable, false)
 }
@@ -44,8 +44,8 @@ func SetClaudeWindowsNativePromptWithExtendedGuard() error {
 }
 
 func setClaudeWindowsNativePrompt(enable, extendedGuard bool) error {
-	if enable && os.Getenv("ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE") == "0" {
-		return errors.New("ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE=0 requires Bash; disable the managed native hook to select Bash")
+	if enable && os.Getenv("YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE") == "0" {
+		return errors.New("YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE=0 requires Bash; disable the managed native hook to select Bash")
 	}
 	claude, err := lookPathFn("claude")
 	if err != nil {
@@ -86,11 +86,15 @@ func setClaudeWindowsNativePrompt(enable, extendedGuard bool) error {
 	if !enable && !owned {
 		return nil
 	}
-	if !owned && market.Name != "" && (market.Source != "github" || !strings.EqualFold(market.Repo, claudeCodeMarketplace)) {
-		return errors.New("the engram marketplace uses a different source; keep the existing configuration")
+	local, err := marketplaceDir()
+	if err != nil {
+		return err
+	}
+	if !owned && market.Name != "" && (market.Source != "directory" || !sameClaudePath(market.Path, local)) {
+		return errors.New("the yiz-brain marketplace uses a different source; keep the existing configuration")
 	}
 	if !owned && market.Name == "" && installed.ID != "" {
-		return errors.New("the installed Engram plugin has no recognized marketplace")
+		return errors.New("the installed yiz-brain plugin has no recognized marketplace")
 	}
 	if enable {
 		if err := checkClaudeUserPromptSettings(filepath.Dir(root)); err != nil {
@@ -108,10 +112,10 @@ func setClaudeWindowsNativePrompt(enable, extendedGuard bool) error {
 			active = installed.InstallPath
 		}
 		if !filepath.IsAbs(active) {
-			return errors.New("Claude returned no absolute path for the installed Engram plugin")
+			return errors.New("Claude returned no absolute path for the installed yiz-brain plugin")
 		}
 		if err := template.verify(active, true); err != nil {
-			return fmt.Errorf("installed Engram plugin differs from the bundled Bash version; update the matching core and plugin first: %w", err)
+			return fmt.Errorf("installed yiz-brain plugin differs from the bundled Bash version; update the matching core and plugin first: %w", err)
 		}
 	}
 	bash, err := template.stage(root, "")
@@ -145,7 +149,7 @@ func setClaudeWindowsNativePrompt(enable, extendedGuard bool) error {
 		return err
 	}
 	if !market.owned(root) {
-		return errors.New("Claude did not register the managed Engram marketplace")
+		return errors.New("Claude did not register the managed yiz-brain marketplace")
 	}
 	if installed.ID == "" {
 		if err := managedClaudeCommand(claude, "install", managedClaudePlugin, "--scope", "user"); err != nil {
@@ -157,12 +161,12 @@ func setClaudeWindowsNativePrompt(enable, extendedGuard bool) error {
 		}
 	}
 	if !market.owned(root) || installed.ID != managedClaudePlugin {
-		return errors.New("Claude did not retain the managed user Engram plugin")
+		return errors.New("Claude did not retain the managed user yiz-brain plugin")
 	}
 	if err := selected.publish(root); err != nil {
 		return err
 	}
-	if err := managedClaudeCommand(claude, "marketplace", "update", "engram"); err != nil {
+	if err := managedClaudeCommand(claude, "marketplace", "update", "yiz-brain"); err != nil {
 		return fmt.Errorf("managed prompt selection published; rerun the same setup command to reconcile Claude metadata: %w", err)
 	}
 	if err := managedClaudeCommand(claude, "update", managedClaudePlugin, "--scope", "user"); err != nil {
@@ -229,11 +233,11 @@ func readManagedClaudeMarketplace(claude string, run claudeSetupRunner) (claudeM
 	}
 	var market claudeMarketplace
 	for _, row := range rows {
-		if !strings.EqualFold(row.Name, "engram") {
+		if !strings.EqualFold(row.Name, "yiz-brain") {
 			continue
 		}
-		if market.Name != "" || row.Name != "engram" {
-			return claudeMarketplace{}, errors.New("ambiguous Claude Engram marketplace")
+		if market.Name != "" || row.Name != "yiz-brain" {
+			return claudeMarketplace{}, errors.New("ambiguous Claude yiz-brain marketplace")
 		}
 		market = row
 	}
@@ -252,11 +256,11 @@ func managedClaudeInventory(claude string) (claudeMarketplace, claudeInstalledPl
 	}
 	for _, row := range rows {
 		name, _, _ := strings.Cut(row.ID, "@")
-		if !strings.EqualFold(name, "engram") {
+		if !strings.EqualFold(name, "yiz-brain") {
 			continue
 		}
 		if row.ID != managedClaudePlugin || row.Scope != "user" || !row.Enabled || installed.ID != "" {
-			return market, installed, errors.New("managed prompt setup requires a single enabled user-scope engram@engram")
+			return market, installed, errors.New("managed prompt setup requires a single enabled user-scope yiz-brain@yiz-brain")
 		}
 		installed = row
 	}
@@ -337,7 +341,7 @@ func checkClaudeUserPromptSettings(profile string) error {
 				if strings.Contains(part, "user-prompt-submit.sh") ||
 					strings.Contains(part, claudePromptPowerShell) ||
 					strings.Contains(part, claudeNativePromptHook) {
-					return errors.New("an Engram prompt hook is already configured directly in Claude user settings")
+					return errors.New("a yiz-brain prompt hook is already configured directly in Claude user settings")
 				}
 			}
 		}
@@ -364,7 +368,7 @@ func lockManagedClaude(root string) (func(), error) {
 	// Both setup routes take this lock, including before the first managed
 	// directory exists. A mutex abandoned by a killed setup is recoverable.
 	digest := sha256.Sum256([]byte(strings.ToUpper(claudeSetupLockPath(root))))
-	name, err := windows.UTF16PtrFromString(fmt.Sprintf(`Global\EngramClaudeSetup-%x`, digest))
+	name, err := windows.UTF16PtrFromString(fmt.Sprintf(`Global\YizBrainClaudeSetup-%x`, digest))
 	if err != nil {
 		return nil, err
 	}

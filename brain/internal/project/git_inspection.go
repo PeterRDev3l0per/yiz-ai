@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/command"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/command"
 )
 
 // gitInspection belongs to one detection, never a cache across requests.

@@ -15,10 +15,10 @@ import (
 	"modernc.org/libc"
 )
 
-const candidateMemoryCountersEnv = "ENGRAM_TEST_SQLITE_MEMORY_COUNTERS"
-const candidateMemorySelectorError = "candidate memory startup: ENGRAM_TEST_SQLITE_MEMORY_COUNTERS=1 requires -test.run=^$ and -test.bench=^BenchmarkCandidateQuerySQLiteMemory$\n"
+const candidateMemoryCountersEnv = "YIZ_BRAIN_TEST_SQLITE_MEMORY_COUNTERS"
+const candidateMemorySelectorError = "candidate memory startup: YIZ_BRAIN_TEST_SQLITE_MEMORY_COUNTERS=1 requires -test.run=^$ and -test.bench=^BenchmarkCandidateQuerySQLiteMemory$\n"
 
-// This opt-in affects only the Go test binary, never engram production startup.
+// This opt-in affects only the Go test binary, never yiz-brain production startup.
 // Parse the effective flags (including duplicate selectors) before configuring
 // SQLite. Ordinary tests/other benchmarks cannot accidentally inherit the mode.
 func configureCandidateMemoryBenchmarkStartup() error {
@@ -64,7 +64,7 @@ func TestCandidateMemoryBenchmarkStartup(t *testing.T) {
 		{"default", "", "^TestCandidateQueryBenchmarkMatchesPublicLookup$", "", "", nil, 0, "PASS\n", ""},
 		{"unopted benchmark", "", "^$", "^BenchmarkCandidateQuerySQLiteMemory$/^Rows1000$/^Repeat20$/^SingleProject$/^BaselineFirst$", "", []string{"-test.benchtime=1x", "-test.v"}, 0, "", ""},
 		{"valid memory startup", "1", "^$", "^BenchmarkCandidateQuerySQLiteMemory$", "", nil, 0, "", ""},
-		{"invalid value", "true", "^$", "^$", "", nil, 2, "", "candidate memory startup: ENGRAM_TEST_SQLITE_MEMORY_COUNTERS accepts only 1\n"},
+		{"invalid value", "true", "^$", "^$", "", nil, 2, "", "candidate memory startup: YIZ_BRAIN_TEST_SQLITE_MEMORY_COUNTERS accepts only 1\n"},
 		{"wrong selector", "1", "^$", "^$", "", nil, 2, "", candidateMemorySelectorError},
 		{"tests selected", "1", "^TestCandidateQueryBenchmarkMatchesPublicLookup$", "^BenchmarkCandidateQuerySQLiteMemory$", "", nil, 2, "", candidateMemorySelectorError},
 		{"probe overridden selector", "", "^TestCandidateSQLiteCounterProbe$", "", "enabled", []string{"-test.run=^TestCandidateSQLiteCounterProbe$|^OtherWork$"}, 2, "", "candidate memory startup: counter probe requires its isolated single-test invocation\n"},

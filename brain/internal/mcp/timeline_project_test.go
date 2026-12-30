@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -17,7 +17,7 @@ func TestHandleTimelineProjectScopeOmitsMixedSessionContext(t *testing.T) {
 	if err := s.CreateSessionWithOwnershipMode(sessionID, "alpha", t.TempDir(), store.SessionOwnershipShared); err != nil {
 		t.Fatal(err)
 	}
-	metadataDB, err := sql.Open("sqlite", filepath.Join(dataDir, "engram.db"))
+	metadataDB, err := sql.Open("sqlite", filepath.Join(dataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

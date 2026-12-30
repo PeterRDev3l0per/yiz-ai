@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // exerciseRepairBackup uses only public Store APIs for records and counters.
@@ -101,7 +101,7 @@ func exerciseRepairBackup(t *testing.T, locked, existing bool) (string, string) 
 		t.Fatal(err)
 	}
 	restoredDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(restoredDir, "engram.db"), contents, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(restoredDir, "yiz-brain.db"), contents, 0600); err != nil {
 		t.Fatal(err)
 	}
 	restored, err := store.New(store.FallbackConfig(restoredDir))

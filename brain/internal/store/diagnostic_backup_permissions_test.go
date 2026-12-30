@@ -13,7 +13,7 @@ import (
 )
 
 func TestRepairBackupPermissions(t *testing.T) {
-	if scenario := os.Getenv("ENGRAM_BACKUP_PERMISSION_CASE"); scenario != "" {
+	if scenario := os.Getenv("YIZ_BRAIN_BACKUP_PERMISSION_CASE"); scenario != "" {
 		parts := strings.Split(scenario, "/")
 		mask := 0022
 		if parts[2] == "000" {
@@ -26,7 +26,7 @@ func TestRepairBackupPermissions(t *testing.T) {
 		for _, want := range []struct {
 			path string
 			mode os.FileMode
-		}{{backup, 0600}, {filepath.Join(data, "engram.db"), 0600}} {
+		}{{backup, 0600}, {filepath.Join(data, "yiz-brain.db"), 0600}} {
 			info, err := os.Stat(want.path)
 			if err != nil {
 				t.Fatal(err)
@@ -58,7 +58,7 @@ func TestRepairBackupPermissions(t *testing.T) {
 				scenario := fmt.Sprintf("%s/%s/%s", path, directory, mask)
 				t.Run(scenario, func(t *testing.T) {
 					cmd := exec.Command(exe, "-test.run=^TestRepairBackupPermissions$", "-test.count=1")
-					cmd.Env = append(os.Environ(), "ENGRAM_BACKUP_PERMISSION_CASE="+scenario)
+					cmd.Env = append(os.Environ(), "YIZ_BRAIN_BACKUP_PERMISSION_CASE="+scenario)
 					var stdout, stderr strings.Builder
 					cmd.Stdout, cmd.Stderr = &stdout, &stderr
 					if err := cmd.Run(); err != nil {

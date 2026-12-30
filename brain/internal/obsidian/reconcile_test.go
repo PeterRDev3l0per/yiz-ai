@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestFailedNotesDoNotGenerateHubReferences(t *testing.T) {
@@ -143,7 +143,7 @@ func TestPhysicalPathOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	state.PendingRetirements[2] = []string{"alias.md"}
-	if err := WriteState(filepath.Join(root, ".engram-sync-state.json"), state); err != nil {
+	if err := WriteState(filepath.Join(root, ".yiz-brain-sync-state.json"), state); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
@@ -292,7 +292,7 @@ func TestPendingScopeAndContainment(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "foreign.md"), []byte("foreign"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteState(filepath.Join(root, ".engram-sync-state.json"), state); err != nil {
+	if err := WriteState(filepath.Join(root, ".yiz-brain-sync-state.json"), state); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
@@ -365,7 +365,7 @@ func TestEquivalentPathOwnership(t *testing.T) {
 				ms.exportData.Observations[0].Title = "after"
 			}
 			state.LastExportAt = ""
-			if err := WriteState(filepath.Join(root, ".engram-sync-state.json"), state); err != nil {
+			if err := WriteState(filepath.Join(root, ".yiz-brain-sync-state.json"), state); err != nil {
 				t.Fatal(err)
 			}
 			r, err := NewExporter(ms, cfg).Export()

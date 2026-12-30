@@ -26,7 +26,7 @@ func TestWriteMCPToolContractFixture(t *testing.T) {
 	if err := removeApprovedPromptWorkspaceDelta(live); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeMCPToolContractFixture(os.Getenv("ENGRAM_MCP_CONTRACT_WRITE"), filepath.Join("testdata", "tool-contract-v1.json"), live, os.Getenv("CI") != "" || os.Getenv("GITHUB_ACTIONS") != ""); err != nil {
+	if err := writeMCPToolContractFixture(os.Getenv("YIZ_BRAIN_MCP_CONTRACT_WRITE"), filepath.Join("testdata", "tool-contract-v1.json"), live, os.Getenv("CI") != "" || os.Getenv("GITHUB_ACTIONS") != ""); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -80,7 +80,7 @@ func writeMCPToolContractFixture(mode, target string, live map[string]mcpToolSch
 			return fmt.Errorf("promote-v1 refuses incompatible contract: %w", err)
 		}
 	default:
-		return fmt.Errorf("ENGRAM_MCP_CONTRACT_WRITE must be initial-v1 or promote-v1")
+		return fmt.Errorf("YIZ_BRAIN_MCP_CONTRACT_WRITE must be initial-v1 or promote-v1")
 	}
 	formatted := []byte(formatMCPToolContract(live))
 	if _, err := readMCPToolContractFixture(formatted); err != nil {

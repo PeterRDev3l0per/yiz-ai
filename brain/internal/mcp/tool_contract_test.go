@@ -333,7 +333,7 @@ func jsonPointer(path, value string) string {
 func TestFormatMCPToolContract(t *testing.T) {
 	contract := map[string]mcpToolSchema{"z": {Types: []string{"string"}, Enum: []string{"900719925474099312345", "1.25"}}, "a": {Types: []string{"object"}, Properties: map[string]mcpToolSchema{"z": {Types: []string{"string"}}, "a": {Types: []string{"array"}, Items: &mcpToolSchema{Types: []string{"integer"}}}}, Required: []string{"z", "a"}, Additional: false}}
 	got := formatMCPToolContract(contract)
-	for _, want := range []string{"{\n  \"version\": \"engram.mcp-tool-contract/v1\",", "\n    \"a\": {", "[\"a\",\"z\"]", "900719925474099312345", "\"items\": {", "\"z\": {\"type\":[\"string\"],\"additionalProperties\":false}", "\"additionalProperties\": false}"} {
+	for _, want := range []string{"{\n  \"version\": \"yiz-brain.mcp-tool-contract/v1\",", "\n    \"a\": {", "[\"a\",\"z\"]", "900719925474099312345", "\"items\": {", "\"z\": {\"type\":[\"string\"],\"additionalProperties\":false}", "\"additionalProperties\": false}"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("format missing %q:\n%s", want, got)
 		}
@@ -345,7 +345,7 @@ func TestFormatMCPToolContract(t *testing.T) {
 
 func TestReadMCPToolContractFixture(t *testing.T) {
 	for _, tc := range []struct{ raw, want string }{
-		{`{}`, "version"}, {`{"version":"v2","tools":{"x":{"type":"string"}}}`, "unsupported-version"}, {`{"version":"engram.mcp-tool-contract/v1","tools":{},"extra":true}`, "unknown envelope"}, {`{"version":"engram.mcp-tool-contract/v1","tools":{}}`, "tools"}, {`{"version":"engram.mcp-tool-contract/v1","tools":{"x":{"type":"string","pattern":"x"}}}`, "/tools/x/pattern"}, {`{"version":"engram.mcp-tool-contract/v1","tools":{"x":{"type":"string"}}}{}`, "trailing"}, {`{"version":"engram.mcp-tool-contract/v1","tools":{"x":{"type":"string","type":"number"}}}`, "/tools/x/type"},
+		{`{}`, "version"}, {`{"version":"v2","tools":{"x":{"type":"string"}}}`, "unsupported-version"}, {`{"version":"yiz-brain.mcp-tool-contract/v1","tools":{},"extra":true}`, "unknown envelope"}, {`{"version":"yiz-brain.mcp-tool-contract/v1","tools":{}}`, "tools"}, {`{"version":"yiz-brain.mcp-tool-contract/v1","tools":{"x":{"type":"string","pattern":"x"}}}`, "/tools/x/pattern"}, {`{"version":"yiz-brain.mcp-tool-contract/v1","tools":{"x":{"type":"string"}}}{}`, "trailing"}, {`{"version":"yiz-brain.mcp-tool-contract/v1","tools":{"x":{"type":"string","type":"number"}}}`, "/tools/x/type"},
 	} {
 		if _, err := readMCPToolContractFixture([]byte(tc.raw)); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v", tc.want, err)
@@ -731,7 +731,7 @@ func verifyMCPToolContract(fixture, live map[string]mcpToolSchema, fixtureBytes 
 
 func formatMCPToolContract(tools map[string]mcpToolSchema) string {
 	var b strings.Builder
-	b.WriteString("{\n  \"version\": \"engram.mcp-tool-contract/v1\",\n  \"tools\": ")
+	b.WriteString("{\n  \"version\": \"yiz-brain.mcp-tool-contract/v1\",\n  \"tools\": ")
 	formatMCPToolSchemas(&b, tools, 2)
 	b.WriteString("\n}\n")
 	return b.String()
@@ -834,7 +834,7 @@ func readMCPToolContractFixture(raw []byte) (map[string]mcpToolSchema, error) {
 		}
 	}
 	version, _ := envelope["version"].(string)
-	if version != "engram.mcp-tool-contract/v1" {
+	if version != "yiz-brain.mcp-tool-contract/v1" {
 		return nil, fmt.Errorf("/version: unsupported-version: %q", version)
 	}
 	tools, ok := envelope["tools"].(map[string]any)

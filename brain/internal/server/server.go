@@ -1,4 +1,4 @@
-// Package server provides the HTTP API for Engram.
+// Package server provides the HTTP API for yiz-brain.
 //
 // This is how external clients (OpenCode plugin, Claude Code hooks,
 // any agent) communicate with the memory engine. Simple JSON REST API.
@@ -24,10 +24,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/agentops"
-	"github.com/Gentleman-Programming/engram/v3/internal/diagnostic"
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/agentops"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/diagnostic"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 var observedGenerationError = (*store.Store).GenerationError
@@ -36,18 +36,18 @@ var checkServerReadiness = (*store.Store).CheckReadiness
 
 var loadServerStats = (*store.Store).StatsContext
 
-// ErrPortOwned reports that another live serve process of the same engram
+// ErrPortOwned reports that another live serve process of the same yiz-brain
 // instance already owns the TCP port. Start returns it instead of exiting
 // cleanly (issue #2228): callers and supervisors must observe the failure.
 var ErrPortOwned = errors.New("an existing instance owns the port")
 
 // SemanticRunnerFactory is a function that resolves a store.SemanticRunner by name.
-// It is injected from cmd/engram/main.go so that internal/server does not depend on
+// It is injected from cmd/yiz-brain/main.go so that internal/server does not depend on
 // internal/llm directly (preserving the import-cycle boundary).
 type SemanticRunnerFactory func(name string) (store.SemanticRunner, error)
 
 // SemanticPromptBuilder constructs the LLM prompt for a given pair of observation
-// snippets. Injected from cmd/engram/main.go alongside SemanticRunnerFactory.
+// snippets. Injected from cmd/yiz-brain/main.go alongside SemanticRunnerFactory.
 type SemanticPromptBuilder func(a, b store.ObservationSnippet) string
 
 type Server struct {
@@ -67,7 +67,7 @@ type Server struct {
 	closed                bool
 	onWrite               func() // called after successful local writes
 
-	// runnerFactory resolves a SemanticRunner by CLI name (read from ENGRAM_AGENT_CLI).
+	// runnerFactory resolves a SemanticRunner by CLI name (read from YIZ_BRAIN_AGENT_CLI).
 	// When nil, semantic=true requests fail with 500.
 	runnerFactory SemanticRunnerFactory
 	// promptBuilder constructs LLM prompts for semantic scan pairs.
@@ -76,7 +76,7 @@ type Server struct {
 	// version is reported by GET /health and defaults to "dev" for local builds.
 	version string
 	// daemonToken is the daemon start token reported by GET /health when this
-	// server is a `engram run -d` daemon, so pidfile owners can confirm the
+	// server is a `yiz-brain run -d` daemon, so pidfile owners can confirm the
 	// pid still belongs to that daemon before signaling it. Empty on
 	// non-daemon servers.
 	daemonToken       string
@@ -158,7 +158,7 @@ func (s *Server) notifyWrite() {
 
 // requireAuth wraps h with optional Bearer-token authentication.
 //
-// When the ENGRAM_HTTP_TOKEN environment variable is set, every request to the
+// When the YIZ_BRAIN_HTTP_TOKEN environment variable is set, every request to the
 // wrapped handler must supply a matching "Authorization: Bearer <token>" header.
 // Comparison is constant-time to prevent timing attacks. When the env var is
 // unset the handler is called directly — zero-config is preserved.
@@ -171,7 +171,7 @@ func requireAuth(h http.HandlerFunc) http.HandlerFunc {
 			h(w, r)
 			return
 		}
-		token := os.Getenv("ENGRAM_HTTP_TOKEN")
+		token := os.Getenv("YIZ_BRAIN_HTTP_TOKEN")
 		if token == "" {
 			// No token configured → open access (zero-config default).
 			h(w, r)
@@ -181,7 +181,7 @@ func requireAuth(h http.HandlerFunc) http.HandlerFunc {
 		authHeader := r.Header.Get("Authorization")
 		const prefix = "Bearer "
 		if !strings.HasPrefix(authHeader, prefix) {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="engram"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="yiz-brain"`)
 			jsonError(w, http.StatusUnauthorized, "authorization required")
 			return
 		}
@@ -191,7 +191,7 @@ func requireAuth(h http.HandlerFunc) http.HandlerFunc {
 		if !hmac.Equal([]byte(provided), []byte(token)) {
 			// Extra defense: also absorb timing via subtle.ConstantTimeCompare (same algo).
 			_ = subtle.ConstantTimeCompare([]byte(provided), []byte(token))
-			w.Header().Set("WWW-Authenticate", `Bearer realm="engram"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="yiz-brain"`)
 			jsonError(w, http.StatusUnauthorized, "invalid token")
 			return
 		}
@@ -236,7 +236,7 @@ func requireConfiguredAuth(h http.HandlerFunc) http.HandlerFunc {
 			h(w, r)
 			return
 		}
-		if os.Getenv("ENGRAM_HTTP_TOKEN") == "" {
+		if os.Getenv("YIZ_BRAIN_HTTP_TOKEN") == "" {
 			jsonError(w, http.StatusServiceUnavailable, "server authorization is not configured")
 			return
 		}
@@ -287,9 +287,9 @@ func (s *Server) Start() error {
 	}
 	if err != nil {
 		if s.sessionOwnedToken == "" && socketPath == "" && isAddressInUse(err) {
-			return fmt.Errorf("engram server: listen %s: %w", addr, s.portConflict())
+			return fmt.Errorf("yiz-brain server: listen %s: %w", addr, s.portConflict())
 		}
-		return fmt.Errorf("engram server: listen %s: %w", addr, err)
+		return fmt.Errorf("yiz-brain server: listen %s: %w", addr, err)
 	}
 
 	s.closeMu.Lock()
@@ -310,7 +310,7 @@ func (s *Server) Start() error {
 			return err
 		}
 	}
-	log.Printf("[engram] HTTP server listening on %s", ln.Addr())
+	log.Printf("[yiz-brain] HTTP server listening on %s", ln.Addr())
 	err = serveFn(ln, s.Handler())
 	if errors.Is(err, net.ErrClosed) || errors.Is(err, http.ErrServerClosed) {
 		return nil
@@ -342,8 +342,8 @@ func (s *Server) portConflict() error {
 			if err != nil {
 				return unknownOwner
 			}
-			if response.StatusCode == http.StatusServiceUnavailable && health.Service == "engram" && health.Status == "starting" {
-				return errors.New("an Engram server is starting on the port")
+			if response.StatusCode == http.StatusServiceUnavailable && health.Service == "yiz-brain" && health.Status == "starting" {
+				return errors.New("a yiz-brain server is starting on the port")
 			}
 			if health.InstanceID == s.instanceID {
 				return ErrPortOwned
@@ -386,7 +386,7 @@ func (s *Server) Close() error {
 
 func prepareUnixSocket(socketPath string) (string, error) {
 	if socketPath == "" || socketPath == "." {
-		return "", fmt.Errorf("engram server: socket path is required")
+		return "", fmt.Errorf("yiz-brain server: socket path is required")
 	}
 	canonicalPath, err := secureUnixSocketPath(socketPath)
 	if err != nil {
@@ -395,10 +395,10 @@ func prepareUnixSocket(socketPath string) (string, error) {
 	parent := filepath.Dir(canonicalPath)
 	parentInfo, err := os.Stat(parent)
 	if err != nil {
-		return "", fmt.Errorf("engram server: socket parent %q: %w", parent, err)
+		return "", fmt.Errorf("yiz-brain server: socket parent %q: %w", parent, err)
 	}
 	if !parentInfo.IsDir() {
-		return "", fmt.Errorf("engram server: socket parent %q is not a directory", parent)
+		return "", fmt.Errorf("yiz-brain server: socket parent %q is not a directory", parent)
 	}
 
 	info, err := os.Lstat(canonicalPath)
@@ -406,27 +406,27 @@ func prepareUnixSocket(socketPath string) (string, error) {
 		return canonicalPath, nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("engram server: inspect socket %q: %w", canonicalPath, err)
+		return "", fmt.Errorf("yiz-brain server: inspect socket %q: %w", canonicalPath, err)
 	}
 	if info.Mode()&os.ModeSocket == 0 {
-		return "", fmt.Errorf("engram server: socket path %q exists and is not a Unix socket", canonicalPath)
+		return "", fmt.Errorf("yiz-brain server: socket path %q exists and is not a Unix socket", canonicalPath)
 	}
 
 	conn, err := net.DialTimeout("unix", canonicalPath, 250*time.Millisecond)
 	if err == nil {
 		_ = conn.Close()
-		return "", fmt.Errorf("engram server: socket %q is already in use", canonicalPath)
+		return "", fmt.Errorf("yiz-brain server: socket %q is already in use", canonicalPath)
 	}
 	if errors.Is(err, syscall.ECONNREFUSED) {
 		if err := removeOwnedUnixSocket(canonicalPath, info); err != nil {
-			return "", fmt.Errorf("engram server: remove stale socket %q: %w", canonicalPath, err)
+			return "", fmt.Errorf("yiz-brain server: remove stale socket %q: %w", canonicalPath, err)
 		}
 		return canonicalPath, nil
 	}
 	if errors.Is(err, os.ErrNotExist) {
 		return canonicalPath, nil
 	}
-	return "", fmt.Errorf("engram server: cannot verify socket %q is stale: %w", canonicalPath, err)
+	return "", fmt.Errorf("yiz-brain server: cannot verify socket %q is stale: %w", canonicalPath, err)
 }
 
 func removeOwnedUnixSocket(socketPath string, expected os.FileInfo) error {
@@ -465,7 +465,7 @@ func (s *Server) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.sessionOwnedToken != "" {
 			if !hmac.Equal([]byte(r.Header.Get("Authorization")), []byte("Bearer "+s.sessionOwnedToken)) {
-				w.Header().Set("WWW-Authenticate", `Bearer realm="engram"`)
+				w.Header().Set("WWW-Authenticate", `Bearer realm="yiz-brain"`)
 				jsonError(w, http.StatusUnauthorized, "authorization required")
 				return
 			}
@@ -561,7 +561,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	body := map[string]any{
 		"status":      "ok",
-		"service":     "engram",
+		"service":     "yiz-brain",
 		"version":     s.version,
 		"instance_id": s.instanceID,
 		"capabilities": map[string]bool{
@@ -821,7 +821,7 @@ func (s *Server) handleAddObservation(w http.ResponseWriter, r *http.Request) {
 
 	if !result.Replayed {
 		if result.PromptError != nil {
-			log.Printf("engram: auto prompt capture error (non-fatal): %v", result.PromptError)
+			log.Printf("yiz-brain: auto prompt capture error (non-fatal): %v", result.PromptError)
 		}
 		s.notifyWrite()
 	}
@@ -1425,7 +1425,7 @@ func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Content-Disposition", "attachment; filename=engram-export.json")
+	w.Header().Set("Content-Disposition", "attachment; filename=yiz-brain-export.json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(data)
 }
@@ -1570,8 +1570,8 @@ func (s *Server) handleCompactionContext(w http.ResponseWriter, r *http.Request)
 	jsonResponse(w, http.StatusOK, map[string]string{"context": context})
 }
 
-// handleListProjects serves the HTTP view of mem_list_projects (engram#675),
-// backed by the same store query as the MCP tool and `engram projects list` so
+// handleListProjects serves the HTTP view of mem_list_projects (yiz-brain#675),
+// backed by the same store query as the MCP tool and `yiz-brain projects list` so
 // CLI, MCP, and HTTP never diverge. An empty store is a successful empty listing.
 func (s *Server) handleListProjects(w http.ResponseWriter, r *http.Request) {
 	org := strings.TrimSpace(r.URL.Query().Get("org"))
@@ -1854,7 +1854,7 @@ func (s *Server) handleRescueProjectOwnership(w http.ResponseWriter, r *http.Req
 			jsonError(w, http.StatusBadRequest, "invalid ownership rescue request: provide a target project and at least one positive record ID or non-blank session ID")
 			return
 		}
-		log.Printf("[engram] project ownership rescue failed: %v", err)
+		log.Printf("[yiz-brain] project ownership rescue failed: %v", err)
 		jsonError(w, http.StatusInternalServerError, "project ownership rescue is temporarily unavailable")
 		return
 	}
@@ -2131,11 +2131,11 @@ func (s *Server) handleScanConflicts(w http.ResponseWriter, r *http.Request) {
 	if body.Semantic {
 		if s.runnerFactory == nil {
 			jsonError(w, http.StatusInternalServerError,
-				"ENGRAM_AGENT_CLI not set: server runnerFactory is not configured")
+				"YIZ_BRAIN_AGENT_CLI not set: server runnerFactory is not configured")
 			return
 		}
 
-		name := os.Getenv("ENGRAM_AGENT_CLI")
+		name := os.Getenv("YIZ_BRAIN_AGENT_CLI")
 		runner, err := s.runnerFactory(name)
 		if err != nil {
 			jsonError(w, http.StatusInternalServerError,

@@ -35,7 +35,7 @@ func TestHandleSearchReportsRelevanceUnlessStrict(t *testing.T) {
 		{"explicit all compact", map[string]any{"query": "auth session", "match_mode": "all", "response_format": "compact"}, "Found 1 memories.", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			args := map[string]any{"query": "auth compliance session", "project": "engram"}
+			args := map[string]any{"query": "auth compliance session", "project": "yiz-brain"}
 			for k, v := range tc.args {
 				args[k] = v
 			}

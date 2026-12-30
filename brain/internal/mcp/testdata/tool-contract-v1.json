@@ -1,5 +1,5 @@
 {
-  "version": "engram.mcp-tool-contract/v1",
+  "version": "yiz-brain.mcp-tool-contract/v1",
   "tools": {
     "mem_capture_passive": {
       "type": ["object"],

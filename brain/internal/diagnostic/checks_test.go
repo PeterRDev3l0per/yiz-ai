@@ -6,15 +6,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
 )
 
 func TestBuildRepairPlanManualSessionNameKeepsPersistedProjectWhenBasenameCorroboratesIt(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "sias-app", "/work/sias-app"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "sias-app", "/work/sias-app"); err != nil {
 		t.Fatalf("CreateSession manual: %v", err)
 	}
-	if err := s.CreateSession("known-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("known-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession known: %v", err)
 	}
 
@@ -39,10 +39,10 @@ func TestBuildRepairPlanManualSessionNameKeepsPersistedProjectWhenBasenameCorrob
 
 func TestManualSessionNameCheckSuppressesBasenameCorroboratedMismatch(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "sias-app", "/work/sias-app"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "sias-app", "/work/sias-app"); err != nil {
 		t.Fatalf("CreateSession manual: %v", err)
 	}
-	if err := s.CreateSession("known-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("known-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession known: %v", err)
 	}
 
@@ -83,10 +83,10 @@ func TestProductionDirectoryBasenameCorroborationSuppressesCompetingOwnershipPat
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		t.Fatalf("MkdirAll: %v", err)
 	}
-	if err := s.CreateSession("manual-save-engram", "sias-app", directory); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "sias-app", directory); err != nil {
 		t.Fatalf("CreateSession manual: %v", err)
 	}
-	if err := s.CreateSession("known-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("known-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession known: %v", err)
 	}
 
@@ -112,10 +112,10 @@ func TestProductionDirectoryBasenameCorroborationSuppressesCompetingOwnershipPat
 
 func TestTrustedGitDirectoryEvidenceWinsAcrossCheckAndRepair(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "sias-app", "/work/third-project"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "sias-app", "/work/third-project"); err != nil {
 		t.Fatalf("CreateSession manual: %v", err)
 	}
-	if err := s.CreateSession("known-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("known-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession known: %v", err)
 	}
 
@@ -175,14 +175,14 @@ func TestSessionProjectAuthorityDecision(t *testing.T) {
 		{
 			name:              "uncorroborated known manual target remains repairable",
 			persistedProject:  "sias-app",
-			manualTarget:      "engram",
+			manualTarget:      "yiz-brain",
 			knownManualTarget: true,
-			wantTarget:        "engram",
+			wantTarget:        "yiz-brain",
 		},
 		{
 			name:               "trusted git directory takes precedence",
 			persistedProject:   "sias-app",
-			manualTarget:       "engram",
+			manualTarget:       "yiz-brain",
 			knownManualTarget:  true,
 			directory:          DetectedProject{Project: "third-project", Source: "git_remote", Path: "/work/third-project"},
 			wantTarget:         "third-project",
@@ -191,7 +191,7 @@ func TestSessionProjectAuthorityDecision(t *testing.T) {
 		{
 			name:              "basename corroborates persisted ownership",
 			persistedProject:  "sias-app",
-			manualTarget:      "engram",
+			manualTarget:      "yiz-brain",
 			knownManualTarget: true,
 			directory:         DetectedProject{Project: "sias-app", Source: projectpkg.SourceDirBasename, Path: "/work/sias-app"},
 			wantBasenameVeto:  true,
@@ -199,7 +199,7 @@ func TestSessionProjectAuthorityDecision(t *testing.T) {
 		{
 			name:                    "conflicting basename vetoes competing behavior",
 			persistedProject:        "sias-app",
-			manualTarget:            "engram",
+			manualTarget:            "yiz-brain",
 			knownManualTarget:       true,
 			directory:               DetectedProject{Project: "third-project", Source: projectpkg.SourceDirBasename, Path: "/work/third-project"},
 			wantNoCompetingBehavior: true,

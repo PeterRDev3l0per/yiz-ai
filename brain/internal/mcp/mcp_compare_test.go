@@ -4,7 +4,7 @@ package mcp
 // REQ-011 | Design §9
 //
 // mem_compare lets an agent that has already judged two observations externally
-// (via its own LLM) persist the verdict into Engram via JudgeBySemantic.
+// (via its own LLM) persist the verdict into yiz-brain via JudgeBySemantic.
 // The agent provides int IDs; the handler resolves them to sync_ids.
 
 import (
@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -22,7 +22,7 @@ import (
 // Returns the integer IDs of both observations.
 func seedCompareFixture(t *testing.T, s *store.Store) (idA, idB int64) {
 	t.Helper()
-	if err := s.CreateSession("s-compare", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-compare", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	a, err := s.AddObservation(store.AddObservationParams{
@@ -30,7 +30,7 @@ func seedCompareFixture(t *testing.T, s *store.Store) (idA, idB int64) {
 		Type:      "architecture",
 		Title:     "JWT auth decision",
 		Content:   "We use JWT for auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -41,7 +41,7 @@ func seedCompareFixture(t *testing.T, s *store.Store) (idA, idB int64) {
 		Type:      "architecture",
 		Title:     "Session auth decision",
 		Content:   "We use sessions for auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {

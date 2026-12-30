@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/plugin"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/plugin"
 	"golang.org/x/sys/windows"
 )
 
@@ -111,7 +111,7 @@ func (b claudeBundle) stageWithGuardBudget(root, pin string, extendedGuard bool)
 	for _, file := range b {
 		fmt.Fprintf(hash, "%s\x00%x\n", file.path, sha256.Sum256(file.data))
 	}
-	fmt.Fprintf(hash, "engram-managed-claude-v1\x00%s", pin)
+	fmt.Fprintf(hash, "yiz-brain-managed-claude-v1\x00%s", pin)
 	if extendedGuard {
 		_, _ = hash.Write([]byte("\x00extended-pretooluse-v1"))
 	}
@@ -128,11 +128,11 @@ func (b claudeBundle) stageWithGuardBudget(root, pin string, extendedGuard bool)
 				return bundle, err
 			}
 			var name, version string
-			if json.Unmarshal(manifest["name"], &name) != nil || name != "engram" ||
+			if json.Unmarshal(manifest["name"], &name) != nil || name != "yiz-brain" ||
 				json.Unmarshal(manifest["version"], &version) != nil || version == "" {
-				return bundle, errors.New("invalid bundled Engram Claude plugin identity")
+				return bundle, errors.New("invalid bundled yiz-brain Claude plugin identity")
 			}
-			bundle.version = version + "+engram." + id[:16]
+			bundle.version = version + "+yiz-brain." + id[:16]
 			manifest["version"], _ = json.Marshal(bundle.version)
 			files[index].data, _ = json.MarshalIndent(manifest, "", "  ")
 		case claudeHooksPath:
@@ -144,7 +144,7 @@ func (b claudeBundle) stageWithGuardBudget(root, pin string, extendedGuard bool)
 		}
 	}
 	if bundle.version == "" {
-		return bundle, errors.New("missing bundled Engram Claude plugin manifest")
+		return bundle, errors.New("missing bundled yiz-brain Claude plugin manifest")
 	}
 	parent := filepath.Dir(bundle.folder)
 	if err := ensureClaudeManagedDirectory(parent); err != nil {
@@ -188,16 +188,16 @@ func claudePromptVariant(data []byte, pin string, extendedGuard bool) ([]byte, e
 		json.Unmarshal(manifest["hooks"], &events) != nil ||
 		json.Unmarshal(events["UserPromptSubmit"], &groups) != nil || len(groups) != 1 ||
 		json.Unmarshal(groups[0]["hooks"], &hooks) != nil || len(hooks) != 1 {
-		return nil, errors.New("bundled Engram plugin must have one UserPromptSubmit hook")
+		return nil, errors.New("bundled yiz-brain plugin must have one UserPromptSubmit hook")
 	}
 	var kind, command string
 	if json.Unmarshal(hooks[0]["type"], &kind) != nil || kind != "command" ||
 		json.Unmarshal(hooks[0]["command"], &command) != nil || command != claudePromptBash || hooks[0]["args"] != nil {
-		return nil, errors.New("unexpected bundled Engram Bash prompt command")
+		return nil, errors.New("unexpected bundled yiz-brain Bash prompt command")
 	}
 	if pin == "" {
 		if extendedGuard {
-			return nil, errors.New("extended Claude PreToolUse requires a pinned Engram core")
+			return nil, errors.New("extended Claude PreToolUse requires a pinned yiz-brain core")
 		}
 		return data, nil
 	}
@@ -219,17 +219,17 @@ func extendClaudePreToolUse(events map[string]json.RawMessage, pin string) error
 	var hooks []map[string]json.RawMessage
 	if json.Unmarshal(events["PreToolUse"], &groups) != nil || len(groups) != 1 ||
 		json.Unmarshal(groups[0]["hooks"], &hooks) != nil || len(hooks) != 1 {
-		return errors.New("bundled Engram plugin must have one PreToolUse hook")
+		return errors.New("bundled yiz-brain plugin must have one PreToolUse hook")
 	}
 	hook := hooks[0]
 	var kind, command, failure string
 	var args []string
 	if json.Unmarshal(hook["type"], &kind) != nil || kind != "command" ||
-		json.Unmarshal(hook["command"], &command) != nil || command != "engram" ||
+		json.Unmarshal(hook["command"], &command) != nil || command != "yiz-brain" ||
 		json.Unmarshal(hook["args"], &args) != nil || len(args) != 2 ||
 		args[0] != "hook" || args[1] != "claude-pre-tool-use" ||
 		json.Unmarshal(hook["onFailure"], &failure) != nil || failure != "block" {
-		return errors.New("unexpected bundled Engram PreToolUse command")
+		return errors.New("unexpected bundled yiz-brain PreToolUse command")
 	}
 	hook["command"], _ = json.Marshal(pin)
 	hook["args"], _ = json.Marshal(append(args, ClaudeWindowsExtendedGuardArg))
@@ -257,9 +257,9 @@ func (b stagedClaudeBundle) publish(root string) error {
 		return err
 	}
 	raw, err := json.MarshalIndent(map[string]any{
-		"name":    "engram",
+		"name":    "yiz-brain",
 		"owner":   map[string]string{"name": "Gentleman Programming", "email": "gentlemanprogramming.dev@gmail.com"},
-		"plugins": []map[string]string{{"name": "engram", "version": b.version, "source": b.source}},
+		"plugins": []map[string]string{{"name": "yiz-brain", "version": b.version, "source": b.source}},
 	}, "", "  ")
 	if err != nil {
 		return err
@@ -306,7 +306,7 @@ func pinClaudePromptCore(root string) (string, error) {
 	if err := ensureClaudeManagedDirectory(dir); err != nil {
 		return "", err
 	}
-	pin := filepath.Join(dir, "engram.exe")
+	pin := filepath.Join(dir, "yiz-brain.exe")
 	if err := rejectClaudeReparsePoint(pin); err != nil {
 		return "", err
 	}
@@ -314,7 +314,7 @@ func pinClaudePromptCore(root string) (string, error) {
 		if _, err := source.Seek(0, 0); err != nil {
 			return "", err
 		}
-		staged, err := os.CreateTemp(dir, ".engram-*.exe")
+		staged, err := os.CreateTemp(dir, ".yiz-brain-*.exe")
 		if err != nil {
 			return "", err
 		}
@@ -348,11 +348,11 @@ func verifyClaudePromptPin(pin string) error {
 	var stdout, stderr claudeCapabilityOutput
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("pinned Engram core failed the native Claude prompt capability check: %w", err)
+		return fmt.Errorf("pinned yiz-brain core failed the native Claude prompt capability check: %w", err)
 	}
 	want := `{"hook":"claude-windows-user-prompt-submit","version":1}`
 	if strings.TrimSpace(stdout.buf.String()) != want || stderr.buf.Len() != 0 {
-		return errors.New("pinned Engram core did not report the supported native Claude prompt capability")
+		return errors.New("pinned yiz-brain core did not report the supported native Claude prompt capability")
 	}
 	return compareClaudeDigest(pin, digest)
 }
@@ -377,7 +377,7 @@ func compareClaudeDigest(path, digest string) error {
 		return err
 	}
 	if hex.EncodeToString(hash.Sum(nil)) != digest {
-		return errors.New("pinned Engram core checksum changed")
+		return errors.New("pinned yiz-brain core checksum changed")
 	}
 	return nil
 }

@@ -140,12 +140,12 @@ func runtimeProjection(core bool) (RuntimeContract, error) {
 		SupportingRoutes: make(map[string]RuntimeRouteDescriptor),
 	}
 	if core {
-		contract.ContractID = "engram.core-http/v1"
+		contract.ContractID = "yiz-brain.core-http/v1"
 		contract.Status = "core-http-server-contract"
 		bindings["mem_timeline"] = []string{"timeline"}
 		supporting = append(supporting, "session-create", "session-end", "current-project", "prompt-add", "observation-passive")
 	} else {
-		contract.ContractID = "engram.pi-http-runtime/v1"
+		contract.ContractID = "yiz-brain.pi-http-runtime/v1"
 		contract.Status = "pi-http-server-contract"
 		for name, ids := range map[string][]string{
 			"mem_search_prompts":    {"prompt-search"},

@@ -128,8 +128,8 @@ func TestCodexUnixSessionEndAdapter(t *testing.T) {
 		{name: "missing", port: nil},
 		{name: "blank", port: stringPointer("")},
 	} {
-		t.Run(tc.name+" port defaults to 7437 without binding it", func(t *testing.T) {
-			if got := codexFixtureEndpoint(t, tc.port); got != "http://127.0.0.1:7437" {
+		t.Run(tc.name+" port defaults to 7447 without binding it", func(t *testing.T) {
+			if got := codexFixtureEndpoint(t, tc.port); got != "http://127.0.0.1:7447" {
 				t.Fatalf("default endpoint = %q", got)
 			}
 		})
@@ -305,7 +305,7 @@ func assertSilentCodexUnixSessionEnd(t *testing.T, bashPath, adapterPath, input 
 		}
 	}
 	if !validInput {
-		if _, err := os.Stat(filepath.Join(cwd, ".engram")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(cwd, ".yiz-brain")); !os.IsNotExist(err) {
 			t.Fatal("rejected input acquired project configuration")
 		}
 	}
@@ -337,7 +337,7 @@ func assertNoCodexUnixRequest(t *testing.T, requests <-chan string) {
 
 func codexFixtureEndpoint(t *testing.T, port *string) string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(repoRoot(t), "cmd", "engram", "hook_codex.go"))
+	data, err := os.ReadFile(filepath.Join(repoRoot(t), "cmd", "yiz-brain", "hook_codex.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,9 +357,9 @@ func codexFixtureEndpoint(t *testing.T, port *string) string {
 		t.Fatalf("build endpoint probe: %v: %s", err, output)
 	}
 	run := exec.Command(binary)
-	run.Env = []string{"ENGRAM_URL=", "ENGRAM_SOCKET="}
+	run.Env = []string{"YIZ_BRAIN_URL=", "YIZ_BRAIN_SOCKET="}
 	if port != nil {
-		run.Env = append(run.Env, "ENGRAM_PORT="+*port)
+		run.Env = append(run.Env, "YIZ_BRAIN_PORT="+*port)
 	}
 	output, err := run.Output()
 	if err != nil {

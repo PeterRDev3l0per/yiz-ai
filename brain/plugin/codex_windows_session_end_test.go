@@ -66,7 +66,7 @@ func TestCodexSessionEndHook(t *testing.T) {
 			for _, hook := range group.Hooks {
 				if strings.Contains(hook.Command, "session-stop") || strings.Contains(hook.Command, "session-end") ||
 					strings.Contains(hook.CommandWindows, "session-stop") || strings.Contains(hook.CommandWindows, "session-end") {
-					t.Fatalf("Stop must not contain an Engram session-closure handler: command=%q commandWindows=%q", hook.Command, hook.CommandWindows)
+					t.Fatalf("Stop must not contain an yiz-brain session-closure handler: command=%q commandWindows=%q", hook.Command, hook.CommandWindows)
 				}
 			}
 		}
@@ -86,7 +86,7 @@ func TestCodexSessionEndHook(t *testing.T) {
 			t.Fatalf("read Windows session-end adapter: %v", err)
 		}
 		content := string(data)
-		for _, required := range []string{"[Console]::In.ReadToEnd()", "engram hook codex-session-end", "*> $null", "exit 0"} {
+		for _, required := range []string{"[Console]::In.ReadToEnd()", "yiz-brain hook codex-session-end", "*> $null", "exit 0"} {
 			if !strings.Contains(content, required) {
 				t.Errorf("Windows session-end adapter must contain %q", required)
 			}
@@ -97,7 +97,7 @@ func TestCodexSessionEndHook(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read Unix session-end adapter: %v", err)
 		}
-		if !strings.Contains(string(shellData), "engram hook codex-session-end >/dev/null 2>&1") {
+		if !strings.Contains(string(shellData), "yiz-brain hook codex-session-end >/dev/null 2>&1") {
 			t.Error("Unix adapter must delegate bounded closure with detached output")
 		}
 	})
@@ -297,7 +297,7 @@ func tracedSessionEndAdapter(t *testing.T, source []byte) string {
 	text := marker("entry") + "\n" + string(source)
 	for _, point := range []struct{ anchor, before, after string }{
 		{"$rawInput = [Console]::In.ReadToEnd()", "stdin-read", "stdin-consumed"},
-		{"$rawInput | & engram hook codex-session-end *> $null", "cli-call", "cli-return"},
+		{"$rawInput | & yiz-brain hook codex-session-end *> $null", "cli-call", "cli-return"},
 	} {
 		if strings.Count(text, point.anchor) != 1 {
 			t.Fatalf("SessionEnd trace anchor %q must occur exactly once", point.anchor)
@@ -339,10 +339,10 @@ func codexWindowsEndEnv(t *testing.T, port string) []string {
 	binary := buildCodexFixtureCLI(t)
 	root := t.TempDir()
 	env := append([]string{}, os.Environ()...)
-	for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "CURL_HOME", "CODEX_HOME", "ENGRAM_DATA_DIR", "TMPDIR", "TMP", "TEMP"} {
+	for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "CURL_HOME", "CODEX_HOME", "YIZ_BRAIN_DATA_DIR", "TMPDIR", "TMP", "TEMP"} {
 		env = append(env, key+"="+root)
 	}
-	return append(env, "PATH="+filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"), "ENGRAM_URL=", "ENGRAM_SOCKET=", "ENGRAM_PORT="+port)
+	return append(env, "PATH="+filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"), "YIZ_BRAIN_URL=", "YIZ_BRAIN_SOCKET=", "YIZ_BRAIN_PORT="+port)
 }
 
 func runCodexWindowsSessionEnd(t *testing.T, adapterPath, input string, port *string) (string, string, int) {
@@ -360,12 +360,12 @@ func runCodexWindowsPowerShell(t *testing.T, adapterPath, input string, port *st
 	t.Helper()
 	preparedEnv := make([]string, 0, len(os.Environ())+1)
 	for _, env := range os.Environ() {
-		if !strings.HasPrefix(strings.ToUpper(env), "ENGRAM_PORT=") {
+		if !strings.HasPrefix(strings.ToUpper(env), "YIZ_BRAIN_PORT=") {
 			preparedEnv = append(preparedEnv, env)
 		}
 	}
 	if port != nil {
-		preparedEnv = append(preparedEnv, "ENGRAM_PORT="+*port)
+		preparedEnv = append(preparedEnv, "YIZ_BRAIN_PORT="+*port)
 		if strings.HasSuffix(adapterPath, "session-end.ps1") {
 			preparedEnv = codexWindowsEndEnv(t, *port)
 		}

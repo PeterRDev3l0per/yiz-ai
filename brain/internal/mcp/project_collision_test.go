@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -21,7 +21,7 @@ func TestMCPImplicitGitProjectCollisionAdvisory(t *testing.T) {
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_COUNT", "0")
 	t.Setenv("GIT_CEILING_DIRECTORIES", root)
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	git := func(dir string, args ...string) {
 		t.Helper()
 		if data, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
@@ -46,7 +46,7 @@ func TestMCPImplicitGitProjectCollisionAdvisory(t *testing.T) {
 	const label = "customer-solution"
 
 	configured := checkout("configured")
-	config := filepath.Join(configured, ".engram")
+	config := filepath.Join(configured, ".yiz-brain")
 	if err := os.Mkdir(config, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestMCPImplicitGitProjectCollisionAdvisory(t *testing.T) {
 					t.Fatal(err)
 				}
 				if response.Project != label || strings.Contains(response.Warning, "another Git checkout") != wantWarning ||
-					(wantWarning && !strings.Contains(response.Warning, "engram init <distinct-name>")) {
+					(wantWarning && !strings.Contains(response.Warning, "yiz-brain init <distinct-name>")) {
 					t.Fatalf("unexpected response %+v, want collision advisory=%v", response, wantWarning)
 				}
 				return response.Warning

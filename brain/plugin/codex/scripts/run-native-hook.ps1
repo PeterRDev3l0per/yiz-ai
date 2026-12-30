@@ -20,7 +20,7 @@ try {
 
     $configPath = Join-Path $codexHome 'config.toml'
     if (-not [System.IO.File]::Exists($configPath)) { exit 0 }
-    $marker = '# engram-windows-hook-command-v1: '
+    $marker = '# yiz-brain-windows-hook-command-v1: '
     $reader = [System.IO.File]::OpenText($configPath)
     try {
         $firstLine = $reader.ReadLine()

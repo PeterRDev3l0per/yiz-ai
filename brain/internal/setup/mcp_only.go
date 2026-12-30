@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	engrammcp "github.com/Gentleman-Programming/engram/v3/internal/mcp"
+	yizBrainmcp "github.com/PeterRDev3l0per/yiz-ai/brain/internal/mcp"
 	"github.com/pelletier/go-toml/v2"
 )
 
@@ -16,19 +16,19 @@ const coreMCPFlag = "--tools=core"
 
 var writeMCPOnlyTemp = func(file *os.File, data []byte) (int, error) { return file.Write(data) }
 
-// EnsureMCPOnly registers Engram without running the agent installer.
+// EnsureMCPOnly registers yiz-brain without running the agent installer.
 func EnsureMCPOnly(agent string) (string, error) {
 	switch agent {
 	case "claude-code":
 		return ensureClaudeCodeMCPOnly(runCommand)
 	case "codex":
-		command, err := codexEngramCommand()
+		command, err := codexYizBrainCommand()
 		if err != nil {
 			return "", err
 		}
 		return ensureCodexMCPOnly(codexConfigPath(), command)
 	case "opencode":
-		command, err := resolveAbsoluteEngramCommand()
+		command, err := resolveAbsoluteYizBrainCommand()
 		if err != nil {
 			return "", err
 		}
@@ -39,14 +39,14 @@ func EnsureMCPOnly(agent string) (string, error) {
 }
 
 func retainedMCP(command, expected string, args []string) (string, error) {
-	if (command != expected && command != "engram") || len(args) == 0 || args[0] != "mcp" {
-		return "", fmt.Errorf("expected a local Engram stdio command")
+	if (command != expected && command != "yiz-brain") || len(args) == 0 || args[0] != "mcp" {
+		return "", fmt.Errorf("expected a local yiz-brain stdio command")
 	}
 	selection := ""
 	for i := 1; i < len(args); i++ {
 		flag, value, assigned := strings.Cut(args[i], "=")
 		if flag != "--tools" && flag != "--project" {
-			return "", fmt.Errorf("unrecognized Engram MCP argument %q", args[i])
+			return "", fmt.Errorf("unrecognized yiz-brain MCP argument %q", args[i])
 		}
 		if !assigned {
 			i++
@@ -69,15 +69,15 @@ func retainedMCP(command, expected string, args []string) (string, error) {
 	} else {
 		selection = "standalone defaults"
 	}
-	return fmt.Sprintf("Retained existing Engram MCP registration (%s).", selection), nil
+	return fmt.Sprintf("Retained existing yiz-brain MCP registration (%s).", selection), nil
 }
 
 func validateMCPToolSelection(selection string) error {
 	if strings.TrimSpace(selection) == "" {
-		return fmt.Errorf("empty Engram MCP tool selection")
+		return fmt.Errorf("empty yiz-brain MCP tool selection")
 	}
 	known := make(map[string]bool)
-	for _, profile := range engrammcp.Profiles {
+	for _, profile := range yizBrainmcp.Profiles {
 		for tool := range profile {
 			known[tool] = true
 		}
@@ -93,16 +93,16 @@ func validateMCPToolSelection(selection string) error {
 		if name == "" {
 			continue
 		}
-		if _, profile := engrammcp.Profiles[name]; profile || known[name] {
+		if _, profile := yizBrainmcp.Profiles[name]; profile || known[name] {
 			continue
 		}
-		return fmt.Errorf("unknown Engram MCP tool or profile %q", name)
+		return fmt.Errorf("unknown yiz-brain MCP tool or profile %q", name)
 	}
 	return nil
 }
 
 func mcpOnlyConflict(path string, err error) (string, error) {
-	return "", fmt.Errorf("engram MCP registration in %s: %w; review the configuration manually", path, err)
+	return "", fmt.Errorf("yiz-brain MCP registration in %s: %w; review the configuration manually", path, err)
 }
 
 func writeMCPOnly(path string, data []byte) (string, error) {
@@ -123,7 +123,7 @@ func writeMCPOnly(path string, data []byte) (string, error) {
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}
-	temp, err := os.CreateTemp(filepath.Dir(path), ".engram-mcp-*")
+	temp, err := os.CreateTemp(filepath.Dir(path), ".yiz-brain-mcp-*")
 	if err != nil {
 		return "", err
 	}
@@ -149,12 +149,12 @@ func writeMCPOnly(path string, data []byte) (string, error) {
 	if err := os.Rename(tempPath, path); err != nil {
 		return "", err
 	}
-	return "Registered Engram MCP with the core profile.", nil
+	return "Registered yiz-brain MCP with the core profile.", nil
 }
 
 func ensureCodexMCPOnly(path, command string) (string, error) {
 	if !isAbsoluteCodexCommand(command) {
-		return "", fmt.Errorf("resolve absolute Engram command: %q", command)
+		return "", fmt.Errorf("resolve absolute yiz-brain command: %q", command)
 	}
 	data, err := readFileFn(path)
 	if err != nil && !os.IsNotExist(err) {
@@ -167,10 +167,10 @@ func ensureCodexMCPOnly(path, command string) (string, error) {
 	if err := toml.Unmarshal([]byte(content), &cfg); err != nil {
 		return mcpOnlyConflict(path, err)
 	}
-	if existing, ok := cfg.Servers["engram"]; ok {
+	if existing, ok := cfg.Servers["yiz-brain"]; ok {
 		fields, ok := existing.(map[string]any)
 		if !ok {
-			return mcpOnlyConflict(path, fmt.Errorf("expected an Engram table"))
+			return mcpOnlyConflict(path, fmt.Errorf("expected a yiz-brain table"))
 		}
 		if err := validateStdioFields(fields); err != nil {
 			return mcpOnlyConflict(path, err)
@@ -187,7 +187,7 @@ func ensureCodexMCPOnly(path, command string) (string, error) {
 		return message, nil
 	}
 	eol := codexLineEnding(content)
-	block := formatCodexEngramBlock(command, coreMCPFlag)
+	block := formatCodexYizBrainBlock(command, coreMCPFlag)
 	updated, err := insertCodexMCPOnlyEntry(content, command, block, eol)
 	if err != nil {
 		return mcpOnlyConflict(path, err)
@@ -231,7 +231,7 @@ func insertCodexMCPOnlyEntry(content, command, block, eol string) (string, error
 			valueStart++
 		}
 		if valueStart >= span.codeEnd || content[valueStart] != '{' {
-			return "", fmt.Errorf("unsupported mcp_servers value; use [mcp_servers.engram]")
+			return "", fmt.Errorf("unsupported mcp_servers value; use [mcp_servers.yiz-brain]")
 		}
 		close, depth := -1, 1
 		for i := valueStart + 1; i < span.codeEnd; {
@@ -266,7 +266,7 @@ func insertCodexMCPOnlyEntry(content, command, block, eol string) (string, error
 		if strings.TrimSpace(content[valueStart+1:close]) != "" {
 			separator = ", "
 		}
-		return content[:close] + separator + `"engram" = { ` + entry + " }" + content[close:], nil
+		return content[:close] + separator + `"yiz-brain" = { ` + entry + " }" + content[close:], nil
 	}
 	return content + eol + strings.ReplaceAll(block, "\n", eol) + eol, nil
 }
@@ -274,13 +274,13 @@ func insertCodexMCPOnlyEntry(content, command, block, eol string) (string, error
 func stringMCPArgs(value any) ([]string, error) {
 	values, ok := value.([]any)
 	if !ok {
-		return nil, fmt.Errorf("expected a string array for Engram arguments")
+		return nil, fmt.Errorf("expected a string array for yiz-brain arguments")
 	}
 	args := make([]string, 0, len(values))
 	for _, item := range values {
 		arg, ok := item.(string)
 		if !ok {
-			return nil, fmt.Errorf("expected a string for each Engram argument")
+			return nil, fmt.Errorf("expected a string for each yiz-brain argument")
 		}
 		args = append(args, arg)
 	}
@@ -289,20 +289,20 @@ func stringMCPArgs(value any) ([]string, error) {
 
 func validateStdioFields(fields map[string]any) error {
 	if value, exists := fields["enabled"]; exists && value != true {
-		return fmt.Errorf("engram server is disabled or has an invalid enabled setting")
+		return fmt.Errorf("yiz-brain server is disabled or has an invalid enabled setting")
 	}
 	if _, exists := fields["url"]; exists {
-		return fmt.Errorf("engram server has a remote URL")
+		return fmt.Errorf("yiz-brain server has a remote URL")
 	}
 	if value, exists := fields["type"]; exists && value != "stdio" {
-		return fmt.Errorf("engram server is not stdio")
+		return fmt.Errorf("yiz-brain server is not stdio")
 	}
 	return nil
 }
 
 func ensureOpenCodeMCPOnly(path, command string) (string, error) {
 	if !filepath.IsAbs(command) {
-		return "", fmt.Errorf("resolve absolute Engram command: %q", command)
+		return "", fmt.Errorf("resolve absolute yiz-brain command: %q", command)
 	}
 	data, err := readFileFn(path)
 	if os.IsNotExist(err) {
@@ -324,8 +324,8 @@ func ensureOpenCodeMCPOnly(path, command string) (string, error) {
 	if block, ok := root.members["mcp"]; ok {
 		target, prefix, suffix = block, "", ""
 		if servers, ok := block.members["servers"]; ok {
-			if _, conflict := block.members["engram"]; conflict {
-				return mcpOnlyConflict(path, fmt.Errorf("engram entry appears alongside nested MCP servers"))
+			if _, conflict := block.members["yiz-brain"]; conflict {
+				return mcpOnlyConflict(path, fmt.Errorf("yiz-brain entry appears alongside nested MCP servers"))
 			}
 			target = servers
 		}
@@ -333,17 +333,17 @@ func ensureOpenCodeMCPOnly(path, command string) (string, error) {
 	if target.members == nil {
 		return mcpOnlyConflict(path, fmt.Errorf("expected an MCP object"))
 	}
-	if entry, ok := target.members["engram"]; ok && target != root {
+	if entry, ok := target.members["yiz-brain"]; ok && target != root {
 		local, _ := jsoncString(payload, entry.members["type"])
 		args := entry.members["command"]
 		if local != "local" || entry.members["url"] != nil || args == nil || len(args.values) == 0 {
-			return mcpOnlyConflict(path, fmt.Errorf("expected a local Engram command array"))
+			return mcpOnlyConflict(path, fmt.Errorf("expected a local yiz-brain command array"))
 		}
 		if enabled := entry.members["enabled"]; enabled != nil && !enabled.isTrue {
-			return mcpOnlyConflict(path, fmt.Errorf("engram server is disabled or has an invalid enabled setting"))
+			return mcpOnlyConflict(path, fmt.Errorf("yiz-brain server is disabled or has an invalid enabled setting"))
 		}
 		if disabled := entry.members["disabled"]; disabled != nil && disabled.isTrue {
-			return mcpOnlyConflict(path, fmt.Errorf("engram server is disabled"))
+			return mcpOnlyConflict(path, fmt.Errorf("yiz-brain server is disabled"))
 		}
 		values := make([]string, 0, len(args.values))
 		for _, value := range args.values {
@@ -363,7 +363,7 @@ func ensureOpenCodeMCPOnly(path, command string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	output := insertJSONCMember(payload, target, []byte(prefix+`"engram":`+string(entry)+suffix))
+	output := insertJSONCMember(payload, target, []byte(prefix+`"yiz-brain":`+string(entry)+suffix))
 	return writeMCPOnly(path, append(data[:len(data)-len(payload):len(data)-len(payload)], output...))
 }
 
@@ -387,8 +387,8 @@ func inspectClaudeMCPOnly(path string) (map[string]any, error) {
 	}
 	if disabled, ok := config["disabledMcpServers"].([]any); ok {
 		for _, name := range disabled {
-			if name == "engram" {
-				return nil, fmt.Errorf("engram server is disabled")
+			if name == "yiz-brain" {
+				return nil, fmt.Errorf("yiz-brain server is disabled")
 			}
 		}
 	}
@@ -400,19 +400,19 @@ func inspectClaudeMCPOnly(path string) (map[string]any, error) {
 	if !ok {
 		return nil, fmt.Errorf("expected mcpServers to be an object")
 	}
-	raw, exists = servers["engram"]
+	raw, exists = servers["yiz-brain"]
 	if !exists {
 		return nil, nil
 	}
 	fields, ok := raw.(map[string]any)
 	if !ok {
-		return nil, fmt.Errorf("expected mcpServers.engram to be an object")
+		return nil, fmt.Errorf("expected mcpServers.yiz-brain to be an object")
 	}
 	return fields, validateStdioFields(fields)
 }
 
 func ensureClaudeCodeMCPOnly(run claudeSetupRunner) (string, error) {
-	command, err := resolveAbsoluteEngramCommand()
+	command, err := resolveAbsoluteYizBrainCommand()
 	if err != nil {
 		return "", err
 	}
@@ -440,7 +440,7 @@ func ensureClaudeCodeMCPOnly(run claudeSetupRunner) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("locate claude CLI: %w", err)
 	}
-	if _, err := run(claude, "mcp", "add", "--transport", "stdio", "--scope", "user", "engram", "--", command, "mcp", coreMCPFlag); err != nil {
+	if _, err := run(claude, "mcp", "add", "--transport", "stdio", "--scope", "user", "yiz-brain", "--", command, "mcp", coreMCPFlag); err != nil {
 		return "", fmt.Errorf("claude MCP add: %w", err)
 	}
 	fields, err = inspectClaudeMCPOnly(path)
@@ -451,5 +451,5 @@ func ensureClaudeCodeMCPOnly(run claudeSetupRunner) (string, error) {
 	if err != nil || fields["command"] != command || len(args) != 2 || args[0] != "mcp" || args[1] != coreMCPFlag {
 		return mcpOnlyConflict(path, fmt.Errorf("claude CLI did not write the expected core stdio entry"))
 	}
-	return "Registered Engram MCP with the core profile.", nil
+	return "Registered yiz-brain MCP with the core profile.", nil
 }

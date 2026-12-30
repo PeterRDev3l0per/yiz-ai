@@ -61,12 +61,12 @@ func TestCodexWindowsNativeUserPromptAdapterContract(t *testing.T) {
 		t.Fatalf("read native hook adapter: %v", err)
 	}
 	content := string(source)
-	for _, token := range []string{"CODEX_HOME", "USERPROFILE", "config.toml", "ReadLine()", "# engram-windows-hook-command-v1: ", "ConvertFrom-Json", "hook codex-user-prompt-submit", "[System.IO.Path]::IsPathRooted", "[System.IO.File]::Exists", "exit $LASTEXITCODE"} {
+	for _, token := range []string{"CODEX_HOME", "USERPROFILE", "config.toml", "ReadLine()", "# yiz-brain-windows-hook-command-v1: ", "ConvertFrom-Json", "hook codex-user-prompt-submit", "[System.IO.Path]::IsPathRooted", "[System.IO.File]::Exists", "exit $LASTEXITCODE"} {
 		if !strings.Contains(content, token) {
 			t.Errorf("native hook adapter must contain %q", token)
 		}
 	}
-	for _, token := range []string{"mcp_servers", "[regex]", "Get-Command", "LookPath", "PATHEXT", "where.exe", "Start-Process", "engram.exe", "engram.cmd", "engram.bat"} {
+	for _, token := range []string{"mcp_servers", "[regex]", "Get-Command", "LookPath", "PATHEXT", "where.exe", "Start-Process", "yiz-brain.exe", "yiz-brain.cmd", "yiz-brain.bat"} {
 		if strings.Contains(strings.ToLower(content), strings.ToLower(token)) {
 			t.Errorf("native hook adapter must not contain runtime discovery token %q", token)
 		}
@@ -226,7 +226,7 @@ func main() { _, _ = io.Copy(os.Stdout, os.Stdin); os.Exit(23) }
 			if err := os.MkdirAll(tt.configDir, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(tt.configDir, "config.toml"), []byte(codexWindowsHookMarker(pinned)+"\n[mcp_servers.engram]\ncommand = \"ignored.exe\""), 0o600); err != nil {
+			if err := os.WriteFile(filepath.Join(tt.configDir, "config.toml"), []byte(codexWindowsHookMarker(pinned)+"\n[mcp_servers.yiz-brain]\ncommand = \"ignored.exe\""), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			stdout, stderr, code := runCodexNativeManifestCommand(t, codexNativeAdapter(t, root), input, appData, "0", t.TempDir(), t.TempDir(), tt.env)
@@ -242,16 +242,16 @@ func TestCodexWindowsNativeUserPromptTrustedPinForwardsInputAndMeetsTimingBudget
 		t.Skip("builds and executes the native hook command")
 	}
 	root, appData := repoRoot(t), t.TempDir()
-	trusted := buildCodexWindowsEngram(t, filepath.Join(t.TempDir(), "trusted binary with spaces", "engram.exe"))
-	writeCodexWindowsConfig(t, appData, codexWindowsHookMarker(trusted)+"\n# engram-windows-hook-command-v1: \"C:\\\\later-spoof.exe\"\n[mcp_servers.engram]\ncommand = \"ignored.exe\"\nargs = [\"mcp\"]\n")
+	trusted := buildCodexWindowsYizBrain(t, filepath.Join(t.TempDir(), "trusted binary with spaces", "yiz-brain.exe"))
+	writeCodexWindowsConfig(t, appData, codexWindowsHookMarker(trusted)+"\n# yiz-brain-windows-hook-command-v1: \"C:\\\\later-spoof.exe\"\n[mcp_servers.yiz-brain]\ncommand = \"ignored.exe\"\nargs = [\"mcp\"]\n")
 
 	var posts atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/health":
-			_, _ = io.WriteString(w, `{"status":"ok","service":"engram","capabilities":{"runtime_session_resolution":true}}`)
+			_, _ = io.WriteString(w, `{"status":"ok","service":"yiz-brain","capabilities":{"runtime_session_resolution":true}}`)
 		case "/project/current":
-			_, _ = io.WriteString(w, `{"project":"engram","project_source":"git_root"}`)
+			_, _ = io.WriteString(w, `{"project":"yiz-brain","project_source":"git_root"}`)
 		case "/sessions":
 			t.Error("native prompt must not register a session")
 			http.Error(w, "no registration", http.StatusConflict)
@@ -313,7 +313,7 @@ func TestCodexWindowsNativeUserPromptTrustedPinForwardsInputAndMeetsTimingBudget
 	if posts.Load() != 26 {
 		t.Fatalf("prompt posts=%d, want 26 posts", posts.Load())
 	}
-	if os.Getenv("ENGRAM_TIMING_TESTS") == "1" && (firstP95 >= 1500*time.Millisecond || subsequentP95 >= 1500*time.Millisecond) {
+	if os.Getenv("YIZ_BRAIN_TIMING_TESTS") == "1" && (firstP95 >= 1500*time.Millisecond || subsequentP95 >= 1500*time.Millisecond) {
 		t.Fatalf("p95 first=%s subsequent=%s, want both <1.5s", firstP95, subsequentP95)
 	}
 }
@@ -323,8 +323,8 @@ func TestCodexWindowsNativeUserPromptIgnoresInterpreterAndBinaryHijacks(t *testi
 		t.Skip("builds and executes hostile executable fixtures")
 	}
 	root, appData := repoRoot(t), t.TempDir()
-	trusted := buildCodexWindowsEngram(t, filepath.Join(t.TempDir(), "trusted binary with spaces", "engram.exe"))
-	writeCodexWindowsConfig(t, appData, codexWindowsHookMarker(trusted)+"\n[mcp_servers.engram]\ncommand = \"ignored.exe\"\n")
+	trusted := buildCodexWindowsYizBrain(t, filepath.Join(t.TempDir(), "trusted binary with spaces", "yiz-brain.exe"))
+	writeCodexWindowsConfig(t, appData, codexWindowsHookMarker(trusted)+"\n[mcp_servers.yiz-brain]\ncommand = \"ignored.exe\"\n")
 
 	marker := filepath.Join(t.TempDir(), "hijack-marker")
 	fake := buildCodexWindowsProgram(t, `package main
@@ -332,10 +332,10 @@ import "os"
 func main() { _ = os.WriteFile(os.Getenv("FAKE_HIJACK_MARKER"), []byte("hijacked"), 0600) }
 `)
 	cwd, hostilePath := t.TempDir(), t.TempDir()
-	for _, path := range []string{filepath.Join(cwd, "powershell.exe"), filepath.Join(cwd, "engram.exe"), filepath.Join(hostilePath, "powershell.exe"), filepath.Join(hostilePath, "engram.exe")} {
+	for _, path := range []string{filepath.Join(cwd, "powershell.exe"), filepath.Join(cwd, "yiz-brain.exe"), filepath.Join(hostilePath, "powershell.exe"), filepath.Join(hostilePath, "yiz-brain.exe")} {
 		copyCodexWindowsFile(t, fake, path)
 	}
-	for _, name := range []string{"engram.cmd", "engram.bat"} {
+	for _, name := range []string{"yiz-brain.cmd", "yiz-brain.bat"} {
 		if err := os.WriteFile(filepath.Join(cwd, name), []byte("@echo hijacked\r\n"), 0o600); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
@@ -367,17 +367,17 @@ func TestCodexWindowsNativeUserPromptInvalidPinsFailOpenSilently(t *testing.T) {
 	}
 	root, appData := repoRoot(t), t.TempDir()
 	command, missing, stale := codexNativeAdapter(t, root), filepath.Join(appData, "codex", "config.toml"), filepath.Join(t.TempDir(), "missing.exe")
-	const marker = "# engram-windows-hook-command-v1: "
+	const marker = "# yiz-brain-windows-hook-command-v1: "
 	cases := []struct {
 		name, content string
 	}{
 		{name: "missing config"},
-		{name: "no marker", content: "[mcp_servers.engram]\ncommand = \"ignored.exe\""},
-		{name: "displaced marker", content: "[mcp_servers.engram]\n" + marker + strconv.Quote(stale)},
+		{name: "no marker", content: "[mcp_servers.yiz-brain]\ncommand = \"ignored.exe\""},
+		{name: "displaced marker", content: "[mcp_servers.yiz-brain]\n" + marker + strconv.Quote(stale)},
 		{name: "malformed JSON", content: marker + "\"C:\\\\broken"},
 		{name: "non-string JSON", content: marker + "42"},
-		{name: "relative executable", content: marker + "\"engram.exe\""},
-		{name: "wrong extension", content: marker + "\"C:\\\\safe\\\\engram.cmd\""},
+		{name: "relative executable", content: marker + "\"yiz-brain.exe\""},
+		{name: "wrong extension", content: marker + "\"C:\\\\safe\\\\yiz-brain.cmd\""},
 		{name: "stale executable", content: codexWindowsHookMarker(stale)},
 	}
 	for _, tt := range cases {
@@ -397,7 +397,7 @@ func TestCodexWindowsNativeUserPromptInvalidPinsFailOpenSilently(t *testing.T) {
 }
 
 func codexWindowsHookMarker(command string) string {
-	return "# engram-windows-hook-command-v1: " + strconv.Quote(command)
+	return "# yiz-brain-windows-hook-command-v1: " + strconv.Quote(command)
 }
 
 func codexNativeAdapter(t *testing.T, root string) string {
@@ -439,7 +439,7 @@ func codexWindowsUserPromptCommand(t *testing.T, root string) string {
 	return ""
 }
 
-func TestCodexWindowsEngramPrivateCopyReused(t *testing.T) {
+func TestCodexWindowsYizBrainPrivateCopyReused(t *testing.T) {
 	cachedCLI := buildCodexFixtureCLI(t)
 	want, err := os.ReadFile(cachedCLI)
 	if err != nil {
@@ -456,7 +456,7 @@ func TestCodexWindowsEngramPrivateCopyReused(t *testing.T) {
 	t.Chdir(cwd)
 	t.Setenv("PATH", noGo)
 	t.Setenv("CODEX_HOME", private)
-	t.Setenv("ENGRAM_DATA_DIR", private)
+	t.Setenv("YIZ_BRAIN_DATA_DIR", private)
 	if _, err := exec.LookPath("go"); err == nil {
 		t.Fatal("empty private PATH unexpectedly resolves go")
 	}
@@ -464,8 +464,8 @@ func TestCodexWindowsEngramPrivateCopyReused(t *testing.T) {
 	for _, name := range []string{"first owner", "second owner"} {
 		t.Run(name, func(t *testing.T) {
 			// Parent-owned destinations must outlive each requesting subtest.
-			target := filepath.Join(private, name, "trusted binary with spaces", "engram.exe")
-			got := buildCodexWindowsEngram(t, target)
+			target := filepath.Join(private, name, "trusted binary with spaces", "yiz-brain.exe")
+			got := buildCodexWindowsYizBrain(t, target)
 			if got != target || !filepath.IsAbs(got) || !strings.Contains(got, " ") || filepath.Ext(got) != ".exe" || got == cachedCLI {
 				t.Fatalf("private executable = %q, want absolute space-containing destination %q distinct from cache %q", got, target, cachedCLI)
 			}
@@ -507,7 +507,7 @@ func TestCodexWindowsEngramPrivateCopyReused(t *testing.T) {
 	}
 }
 
-func buildCodexWindowsEngram(t *testing.T, target string) string {
+func buildCodexWindowsYizBrain(t *testing.T, target string) string {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		t.Fatalf("create binary directory: %v", err)
@@ -562,7 +562,7 @@ func runCodexNativeManifestCommand(t *testing.T, command, input, appData, port, 
 	run.WaitDelay = time.Second
 	run.SysProcAttr = &syscall.SysProcAttr{CmdLine: "/D /S /C \"" + command + "\""}
 	run.Dir, run.Env = cwd, append([]string{}, os.Environ()...)
-	for _, override := range append([]string{"APPDATA=" + appData, "CODEX_HOME=" + filepath.Join(appData, "codex"), "ENGRAM_PORT=" + port, "TEMP=" + stateDir, "TMP=" + stateDir}, envOverrides...) {
+	for _, override := range append([]string{"APPDATA=" + appData, "CODEX_HOME=" + filepath.Join(appData, "codex"), "YIZ_BRAIN_PORT=" + port, "TEMP=" + stateDir, "TMP=" + stateDir}, envOverrides...) {
 		key, _, _ := strings.Cut(override, "=")
 		prefix := strings.ToUpper(key) + "="
 		filtered := run.Env[:0]

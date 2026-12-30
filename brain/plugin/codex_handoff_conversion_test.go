@@ -13,8 +13,8 @@ import (
 )
 
 func TestCodexHandoffConversionFailures(t *testing.T) {
-	const scenarioKey = "ENGRAM_TEST_HANDOFF_CONVERSION_CASE"
-	const converterKey = "ENGRAM_TEST_HANDOFF_CONVERTER"
+	const scenarioKey = "YIZ_BRAIN_TEST_HANDOFF_CONVERSION_CASE"
+	const converterKey = "YIZ_BRAIN_TEST_HANDOFF_CONVERTER"
 	if scenario := os.Getenv(scenarioKey); scenario != "" {
 		got := codexHandoffConvertPaths(t, codexIntentFixture{cygpath: os.Getenv(converterKey)}, []string{scenario})
 		if strings.HasPrefix(scenario, "success") && !reflect.DeepEqual(got, []string{"/one"}) {

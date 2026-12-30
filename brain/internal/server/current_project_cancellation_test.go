@@ -19,24 +19,24 @@ import (
 	"testing"
 	"time"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
-const currentProjectGitFixture = "ENGRAM_TEST_CURRENT_PROJECT_GIT_ADDRESS"
+const currentProjectGitFixture = "YIZ_BRAIN_TEST_CURRENT_PROJECT_GIT_ADDRESS"
 
 func TestHTTPCurrentProjectCancelsActiveGit(t *testing.T) {
 	dir := t.TempDir()
 	installCurrentProjectGitFixture(t, dir)
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 
 	for _, tc := range []struct{ name, project string }{
 		{"Git detection", ""},
 		{"process override org inspection", "operator-project"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ENGRAM_PROJECT", tc.project)
+			t.Setenv("YIZ_BRAIN_PROJECT", tc.project)
 			repo := t.TempDir()
 			if err := os.Mkdir(filepath.Join(repo, ".git"), 0o700); err != nil {
 				t.Fatal(err)
@@ -130,7 +130,7 @@ func TestHTTPSessionRegistrationCancelsActiveGitBeforeWriting(t *testing.T) {
 	dir := t.TempDir()
 	installCurrentProjectGitFixture(t, dir)
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 
 	for _, tc := range []struct {
 		name, storedMode string
@@ -204,7 +204,7 @@ func TestHTTPSessionRegistrationRefreshesCompleteOwnerWithoutGit(t *testing.T) {
 	bin := t.TempDir()
 	installCurrentProjectGitFixture(t, bin)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	gate, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		t.Fatal(err)

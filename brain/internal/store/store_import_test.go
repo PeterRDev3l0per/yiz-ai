@@ -1,6 +1,6 @@
 package store
 
-// Tests for the maintainer-approved engram#1287 boundary: LOCAL import surfaces
+// Tests for the maintainer-approved yiz-brain#1287 boundary: LOCAL import surfaces
 // (direct JSON Import and the local pulled-chunk apply path) accept and preserve
 // blank session directories, while cloud inbound validation stays strict. Each
 // test's doc comment names the RED/GREEN matrix item it covers from the issue.
@@ -19,7 +19,7 @@ import (
 // key explicitly present, even when blank, mirroring the wire format cloud and
 // local peers exchange.
 func sessionUpsertPayloadJSON(id, directory string) string {
-	return fmt.Sprintf(`{"id":%q,"project":"engram","directory":%q}`, id, directory)
+	return fmt.Sprintf(`{"id":%q,"project":"yiz-brain","directory":%q}`, id, directory)
 }
 
 // countSessionDependents returns the number of observations and prompts attached
@@ -44,8 +44,8 @@ func TestImportRoundTripPreservesBlankDirectory(t *testing.T) {
 	result, err := s.Import(&ExportData{
 		Version: currentExportVersion,
 		Sessions: []Session{
-			{ID: "blank-dir-session", Project: "engram", Directory: "", StartedAt: "2026-01-01 00:00:00"},
-			{ID: "whitespace-dir-session", Project: "engram", Directory: "  ", StartedAt: "2026-01-01 00:00:00"},
+			{ID: "blank-dir-session", Project: "yiz-brain", Directory: "", StartedAt: "2026-01-01 00:00:00"},
+			{ID: "whitespace-dir-session", Project: "yiz-brain", Directory: "  ", StartedAt: "2026-01-01 00:00:00"},
 		},
 	})
 	if err != nil {
@@ -145,7 +145,7 @@ func TestBlankDirectorySessionKeepsDependentRecordsAttached(t *testing.T) {
 		s := newTestStore(t)
 		data := &ExportData{
 			Version:      currentExportVersion,
-			Sessions:     []Session{{ID: sessionID, Project: "engram", Directory: "", StartedAt: "2026-01-01 00:00:00"}},
+			Sessions:     []Session{{ID: sessionID, Project: "yiz-brain", Directory: "", StartedAt: "2026-01-01 00:00:00"}},
 			Observations: []Observation{{SyncID: "obs-blank-parent", SessionID: sessionID, Type: "manual", Title: "title", Content: "content", Scope: "project", CreatedAt: "2026-01-01 00:01:00", UpdatedAt: "2026-01-01 00:01:00"}},
 			Prompts:      []Prompt{{SyncID: "prompt-blank-parent", SessionID: sessionID, Content: "hello", CreatedAt: "2026-01-01 00:01:00"}},
 		}
@@ -212,7 +212,7 @@ func TestImportBlankDirectorySessionIsIdempotent(t *testing.T) {
 	s := newTestStore(t)
 	data := &ExportData{
 		Version:  currentExportVersion,
-		Sessions: []Session{{ID: "idempotent-blank", Project: "engram", Directory: "", StartedAt: "2026-01-01 00:00:00"}},
+		Sessions: []Session{{ID: "idempotent-blank", Project: "yiz-brain", Directory: "", StartedAt: "2026-01-01 00:00:00"}},
 	}
 	first, err := s.Import(data)
 	if err != nil {
@@ -247,14 +247,14 @@ func TestImportBlankDirectorySessionIsIdempotent(t *testing.T) {
 func TestBlankDirectorySessionCompletesOnLaterConcreteDirectory(t *testing.T) {
 	t.Run("partial local create then completion", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("completing-session", "engram", " \t "); err != nil {
+		if err := s.CreateSession("completing-session", "yiz-brain", " \t "); err != nil {
 			t.Fatalf("CreateSession blank: %v", err)
 		}
 		partial, err := s.GetSession("completing-session")
 		if err != nil || strings.TrimSpace(partial.Directory) != "" {
 			t.Fatalf("partial session = %+v, %v; want blank directory", partial, err)
 		}
-		if err := s.CreateSession("completing-session", "engram", "/concrete/dir"); err != nil {
+		if err := s.CreateSession("completing-session", "yiz-brain", "/concrete/dir"); err != nil {
 			t.Fatalf("CreateSession concrete: %v", err)
 		}
 		sess, err := s.GetSession("completing-session")
@@ -270,11 +270,11 @@ func TestBlankDirectorySessionCompletesOnLaterConcreteDirectory(t *testing.T) {
 		s := newTestStore(t)
 		if _, err := s.Import(&ExportData{
 			Version:  currentExportVersion,
-			Sessions: []Session{{ID: "imported-completing", Project: "engram", Directory: "", StartedAt: "2026-01-01 00:00:00"}},
+			Sessions: []Session{{ID: "imported-completing", Project: "yiz-brain", Directory: "", StartedAt: "2026-01-01 00:00:00"}},
 		}); err != nil {
 			t.Fatalf("Import blank: %v", err)
 		}
-		if err := s.CreateSession("imported-completing", "engram", "/imported/dir"); err != nil {
+		if err := s.CreateSession("imported-completing", "yiz-brain", "/imported/dir"); err != nil {
 			t.Fatalf("CreateSession concrete over imported blank: %v", err)
 		}
 		sess, err := s.GetSession("imported-completing")
@@ -293,7 +293,7 @@ func TestBlankDirectorySessionCompletesOnLaterConcreteDirectory(t *testing.T) {
 func TestValidatePulledSessionDirectoryStrictRejectsBlankAndMissing(t *testing.T) {
 	t.Run("present but blank", func(t *testing.T) {
 		for _, directory := range []string{`""`, `" \t "`, `null`} {
-			payload := fmt.Sprintf(`{"id":"strict-session","project":"engram","directory":%s}`, directory)
+			payload := fmt.Sprintf(`{"id":"strict-session","project":"yiz-brain","directory":%s}`, directory)
 			err := validatePulledSessionDirectory([]byte(payload))
 			if !errors.Is(err, ErrPulledSessionDirectoryInvalid) {
 				t.Fatalf("directory %s: error = %v, want ErrPulledSessionDirectoryInvalid", directory, err)
@@ -304,7 +304,7 @@ func TestValidatePulledSessionDirectoryStrictRejectsBlankAndMissing(t *testing.T
 		}
 	})
 	t.Run("missing key", func(t *testing.T) {
-		err := validatePulledSessionDirectory([]byte(`{"id":"strict-session","project":"engram"}`))
+		err := validatePulledSessionDirectory([]byte(`{"id":"strict-session","project":"yiz-brain"}`))
 		if !errors.Is(err, ErrPulledSessionDirectoryInvalid) {
 			t.Fatalf("error = %v, want ErrPulledSessionDirectoryInvalid", err)
 		}
@@ -313,7 +313,7 @@ func TestValidatePulledSessionDirectoryStrictRejectsBlankAndMissing(t *testing.T
 		}
 	})
 	t.Run("non-string value stays rejected", func(t *testing.T) {
-		err := validatePulledSessionDirectory([]byte(`{"id":"strict-session","project":"engram","directory":123}`))
+		err := validatePulledSessionDirectory([]byte(`{"id":"strict-session","project":"yiz-brain","directory":123}`))
 		if !errors.Is(err, ErrPulledSessionDirectoryInvalid) {
 			t.Fatalf("error = %v, want ErrPulledSessionDirectoryInvalid", err)
 		}
@@ -322,7 +322,7 @@ func TestValidatePulledSessionDirectoryStrictRejectsBlankAndMissing(t *testing.T
 		}
 	})
 	t.Run("concrete directory still admitted", func(t *testing.T) {
-		if err := validatePulledSessionDirectory([]byte(`{"id":"strict-session","project":"engram","directory":"/real/dir"}`)); err != nil {
+		if err := validatePulledSessionDirectory([]byte(`{"id":"strict-session","project":"yiz-brain","directory":"/real/dir"}`)); err != nil {
 			t.Fatalf("concrete directory rejected: %v", err)
 		}
 	})
@@ -386,7 +386,7 @@ func TestImportValidationRetainsIdentityAndOwnershipChecks(t *testing.T) {
 	t.Run("invalid session id", func(t *testing.T) {
 		_, err := s.Import(&ExportData{
 			Version:  currentExportVersion,
-			Sessions: []Session{{ID: " \t", Project: "engram", Directory: "/tmp/x"}},
+			Sessions: []Session{{ID: " \t", Project: "yiz-brain", Directory: "/tmp/x"}},
 		})
 		if !errors.Is(err, ErrSessionIDRequired) {
 			t.Fatalf("Import blank id error = %v, want ErrSessionIDRequired", err)
@@ -396,7 +396,7 @@ func TestImportValidationRetainsIdentityAndOwnershipChecks(t *testing.T) {
 	t.Run("invalid ownership mode", func(t *testing.T) {
 		_, err := s.Import(&ExportData{
 			Version:  currentExportVersion,
-			Sessions: []Session{{ID: "mode-invalid-session", Project: "engram", Directory: "/tmp/x", OwnershipMode: "exclusive"}},
+			Sessions: []Session{{ID: "mode-invalid-session", Project: "yiz-brain", Directory: "/tmp/x", OwnershipMode: "exclusive"}},
 		})
 		if !errors.Is(err, ErrInvalidSessionOwnershipMode) {
 			t.Fatalf("Import invalid ownership mode error = %v, want ErrInvalidSessionOwnershipMode", err)
@@ -418,7 +418,7 @@ func TestPulledChunkNullDirectoryRejectedLocallyWithoutSideEffects(t *testing.T)
 		Entity:    SyncEntitySession,
 		EntityKey: sessionID,
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"chunk-null-dir-session","project":"engram","directory":null}`,
+		Payload:   `{"id":"chunk-null-dir-session","project":"yiz-brain","directory":null}`,
 	}}
 	err := s.ApplyPulledChunk(LocalChunkTargetKey, "chunk-null-dir-1", mutations)
 	if !errors.Is(err, ErrPulledSessionDirectoryInvalid) {
@@ -453,7 +453,7 @@ func TestPulledChunkMissingDirectoryKeyAppliesLocally(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: sessionID,
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"chunk-missing-dir-key-session","project":"engram"}`,
+		Payload:   `{"id":"chunk-missing-dir-key-session","project":"yiz-brain"}`,
 	}}
 	if err := s.ApplyPulledChunk(LocalChunkTargetKey, "chunk-missing-dir-key-1", mutations); err != nil {
 		t.Fatalf("ApplyPulledChunk with missing directory key: %v", err)
@@ -484,14 +484,14 @@ func TestValidatePulledSessionDirectoryLocalRejectsNullAndNonString(t *testing.T
 		payload string
 		wantErr bool
 	}{
-		{name: "null rejected", payload: `{"id":"s","project":"engram","directory":null}`, wantErr: true},
-		{name: "number rejected", payload: `{"id":"s","project":"engram","directory":42}`, wantErr: true},
-		{name: "array rejected", payload: `{"id":"s","project":"engram","directory":["/a"]}`, wantErr: true},
-		{name: "object rejected", payload: `{"id":"s","project":"engram","directory":{"path":"/a"}}`, wantErr: true},
-		{name: "missing key admitted", payload: `{"id":"s","project":"engram"}`},
-		{name: "blank string admitted", payload: `{"id":"s","project":"engram","directory":""}`},
-		{name: "whitespace string admitted", payload: `{"id":"s","project":"engram","directory":" \t "}`},
-		{name: "concrete string admitted", payload: `{"id":"s","project":"engram","directory":"/real/dir"}`},
+		{name: "null rejected", payload: `{"id":"s","project":"yiz-brain","directory":null}`, wantErr: true},
+		{name: "number rejected", payload: `{"id":"s","project":"yiz-brain","directory":42}`, wantErr: true},
+		{name: "array rejected", payload: `{"id":"s","project":"yiz-brain","directory":["/a"]}`, wantErr: true},
+		{name: "object rejected", payload: `{"id":"s","project":"yiz-brain","directory":{"path":"/a"}}`, wantErr: true},
+		{name: "missing key admitted", payload: `{"id":"s","project":"yiz-brain"}`},
+		{name: "blank string admitted", payload: `{"id":"s","project":"yiz-brain","directory":""}`},
+		{name: "whitespace string admitted", payload: `{"id":"s","project":"yiz-brain","directory":" \t "}`},
+		{name: "concrete string admitted", payload: `{"id":"s","project":"yiz-brain","directory":"/real/dir"}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -516,7 +516,7 @@ func TestValidatePulledSessionDirectoryLocalRejectsNullAndNonString(t *testing.T
 func TestPulledChunkDirectoryCompletionPreservesConcreteValue(t *testing.T) {
 	t.Run("later blank chunk keeps concrete directory", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("preserve-dir", "engram", "/concrete/dir"); err != nil {
+		if err := s.CreateSession("preserve-dir", "yiz-brain", "/concrete/dir"); err != nil {
 			t.Fatalf("seed concrete session: %v", err)
 		}
 		mutations := []SyncMutation{{
@@ -539,7 +539,7 @@ func TestPulledChunkDirectoryCompletionPreservesConcreteValue(t *testing.T) {
 
 	t.Run("blank session adopts concrete directory from chunk", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("complete-dir", "engram", " \t "); err != nil {
+		if err := s.CreateSession("complete-dir", "yiz-brain", " \t "); err != nil {
 			t.Fatalf("seed blank session: %v", err)
 		}
 		mutations := []SyncMutation{{
@@ -602,7 +602,7 @@ func TestExportDataUnmarshalJSONDirectoryAdmission(t *testing.T) {
 		if directoryToken != "" {
 			directory = fmt.Sprintf(`,"directory":%s`, directoryToken)
 		}
-		return fmt.Sprintf(`{"version":%q,"sessions":[{"id":%q,"project":"engram"%s,"started_at":"2026-01-01 00:00:00"}]}`, currentExportVersion, id, directory)
+		return fmt.Sprintf(`{"version":%q,"sessions":[{"id":%q,"project":"yiz-brain"%s,"started_at":"2026-01-01 00:00:00"}]}`, currentExportVersion, id, directory)
 	}
 	tests := []struct {
 		name          string
@@ -648,11 +648,11 @@ func TestExportDataUnmarshalJSONDirectoryAdmission(t *testing.T) {
 
 // The same admission rule proven through the snapshot import flow: a null
 // directory can never reach Store.Import because the decode rejects it, while
-// a blank string decodes and imports exactly as carried (engram#1287 local
+// a blank string decodes and imports exactly as carried (yiz-brain#1287 local
 // partial sessions stay valid).
 func TestImportJSONSnapshotDirectoryAdmission(t *testing.T) {
 	t.Run("null directory rejected before Import", func(t *testing.T) {
-		payload := fmt.Sprintf(`{"version":%q,"sessions":[{"id":"json-null-dir","project":"engram","directory":null,"started_at":"2026-01-01 00:00:00"}]}`, currentExportVersion)
+		payload := fmt.Sprintf(`{"version":%q,"sessions":[{"id":"json-null-dir","project":"yiz-brain","directory":null,"started_at":"2026-01-01 00:00:00"}]}`, currentExportVersion)
 		var data ExportData
 		if err := json.Unmarshal([]byte(payload), &data); err == nil {
 			t.Fatal("snapshot decode accepted a null directory; Import would receive a blank")
@@ -661,7 +661,7 @@ func TestImportJSONSnapshotDirectoryAdmission(t *testing.T) {
 
 	t.Run("blank directory accepted through Import", func(t *testing.T) {
 		s := newTestStore(t)
-		payload := fmt.Sprintf(`{"version":%q,"sessions":[{"id":"json-blank-dir","project":"engram","directory":"","started_at":"2026-01-01 00:00:00"}]}`, currentExportVersion)
+		payload := fmt.Sprintf(`{"version":%q,"sessions":[{"id":"json-blank-dir","project":"yiz-brain","directory":"","started_at":"2026-01-01 00:00:00"}]}`, currentExportVersion)
 		var data ExportData
 		if err := json.Unmarshal([]byte(payload), &data); err != nil {
 			t.Fatalf("snapshot decode: %v", err)
@@ -697,11 +697,11 @@ func TestCloudPulledMutationAcceptsBlankOrMissingDirectory(t *testing.T) {
 		t.Run("accepted "+tc.name, func(t *testing.T) {
 			s := newTestStore(t)
 			// Enrollment makes any outbound journal row for the project observable.
-			if err := s.EnrollProject("engram"); err != nil {
+			if err := s.EnrollProject("yiz-brain"); err != nil {
 				t.Fatal(err)
 			}
 			before := capturePublicRegistrationState(t, s, "legacy-blank")
-			payload := `{"id":"legacy-blank","project":"engram"` + tc.field + `,"started_at":"2025-01-01 00:00:00"}`
+			payload := `{"id":"legacy-blank","project":"yiz-brain"` + tc.field + `,"started_at":"2025-01-01 00:00:00"}`
 			if err := s.ApplyPulledMutation(DefaultSyncTargetKey, SyncMutation{Seq: 1, Entity: SyncEntitySession, EntityKey: "legacy-blank", Op: SyncOpUpsert, Payload: payload}); err != nil {
 				t.Fatalf("ApplyPulledMutation: %v", err)
 			}
@@ -709,7 +709,7 @@ func TestCloudPulledMutationAcceptsBlankOrMissingDirectory(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetSession: %v", err)
 			}
-			if sess.Directory != tc.want || sess.EndedAt != nil || sess.RuntimeLeaseExpiresAt != nil || sess.Project != "engram" || sess.StartedAt != "2025-01-01 00:00:00" {
+			if sess.Directory != tc.want || sess.EndedAt != nil || sess.RuntimeLeaseExpiresAt != nil || sess.Project != "yiz-brain" || sess.StartedAt != "2025-01-01 00:00:00" {
 				t.Fatalf("inert partial session = %#v", sess)
 			}
 			state, err := s.GetSyncState(DefaultSyncTargetKey)
@@ -722,7 +722,7 @@ func TestCloudPulledMutationAcceptsBlankOrMissingDirectory(t *testing.T) {
 				t.Fatalf("accepted pull changed journal or counters: %#v -> %#v", before, accepted)
 			}
 			// The imported row defaults to shared and can never become an isolated satellite.
-			if _, err := s.RegisterIsolatedSession("legacy-blank", "engram", true); !errors.Is(err, ErrSessionIsolationConflict) {
+			if _, err := s.RegisterIsolatedSession("legacy-blank", "yiz-brain", true); !errors.Is(err, ErrSessionIsolationConflict) {
 				t.Fatalf("isolated adoption of imported legacy row: %v", err)
 			}
 			if after, err := s.GetSession("legacy-blank"); err != nil || after.RuntimeLeaseExpiresAt != nil || after.OwnershipMode != sess.OwnershipMode {
@@ -743,7 +743,7 @@ func TestCloudPulledMutationAcceptsBlankOrMissingDirectory(t *testing.T) {
 	} {
 		t.Run("rejected "+tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			payload := `{"id":"legacy-invalid","project":"engram"` + tc.directory + `}`
+			payload := `{"id":"legacy-invalid","project":"yiz-brain"` + tc.directory + `}`
 			// Non-string values already fail the typed payload decode.
 			if err := s.ApplyPulledMutation(DefaultSyncTargetKey, SyncMutation{Seq: 1, Entity: SyncEntitySession, EntityKey: "legacy-invalid", Op: SyncOpUpsert, Payload: payload}); err == nil || (tc.typed && !errors.Is(err, ErrPulledSessionDirectoryInvalid)) {
 				t.Fatalf("error = %v, want a fail-closed rejection", err)
@@ -769,16 +769,16 @@ func TestCloudPulledMutationAcceptsBlankOrMissingDirectory(t *testing.T) {
 // which is the pre-existing pulled-upsert behavior this change does not alter.
 func TestCloudPulledBlankDirectoryPreservesExistingSession(t *testing.T) {
 	for _, mode := range []string{SessionOwnershipShared, SessionOwnershipProjectOwned} {
-		for _, incoming := range []string{"engram", "other"} {
+		for _, incoming := range []string{"yiz-brain", "other"} {
 			for _, field := range []string{`,"directory":""`, ``} {
 				t.Run(fmt.Sprintf("%s/incoming=%s/field=%q", mode, incoming, field), func(t *testing.T) {
 					s := newTestStore(t)
-					for _, project := range []string{"engram", "other"} {
+					for _, project := range []string{"yiz-brain", "other"} {
 						if err := s.EnrollProject(project); err != nil {
 							t.Fatal(err)
 						}
 					}
-					if err := s.StartSessionWithOwnershipMode("existing", "engram", "/repos/engram", mode); err != nil {
+					if err := s.StartSessionWithOwnershipMode("existing", "yiz-brain", "/repos/yiz-brain", mode); err != nil {
 						t.Fatal(err)
 					}
 					before := capturePublicRegistrationState(t, s, "existing")
@@ -827,10 +827,10 @@ func TestCloudPulledBlankDirectoryPreservesExistingSession(t *testing.T) {
 func TestCloudPulledChunkBlankDirectoryStaysStrict(t *testing.T) {
 	s := newTestStore(t)
 	mutations := []SyncMutation{
-		{Entity: SyncEntitySession, EntityKey: "chunk-valid", Op: SyncOpUpsert, Payload: `{"id":"chunk-valid","project":"engram","directory":"/repos/engram"}`},
-		{Entity: SyncEntitySession, EntityKey: "chunk-blank", Op: SyncOpUpsert, Payload: `{"id":"chunk-blank","project":"engram","directory":""}`},
+		{Entity: SyncEntitySession, EntityKey: "chunk-valid", Op: SyncOpUpsert, Payload: `{"id":"chunk-valid","project":"yiz-brain","directory":"/repos/yiz-brain"}`},
+		{Entity: SyncEntitySession, EntityKey: "chunk-blank", Op: SyncOpUpsert, Payload: `{"id":"chunk-blank","project":"yiz-brain","directory":""}`},
 	}
-	if err := s.ApplyPulledChunkForDomain("cloud:engram", "chunk-blank-1", mutations, true); !errors.Is(err, ErrPulledSessionDirectoryInvalid) {
+	if err := s.ApplyPulledChunkForDomain("cloud:yiz-brain", "chunk-blank-1", mutations, true); !errors.Is(err, ErrPulledSessionDirectoryInvalid) {
 		t.Fatalf("error = %v, want ErrPulledSessionDirectoryInvalid", err)
 	}
 	for _, id := range []string{"chunk-valid", "chunk-blank"} {
@@ -838,7 +838,7 @@ func TestCloudPulledChunkBlankDirectoryStaysStrict(t *testing.T) {
 			t.Fatalf("session %s persisted from a rejected chunk: %v", id, err)
 		}
 	}
-	synced, err := s.GetSyncedChunksForTarget("cloud:engram")
+	synced, err := s.GetSyncedChunksForTarget("cloud:yiz-brain")
 	if err != nil || synced["chunk-blank-1"] {
 		t.Fatalf("rejected chunk recorded: %v, %v", synced, err)
 	}

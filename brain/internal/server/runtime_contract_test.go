@@ -36,7 +36,7 @@ func TestRuntimeContractEndpoint(t *testing.T) {
 		t.Fatalf("runtime contract status = %d, want 200", code)
 	}
 	for key, want := range map[string]string{
-		"contract_id": "engram.pi-http-runtime/v1",
+		"contract_id": "yiz-brain.pi-http-runtime/v1",
 		"status":      "pi-http-server-contract",
 		"instance_id": st.InstanceID(),
 	} {
@@ -85,7 +85,7 @@ func TestRuntimeContractEndpoint(t *testing.T) {
 }
 
 func TestRuntimeContractAuthAndMethod(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "configured-runtime-test-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "configured-runtime-test-token")
 	st := newServerTestStore(t)
 	srv := New(st, 0)
 	request := func(server *Server, method, path, bearer string) *httptest.ResponseRecorder {
@@ -114,7 +114,7 @@ func TestRuntimeContractAuthAndMethod(t *testing.T) {
 	owned.SetSessionOwnedToken("owned-runtime-test-token")
 	for _, token := range []string{"", "incorrect-runtime-test-token"} {
 		w := request(owned, "GET", "/runtime-contract", token)
-		if w.Code != 401 || w.Header().Get("WWW-Authenticate") != `Bearer realm="engram"` {
+		if w.Code != 401 || w.Header().Get("WWW-Authenticate") != `Bearer realm="yiz-brain"` {
 			t.Errorf("owned qualification auth=%d headers=%v", w.Code, w.Header())
 		}
 	}

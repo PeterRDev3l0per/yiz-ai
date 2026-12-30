@@ -10,7 +10,7 @@ import (
 )
 
 func TestFreshMigrationCreatesFTSTablesOnce(t *testing.T) {
-	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "engram.db"))
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "yiz-brain.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestMigrateFTSBootstrapsBeforeLegacySessionUpdates(t *testing.T) {
 			DROP TRIGGER prompt_fts_update_insert;
 			DROP TABLE observations_fts;
 			DROP TABLE prompts_fts;
-			INSERT INTO sessions(id, project, directory) VALUES ('legacy-fts-bootstrap', 'engram', '/tmp/engram');
+			INSERT INTO sessions(id, project, directory) VALUES ('legacy-fts-bootstrap', 'yiz-brain', '/tmp/yiz-brain');
 			CREATE TRIGGER legacy_session_fts AFTER UPDATE OF ownership_mode ON sessions BEGIN
 				SELECT count(*) FROM observations_fts;
 				SELECT count(*) FROM prompts_fts;
@@ -98,26 +98,26 @@ func TestMigrateRejectsUnreadableInitialSchema(t *testing.T) {
 
 func TestTrigramSearchFindsCJKObservationsAndPrompts(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-cjk", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-cjk", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(AddObservationParams{
-		SessionID: "s-cjk", Type: "bugfix", Title: "CJK search", Content: "サンドボックス修正テスト", Project: "engram", Scope: "project",
+		SessionID: "s-cjk", Type: "bugfix", Title: "CJK search", Content: "サンドボックス修正テスト", Project: "yiz-brain", Scope: "project",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
-	if _, err := s.AddPrompt(AddPromptParams{SessionID: "s-cjk", Content: "サンドボックス修正プロンプト", Project: "engram"}); err != nil {
+	if _, err := s.AddPrompt(AddPromptParams{SessionID: "s-cjk", Content: "サンドボックス修正プロンプト", Project: "yiz-brain"}); err != nil {
 		t.Fatalf("add prompt: %v", err)
 	}
 
-	observations, err := s.Search("サンドボックス", SearchOptions{Project: "engram", Limit: 10})
+	observations, err := s.Search("サンドボックス", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("search observations: %v", err)
 	}
 	if len(observations) != 1 {
 		t.Fatalf("CJK observation search returned %d results, want 1", len(observations))
 	}
-	prompts, err := s.SearchPrompts("サンドボックス", "engram", 10)
+	prompts, err := s.SearchPrompts("サンドボックス", "yiz-brain", 10)
 	if err != nil {
 		t.Fatalf("search prompts: %v", err)
 	}
@@ -142,11 +142,11 @@ func TestMigrateFTSUpgradesLegacyContractsAndIsIdempotent(t *testing.T) {
 			DROP TABLE prompts_fts;
 			CREATE VIRTUAL TABLE observations_fts USING fts5(title, content, tool_name, type, project, topic_key, content='observations', content_rowid='id');
 			CREATE VIRTUAL TABLE prompts_fts USING fts5(content, project, content='user_prompts', content_rowid='id');
-			INSERT INTO sessions (id, project, directory) VALUES ('s-legacy-fts', 'engram', '/tmp/engram');
+			INSERT INTO sessions (id, project, directory) VALUES ('s-legacy-fts', 'yiz-brain', '/tmp/yiz-brain');
 			INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash, updated_at)
-			VALUES ('obs-legacy-fts', 's-legacy-fts', 'bugfix', 'legacy', '日本語検索テスト', 'engram', 'project', 'legacy', datetime('now'));
+			VALUES ('obs-legacy-fts', 's-legacy-fts', 'bugfix', 'legacy', '日本語検索テスト', 'yiz-brain', 'project', 'legacy', datetime('now'));
 			INSERT INTO user_prompts (sync_id, session_id, content, project)
-			VALUES ('prompt-legacy-fts', 's-legacy-fts', '日本語プロンプト検索', 'engram');
+			VALUES ('prompt-legacy-fts', 's-legacy-fts', '日本語プロンプト検索', 'yiz-brain');
 		`); err != nil {
 			t.Fatalf("create legacy FTS schema: %v", err)
 		}
@@ -154,8 +154,8 @@ func TestMigrateFTSUpgradesLegacyContractsAndIsIdempotent(t *testing.T) {
 
 	assertFTSContract(t, s, "observations_fts", []string{"title", "content", "tool_name", "type", "project", "topic_key"}, "observations")
 	assertFTSContract(t, s, "prompts_fts", []string{"content", "project"}, "user_prompts")
-	assertSearchCount(t, s, "日本語検索", SearchOptions{Project: "engram", Limit: 10}, 1)
-	prompts, err := s.SearchPrompts("日本語プロンプト", "engram", 10)
+	assertSearchCount(t, s, "日本語検索", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
+	prompts, err := s.SearchPrompts("日本語プロンプト", "yiz-brain", 10)
 	if err != nil || len(prompts) != 1 {
 		t.Fatalf("legacy prompt search = %d results, %v; want 1, nil", len(prompts), err)
 	}
@@ -164,7 +164,7 @@ func TestMigrateFTSUpgradesLegacyContractsAndIsIdempotent(t *testing.T) {
 		t.Fatalf("repeat migration: %v", err)
 	}
 	assertFTSContract(t, s, "observations_fts", []string{"title", "content", "tool_name", "type", "project", "topic_key"}, "observations")
-	assertSearchCount(t, s, "日本語検索", SearchOptions{Project: "engram", Limit: 10}, 1)
+	assertSearchCount(t, s, "日本語検索", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
 }
 
 func TestMigrateFTSRepairsOneColumnPromptWorkaroundAndSynchronizesWrites(t *testing.T) {
@@ -177,35 +177,35 @@ func TestMigrateFTSRepairsOneColumnPromptWorkaroundAndSynchronizesWrites(t *test
 			DROP TRIGGER IF EXISTS prompt_fts_delete;
 			DROP TABLE prompts_fts;
 			CREATE VIRTUAL TABLE prompts_fts USING fts5(content, tokenize='trigram');
-			INSERT INTO sessions (id, project, directory) VALUES ('s-manual-prompt-fts', 'engram', '/tmp/engram');
+			INSERT INTO sessions (id, project, directory) VALUES ('s-manual-prompt-fts', 'yiz-brain', '/tmp/yiz-brain');
 			INSERT INTO user_prompts (sync_id, session_id, content, project)
-			VALUES ('prompt-manual-fts', 's-manual-prompt-fts', '手動修正プロンプト', 'engram');
+			VALUES ('prompt-manual-fts', 's-manual-prompt-fts', '手動修正プロンプト', 'yiz-brain');
 		`); err != nil {
 			t.Fatalf("create one-column prompt workaround: %v", err)
 		}
 	})
 
 	assertFTSContract(t, s, "prompts_fts", []string{"content", "project"}, "user_prompts")
-	prompts, err := s.SearchPrompts("手動修正", "engram", 10)
+	prompts, err := s.SearchPrompts("手動修正", "yiz-brain", 10)
 	if err != nil || len(prompts) != 1 {
 		t.Fatalf("migrated manual prompt search = %d results, %v; want 1, nil", len(prompts), err)
 	}
 
-	id, err := s.AddPrompt(AddPromptParams{SessionID: "s-manual-prompt-fts", Content: "追加修正プロンプト", Project: "engram"})
+	id, err := s.AddPrompt(AddPromptParams{SessionID: "s-manual-prompt-fts", Content: "追加修正プロンプト", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add prompt after migration: %v", err)
 	}
 	if _, err := s.db.Exec(`UPDATE user_prompts SET content = '更新済み修正プロンプト' WHERE id = ?`, id); err != nil {
 		t.Fatalf("update prompt after migration: %v", err)
 	}
-	prompts, err = s.SearchPrompts("更新済み", "engram", 10)
+	prompts, err = s.SearchPrompts("更新済み", "yiz-brain", 10)
 	if err != nil || len(prompts) != 1 {
 		t.Fatalf("updated prompt search = %d results, %v; want 1, nil", len(prompts), err)
 	}
 	if err := s.DeletePrompt(id); err != nil {
 		t.Fatalf("delete prompt after migration: %v", err)
 	}
-	prompts, err = s.SearchPrompts("更新済み", "engram", 10)
+	prompts, err = s.SearchPrompts("更新済み", "yiz-brain", 10)
 	if err != nil || len(prompts) != 0 {
 		t.Fatalf("deleted prompt search = %d results, %v; want 0, nil", len(prompts), err)
 	}
@@ -213,34 +213,34 @@ func TestMigrateFTSRepairsOneColumnPromptWorkaroundAndSynchronizesWrites(t *test
 
 func TestTrigramTriggersSynchronizeObservationLifecycle(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-fts-lifecycle", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-fts-lifecycle", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(AddObservationParams{
-		SessionID: "s-fts-lifecycle", Type: "bugfix", Title: "lifecycle", Content: "初期状態テスト", Project: "engram", Scope: "project",
+		SessionID: "s-fts-lifecycle", Type: "bugfix", Title: "lifecycle", Content: "初期状態テスト", Project: "yiz-brain", Scope: "project",
 	})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
-	assertSearchCount(t, s, "初期状態", SearchOptions{Project: "engram", Limit: 10}, 1)
+	assertSearchCount(t, s, "初期状態", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
 	if _, err := s.db.Exec(`UPDATE observations SET content = '更新後状態テスト' WHERE id = ?`, id); err != nil {
 		t.Fatalf("update observation: %v", err)
 	}
-	assertSearchCount(t, s, "初期状態", SearchOptions{Project: "engram", Limit: 10}, 0)
-	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "engram", Limit: 10}, 1)
+	assertSearchCount(t, s, "初期状態", SearchOptions{Project: "yiz-brain", Limit: 10}, 0)
+	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
 
 	if err := s.DeleteObservation(id, false); err != nil {
 		t.Fatalf("soft-delete observation: %v", err)
 	}
-	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "engram", Limit: 10}, 0)
+	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "yiz-brain", Limit: 10}, 0)
 	if _, err := s.db.Exec(`UPDATE observations SET deleted_at = NULL WHERE id = ?`, id); err != nil {
 		t.Fatalf("restore soft-deleted observation: %v", err)
 	}
-	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "engram", Limit: 10}, 1)
+	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
 	if err := s.DeleteObservation(id, true); err != nil {
 		t.Fatalf("hard-delete observation: %v", err)
 	}
-	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "engram", Limit: 10}, 0)
+	assertSearchCount(t, s, "更新後状態", SearchOptions{Project: "yiz-brain", Limit: 10}, 0)
 }
 
 func TestShortTermFallbackEscapesAndPreservesFiltersAndMatchModes(t *testing.T) {
@@ -299,7 +299,7 @@ func newStoreAfterFTSChange(t *testing.T, change func(t *testing.T, db *sql.DB))
 	if err := s.Close(); err != nil {
 		t.Fatalf("close initial store: %v", err)
 	}
-	db, err := sql.Open("sqlite", filepath.Join(dir, "engram.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open raw database: %v", err)
 	}

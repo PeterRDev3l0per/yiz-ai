@@ -26,11 +26,11 @@ func TestSubagentStopPreservesUnicodeTransport(t *testing.T) {
 		// Exercise Git's actual Windows argv conversion, not a curl mock or
 		// whichever Unicode-capable curl happens to precede it in PATH.
 		bootstrap := filepath.Join(t.TempDir(), "curl.sh")
-		if err := os.WriteFile(bootstrap, []byte("curl() { \"$ENGRAM_TEST_CURL\" \"$@\"; }\n"), 0600); err != nil {
+		if err := os.WriteFile(bootstrap, []byte("curl() { \"$YIZ_BRAIN_TEST_CURL\" \"$@\"; }\n"), 0600); err != nil {
 			t.Fatal(err)
 		}
 		env["BASH_ENV"] = bashScriptPath(t, bootstrap)
-		env["ENGRAM_TEST_CURL"] = bashScriptPath(t, curl)
+		env["YIZ_BRAIN_TEST_CURL"] = bashScriptPath(t, curl)
 	}
 	for _, tc := range []struct{ name, field, content string }{
 		{"handback", "tool_input", "## Key Learnings\n1. Entrega íntegra → 中文 🧠\n"},
@@ -40,7 +40,7 @@ func TestSubagentStopPreservesUnicodeTransport(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, captured := captureServer(t)
-			env["ENGRAM_PORT"] = serverPort(t, srv)
+			env["YIZ_BRAIN_PORT"] = serverPort(t, srv)
 			payload := map[string]any{"session_id": "unicode-session", "cwd": t.TempDir(), tc.field: tc.content}
 			if tc.field == "tool_input" {
 				payload[tc.field] = map[string]string{"message": tc.content}
@@ -53,7 +53,7 @@ func TestSubagentStopPreservesUnicodeTransport(t *testing.T) {
 			}
 			runHook(t, "subagent-stop.sh", string(input), env)
 			got := captured()
-			want := passiveCapture{SessionID: "unicode-session", Project: "engram", Source: "subagent-stop", Content: tc.content}
+			want := passiveCapture{SessionID: "unicode-session", Project: "yiz-brain", Source: "subagent-stop", Content: tc.content}
 			if len(got) != 1 || got[0] != want {
 				t.Fatalf("capture = %+v, want %+v", got, want)
 			}

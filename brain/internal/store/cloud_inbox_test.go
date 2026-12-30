@@ -98,8 +98,8 @@ func TestEnrollProjectRejectsReservedInboxProjectName(t *testing.T) {
 		t.Fatalf("enrolled projects = %d (err %v), want none after rejection", enrolled, err)
 	}
 
-	if err := s.EnrollProject("engram"); err != nil {
-		t.Fatalf("EnrollProject(engram): %v", err)
+	if err := s.EnrollProject("yiz-brain"); err != nil {
+		t.Fatalf("EnrollProject(yiz-brain): %v", err)
 	}
 	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_enrolled_projects`).Scan(&enrolled); err != nil || enrolled != 1 {
 		t.Fatalf("enrolled projects = %d (err %v), want the normal project only", enrolled, err)

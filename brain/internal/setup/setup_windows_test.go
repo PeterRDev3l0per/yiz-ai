@@ -11,31 +11,31 @@ import (
 	"testing"
 )
 
-// TestClaudeCodeEngramCommandPreservesWindowsAbsolutePath covers the
-// Windows-specific branch of claudeCodeEngramCommand that cannot be exercised
+// TestClaudeCodeYizBrainCommandPreservesWindowsAbsolutePath covers the
+// Windows-specific branch of claudeCodeYizBrainCommand that cannot be exercised
 // truthfully on macOS/Linux: filepath.IsAbs rejects drive-letter paths there,
 // so the same input would route to the error path instead of the preserve
-// path. On Windows, a non-Cellar absolute path (no "/Cellar/engram/" marker)
+// path. On Windows, a non-Cellar absolute path (no "/Cellar/yiz-brain/" marker)
 // is returned unchanged.
 //
 // t.TempDir() guarantees a real absolute Windows path (drive-letter rooted,
-// so filepath.IsAbs is true) while the joined "engram.exe" leaf is never
+// so filepath.IsAbs is true) while the joined "yiz-brain.exe" leaf is never
 // created, so filepath.EvalSymlinks errors on the missing leaf and leaves the
-// path unchanged inside canonicalEngramCommand; stableHomebrewEngramCommand
+// path unchanged inside canonicalYizBrainCommand; stableHomebrewYizBrainCommand
 // then returns ("", false) early since the TempDir path has no
-// "/Cellar/engram/" marker. This guards the durable Claude Code user MCP
+// "/Cellar/yiz-brain/" marker. This guards the durable Claude Code user MCP
 // config (writeClaudeCodeUserMCP), which must never persist a PATH-dependent
 // command on Windows.
-func TestClaudeCodeEngramCommandPreservesWindowsAbsolutePath(t *testing.T) {
+func TestClaudeCodeYizBrainCommandPreservesWindowsAbsolutePath(t *testing.T) {
 	resetSetupSeams(t)
 
-	exe := filepath.Join(t.TempDir(), "engram.exe")
-	got, err := claudeCodeEngramCommand(exe)
+	exe := filepath.Join(t.TempDir(), "yiz-brain.exe")
+	got, err := claudeCodeYizBrainCommand(exe)
 	if err != nil {
-		t.Fatalf("claudeCodeEngramCommand(%q) returned error: %v; want nil", exe, err)
+		t.Fatalf("claudeCodeYizBrainCommand(%q) returned error: %v; want nil", exe, err)
 	}
 	if got != exe {
-		t.Fatalf("claudeCodeEngramCommand(%q) = %q; want %q (preserved absolute path)", exe, got, exe)
+		t.Fatalf("claudeCodeYizBrainCommand(%q) = %q; want %q (preserved absolute path)", exe, got, exe)
 	}
 }
 
@@ -77,7 +77,7 @@ func TestInstallCodexPinsAndRefreshesWindowsExecutable(t *testing.T) {
 	if strings.Contains(string(secondConfig), strconv.Quote(first)) || !strings.Contains(string(secondConfig), "command = "+strconv.Quote(second)) {
 		t.Fatalf("Codex config did not replace the executable pin:\n%s", secondConfig)
 	}
-	if strings.Count(string(secondConfig), "[mcp_servers.engram]") != 1 {
+	if strings.Count(string(secondConfig), "[mcp_servers.yiz-brain]") != 1 {
 		t.Fatalf("expected one Codex MCP block after rerun:\n%s", secondConfig)
 	}
 }
@@ -119,7 +119,7 @@ func TestInstallCodexWritesActiveWindowsConfig(t *testing.T) {
 				wantDir = filepath.Join(t.TempDir(), "custom codex home")
 				t.Setenv("CODEX_HOME", wantDir)
 			}
-			exe := filepath.Join(t.TempDir(), "engram.exe")
+			exe := filepath.Join(t.TempDir(), "yiz-brain.exe")
 			osExecutable = func() (string, error) { return exe, nil }
 			lookPathFn = func(string) (string, error) { return "mock-codex", nil }
 			runCommand = func(string, ...string) ([]byte, error) { return []byte("ok"), nil }
@@ -160,7 +160,7 @@ func TestInstallCodexRejectsMissingUserHomeBeforeWrites(t *testing.T) {
 			if got := codexConfigPath(); got != "" {
 				t.Fatalf("codexConfigPath() = %q, want no writable path", got)
 			}
-			osExecutable = func() (string, error) { return filepath.Join(t.TempDir(), "engram.exe"), nil }
+			osExecutable = func() (string, error) { return filepath.Join(t.TempDir(), "yiz-brain.exe"), nil }
 			writeCodexMemoryInstructionFilesFn = func() (string, error) {
 				t.Fatal("setup wrote instructions without an absolute config path")
 				return "", nil

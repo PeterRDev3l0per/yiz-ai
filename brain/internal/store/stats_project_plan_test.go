@@ -11,7 +11,7 @@ func TestStatsProjectCountQueriesSeekByProject(t *testing.T) {
 	s := newTestStore(t)
 	for _, table := range []string{"sessions", "user_prompts"} {
 		t.Run(table, func(t *testing.T) {
-			rows, err := s.DB().Query("EXPLAIN QUERY PLAN SELECT COUNT(*) FROM "+table+" WHERE LOWER(project) = ?", "engram")
+			rows, err := s.DB().Query("EXPLAIN QUERY PLAN SELECT COUNT(*) FROM "+table+" WHERE LOWER(project) = ?", "yiz-brain")
 			if err != nil {
 				t.Fatal(err)
 			}

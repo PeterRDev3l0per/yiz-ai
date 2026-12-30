@@ -9,7 +9,7 @@ import (
 )
 
 // authCase describes a single endpoint that should be guarded when
-// ENGRAM_HTTP_TOKEN is set.
+// YIZ_BRAIN_HTTP_TOKEN is set.
 type authCase struct {
 	method string
 	path   string
@@ -37,12 +37,12 @@ var safeEndpoints = []authCase{
 	{http.MethodGet, "/sync/status", ""},
 }
 
-// TestOptionalAuth_NoToken verifies that when ENGRAM_HTTP_TOKEN is unset,
+// TestOptionalAuth_NoToken verifies that when YIZ_BRAIN_HTTP_TOKEN is unset,
 // destructive endpoints are reachable (zero-config preserved). We only check
 // that the response is NOT 401/403 — we don't assert specific success codes
 // because the store is empty (404/400 are acceptable).
 func TestOptionalAuth_NoToken(t *testing.T) {
-	os.Unsetenv("ENGRAM_HTTP_TOKEN")
+	os.Unsetenv("YIZ_BRAIN_HTTP_TOKEN")
 
 	st := newServerTestStore(t)
 	h := New(st, 0).Handler()
@@ -70,11 +70,11 @@ func TestOptionalAuth_NoToken(t *testing.T) {
 	}
 }
 
-// TestOptionalAuth_WithToken_NoCredential verifies that when ENGRAM_HTTP_TOKEN
+// TestOptionalAuth_WithToken_NoCredential verifies that when YIZ_BRAIN_HTTP_TOKEN
 // is set, destructive endpoints return 401 when no Authorization header is
 // provided.
 func TestOptionalAuth_WithToken_NoCredential(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "super-secret-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "super-secret-token")
 
 	st := newServerTestStore(t)
 	h := New(st, 0).Handler()
@@ -105,7 +105,7 @@ func TestOptionalAuth_WithToken_NoCredential(t *testing.T) {
 // TestOptionalAuth_WithToken_WrongCredential verifies that a wrong token value
 // also returns 401.
 func TestOptionalAuth_WithToken_WrongCredential(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "super-secret-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "super-secret-token")
 
 	st := newServerTestStore(t)
 	h := New(st, 0).Handler()
@@ -138,7 +138,7 @@ func TestOptionalAuth_WithToken_WrongCredential(t *testing.T) {
 // token grants access (response must not be 401 or 403).
 func TestOptionalAuth_WithToken_CorrectCredential(t *testing.T) {
 	const token = "super-secret-token"
-	t.Setenv("ENGRAM_HTTP_TOKEN", token)
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", token)
 
 	st := newServerTestStore(t)
 	h := New(st, 0).Handler()
@@ -170,7 +170,7 @@ func TestOptionalAuth_WithToken_CorrectCredential(t *testing.T) {
 // TestOptionalAuth_ReadEndpointsUnaffected verifies that read-only endpoints
 // remain accessible even when the token is set (no auth required for reads).
 func TestOptionalAuth_ReadEndpointsUnaffected(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "super-secret-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "super-secret-token")
 
 	st := newServerTestStore(t)
 	h := New(st, 0).Handler()
@@ -194,7 +194,7 @@ func TestOptionalAuth_ReadEndpointsUnaffected(t *testing.T) {
 // ensures the zero-config guarantee: if the env var is set after startup, it
 // takes effect immediately; if unset, everything is open.
 func TestOptionalAuth_TokenReadFromEnvAtRequestTime(t *testing.T) {
-	os.Unsetenv("ENGRAM_HTTP_TOKEN")
+	os.Unsetenv("YIZ_BRAIN_HTTP_TOKEN")
 
 	st := newServerTestStore(t)
 	// Server is created WITHOUT the token set.
@@ -209,7 +209,7 @@ func TestOptionalAuth_TokenReadFromEnvAtRequestTime(t *testing.T) {
 	}
 
 	// Now set the token.
-	t.Setenv("ENGRAM_HTTP_TOKEN", "late-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "late-token")
 
 	// Second request without Authorization → must be blocked.
 	req2 := httptest.NewRequest(http.MethodGet, "/export", nil)

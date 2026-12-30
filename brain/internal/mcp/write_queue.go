@@ -11,7 +11,7 @@ import (
 
 const defaultMCPWriteQueueSize = 32
 
-var errMCPWriteQueueFull = errors.New("engram: mcp write queue is full; retry shortly")
+var errMCPWriteQueueFull = errors.New("yiz-brain: mcp write queue is full; retry shortly")
 
 type writeQueue struct {
 	jobs chan writeJob

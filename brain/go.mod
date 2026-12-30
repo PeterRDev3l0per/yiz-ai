@@ -1,4 +1,4 @@
-module github.com/Gentleman-Programming/engram/v3
+module github.com/PeterRDev3l0per/yiz-ai/brain
 
 go 1.26.12
 

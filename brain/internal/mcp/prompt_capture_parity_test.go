@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -21,9 +21,9 @@ func TestHandleSaveRejectsInvalidCapturePrompt(t *testing.T) {
 			t.Run(fmt.Sprintf("value=%v/seeded=%t", value, seeded), func(t *testing.T) {
 				st := newMCPTestStore(t) // Isolated t.TempDir-backed store.
 				activity := NewSessionActivity(10 * time.Minute)
-				activity.RecordPrompt(defaultSessionID("engram"), "engram", "current user prompt")
-				h := handleSave(st, MCPConfig{DefaultProject: "engram"}, activity)
-				args := map[string]any{"project": "engram", "title": "Capture validation", "content": "Same observation content"}
+				activity.RecordPrompt(defaultSessionID("yiz-brain"), "yiz-brain", "current user prompt")
+				h := handleSave(st, MCPConfig{DefaultProject: "yiz-brain"}, activity)
+				args := map[string]any{"project": "yiz-brain", "title": "Capture validation", "content": "Same observation content"}
 				if seeded {
 					args["capture_prompt"] = true
 					res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: args}})
@@ -49,7 +49,7 @@ func TestHandleSaveRejectsInvalidCapturePrompt(t *testing.T) {
 				before := snapshot()
 				args["capture_prompt"] = value
 				// An invalid project also proves capture validation precedes project resolution.
-				for _, project := range []string{"engram", "invalid/project"} {
+				for _, project := range []string{"yiz-brain", "invalid/project"} {
 					args["project"] = project
 					res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: args}})
 					if err != nil || !res.IsError || callResultText(t, res) != "capture_prompt must be a boolean" {
@@ -78,18 +78,18 @@ func TestPromptCaptureCrossTransportDedupe(t *testing.T) {
 				}
 				return rec.Body.Bytes()
 			}
-			request("POST", "/sessions", `{"id":"parity","project":"engram"}`, http.StatusCreated)
+			request("POST", "/sessions", `{"id":"parity","project":"yiz-brain"}`, http.StatusCreated)
 			activity := NewSessionActivity(10 * time.Minute)
-			activity.RecordPrompt("parity", "engram", "same current prompt")
+			activity.RecordPrompt("parity", "yiz-brain", "same current prompt")
 			saveMCP := func() {
 				t.Helper()
-				res, err := handleSave(st, MCPConfig{}, activity)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"session_id": "parity", "project": "engram", "title": "MCP save", "content": "MCP observation"}}})
+				res, err := handleSave(st, MCPConfig{}, activity)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"session_id": "parity", "project": "yiz-brain", "title": "MCP save", "content": "MCP observation"}}})
 				if err != nil || res.IsError {
 					t.Fatalf("MCP save: %v %v", res, err)
 				}
 			}
 			saveHTTP := func() {
-				request("POST", "/observations", `{"session_id":"parity","project":"engram","title":"HTTP save","content":"HTTP observation","current_prompt":"same current prompt"}`, http.StatusCreated)
+				request("POST", "/observations", `{"session_id":"parity","project":"yiz-brain","title":"HTTP save","content":"HTTP observation","current_prompt":"same current prompt"}`, http.StatusCreated)
 			}
 			if httpFirst {
 				saveHTTP()
@@ -101,7 +101,7 @@ func TestPromptCaptureCrossTransportDedupe(t *testing.T) {
 			// Same content in another session/project must not be deduped against this owner.
 			request("POST", "/sessions", `{"id":"other","project":"other"}`, http.StatusCreated)
 			request("POST", "/observations", `{"session_id":"other","project":"other","title":"Other save","content":"Other observation","current_prompt":"same current prompt"}`, http.StatusCreated)
-			for _, project := range []string{"engram", "other"} {
+			for _, project := range []string{"yiz-brain", "other"} {
 				data := request("GET", "/prompts/recent?project="+project, "", http.StatusOK)
 				var prompts []store.Prompt
 				if err := json.Unmarshal(data, &prompts); err != nil {

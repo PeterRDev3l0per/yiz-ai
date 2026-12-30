@@ -28,7 +28,7 @@ func TestHomeProjectSelection(t *testing.T) {
 			if err := os.MkdirAll(home, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			for _, key := range []string{"ENGRAM_PROJECT", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"} {
+			for _, key := range []string{"YIZ_BRAIN_PROJECT", "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"} {
 				t.Setenv(key, "")
 				if err := os.Unsetenv(key); err != nil {
 					t.Fatal(err)
@@ -61,10 +61,10 @@ func TestHomeProjectSelection(t *testing.T) {
 				if name == "inherited-config" {
 					configDir = home
 				}
-				if err := os.Mkdir(filepath.Join(configDir, ".engram"), 0o755); err != nil {
+				if err := os.Mkdir(filepath.Join(configDir, ".yiz-brain"), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(configDir, ".engram", "config.json"), []byte(`{"project_name":"designated"}`), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(configDir, ".yiz-brain", "config.json"), []byte(`{"project_name":"designated"}`), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			case "corrupt-index":
@@ -82,7 +82,7 @@ func TestHomeProjectSelection(t *testing.T) {
 					return nil, nil
 				},
 			})
-			binding := filepath.Join(root, ".git", "engram-project-identity.json")
+			binding := filepath.Join(root, ".git", "yiz-brain-project-identity.json")
 			if reject {
 				if got.Error == nil || got.Project != "" {
 					t.Errorf("unsafe strict result: %+v", got)

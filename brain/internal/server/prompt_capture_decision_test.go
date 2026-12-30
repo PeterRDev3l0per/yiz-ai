@@ -14,7 +14,7 @@ import (
 
 // TestPromptCaptureDecision verifies the public read-only decision and persistence contracts.
 func TestPromptCaptureDecision(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "capture-project")
+	t.Setenv("YIZ_BRAIN_PROJECT", "capture-project")
 	st := newServerTestStore(t)
 	srv := New(st, 0)
 	cwd := t.TempDir()
@@ -117,7 +117,7 @@ func TestPromptCaptureDecision(t *testing.T) {
 			}
 		})
 	}
-	t.Setenv("ENGRAM_PROJECT", "invalid/project")
+	t.Setenv("YIZ_BRAIN_PROJECT", "invalid/project")
 	rec := request("/prompts/capture-decision", `{"source":"claude-code","cwd":"x","content":"human"}`)
 	if rec.Code != 400 {
 		t.Fatalf("project error = %d: %s", rec.Code, rec.Body.String())
@@ -126,7 +126,7 @@ func TestPromptCaptureDecision(t *testing.T) {
 	if !reflect.DeepEqual(before, after) {
 		t.Fatalf("decision mutated stats: before=%+v after=%+v", before, after)
 	}
-	t.Setenv("ENGRAM_PROJECT", "capture-project")
+	t.Setenv("YIZ_BRAIN_PROJECT", "capture-project")
 	if err := st.CreateSession("capture-session", "capture-project", cwd); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestPromptCaptureDecision(t *testing.T) {
 
 // TestPromptCaptureDecisionInspectsUnboundGit verifies decisions never establish Git bindings.
 func TestPromptCaptureDecisionInspectsUnboundGit(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	root := t.TempDir()
 	if output, err := exec.Command("git", "init", root).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, output)

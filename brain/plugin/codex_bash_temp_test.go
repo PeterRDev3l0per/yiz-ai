@@ -34,7 +34,7 @@ func TestCodexBashTempStartupLifetime(t *testing.T) {
 	for key, subdir := range map[string]string{
 		"TMPDIR": "tmp", "HOME": "home", "USERPROFILE": "home",
 		"APPDATA": "config", "LOCALAPPDATA": "data",
-		"ENGRAM_DATA_DIR": "data", "ENGRAM_CONFIG_DIR": "config",
+		"YIZ_BRAIN_DATA_DIR": "data", "YIZ_BRAIN_CONFIG_DIR": "config",
 	} {
 		if want := filepath.Join(root, subdir); values[key] != want {
 			t.Errorf("private %s=%q; want %q", key, values[key], want)
@@ -57,7 +57,7 @@ set -eu
 [ "$TEMP" -ef "$PWD/tmp" ]
 [ "$TMPDIR" -ef "$PWD/tmp" ]
 [ "$HOME" -ef "$PWD/home" ]
-[ "$ENGRAM_DATA_DIR" -ef "$PWD/data" ]
+[ "$YIZ_BRAIN_DATA_DIR" -ef "$PWD/data" ]
 for key in TMP TEMP TMPDIR; do
   child_temp=$(jq -ern --arg key "$key" 'env[$key]')
   child_temp=${child_temp%$'\r'}

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func httpHomeSelectionFixture(t *testing.T) (string, string) {
@@ -23,7 +23,7 @@ func httpHomeSelectionFixture(t *testing.T) (string, string) {
 	if err := os.MkdirAll(cwd, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_TEMPLATE_DIR", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "ENGRAM_PROJECT", "ENGRAM_HTTP_TOKEN"} {
+	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_TEMPLATE_DIR", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "YIZ_BRAIN_PROJECT", "YIZ_BRAIN_HTTP_TOKEN"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -32,7 +32,7 @@ func httpHomeSelectionFixture(t *testing.T) (string, string) {
 	for key, value := range map[string]string{
 		"HOME": home, "USERPROFILE": home, "XDG_CONFIG_HOME": filepath.Join(root, "config"),
 		"APPDATA": filepath.Join(root, "appdata"), "LOCALAPPDATA": filepath.Join(root, "localappdata"), "GIT_ATTR_NOSYSTEM": "1",
-		"ENGRAM_DATA_DIR": filepath.Join(root, "data"), "GIT_CONFIG_COUNT": "0",
+		"YIZ_BRAIN_DATA_DIR": filepath.Join(root, "data"), "GIT_CONFIG_COUNT": "0",
 		"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": filepath.Join(root, "global.gitconfig"),
 		"GIT_CONFIG_SYSTEM": filepath.Join(root, "system.gitconfig"), "GIT_CEILING_DIRECTORIES": root,
 	} {
@@ -80,7 +80,7 @@ func TestHomeProjectSelectionHTTPRejectsContext(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := map[string]any{"code": "explicit_project_required", "error": "project resolution failed: explicit project required: use --project, ENGRAM_PROJECT, or .engram/config.json project_name"}
+			want := map[string]any{"code": "explicit_project_required", "error": "project resolution failed: explicit project required: use --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name"}
 			for _, request := range []struct{ method, path, body string }{
 				{"GET", "/project/current?cwd=" + url.QueryEscape(cwd), ""},
 				{"POST", "/prompts/capture-decision", `{"source":"claude-code","cwd":` + quoteCapture(cwd) + `,"content":"human input"}`},
@@ -94,7 +94,7 @@ func TestHomeProjectSelectionHTTPRejectsContext(t *testing.T) {
 				if err != nil || !reflect.DeepEqual(mutations, after) {
 					t.Errorf("pending journal changed: %v", err)
 				}
-				if _, err := os.Stat(filepath.Join(home, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+				if _, err := os.Stat(filepath.Join(home, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 					t.Errorf("context rejection published binding: %v", err)
 				}
 			}
@@ -119,7 +119,7 @@ func TestHomeProjectSelectionHTTPAuthorityAndReads(t *testing.T) {
 		}
 	}
 	f.unchanged(t, before)
-	binding, err := os.ReadFile(filepath.Join(home, ".git", "engram-project-identity.json"))
+	binding, err := os.ReadFile(filepath.Join(home, ".git", "yiz-brain-project-identity.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestHomeProjectSelectionHTTPAuthorityAndReads(t *testing.T) {
 	}
 	// Reads may legitimately establish a binding; explicit captures must not rename it.
 	f.post(t, "/sessions", `{"id":"another","project":"other"}`, 201, nil)
-	after, err := os.ReadFile(filepath.Join(home, ".git", "engram-project-identity.json"))
+	after, err := os.ReadFile(filepath.Join(home, ".git", "yiz-brain-project-identity.json"))
 	if err != nil || !reflect.DeepEqual(binding, after) {
 		t.Fatalf("explicit registration changed binding: %v", err)
 	}
@@ -178,10 +178,10 @@ func TestHomeProjectSelectionHTTPControls(t *testing.T) {
 				httpHomeGit(t, repo, "init")
 				want = "monorepo"
 			default:
-				if err := os.Mkdir(filepath.Join(cwd, ".engram"), 0o700); err != nil {
+				if err := os.Mkdir(filepath.Join(cwd, ".yiz-brain"), 0o700); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(cwd, ".engram", "config.json"), []byte(`{"project_name":"configured"}`), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(cwd, ".yiz-brain", "config.json"), []byte(`{"project_name":"configured"}`), 0o600); err != nil {
 					t.Fatal(err)
 				}
 				want = "configured"
@@ -192,7 +192,7 @@ func TestHomeProjectSelectionHTTPControls(t *testing.T) {
 					}
 				}
 				if name == "environment" || name == "request" {
-					t.Setenv("ENGRAM_PROJECT", "environment")
+					t.Setenv("YIZ_BRAIN_PROJECT", "environment")
 					want = "environment"
 				}
 			}

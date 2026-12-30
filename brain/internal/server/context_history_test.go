@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"net/http/httptest"
 	"reflect"
 	"strings"
@@ -76,7 +76,7 @@ func TestContextHistoryForwarding(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	if err := s.CreateSession("history", "engram", t.TempDir()); err != nil {
+	if err := s.CreateSession("history", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	old := contextHistoryFormatter
@@ -89,13 +89,13 @@ func TestContextHistoryForwarding(t *testing.T) {
 			called := false
 			contextHistoryFormatter = func(_ context.Context, _ *store.Store, project, scope string, opts store.ContextOptions) (string, error) {
 				called = true
-				if project != "engram" || scope != "personal" || opts.OlderHistory != tc.want || opts.MaxBytes != 1024 || !opts.Compact || opts.Observations != -1 {
+				if project != "yiz-brain" || scope != "personal" || opts.OlderHistory != tc.want || opts.MaxBytes != 1024 || !opts.Compact || opts.Observations != -1 {
 					t.Errorf("forwarded %q %q %+v", project, scope, opts)
 				}
 				return "fixture", nil
 			}
 			w := httptest.NewRecorder()
-			New(s, 0).Handler().ServeHTTP(w, httptest.NewRequest("GET", "/context?project=engram&scope=personal&max_bytes=1024&compact=true&observations=-1"+tc.query, nil))
+			New(s, 0).Handler().ServeHTTP(w, httptest.NewRequest("GET", "/context?project=yiz-brain&scope=personal&max_bytes=1024&compact=true&observations=-1"+tc.query, nil))
 			var body map[string]string
 			if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
 				t.Fatal(err)

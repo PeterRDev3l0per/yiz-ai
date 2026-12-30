@@ -12,7 +12,7 @@ import (
 // Exercise only the HTTP interface so this regression also runs before the
 // endpoint's Go types exist. A matching stale projection must not hide new tools.
 func TestRuntimeContractCurrentAgentSurface(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "current-contract-test-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "current-contract-test-token")
 	st := newServerTestStore(t)
 	srv := New(st, 0)
 	t.Cleanup(func() { _ = srv.Close() })
@@ -76,7 +76,7 @@ func TestRuntimeContractCurrentAgentSurface(t *testing.T) {
 	}
 	for _, path := range []string{"/observations/consolidate", "/conflicts/judge-many", "/sessions/missing/finalize"} {
 		denied := request("POST", path, "{}")
-		if denied.Code != 401 || denied.Header().Get("WWW-Authenticate") != `Bearer realm="engram"` || denied.Body.String() != "{\"error\":\"authorization required\"}\n" {
+		if denied.Code != 401 || denied.Header().Get("WWW-Authenticate") != `Bearer realm="yiz-brain"` || denied.Body.String() != "{\"error\":\"authorization required\"}\n" {
 			t.Errorf("%s lost its configured-token guard: status=%d headers=%v body=%s", path, denied.Code, denied.Header(), denied.Body.String())
 		}
 	}

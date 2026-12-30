@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -184,7 +184,7 @@ func TestConflictLoop_SaveJudgeSearch(t *testing.T) {
 func TestConflictLoop_MultiActor(t *testing.T) {
 	s := newMCPTestStore(t)
 
-	if err := s.CreateSession("s-multi-actor", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-multi-actor", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("G.2 create session: %v", err)
 	}
 
@@ -193,7 +193,7 @@ func TestConflictLoop_MultiActor(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture uses sessions",
 		Content:   "Session-based auth is the primary approach",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -204,7 +204,7 @@ func TestConflictLoop_MultiActor(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture migrated to JWT",
 		Content:   "JWT-based auth replaces session auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -313,7 +313,7 @@ func TestConflictLoop_Orphaning(t *testing.T) {
 	s := newMCPTestStore(t)
 	searchH := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 
-	if err := s.CreateSession("s-orphan", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-orphan", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("G.3 create session: %v", err)
 	}
 
@@ -323,7 +323,7 @@ func TestConflictLoop_Orphaning(t *testing.T) {
 		Type:      "decision",
 		Title:     "Use Redis for caching layer",
 		Content:   "Redis is the caching backend for all hot paths",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -334,7 +334,7 @@ func TestConflictLoop_Orphaning(t *testing.T) {
 		Type:      "decision",
 		Title:     "Use Memcached instead of Redis",
 		Content:   "Switched from Redis to Memcached for simpler operations",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -395,7 +395,7 @@ func TestConflictLoop_Orphaning(t *testing.T) {
 	searchRes, err := searchH(context.Background(), mcppkg.CallToolRequest{
 		Params: mcppkg.CallToolParams{Arguments: map[string]any{
 			"query":   "Redis caching layer",
-			"project": "engram",
+			"project": "yiz-brain",
 			"scope":   "project",
 		}},
 	})
@@ -575,7 +575,7 @@ func TestConflictLoop_BackwardsCompat(t *testing.T) {
 	// declare them.
 
 	// ── Case 3: mem_search — old client reads result string. ─────────────────
-	if err := s.CreateSession("s-compat", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-compat", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("G.5 create session: %v", err)
 	}
 	if _, err := s.AddObservation(store.AddObservationParams{
@@ -583,7 +583,7 @@ func TestConflictLoop_BackwardsCompat(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fixed null pointer in cache lookup",
 		Content:   "Null check added before cache.Get() call",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("G.5 add observation for search: %v", err)
@@ -592,7 +592,7 @@ func TestConflictLoop_BackwardsCompat(t *testing.T) {
 	searchRes, err := searchH(context.Background(), mcppkg.CallToolRequest{
 		Params: mcppkg.CallToolParams{Arguments: map[string]any{
 			"query":   "cache lookup null pointer",
-			"project": "engram",
+			"project": "yiz-brain",
 			"scope":   "project",
 		}},
 	})

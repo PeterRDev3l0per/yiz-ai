@@ -17,8 +17,8 @@ const (
 )
 
 // protocolModeFileName is the mode-persistence file inside the resolved
-// engram data directory (store.Config.DataDir — the SQLite home, not the
-// project-scoped .engram/config.json chunks dir).
+// yiz-brain data directory (store.Config.DataDir — the SQLite home, not the
+// project-scoped .yiz-brain/config.json chunks dir).
 const protocolModeFileName = "protocol-mode.json"
 
 // ReadProtocolMode returns the persisted protocol mode for slug inside
@@ -43,7 +43,7 @@ func ReadProtocolMode(dataDir, slug string) string {
 // WriteProtocolMode upserts slug's mode into dataDir's mode file, preserving
 // entries for other slugs. Unknown or empty mode values normalize to
 // ProtocolModeFull rather than failing — persistence itself never fails
-// `engram setup` (callers may still surface a warning for unknown input).
+// `yiz-brain setup` (callers may still surface a warning for unknown input).
 //
 // A missing file starts fresh. A file that exists but fails to parse
 // (corrupted) is NOT silently treated as "start fresh" — that would

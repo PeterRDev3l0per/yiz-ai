@@ -37,7 +37,7 @@ func TestClaudeOrdinarySetupFallbackRequiresStartupRejection(t *testing.T) {
 				calls++
 				return []byte("legacy"), nil
 			}
-			out, err := claudeOrdinarySetupRunner(tc.managed)("claude.exe", "plugin", "install", "engram")
+			out, err := claudeOrdinarySetupRunner(tc.managed)("claude.exe", "plugin", "install", "yiz-brain")
 			if tc.retry {
 				if calls != 1 || err != nil || string(out) != "legacy" {
 					t.Fatalf("legacy fallback calls %d, error %v, output %q", calls, err, out)
@@ -50,7 +50,7 @@ func TestClaudeOrdinarySetupFallbackRequiresStartupRejection(t *testing.T) {
 }
 
 func TestClaudeOrdinarySetupAfterSuspendedAssignmentDenial(t *testing.T) {
-	t.Setenv("ENGRAM_TEST_CLAUDE_JOB", t.TempDir())
+	t.Setenv("YIZ_BRAIN_TEST_CLAUDE_JOB", t.TempDir())
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestClaudeProfileJobWorker$", "-test.v", "--", "deny-assignment").CombinedOutput()
@@ -73,7 +73,7 @@ func TestClaudeProfileCancellationDrainsBeforeReleasingLock(t *testing.T) {
 func testClaudeProfileCancellation(t *testing.T, withholdChild bool) {
 	profile := t.TempDir()
 	root := filepath.Join(profile, managedClaudeDirectory)
-	t.Setenv("ENGRAM_TEST_CLAUDE_JOB", profile)
+	t.Setenv("YIZ_BRAIN_TEST_CLAUDE_JOB", profile)
 	type result struct {
 		output []byte
 		err    error
@@ -220,7 +220,7 @@ func openClaudeTestProcess(t *testing.T, pidFile string, deadline time.Time) (wi
 }
 
 func TestClaudeProfileJobWorker(t *testing.T) {
-	profile := os.Getenv("ENGRAM_TEST_CLAUDE_JOB")
+	profile := os.Getenv("YIZ_BRAIN_TEST_CLAUDE_JOB")
 	if profile == "" {
 		return
 	}

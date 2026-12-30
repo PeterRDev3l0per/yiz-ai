@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func mustExportLocalChunk(t *testing.T, sy *Syncer, project string) (*SyncResult, ChunkData) {
@@ -50,7 +50,7 @@ func TestLocalExportDeleteTombstonesIgnoreManifestTimestampAndRemainIdempotent(t
 	mustNoError(t, s.CreateSession("legacy-parent", "proj-a", "/tmp/legacy"))
 	mustSQL(t, s.DB(), `INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES ('prompt-legacy', 'legacy-parent', '', '2000-01-02 03:04:05')`)
 	mustNoError(t, s.DeleteSession("legacy-parent"))
-	dir := filepath.Join(t.TempDir(), ".engram")
+	dir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, dir, "historical", ChunkData{})
 	writeManifestFile(t, dir, &Manifest{Chunks: []ChunkEntry{{ID: "historical", CreatedAt: "2099-01-02T03:04:05Z"}}})
 	sy := NewLocalWithProject(s, dir, "proj-a")
@@ -75,7 +75,7 @@ func TestLocalExportImportsHardDeletesAfterInitialSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(t.TempDir(), ".engram")
+	dir := filepath.Join(t.TempDir(), ".yiz-brain")
 	exporter := NewLocalWithProject(src, dir, project)
 	mustExportLocalChunk(t, exporter, project)
 	dst := newTestStore(t)
@@ -120,7 +120,7 @@ func TestLocalImportHardDeleteGenerationSurvivesOutOfOrderChunks(t *testing.T) {
 		}}
 	}
 	projectValue := project
-	dir := filepath.Join(t.TempDir(), ".engram")
+	dir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, dir, "delete", deleteChunk("2026-02-01 00:00:00.000000001"))
 	writeLocalChunkFile(t, dir, "stale", ChunkData{
 		Sessions:     []store.Session{{ID: sessionID, Project: project, Directory: "/tmp/stale", StartedAt: "2026-02-01 00:00:00.000000000"}},
@@ -154,7 +154,7 @@ func TestLocalImportHardDeleteGenerationSurvivesOutOfOrderChunks(t *testing.T) {
 func TestLocalExportHardDeleteAfterRecreatedSessionSnapshot(t *testing.T) {
 	s := newTestStore(t)
 	const project, sessionID = "proj-recreate", "session-recreate"
-	sy := NewLocalWithProject(s, filepath.Join(t.TempDir(), ".engram"), project)
+	sy := NewLocalWithProject(s, filepath.Join(t.TempDir(), ".yiz-brain"), project)
 	mustNoError(t, s.CreateSession(sessionID, project, "/tmp/recreate"))
 	initial, err := s.GetSession(sessionID)
 	if err != nil || !strings.Contains(initial.StartedAt, ".") {

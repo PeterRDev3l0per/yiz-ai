@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/identityfile"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/identityfile"
 )
 
 // HasImplicitGitProject reports whether the selection has a private Git binding.
@@ -22,7 +22,7 @@ func (r DetectionResult) ImplicitGitProjectCollisionWarning(dataDir string) stri
 	if !r.FirstImplicitGitProjectCollision(dataDir) {
 		return ""
 	}
-	return fmt.Sprintf("Warning: project %q is also selected automatically in another Git checkout. Run engram init <distinct-name> to separate future captures.", r.Project)
+	return fmt.Sprintf("Warning: project %q is also selected automatically in another Git checkout. Run yiz-brain init <distinct-name> to separate future captures.", r.Project)
 }
 
 // FirstImplicitGitProjectCollision records a local implicit capture attempt and

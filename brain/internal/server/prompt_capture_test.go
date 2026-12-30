@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // Exercise the HTTP contract, including persisted results through read routes.
@@ -46,8 +46,8 @@ func TestObservationPromptCapture(t *testing.T) {
 				}
 				return rec.Body.Bytes()
 			}
-			request("POST", "/sessions", `{"id":"capture","project":"engram"}`, http.StatusCreated)
-			body := fmt.Sprintf(`{"session_id":"capture","project":"engram","title":"saved","content":"observation","current_prompt":%q%s}`, tc.prompt, tc.option)
+			request("POST", "/sessions", `{"id":"capture","project":"yiz-brain"}`, http.StatusCreated)
+			body := fmt.Sprintf(`{"session_id":"capture","project":"yiz-brain","title":"saved","content":"observation","current_prompt":%q%s}`, tc.prompt, tc.option)
 			for i := 0; i < 2; i++ {
 				saved := request("POST", "/observations", body, http.StatusCreated)
 				var result struct {
@@ -67,7 +67,7 @@ func TestObservationPromptCapture(t *testing.T) {
 				Content, Project string
 				SessionID        string `json:"session_id"`
 			}
-			data := request("GET", "/prompts/recent?project=engram", "", http.StatusOK)
+			data := request("GET", "/prompts/recent?project=yiz-brain", "", http.StatusOK)
 			if err := json.Unmarshal(data, &prompts); err != nil {
 				t.Fatal(err)
 			}
@@ -77,7 +77,7 @@ func TestObservationPromptCapture(t *testing.T) {
 			if len(prompts) != tc.want {
 				t.Fatalf("prompts: %s, want %d", data, tc.want)
 			}
-			if tc.want == 1 && (prompts[0].Content != tc.prompt || prompts[0].Project != "engram" || prompts[0].SessionID != "capture") {
+			if tc.want == 1 && (prompts[0].Content != tc.prompt || prompts[0].Project != "yiz-brain" || prompts[0].SessionID != "capture") {
 				t.Fatalf("ownership/content: %s", data)
 			}
 		})
@@ -87,16 +87,16 @@ func TestObservationPromptCapture(t *testing.T) {
 func TestObservationPromptCaptureRejectsInvalidOptionWithoutWrites(t *testing.T) {
 	h := New(newServerTestStore(t), 0).Handler()
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("POST", "/sessions", strings.NewReader(`{"id":"capture","project":"engram"}`)))
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "/sessions", strings.NewReader(`{"id":"capture","project":"yiz-brain"}`)))
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("session: %d %s", rec.Code, rec.Body.String())
 	}
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("POST", "/observations", strings.NewReader(`{"session_id":"capture","project":"engram","title":"saved","content":"body","capture_prompt":"false","current_prompt":"prompt"}`)))
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "/observations", strings.NewReader(`{"session_id":"capture","project":"yiz-brain","title":"saved","content":"body","capture_prompt":"false","current_prompt":"prompt"}`)))
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid json:") {
 		t.Fatalf("invalid option: %d %s", rec.Code, rec.Body.String())
 	}
-	for _, path := range []string{"/observations?project=engram", "/prompts/recent?project=engram"} {
+	for _, path := range []string{"/observations?project=yiz-brain", "/prompts/recent?project=yiz-brain"} {
 		rec = httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
 		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "[]" {

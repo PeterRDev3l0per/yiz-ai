@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Engram — SessionStart hook for Codex
+# yiz-brain — SessionStart hook for Codex
 #
-# 1. Ensures the engram server is running
-# 2. Creates a session in engram
-# 3. Auto-imports git-synced chunks if .engram/manifest.json exists
+# 1. Ensures the yiz-brain server is running
+# 2. Creates a session in yiz-brain
+# 3. Auto-imports git-synced chunks if .yiz-brain/manifest.json exists
 # 4. Injects Memory Protocol instructions + memory context
 
-ENGRAM_PORT="${ENGRAM_PORT:-7437}"
-ENGRAM_EXTERNAL_URL="${ENGRAM_URL:-}"
-ENGRAM_EXTERNAL_URL="${ENGRAM_EXTERNAL_URL#"${ENGRAM_EXTERNAL_URL%%[![:space:]]*}"}"
-ENGRAM_EXTERNAL_URL="${ENGRAM_EXTERNAL_URL%"${ENGRAM_EXTERNAL_URL##*[![:space:]]}"}"
-ENGRAM_NATIVE_URL="$ENGRAM_EXTERNAL_URL"
-if [ -n "$ENGRAM_EXTERNAL_URL" ]; then
-  ENGRAM_URL="$ENGRAM_EXTERNAL_URL"
-  ENGRAM_MANAGED_LOCAL=0
+YIZ_BRAIN_PORT="${YIZ_BRAIN_PORT:-7447}"
+YIZ_BRAIN_EXTERNAL_URL="${YIZ_BRAIN_URL:-}"
+YIZ_BRAIN_EXTERNAL_URL="${YIZ_BRAIN_EXTERNAL_URL#"${YIZ_BRAIN_EXTERNAL_URL%%[![:space:]]*}"}"
+YIZ_BRAIN_EXTERNAL_URL="${YIZ_BRAIN_EXTERNAL_URL%"${YIZ_BRAIN_EXTERNAL_URL##*[![:space:]]}"}"
+YIZ_BRAIN_NATIVE_URL="$YIZ_BRAIN_EXTERNAL_URL"
+if [ -n "$YIZ_BRAIN_EXTERNAL_URL" ]; then
+  YIZ_BRAIN_URL="$YIZ_BRAIN_EXTERNAL_URL"
+  YIZ_BRAIN_MANAGED_LOCAL=0
 else
-  ENGRAM_URL="http://127.0.0.1:${ENGRAM_PORT}"
-  ENGRAM_MANAGED_LOCAL=1
+  YIZ_BRAIN_URL="http://127.0.0.1:${YIZ_BRAIN_PORT}"
+  YIZ_BRAIN_MANAGED_LOCAL=1
 fi
 IMPORT_TIMEOUT_SECS=8
 LOCK_TTL_SECS=$((IMPORT_TIMEOUT_SECS + 4))
@@ -30,28 +30,28 @@ source "${SCRIPT_DIR}/_helpers.sh"
 INPUT=$(cat)
 CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
 
-# Explicit ENGRAM_URL intentionally delegates ownership to an external server.
-if [ "$ENGRAM_MANAGED_LOCAL" = 1 ]; then
-  ENGRAM_INSTANCE_ID=$(engram instance-id 2>/dev/null) || {
-    printf '%s\n' "warning: Engram could not resolve its local server identity." >&2
+# Explicit YIZ_BRAIN_URL intentionally delegates ownership to an external server.
+if [ "$YIZ_BRAIN_MANAGED_LOCAL" = 1 ]; then
+  YIZ_BRAIN_INSTANCE_ID=$(yiz-brain instance-id 2>/dev/null) || {
+    printf '%s\n' "warning: yiz-brain could not resolve its local server identity." >&2
     exit 0
   }
-if ! engram_health_matches_instance "$ENGRAM_INSTANCE_ID"; then
-  ENGRAM_SERVE_DATA_DIR="${ENGRAM_DATA_DIR:-$HOME/.engram}"
-  if mkdir -p "$ENGRAM_SERVE_DATA_DIR" 2>/dev/null && : >> "$ENGRAM_SERVE_DATA_DIR/serve.err.log" 2>/dev/null; then
-    ENGRAM_SERVE_ERR_LOG="$ENGRAM_SERVE_DATA_DIR/serve.err.log"
+if ! yiz_brain_health_matches_instance "$YIZ_BRAIN_INSTANCE_ID"; then
+  YIZ_BRAIN_SERVE_DATA_DIR="${YIZ_BRAIN_DATA_DIR:-$HOME/.yiz-brain}"
+  if mkdir -p "$YIZ_BRAIN_SERVE_DATA_DIR" 2>/dev/null && : >> "$YIZ_BRAIN_SERVE_DATA_DIR/serve.err.log" 2>/dev/null; then
+    YIZ_BRAIN_SERVE_ERR_LOG="$YIZ_BRAIN_SERVE_DATA_DIR/serve.err.log"
   else
-    ENGRAM_SERVE_ERR_LOG="${TMPDIR:-/tmp}/engram-serve.err.log"
+    YIZ_BRAIN_SERVE_ERR_LOG="${TMPDIR:-/tmp}/yiz-brain-serve.err.log"
   fi
   if [ "${OS:-}" = "Windows_NT" ]; then
-    engram serve-background "$ENGRAM_SERVE_ERR_LOG" || true
+    yiz-brain serve-background "$YIZ_BRAIN_SERVE_ERR_LOG" || true
   else
-    engram serve > /dev/null 2>> "$ENGRAM_SERVE_ERR_LOG" &
+    yiz-brain serve > /dev/null 2>> "$YIZ_BRAIN_SERVE_ERR_LOG" &
   fi
   sleep 0.5
 fi
-if ! engram_health_matches_instance "$ENGRAM_INSTANCE_ID"; then
-  printf '%s\n' "warning: Engram server ownership mismatch; use ENGRAM_URL, ENGRAM_PORT, or ENGRAM_SOCKET to isolate it." >&2
+if ! yiz_brain_health_matches_instance "$YIZ_BRAIN_INSTANCE_ID"; then
+  printf '%s\n' "warning: yiz-brain server ownership mismatch; use YIZ_BRAIN_URL, YIZ_BRAIN_PORT, or YIZ_BRAIN_SOCKET to isolate it." >&2
   exit 0
 fi
 fi
@@ -59,13 +59,13 @@ fi
 PROJECT=$(resolve_project "$CWD") || PROJECT=""
 
 # Register and retain only the server-confirmed runtime identity.
-SESSION_HANDOFF=$(engram_session_handoff "$INPUT" "$PROJECT" "$CWD" codex-register) && SESSION_REGISTERED=1 || SESSION_REGISTERED=0
+SESSION_HANDOFF=$(yiz_brain_session_handoff "$INPUT" "$PROJECT" "$CWD" codex-register) && SESSION_REGISTERED=1 || SESSION_REGISTERED=0
 
 # Auto-import git-synced chunks
-if [ -f "${CWD}/.engram/manifest.json" ]; then
+if [ -f "${CWD}/.yiz-brain/manifest.json" ]; then
   (
     cd "$CWD" 2>/dev/null || exit 0
-    IMPORT_LOCK="/tmp/engram-sync-import-$(printf '%s' "$CWD" | cksum | cut -d ' ' -f 1).lock"
+    IMPORT_LOCK="/tmp/yiz-brain-sync-import-$(printf '%s' "$CWD" | cksum | cut -d ' ' -f 1).lock"
     write_import_lock_info() {
       LOCK_INFO_TMP="$IMPORT_LOCK/info.$$"
       printf '%s %s\n' "$LOCK_PID" "$LOCK_NOW" > "$LOCK_INFO_TMP" 2>/dev/null \
@@ -133,9 +133,9 @@ if [ -f "${CWD}/.engram/manifest.json" ]; then
     fi
     trap 'rm -f "$IMPORT_LOCK/info" 2>/dev/null || true; rmdir "$IMPORT_LOCK" 2>/dev/null || true' EXIT
     if command -v timeout >/dev/null 2>&1; then
-      timeout "${IMPORT_TIMEOUT_SECS}s" engram sync --import >/dev/null 2>&1 || true
+      timeout "${IMPORT_TIMEOUT_SECS}s" yiz-brain sync --import >/dev/null 2>&1 || true
     else
-      engram sync --import >/dev/null 2>&1 &
+      yiz-brain sync --import >/dev/null 2>&1 &
       IMPORT_PID=$!
       (sleep "$IMPORT_TIMEOUT_SECS"; kill "$IMPORT_PID" 2>/dev/null || true) &
       WAITER_PID=$!
@@ -149,17 +149,17 @@ fi
 CONTEXT=""
 if [ -n "$PROJECT" ]; then
   ENCODED_PROJECT=$(printf '%s' "$PROJECT" | jq -sRr @uri)
-  CONTEXT=$(curl -sf "${ENGRAM_URL}/context?project=${ENCODED_PROJECT}" --max-time 3 2>/dev/null | jq -r '.context // empty')
+  CONTEXT=$(curl -sf "${YIZ_BRAIN_URL}/context?project=${ENCODED_PROJECT}" --max-time 3 2>/dev/null | jq -r '.context // empty')
 fi
 
 # Inject Memory Protocol + context — stdout is returned to Codex as additionalContext
 printf '%s\n' "$SESSION_HANDOFF"
-if [ "${ENGRAM_PROFILE:-}" = core ] && [ "$SESSION_REGISTERED" = 1 ]; then
-  engram_print_core_context startup "$CONTEXT"
+if [ "${YIZ_BRAIN_PROFILE:-}" = core ] && [ "$SESSION_REGISTERED" = 1 ]; then
+  yiz_brain_print_core_context startup "$CONTEXT"
   exit 0
 fi
 if [ "$SESSION_REGISTERED" = 1 ]; then
-  engram_print_memory_protocol
+  yiz_brain_print_memory_protocol
 fi
 
 # Inject memory context if available

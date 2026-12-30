@@ -1,11 +1,11 @@
-// Package llm defines the AgentRunner abstraction used by Engram to delegate
+// Package llm defines the AgentRunner abstraction used by yiz-brain to delegate
 // semantic comparison of observation pairs to an external LLM CLI tool
 // (e.g., Claude Code or OpenCode). It ships concrete runner implementations
-// and a factory that selects the runner via the ENGRAM_AGENT_CLI env var.
+// and a factory that selects the runner via the YIZ_BRAIN_AGENT_CLI env var.
 //
-// The package is a strict boundary: only cmd/engram/conflicts.go and
+// The package is a strict boundary: only cmd/yiz-brain/conflicts.go and
 // internal/store/relations.go are permitted to import it. No other package
-// in the Engram codebase imports internal/llm.
+// in the yiz-brain codebase imports internal/llm.
 package llm
 
 import (

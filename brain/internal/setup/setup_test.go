@@ -25,16 +25,16 @@ import (
 )
 
 func TestEmbeddedOpenCodePluginMatchesSourceByteForByte(t *testing.T) {
-	source, err := os.ReadFile(filepath.Join("..", "..", "plugin", "opencode", "engram.ts"))
+	source, err := os.ReadFile(filepath.Join("..", "..", "plugin", "opencode", "yiz-brain.ts"))
 	if err != nil {
 		t.Fatalf("read OpenCode source plugin: %v", err)
 	}
-	embedded, err := os.ReadFile(filepath.Join("plugins", "opencode", "engram.ts"))
+	embedded, err := os.ReadFile(filepath.Join("plugins", "opencode", "yiz-brain.ts"))
 	if err != nil {
 		t.Fatalf("read embedded OpenCode plugin: %v", err)
 	}
 	if !bytes.Equal(source, embedded) {
-		t.Fatal("embedded OpenCode plugin drifted from plugin/opencode/engram.ts; regenerate the embedded copy")
+		t.Fatal("embedded OpenCode plugin drifted from plugin/opencode/yiz-brain.ts; regenerate the embedded copy")
 	}
 }
 
@@ -225,25 +225,25 @@ func TestInstallGeminiCLIInjectsMCPConfig(t *testing.T) {
 		t.Fatalf("expected mcpServers object")
 	}
 
-	engram, ok := mcpServers["engram"].(map[string]any)
+	yizBrain, ok := mcpServers["yiz-brain"].(map[string]any)
 	if !ok {
-		t.Fatalf("expected mcpServers.engram object")
+		t.Fatalf("expected mcpServers.yiz-brain object")
 	}
 
-	// Since resolveEngramCommand() uses os.Executable() on all platforms, the
+	// Since resolveYizBrainCommand() uses os.Executable() on all platforms, the
 	// command will be the real test binary path in integration tests (not bare
-	// "engram"). Verify it is a non-empty absolute path.
-	cmd, ok := engram["command"].(string)
+	// "yiz-brain"). Verify it is a non-empty absolute path.
+	cmd, ok := yizBrain["command"].(string)
 	if !ok || cmd == "" {
-		t.Fatalf("expected non-empty command string, got %#v", engram["command"])
+		t.Fatalf("expected non-empty command string, got %#v", yizBrain["command"])
 	}
-	if cmd == "engram" {
-		t.Fatalf("expected absolute path from os.Executable(), got bare 'engram'")
+	if cmd == "yiz-brain" {
+		t.Fatalf("expected absolute path from os.Executable(), got bare 'yiz-brain'")
 	}
 
-	args, ok := engram["args"].([]any)
+	args, ok := yizBrain["args"].([]any)
 	if !ok || len(args) != 2 || args[0] != "mcp" || args[1] != "--tools=agent" {
-		t.Fatalf("expected args [mcp --tools=agent], got %#v", engram["args"])
+		t.Fatalf("expected args [mcp --tools=agent], got %#v", yizBrain["args"])
 	}
 
 	if _, ok := mcpServers["other"]; !ok {
@@ -290,7 +290,7 @@ func TestInstallCodexFailsClosedForWindowsRuntimeWhenExecutableCannotResolve(t *
 		err  error
 	}{
 		{name: "executable lookup error", err: errors.New("unavailable")},
-		{name: "bare command fallback", exe: "engram"},
+		{name: "bare command fallback", exe: "yiz-brain"},
 	}
 
 	for _, tt := range tests {
@@ -342,13 +342,13 @@ func TestInstallCodexWindowsPreservesLeadingBOM(t *testing.T) {
 	runtimeGOOS = "windows"
 	lookPathFn = func(string) (string, error) { return "mock-codex", nil }
 	runCommand = func(string, ...string) ([]byte, error) { return []byte("ok"), nil }
-	osExecutable = func() (string, error) { return `C:\Engram\engram.exe`, nil }
+	osExecutable = func() (string, error) { return `C:\yiz-brain\yiz-brain.exe`, nil }
 	configPath := codexConfigPath()
 	if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
 		t.Fatal(err)
 	}
-	const opaque = "[profile]\nname = \"preserve\"\n# opaque marker: engram-windows-hook-command = \"untouched\"\n"
-	original := "\ufeff" + windowsHookCommandMarkerPrefix + strconv.Quote(`C:\old\engram.exe`) + "\n" + opaque
+	const opaque = "[profile]\nname = \"preserve\"\n# opaque marker: yiz-brain-windows-hook-command = \"untouched\"\n"
+	original := "\ufeff" + windowsHookCommandMarkerPrefix + strconv.Quote(`C:\old\yiz-brain.exe`) + "\n" + opaque
 	if err := os.WriteFile(configPath, []byte(original), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -361,10 +361,10 @@ func TestInstallCodexWindowsPreservesLeadingBOM(t *testing.T) {
 			t.Fatal(err)
 		}
 		text := string(data)
-		if !strings.HasPrefix(text, "\ufeff"+windowsHookCommandMarkerPrefix+strconv.Quote(`C:\Engram\engram.exe`)+"\n") {
+		if !strings.HasPrefix(text, "\ufeff"+windowsHookCommandMarkerPrefix+strconv.Quote(`C:\yiz-brain\yiz-brain.exe`)+"\n") {
 			t.Fatalf("run %d: BOM and marker must occupy first line: %q", i, text)
 		}
-		if strings.Contains(text, strconv.Quote(`C:\old\engram.exe`)) || !strings.Contains(text, opaque) || strings.Count(text, "\ufeff") != 1 {
+		if strings.Contains(text, strconv.Quote(`C:\old\yiz-brain.exe`)) || !strings.Contains(text, opaque) || strings.Count(text, "\ufeff") != 1 {
 			t.Fatalf("run %d: stale marker or opaque content damaged: %q", i, text)
 		}
 	}
@@ -377,16 +377,16 @@ func TestInstallCodexWindowsWritesOneCanonicalHookMarker(t *testing.T) {
 	lookPathFn = func(string) (string, error) { return "mock-codex", nil }
 	runCommand = func(string, ...string) ([]byte, error) { return []byte("ok"), nil }
 
-	first := `C:\Program Files\Engram\工具\engram.exe`
-	second := `C:\Program Files\Engram Next\工具\engram.exe`
+	first := `C:\Program Files\yiz-brain\工具\yiz-brain.exe`
+	second := `C:\Program Files\yiz-brain Next\工具\yiz-brain.exe`
 	osExecutable = func() (string, error) { return first, nil }
 
 	configPath := codexConfigPath()
 	if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
 		t.Fatalf("create Codex config directory: %v", err)
 	}
-	staleMarker := windowsHookCommandMarkerPrefix + strconv.Quote(`C:\stale\engram.exe`)
-	duplicateMarker := windowsHookCommandMarkerPrefix + strconv.Quote(`C:\duplicate\engram.exe`)
+	staleMarker := windowsHookCommandMarkerPrefix + strconv.Quote(`C:\stale\yiz-brain.exe`)
+	duplicateMarker := windowsHookCommandMarkerPrefix + strconv.Quote(`C:\duplicate\yiz-brain.exe`)
 	multilineMarker := windowsHookCommandMarkerPrefix + strconv.Quote(`C:\opaque\multiline.exe`)
 	commentMarker := windowsHookCommandMarkerPrefix + strconv.Quote(`C:\opaque\comment.exe`)
 	opaqueTOML := strings.Join([]string{
@@ -402,7 +402,7 @@ func TestInstallCodexWindowsWritesOneCanonicalHookMarker(t *testing.T) {
 		duplicateMarker,
 		opaqueTOML,
 		"",
-		"[mcp_servers.engram]",
+		"[mcp_servers.yiz-brain]",
 		`command = "wrong"`,
 		`args = ["wrong"]`,
 		"",
@@ -434,9 +434,9 @@ func TestInstallCodexWindowsWritesOneCanonicalHookMarker(t *testing.T) {
 		if markerCommand != want {
 			t.Fatalf("marker command = %q, want %q", markerCommand, want)
 		}
-		section := strings.SplitN(text, "[mcp_servers.engram]\n", 2)
+		section := strings.SplitN(text, "[mcp_servers.yiz-brain]\n", 2)
 		if len(section) != 2 {
-			t.Fatalf("missing Engram MCP section:\n%s", text)
+			t.Fatalf("missing yiz-brain MCP section:\n%s", text)
 		}
 		var mcpCommand string
 		for _, line := range strings.Split(section[1], "\n") {
@@ -497,7 +497,7 @@ func TestInstallCodexInjectsTOMLAndIsIdempotent(t *testing.T) {
 	}
 
 	original := strings.Join([]string{
-		windowsHookCommandMarkerPrefix + strconv.Quote(`C:\stale\engram.exe`),
+		windowsHookCommandMarkerPrefix + strconv.Quote(`C:\stale\yiz-brain.exe`),
 		"[profile]",
 		"name = \"dev\"",
 		"",
@@ -505,7 +505,7 @@ func TestInstallCodexInjectsTOMLAndIsIdempotent(t *testing.T) {
 		"command = \"existing\"",
 		"args = [\"x\"]",
 		"",
-		"[mcp_servers.engram]",
+		"[mcp_servers.yiz-brain]",
 		"command = \"wrong\"",
 		"args = [\"wrong\"]",
 	}, "\n")
@@ -540,20 +540,20 @@ func TestInstallCodexInjectsTOMLAndIsIdempotent(t *testing.T) {
 		if !strings.Contains(text, "[mcp_servers.existing]") {
 			t.Fatalf("expected existing mcp server section to be preserved")
 		}
-		if strings.Count(text, "[mcp_servers.engram]") != 1 {
-			t.Fatalf("expected exactly one engram section, got:\n%s", text)
+		if strings.Count(text, "[mcp_servers.yiz-brain]") != 1 {
+			t.Fatalf("expected exactly one yiz-brain section, got:\n%s", text)
 		}
 		lines := strings.Split(text, "\n")
 		if len(lines) > 0 && strings.HasPrefix(lines[0], windowsHookCommandMarkerPrefix) {
 			t.Fatalf("non-Windows Codex config must not retain a setup-owned first-line marker:\n%s", text)
 		}
-		// resolveEngramCommand() uses os.Executable() on all platforms — command
-		// will be the real absolute path in tests, not bare "engram".
-		if !strings.Contains(text, "command = ") || !strings.Contains(text, "engram") {
-			t.Fatalf("expected engram command in config, got:\n%s", text)
+		// resolveYizBrainCommand() uses os.Executable() on all platforms — command
+		// will be the real absolute path in tests, not bare "yiz-brain".
+		if !strings.Contains(text, "command = ") || !strings.Contains(text, "yiz-brain") {
+			t.Fatalf("expected yiz-brain command in config, got:\n%s", text)
 		}
 		if !strings.Contains(text, `args = ["mcp", "--tools=agent"]`) {
-			t.Fatalf("expected engram args in config, got:\n%s", text)
+			t.Fatalf("expected yiz-brain args in config, got:\n%s", text)
 		}
 		if strings.Contains(text, "model_instructions_file") {
 			t.Fatalf("did not expect model_instructions_file (it replaces Codex's built-in prompt), got:\n%s", text)
@@ -600,7 +600,7 @@ func assertCodexPluginSetupError(t *testing.T, result *Result, err error, reason
 	if result != nil || err == nil {
 		t.Fatalf("expected nil result and partial setup error, got %#v, %v", result, err)
 	}
-	for _, want := range []string{reason, "MCP config and instruction files were written", "plugin was not installed", "codex plugin marketplace add " + codexMarketplace + " --ref main", "codex plugin add engram@engram"} {
+	for _, want := range []string{reason, "MCP config and instruction files were written", "plugin was not installed", "codex plugin marketplace add " + testMarketplaceDir(), "codex plugin add yiz-brain@yiz-brain"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q missing %q", err, want)
 		}
@@ -698,16 +698,15 @@ func TestInstallCodexPluginCLIPresent(t *testing.T) {
 	// Verify marketplace add was called with the right args.
 	var foundMarketplace bool
 	for _, cmd := range commands {
-		if len(cmd) >= 7 &&
+		if len(cmd) == 5 &&
 			cmd[0] == "/usr/local/bin/codex" &&
 			cmd[1] == "plugin" && cmd[2] == "marketplace" && cmd[3] == "add" &&
-			cmd[4] == codexMarketplace &&
-			cmd[5] == "--ref" && cmd[6] == "main" {
+			cmd[4] == testMarketplaceDir() {
 			foundMarketplace = true
 		}
 	}
 	if !foundMarketplace {
-		t.Fatalf("expected 'codex plugin marketplace add %s --ref main' to be invoked, got: %v", codexMarketplace, commands)
+		t.Fatalf("expected 'codex plugin marketplace add %s' to be invoked, got: %v", testMarketplaceDir(), commands)
 	}
 
 	// Verify plugin add was called with the right args.
@@ -715,12 +714,12 @@ func TestInstallCodexPluginCLIPresent(t *testing.T) {
 	for _, cmd := range commands {
 		if len(cmd) >= 4 &&
 			cmd[0] == "/usr/local/bin/codex" &&
-			cmd[1] == "plugin" && cmd[2] == "add" && cmd[3] == "engram@engram" {
+			cmd[1] == "plugin" && cmd[2] == "add" && cmd[3] == "yiz-brain@yiz-brain" {
 			foundPluginAdd = true
 		}
 	}
 	if !foundPluginAdd {
-		t.Fatalf("expected 'codex plugin add engram@engram' to be invoked, got: %v", commands)
+		t.Fatalf("expected 'codex plugin add yiz-brain@yiz-brain' to be invoked, got: %v", commands)
 	}
 }
 
@@ -747,8 +746,8 @@ func TestInstallCodexPluginCLIAbsent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected config.toml to be written: %v", err)
 	}
-	if !strings.Contains(string(raw), "[mcp_servers.engram]") {
-		t.Fatalf("expected [mcp_servers.engram] in config, got:\n%s", raw)
+	if !strings.Contains(string(raw), "[mcp_servers.yiz-brain]") {
+		t.Fatalf("expected [mcp_servers.yiz-brain] in config, got:\n%s", raw)
 	}
 }
 
@@ -817,7 +816,7 @@ func TestInstallOpenCodeSuccessAndMCPRegistered(t *testing.T) {
 		t.Fatal("expected successful OpenCode install to report MCP configuration")
 	}
 
-	pluginPath := filepath.Join(xdg, "opencode", "plugins", "engram.ts")
+	pluginPath := filepath.Join(xdg, "opencode", "plugins", "yiz-brain.ts")
 	if _, err := os.Stat(pluginPath); err != nil {
 		t.Fatalf("expected plugin file to exist: %v", err)
 	}
@@ -834,8 +833,8 @@ func TestInstallOpenCodeSuccessAndMCPRegistered(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected mcp object in opencode.json")
 	}
-	if _, ok := mcp["engram"]; !ok {
-		t.Fatalf("expected mcp.engram registration")
+	if _, ok := mcp["yiz-brain"]; !ok {
+		t.Fatalf("expected mcp.yiz-brain registration")
 	}
 
 	tuiRaw, err := os.ReadFile(filepath.Join(xdg, "opencode", "tui.json"))
@@ -872,7 +871,7 @@ func TestInstallOpenCodeReadEmbeddedError(t *testing.T) {
 	}
 
 	_, err := installOpenCode()
-	if err == nil || !strings.Contains(err.Error(), "read embedded engram.ts") {
+	if err == nil || !strings.Contains(err.Error(), "read embedded yiz-brain.ts") {
 		t.Fatalf("expected read embedded error, got %v", err)
 	}
 }
@@ -969,7 +968,7 @@ func TestOpenCodeJSONCCharacterization(t *testing.T) {
 		name, file, section, noop string
 		inject                    func() error
 	}{
-		{"MCP", "opencode.jsonc", "mcp", `{"mcp":{"engram":{"command":["custom"],"enabled":false}}}`, injectOpenCodeMCP},
+		{"MCP", "opencode.jsonc", "mcp", `{"mcp":{"yiz-brain":{"command":["custom"],"enabled":false}}}`, injectOpenCodeMCP},
 		{"TUI", "tui.jsonc", "plugin", `{"plugin":["existing","opencode-subagent-statusline"]}`, injectOpenCodeTUIPlugin},
 	} {
 		t.Run(agent.name, func(t *testing.T) {
@@ -1074,7 +1073,7 @@ func TestOpenCodeJSONCCharacterization(t *testing.T) {
 					case "section":
 						prefix = "parse " + agent.section + " block: "
 					case "entry":
-						prefix = "marshal engram entry: "
+						prefix = "marshal yiz-brain entry: "
 					case "block":
 						prefix = "marshal " + agent.section + " block: "
 					}
@@ -1132,11 +1131,11 @@ func TestOpenCodeJSONCCharacterization(t *testing.T) {
 								t.Fatal(err)
 							}
 							var compact bytes.Buffer
-							if err := json.Compact(&compact, servers["engram"]); err != nil {
+							if err := json.Compact(&compact, servers["yiz-brain"]); err != nil {
 								t.Fatal(err)
 							}
-							if compact.String() != `{"command":["engram","mcp","--tools=agent"],"enabled":true,"type":"local"}` || resolutions != 1 {
-								t.Fatalf("builder payload/resolution changed: %s calls=%d", servers["engram"], resolutions)
+							if compact.String() != `{"command":["yiz-brain","mcp","--tools=agent"],"enabled":true,"type":"local"}` || resolutions != 1 {
+								t.Fatalf("builder payload/resolution changed: %s calls=%d", servers["yiz-brain"], resolutions)
 							}
 						}
 					}
@@ -1184,12 +1183,12 @@ func TestInjectOpenCodeMCPPreservesExistingAndIsIdempotent(t *testing.T) {
 	if _, ok := mcp["other"]; !ok {
 		t.Fatalf("expected existing mcp entry to be preserved")
 	}
-	engram, ok := mcp["engram"].(map[string]any)
+	yizBrain, ok := mcp["yiz-brain"].(map[string]any)
 	if !ok {
-		t.Fatalf("expected engram object")
+		t.Fatalf("expected yiz-brain object")
 	}
-	if engram["enabled"] != true {
-		t.Fatalf("expected engram.enabled=true")
+	if yizBrain["enabled"] != true {
+		t.Fatalf("expected yiz-brain.enabled=true")
 	}
 }
 
@@ -1344,7 +1343,7 @@ func TestInjectOpenCodeMCPConfigErrors(t *testing.T) {
 		}
 	})
 
-	t.Run("marshal engram entry error", func(t *testing.T) {
+	t.Run("marshal yiz-brain entry error", func(t *testing.T) {
 		resetSetupSeams(t)
 		home := useTestHome(t)
 		runtimeGOOS = "linux"
@@ -1356,8 +1355,8 @@ func TestInjectOpenCodeMCPConfigErrors(t *testing.T) {
 		}
 
 		err := injectOpenCodeMCP()
-		if err == nil || !strings.Contains(err.Error(), "marshal engram entry") {
-			t.Fatalf("expected marshal engram entry error, got %v", err)
+		if err == nil || !strings.Contains(err.Error(), "marshal yiz-brain entry") {
+			t.Fatalf("expected marshal yiz-brain entry error, got %v", err)
 		}
 	})
 
@@ -1482,12 +1481,12 @@ func TestInstallClaudeCodeBranches(t *testing.T) {
 		runCommand = func(_ string, args ...string) ([]byte, error) {
 			calls++
 			if calls == 1 {
-				if strings.Join(args, " ") != "plugin marketplace add "+claudeCodeMarketplace {
+				if strings.Join(args, " ") != "plugin marketplace add "+testMarketplaceDir() {
 					t.Fatalf("unexpected first command args: %q", strings.Join(args, " "))
 				}
 				return []byte("already added"), errors.New("exit 1")
 			}
-			if strings.Join(args, " ") != "plugin install engram" {
+			if strings.Join(args, " ") != "plugin install yiz-brain" {
 				t.Fatalf("unexpected second command args: %q", strings.Join(args, " "))
 			}
 			return []byte("installed"), nil
@@ -1553,7 +1552,7 @@ func TestInstallClaudeCodeBranches(t *testing.T) {
 			if err != nil || result == nil || !result.MCPConfigured {
 				t.Fatalf("expected configured success, got %#v, %v", result, err)
 			}
-			want := []string{"plugin marketplace add " + claudeCodeMarketplace, "plugin install engram", "plugin marketplace update engram", "plugin update engram@engram --scope user"}
+			want := []string{"plugin marketplace add " + testMarketplaceDir(), "plugin install yiz-brain", "plugin marketplace update yiz-brain", "plugin update yiz-brain@yiz-brain --scope user"}
 			if !reflect.DeepEqual(commands, want) || mcpCalls != 1 {
 				t.Fatalf("commands=%v MCP calls=%d, want %v and 1", commands, mcpCalls, want)
 			}
@@ -1588,7 +1587,7 @@ func TestInstallClaudeCodeBranches(t *testing.T) {
 			if result != nil || err == nil || err.Error() != wantError {
 				t.Fatalf("result=%#v error=%v, want nil and %q", result, err, wantError)
 			}
-			want := []string{"plugin marketplace add " + claudeCodeMarketplace, "plugin install engram", "plugin marketplace update engram", "plugin update engram@engram --scope user"}
+			want := []string{"plugin marketplace add " + testMarketplaceDir(), "plugin install yiz-brain", "plugin marketplace update yiz-brain", "plugin update yiz-brain@yiz-brain --scope user"}
 			if !reflect.DeepEqual(commands, want[:failAt]) {
 				t.Fatalf("commands=%v, want %v", commands, want[:failAt])
 			}
@@ -1617,8 +1616,8 @@ func TestInstallClaudeCodeBranches(t *testing.T) {
 }
 
 func TestVerifyClaudeCodeSlimCapability(t *testing.T) {
-	verified := `{"plugins":[{"name":"engram","version":"0.1.1","enabled":true,"marketplace":"engram"}]}`
-	current := `[{"name":"engram@engram","version":"0.1.2","enabled":true,"marketplace":"Gentleman-Programming/engram"}]`
+	verified := `{"plugins":[{"name":"yiz-brain","version":"0.1.1","enabled":true,"marketplace":"yiz-brain"}]}`
+	current := `[{"name":"yiz-brain@yiz-brain","version":"0.1.2","enabled":true,"marketplace":"yiz-brain"}]`
 
 	tests := []struct {
 		name    string
@@ -1628,19 +1627,19 @@ func TestVerifyClaudeCodeSlimCapability(t *testing.T) {
 	}{
 		{name: "supported floor", output: verified},
 		{name: "supported current array", output: current},
-		{name: "old version", output: `{"plugins":[{"name":"engram","version":"0.1.0","enabled":true,"marketplace":"engram"}]}`, wantErr: true},
+		{name: "old version", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.0","enabled":true,"marketplace":"yiz-brain"}]}`, wantErr: true},
 		{name: "command failure", runErr: errors.New("unknown flag: --json"), wantErr: true},
 		{name: "malformed JSON", output: `{`, wantErr: true},
 		{name: "missing plugin", output: `{"plugins":[]}`, wantErr: true},
-		{name: "unrelated plugin name", output: `{"plugins":[{"name":"other","version":"0.1.2","enabled":true,"marketplace":"engram"}]}`, wantErr: true},
-		{name: "wrong marketplace", output: `{"plugins":[{"name":"engram","version":"0.1.2","enabled":true,"marketplace":"other"}]}`, wantErr: true},
-		{name: "disabled plugin", output: `{"plugins":[{"name":"engram","version":"0.1.2","enabled":false,"marketplace":"engram"}]}`, wantErr: true},
-		{name: "missing enabled", output: `{"plugins":[{"name":"engram","version":"0.1.2","marketplace":"engram"}]}`, wantErr: true},
-		{name: "ambiguous plugins", output: `{"plugins":[{"name":"engram","version":"0.1.2","enabled":true,"marketplace":"engram"},{"name":"engram","version":"0.1.2","enabled":true,"marketplace":"engram"}]}`, wantErr: true},
-		{name: "invalid version", output: `{"plugins":[{"name":"engram","version":"current","enabled":true,"marketplace":"engram"}]}`, wantErr: true},
-		{name: "floor prerelease", output: `{"plugins":[{"name":"engram","version":"0.1.1-beta.1","enabled":true,"marketplace":"engram"}]}`, wantErr: true},
-		{name: "malformed suffix", output: `{"plugins":[{"name":"engram","version":"0.1.1+","enabled":true,"marketplace":"engram"}]}`, wantErr: true},
-		{name: "missing marketplace", output: `{"plugins":[{"name":"engram","version":"0.1.2","enabled":true}]}`, wantErr: true},
+		{name: "unrelated plugin name", output: `{"plugins":[{"name":"other","version":"0.1.2","enabled":true,"marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "wrong marketplace", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.2","enabled":true,"marketplace":"other"}]}`, wantErr: true},
+		{name: "disabled plugin", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.2","enabled":false,"marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "missing enabled", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.2","marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "ambiguous plugins", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.2","enabled":true,"marketplace":"yiz-brain"},{"name":"yiz-brain","version":"0.1.2","enabled":true,"marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "invalid version", output: `{"plugins":[{"name":"yiz-brain","version":"current","enabled":true,"marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "floor prerelease", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.1-beta.1","enabled":true,"marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "malformed suffix", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.1+","enabled":true,"marketplace":"yiz-brain"}]}`, wantErr: true},
+		{name: "missing marketplace", output: `{"plugins":[{"name":"yiz-brain","version":"0.1.2","enabled":true}]}`, wantErr: true},
 	}
 
 	for _, tt := range tests {
@@ -1718,50 +1717,50 @@ func TestParseClaudeCodePluginVersion(t *testing.T) {
 
 // ─── Issue #100: Windows PATH fix ────────────────────────────────────────────
 
-func TestResolveEngramCommand(t *testing.T) {
+func TestResolveYizBrainCommand(t *testing.T) {
 	t.Run("unix returns absolute path from os.Executable", func(t *testing.T) {
 		resetSetupSeams(t)
 		runtimeGOOS = "linux"
-		osExecutable = func() (string, error) { return "/usr/local/bin/engram", nil }
+		osExecutable = func() (string, error) { return "/usr/local/bin/yiz-brain", nil }
 
-		got := resolveEngramCommand()
+		got := resolveYizBrainCommand()
 		// EvalSymlinks on a non-existent path returns an error, so the result
 		// is the raw os.Executable() value.
-		if got == "engram" {
-			t.Fatalf("expected absolute path on unix, got bare 'engram'")
+		if got == "yiz-brain" {
+			t.Fatalf("expected absolute path on unix, got bare 'yiz-brain'")
 		}
-		if !strings.Contains(got, "engram") {
-			t.Fatalf("expected engram in path, got %q", got)
+		if !strings.Contains(got, "yiz-brain") {
+			t.Fatalf("expected yiz-brain in path, got %q", got)
 		}
 	})
 
 	t.Run("darwin returns absolute path from os.Executable", func(t *testing.T) {
 		resetSetupSeams(t)
 		runtimeGOOS = "darwin"
-		osExecutable = func() (string, error) { return "/opt/homebrew/bin/engram", nil }
+		osExecutable = func() (string, error) { return "/opt/homebrew/bin/yiz-brain", nil }
 
-		got := resolveEngramCommand()
-		if got == "engram" {
-			t.Fatalf("expected absolute path on darwin, got bare 'engram'")
+		got := resolveYizBrainCommand()
+		if got == "yiz-brain" {
+			t.Fatalf("expected absolute path on darwin, got bare 'yiz-brain'")
 		}
-		if !strings.Contains(got, "engram") {
-			t.Fatalf("expected engram in path, got %q", got)
+		if !strings.Contains(got, "yiz-brain") {
+			t.Fatalf("expected yiz-brain in path, got %q", got)
 		}
 	})
 
 	t.Run("windows returns absolute path", func(t *testing.T) {
 		resetSetupSeams(t)
 		runtimeGOOS = "windows"
-		osExecutable = func() (string, error) { return `C:\Users\user\bin\engram.exe`, nil }
+		osExecutable = func() (string, error) { return `C:\Users\user\bin\yiz-brain.exe`, nil }
 
-		got := resolveEngramCommand()
+		got := resolveYizBrainCommand()
 		// EvalSymlinks may change the path on real OS but in tests it should
-		// either equal the input or the resolved form — either way not bare "engram"
-		if got == "engram" {
-			t.Fatalf("expected absolute path on windows, got bare 'engram'")
+		// either equal the input or the resolved form — either way not bare "yiz-brain"
+		if got == "yiz-brain" {
+			t.Fatalf("expected absolute path on windows, got bare 'yiz-brain'")
 		}
-		if !strings.Contains(got, "engram") {
-			t.Fatalf("expected engram in path, got %q", got)
+		if !strings.Contains(got, "yiz-brain") {
+			t.Fatalf("expected yiz-brain in path, got %q", got)
 		}
 	})
 
@@ -1772,24 +1771,24 @@ func TestResolveEngramCommand(t *testing.T) {
 				runtimeGOOS = goos
 				osExecutable = func() (string, error) { return "", errors.New("no executable") }
 
-				if got := resolveEngramCommand(); got != "engram" {
-					t.Fatalf("expected fallback to bare 'engram', got %q", got)
+				if got := resolveYizBrainCommand(); got != "yiz-brain" {
+					t.Fatalf("expected fallback to bare 'yiz-brain', got %q", got)
 				}
 			})
 		}
 	})
 }
 
-// TestResolveEngramCommandHomebrewCellar guards against baking a versioned
+// TestResolveYizBrainCommandHomebrewCellar guards against baking a versioned
 // Homebrew/Linuxbrew Cellar path into MCP client configs. Such paths (e.g.
-// .../Cellar/engram/1.16.1/bin/engram) are removed on `brew upgrade`, leaving
+// .../Cellar/yiz-brain/1.16.1/bin/yiz-brain) are removed on `brew upgrade`, leaving
 // OpenCode/Codex with a stale command that fails to spawn (ENOENT). The command
-// must resolve to the stable <brew-prefix>/bin/engram symlink when present. When
+// must resolve to the stable <brew-prefix>/bin/yiz-brain symlink when present. When
 // that launcher is absent but os.Executable() supplied an absolute executable,
-// resolveEngramCommand preserves that original path to avoid a PATH-dependent
-// command. canonicalEngramCommand retains its bare "engram" fallback; the shared
+// resolveYizBrainCommand preserves that original path to avoid a PATH-dependent
+// command. canonicalYizBrainCommand retains its bare "yiz-brain" fallback; the shared
 // resolver applies the absolute-path preservation policy.
-func TestResolveEngramCommandHomebrewCellar(t *testing.T) {
+func TestResolveYizBrainCommandHomebrewCellar(t *testing.T) {
 	cases := []struct {
 		name         string
 		exe          string
@@ -1798,27 +1797,27 @@ func TestResolveEngramCommandHomebrewCellar(t *testing.T) {
 	}{
 		{
 			name:         "linuxbrew cellar maps to stable bin symlink",
-			exe:          "/home/linuxbrew/.linuxbrew/Cellar/engram/1.16.1/bin/engram",
-			stableOnDisk: "/home/linuxbrew/.linuxbrew/bin/engram",
-			want:         "/home/linuxbrew/.linuxbrew/bin/engram",
+			exe:          "/home/linuxbrew/.linuxbrew/Cellar/yiz-brain/1.16.1/bin/yiz-brain",
+			stableOnDisk: "/home/linuxbrew/.linuxbrew/bin/yiz-brain",
+			want:         "/home/linuxbrew/.linuxbrew/bin/yiz-brain",
 		},
 		{
 			name:         "macos arm cellar maps to stable bin symlink",
-			exe:          "/opt/homebrew/Cellar/engram/1.16.1/bin/engram",
-			stableOnDisk: "/opt/homebrew/bin/engram",
-			want:         "/opt/homebrew/bin/engram",
+			exe:          "/opt/homebrew/Cellar/yiz-brain/1.16.1/bin/yiz-brain",
+			stableOnDisk: "/opt/homebrew/bin/yiz-brain",
+			want:         "/opt/homebrew/bin/yiz-brain",
 		},
 		{
 			name:         "macos intel cellar maps to stable bin symlink",
-			exe:          "/usr/local/Cellar/engram/1.16.1/bin/engram",
-			stableOnDisk: "/usr/local/bin/engram",
-			want:         "/usr/local/bin/engram",
+			exe:          "/usr/local/Cellar/yiz-brain/1.16.1/bin/yiz-brain",
+			stableOnDisk: "/usr/local/bin/yiz-brain",
+			want:         "/usr/local/bin/yiz-brain",
 		},
 		{
 			name:         "non-cellar absolute path is preserved",
-			exe:          "/opt/engram/bin/engram",
+			exe:          "/opt/yiz-brain/bin/yiz-brain",
 			stableOnDisk: "",
-			want:         "/opt/engram/bin/engram",
+			want:         "/opt/yiz-brain/bin/yiz-brain",
 		},
 	}
 
@@ -1834,10 +1833,10 @@ func TestResolveEngramCommandHomebrewCellar(t *testing.T) {
 			}
 
 			// Normalize separators so the comparison holds on Windows runners,
-			// where resolveEngramCommand returns OS-native separators via
+			// where resolveYizBrainCommand returns OS-native separators via
 			// filepath.FromSlash while tc.want is written with forward slashes.
-			if got := filepath.ToSlash(resolveEngramCommand()); got != tc.want {
-				t.Fatalf("resolveEngramCommand() = %q, want %q", got, tc.want)
+			if got := filepath.ToSlash(resolveYizBrainCommand()); got != tc.want {
+				t.Fatalf("resolveYizBrainCommand() = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -1846,11 +1845,11 @@ func TestResolveEngramCommandHomebrewCellar(t *testing.T) {
 		resetSetupSeams(t)
 
 		prefix := t.TempDir()
-		exe := filepath.Join(prefix, "Cellar", "engram", "1.16.1", "bin", "engram")
+		exe := filepath.Join(prefix, "Cellar", "yiz-brain", "1.16.1", "bin", "yiz-brain")
 		if err := os.MkdirAll(filepath.Dir(exe), 0755); err != nil {
 			t.Fatalf("create Cellar executable directory: %v", err)
 		}
-		if err := os.WriteFile(exe, []byte("engram"), 0755); err != nil {
+		if err := os.WriteFile(exe, []byte("yiz-brain"), 0755); err != nil {
 			t.Fatalf("write Cellar executable: %v", err)
 		}
 		if !filepath.IsAbs(exe) {
@@ -1858,22 +1857,22 @@ func TestResolveEngramCommandHomebrewCellar(t *testing.T) {
 		}
 		osExecutable = func() (string, error) { return exe, nil }
 
-		if got := resolveEngramCommand(); got != exe {
-			t.Fatalf("resolveEngramCommand() = %q, want original absolute executable %q", got, exe)
+		if got := resolveYizBrainCommand(); got != exe {
+			t.Fatalf("resolveYizBrainCommand() = %q, want original absolute executable %q", got, exe)
 		}
 	})
 }
 
-// TestResolveEngramCommandMiseInstall guards against baking a versioned mise
-// install path (<mise-data-dir>/installs/engram/<version>/engram) into MCP
+// TestResolveYizBrainCommandMiseInstall guards against baking a versioned mise
+// install path (<mise-data-dir>/installs/yiz-brain/<version>/yiz-brain) into MCP
 // client configs. `mise up` plus `mise prune` removes superseded version
 // directories, leaving a stale command that fails to spawn (ENOENT). The
-// command must resolve to the stable <mise-data-dir>/shims/engram shim when
+// command must resolve to the stable <mise-data-dir>/shims/yiz-brain shim when
 // present. When that launcher is absent but os.Executable() supplied an
-// absolute executable, resolveEngramCommand preserves that original path to
-// avoid a PATH-dependent command; canonicalEngramCommand retains its bare
-// "engram" fallback, asserted in TestCanonicalEngramCommand.
-func TestResolveEngramCommandMiseInstall(t *testing.T) {
+// absolute executable, resolveYizBrainCommand preserves that original path to
+// avoid a PATH-dependent command; canonicalYizBrainCommand retains its bare
+// "yiz-brain" fallback, asserted in TestCanonicalYizBrainCommand.
+func TestResolveYizBrainCommandMiseInstall(t *testing.T) {
 	t.Setenv("MISE_SHIMS_DIR", "")
 	cases := []struct {
 		name       string
@@ -1883,27 +1882,27 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 	}{
 		{
 			name:       "default mise data dir maps to stable shim",
-			exe:        "/home/u/.local/share/mise/installs/engram/2.1.0/engram",
-			shimOnDisk: "/home/u/.local/share/mise/shims/engram",
-			want:       "/home/u/.local/share/mise/shims/engram",
+			exe:        "/home/u/.local/share/mise/installs/yiz-brain/2.1.0/yiz-brain",
+			shimOnDisk: "/home/u/.local/share/mise/shims/yiz-brain",
+			want:       "/home/u/.local/share/mise/shims/yiz-brain",
 		},
 		{
 			name:       "custom mise data dir maps to stable shim",
-			exe:        "/opt/mise-data/installs/engram/2.1.0/engram",
-			shimOnDisk: "/opt/mise-data/shims/engram",
-			want:       "/opt/mise-data/shims/engram",
+			exe:        "/opt/mise-data/installs/yiz-brain/2.1.0/yiz-brain",
+			shimOnDisk: "/opt/mise-data/shims/yiz-brain",
+			want:       "/opt/mise-data/shims/yiz-brain",
 		},
 		{
 			name:       "legacy home mise dir maps to stable shim",
-			exe:        "/home/u/.mise/installs/engram/2.1.0/engram",
-			shimOnDisk: "/home/u/.mise/shims/engram",
-			want:       "/home/u/.mise/shims/engram",
+			exe:        "/home/u/.mise/installs/yiz-brain/2.1.0/yiz-brain",
+			shimOnDisk: "/home/u/.mise/shims/yiz-brain",
+			want:       "/home/u/.mise/shims/yiz-brain",
 		},
 		{
 			name:       "non-mise absolute path is preserved",
-			exe:        "/opt/engram/bin/engram",
+			exe:        "/opt/yiz-brain/bin/yiz-brain",
 			shimOnDisk: "",
-			want:       "/opt/engram/bin/engram",
+			want:       "/opt/yiz-brain/bin/yiz-brain",
 		},
 	}
 
@@ -1922,10 +1921,10 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 			}
 
 			// Normalize separators so the comparison holds on Windows runners,
-			// where resolveEngramCommand returns OS-native separators via
+			// where resolveYizBrainCommand returns OS-native separators via
 			// filepath.FromSlash while tc.want is written with forward slashes.
-			if got := filepath.ToSlash(resolveEngramCommand()); got != tc.want {
-				t.Fatalf("resolveEngramCommand() = %q, want %q", got, tc.want)
+			if got := filepath.ToSlash(resolveYizBrainCommand()); got != tc.want {
+				t.Fatalf("resolveYizBrainCommand() = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -1946,9 +1945,9 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				resetSetupSeams(t)
 				root := t.TempDir()
-				exe := filepath.Join(root, "installs", "engram", "2.1.0", "engram")
+				exe := filepath.Join(root, "installs", "yiz-brain", "2.1.0", "yiz-brain")
 				custom := filepath.Join(t.TempDir(), "shims")
-				fallback := filepath.Join(root, "shims", "engram")
+				fallback := filepath.Join(root, "shims", "yiz-brain")
 				if tc.override {
 					t.Setenv("MISE_SHIMS_DIR", filepath.Join(t.TempDir(), "override"))
 				}
@@ -1965,24 +1964,24 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 					return []byte(tc.output), tc.err
 				}
 				statFn = func(name string) (os.FileInfo, error) {
-					if name == fallback || name == filepath.Join(custom, "engram") || name == filepath.Join(os.Getenv("MISE_SHIMS_DIR"), "engram") {
+					if name == fallback || name == filepath.Join(custom, "yiz-brain") || name == filepath.Join(os.Getenv("MISE_SHIMS_DIR"), "yiz-brain") {
 						return nil, nil
 					}
 					return nil, os.ErrNotExist
 				}
 				want := fallback
 				if tc.wantCustom {
-					want = filepath.Join(custom, "engram")
+					want = filepath.Join(custom, "yiz-brain")
 				}
 				if tc.override {
-					want = filepath.Join(os.Getenv("MISE_SHIMS_DIR"), "engram")
+					want = filepath.Join(os.Getenv("MISE_SHIMS_DIR"), "yiz-brain")
 					runCommand = func(string, ...string) ([]byte, error) {
 						t.Fatal("environment must bypass mise query")
 						return nil, nil
 					}
 				}
-				if got := canonicalEngramCommand(exe); got != want {
-					t.Fatalf("canonicalEngramCommand() = %q, want %q", got, want)
+				if got := canonicalYizBrainCommand(exe); got != want {
+					t.Fatalf("canonicalYizBrainCommand() = %q, want %q", got, want)
 				}
 			})
 		}
@@ -1991,8 +1990,8 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 	t.Run("absolute override selects relocated shim", func(t *testing.T) {
 		resetSetupSeams(t)
 		root := t.TempDir()
-		exe := filepath.Join(root, "installs", "engram", "2.1.0", "engram")
-		shim := filepath.Join(t.TempDir(), "engram")
+		exe := filepath.Join(root, "installs", "yiz-brain", "2.1.0", "yiz-brain")
+		shim := filepath.Join(t.TempDir(), "yiz-brain")
 		t.Setenv("MISE_SHIMS_DIR", filepath.Dir(shim))
 		osExecutable = func() (string, error) { return exe, nil }
 		statFn = func(name string) (os.FileInfo, error) {
@@ -2001,8 +2000,8 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 			}
 			return nil, os.ErrNotExist
 		}
-		if got := resolveEngramCommand(); got != shim {
-			t.Fatalf("resolveEngramCommand() = %q, want %q", got, shim)
+		if got := resolveYizBrainCommand(); got != shim {
+			t.Fatalf("resolveYizBrainCommand() = %q, want %q", got, shim)
 		}
 	})
 
@@ -2010,27 +2009,27 @@ func TestResolveEngramCommandMiseInstall(t *testing.T) {
 		resetSetupSeams(t)
 
 		prefix := t.TempDir()
-		exe := filepath.Join(prefix, "installs", "engram", "2.1.0", "engram")
+		exe := filepath.Join(prefix, "installs", "yiz-brain", "2.1.0", "yiz-brain")
 		if err := os.MkdirAll(filepath.Dir(exe), 0755); err != nil {
 			t.Fatalf("create mise install directory: %v", err)
 		}
-		if err := os.WriteFile(exe, []byte("engram"), 0755); err != nil {
+		if err := os.WriteFile(exe, []byte("yiz-brain"), 0755); err != nil {
 			t.Fatalf("write mise install executable: %v", err)
 		}
 		osExecutable = func() (string, error) { return exe, nil }
 
-		if got := resolveEngramCommand(); got != exe {
-			t.Fatalf("resolveEngramCommand() = %q, want original absolute executable %q", got, exe)
+		if got := resolveYizBrainCommand(); got != exe {
+			t.Fatalf("resolveYizBrainCommand() = %q, want original absolute executable %q", got, exe)
 		}
 	})
 }
 
-// TestCanonicalEngramCommand proves the canonicalization helper derives the
+// TestCanonicalYizBrainCommand proves the canonicalization helper derives the
 // command from an already-resolved executable path (no second osExecutable()
-// call) and keeps Homebrew mapping behavior identical to resolveEngramCommand.
+// call) and keeps Homebrew mapping behavior identical to resolveYizBrainCommand.
 // This guards the atomic single-executable-result contract shared by
 // writeClaudeCodeUserMCP after the issue #461 refactor.
-func TestCanonicalEngramCommand(t *testing.T) {
+func TestCanonicalYizBrainCommand(t *testing.T) {
 	t.Setenv("MISE_SHIMS_DIR", "")
 	t.Run("windows drive-rooted mise shim", func(t *testing.T) {
 		if runtime.GOOS != "windows" {
@@ -2038,32 +2037,32 @@ func TestCanonicalEngramCommand(t *testing.T) {
 		}
 		resetSetupSeams(t)
 		root := filepath.Join(t.TempDir(), "mise")
-		exe := filepath.Join(root, "installs", "engram", "2.1.0", "engram.exe")
-		shim := filepath.Join(root, "shims", "engram.exe")
+		exe := filepath.Join(root, "installs", "yiz-brain", "2.1.0", "yiz-brain.exe")
+		shim := filepath.Join(root, "shims", "yiz-brain.exe")
 		statFn = func(name string) (os.FileInfo, error) {
 			if name == shim {
 				return nil, nil
 			}
 			return nil, os.ErrNotExist
 		}
-		if got := canonicalEngramCommand(exe); got != shim {
-			t.Fatalf("canonicalEngramCommand(%q) = %q, want %q", exe, got, shim)
+		if got := canonicalYizBrainCommand(exe); got != shim {
+			t.Fatalf("canonicalYizBrainCommand(%q) = %q, want %q", exe, got, shim)
 		}
 		osExecutable = func() (string, error) { return exe, nil }
-		if got := resolveEngramCommand(); got != shim {
-			t.Fatalf("resolveEngramCommand() = %q, want %q", got, shim)
+		if got := resolveYizBrainCommand(); got != shim {
+			t.Fatalf("resolveYizBrainCommand() = %q, want %q", got, shim)
 		}
 		override := filepath.Join(t.TempDir(), "relocated")
 		t.Setenv("MISE_SHIMS_DIR", override)
-		custom := filepath.Join(override, "engram.exe")
+		custom := filepath.Join(override, "yiz-brain.exe")
 		statFn = func(name string) (os.FileInfo, error) {
 			if name == custom {
 				return nil, nil
 			}
 			return nil, os.ErrNotExist
 		}
-		if got := resolveEngramCommand(); got != custom {
-			t.Fatalf("resolveEngramCommand() = %q, want override %q", got, custom)
+		if got := resolveYizBrainCommand(); got != custom {
+			t.Fatalf("resolveYizBrainCommand() = %q, want override %q", got, custom)
 		}
 	})
 
@@ -2075,45 +2074,45 @@ func TestCanonicalEngramCommand(t *testing.T) {
 	}{
 		{
 			name:         "linuxbrew cellar maps to stable bin symlink",
-			exe:          "/home/linuxbrew/.linuxbrew/Cellar/engram/1.20.0/bin/engram",
-			stableOnDisk: "/home/linuxbrew/.linuxbrew/bin/engram",
-			want:         "/home/linuxbrew/.linuxbrew/bin/engram",
+			exe:          "/home/linuxbrew/.linuxbrew/Cellar/yiz-brain/1.20.0/bin/yiz-brain",
+			stableOnDisk: "/home/linuxbrew/.linuxbrew/bin/yiz-brain",
+			want:         "/home/linuxbrew/.linuxbrew/bin/yiz-brain",
 		},
 		{
 			name:         "macos arm cellar maps to stable bin symlink",
-			exe:          "/opt/homebrew/Cellar/engram/1.20.0/bin/engram",
-			stableOnDisk: "/opt/homebrew/bin/engram",
-			want:         "/opt/homebrew/bin/engram",
+			exe:          "/opt/homebrew/Cellar/yiz-brain/1.20.0/bin/yiz-brain",
+			stableOnDisk: "/opt/homebrew/bin/yiz-brain",
+			want:         "/opt/homebrew/bin/yiz-brain",
 		},
 		{
 			name:         "mise install maps to stable shim",
-			exe:          "/home/u/.local/share/mise/installs/engram/2.1.0/engram",
-			stableOnDisk: "/home/u/.local/share/mise/shims/engram",
-			want:         "/home/u/.local/share/mise/shims/engram",
+			exe:          "/home/u/.local/share/mise/installs/yiz-brain/2.1.0/yiz-brain",
+			stableOnDisk: "/home/u/.local/share/mise/shims/yiz-brain",
+			want:         "/home/u/.local/share/mise/shims/yiz-brain",
 		},
 		{
 			name:         "custom mise data dir maps to stable shim",
-			exe:          "/opt/mise-data/installs/engram/2.1.0/engram",
-			stableOnDisk: "/opt/mise-data/shims/engram",
-			want:         "/opt/mise-data/shims/engram",
+			exe:          "/opt/mise-data/installs/yiz-brain/2.1.0/yiz-brain",
+			stableOnDisk: "/opt/mise-data/shims/yiz-brain",
+			want:         "/opt/mise-data/shims/yiz-brain",
 		},
 		{
 			name:         "mise install with missing shim falls back to bare name",
-			exe:          "/home/u/.local/share/mise/installs/engram/2.1.0/engram",
+			exe:          "/home/u/.local/share/mise/installs/yiz-brain/2.1.0/yiz-brain",
 			stableOnDisk: "",
-			want:         "engram",
+			want:         "yiz-brain",
 		},
 		{
 			name:         "cellar with missing stable symlink falls back to bare name",
-			exe:          "/opt/homebrew/Cellar/engram/1.20.0/bin/engram",
+			exe:          "/opt/homebrew/Cellar/yiz-brain/1.20.0/bin/yiz-brain",
 			stableOnDisk: "",
-			want:         "engram",
+			want:         "yiz-brain",
 		},
 		{
 			name:         "non-cellar absolute path is preserved",
-			exe:          "/opt/engram/bin/engram",
+			exe:          "/opt/yiz-brain/bin/yiz-brain",
 			stableOnDisk: "",
-			want:         "/opt/engram/bin/engram",
+			want:         "/opt/yiz-brain/bin/yiz-brain",
 		},
 	}
 
@@ -2127,20 +2126,20 @@ func TestCanonicalEngramCommand(t *testing.T) {
 				return nil, os.ErrNotExist
 			}
 
-			// canonicalEngramCommand must NOT call osExecutable: if it did,
+			// canonicalYizBrainCommand must NOT call osExecutable: if it did,
 			// the seam override below would make it return a sentinel path and
 			// the assertion would fail. This proves the single-result contract.
 			osExecutable = func() (string, error) {
-				t.Fatal("canonicalEngramCommand must not call osExecutable")
+				t.Fatal("canonicalYizBrainCommand must not call osExecutable")
 				return "", nil
 			}
 
 			if runtime.GOOS == "windows" {
 				t.Skip("POSIX fixture; native Windows cases run separately")
 			}
-			got := canonicalEngramCommand(tc.exe)
+			got := canonicalYizBrainCommand(tc.exe)
 			if filepath.ToSlash(got) != tc.want {
-				t.Fatalf("canonicalEngramCommand(%q) = %q, want %q", tc.exe, got, tc.want)
+				t.Fatalf("canonicalYizBrainCommand(%q) = %q, want %q", tc.exe, got, tc.want)
 			}
 		})
 	}
@@ -2194,7 +2193,7 @@ func TestClaudeCodeConfigRootHonorsClaudeConfigDir(t *testing.T) {
 func assertClaudeCodeWritesUnderRoot(t *testing.T, root, executable string) {
 	t.Helper()
 
-	mcpRaw, err := os.ReadFile(filepath.Join(root, "mcp", "engram.json"))
+	mcpRaw, err := os.ReadFile(filepath.Join(root, "mcp", "yiz-brain.json"))
 	if err != nil {
 		t.Fatalf("read mcp config under root: %v", err)
 	}
@@ -2240,9 +2239,9 @@ func TestGeminiInjectUsesAbsolutePath(t *testing.T) {
 		goos string
 		exe  string
 	}{
-		{"windows", `C:\Users\user\bin\engram.exe`},
-		{"linux", "/usr/local/bin/engram"},
-		{"darwin", "/opt/homebrew/bin/engram"},
+		{"windows", `C:\Users\user\bin\yiz-brain.exe`},
+		{"linux", "/usr/local/bin/yiz-brain"},
+		{"darwin", "/opt/homebrew/bin/yiz-brain"},
 	} {
 		t.Run(tc.goos+" uses absolute path", func(t *testing.T) {
 			resetSetupSeams(t)
@@ -2263,18 +2262,18 @@ func TestGeminiInjectUsesAbsolutePath(t *testing.T) {
 				t.Fatalf("parse config: %v", err)
 			}
 			mcpServers := cfg["mcpServers"].(map[string]any)
-			engram := mcpServers["engram"].(map[string]any)
-			cmd := engram["command"].(string)
-			if cmd == "engram" {
-				t.Fatalf("expected absolute path on %s, got bare 'engram'", tc.goos)
+			yizBrain := mcpServers["yiz-brain"].(map[string]any)
+			cmd := yizBrain["command"].(string)
+			if cmd == "yiz-brain" {
+				t.Fatalf("expected absolute path on %s, got bare 'yiz-brain'", tc.goos)
 			}
-			if !strings.Contains(cmd, "engram") {
-				t.Fatalf("expected engram in command path, got %q", cmd)
+			if !strings.Contains(cmd, "yiz-brain") {
+				t.Fatalf("expected yiz-brain in command path, got %q", cmd)
 			}
 		})
 	}
 
-	t.Run("fallback to bare engram when os.Executable fails", func(t *testing.T) {
+	t.Run("fallback to bare yiz-brain when os.Executable fails", func(t *testing.T) {
 		resetSetupSeams(t)
 		runtimeGOOS = "linux"
 		osExecutable = func() (string, error) { return "", errors.New("no executable") }
@@ -2293,14 +2292,14 @@ func TestGeminiInjectUsesAbsolutePath(t *testing.T) {
 			t.Fatalf("parse config: %v", err)
 		}
 		mcpServers := cfg["mcpServers"].(map[string]any)
-		engram := mcpServers["engram"].(map[string]any)
-		if got := engram["command"]; got != "engram" {
-			t.Fatalf("expected bare 'engram' fallback, got %#v", got)
+		yizBrain := mcpServers["yiz-brain"].(map[string]any)
+		if got := yizBrain["command"]; got != "yiz-brain" {
+			t.Fatalf("expected bare 'yiz-brain' fallback, got %#v", got)
 		}
 	})
 }
 
-// TestCodexBlockUsesAbsolutePath verifies codexEngramBlockStr() always bakes
+// TestCodexBlockUsesAbsolutePath verifies codexYizBrainBlockStr() always bakes
 // in the absolute binary path from os.Executable() (issue #113).
 func TestCodexBlockUsesAbsolutePath(t *testing.T) {
 	for _, tc := range []struct {
@@ -2308,44 +2307,44 @@ func TestCodexBlockUsesAbsolutePath(t *testing.T) {
 		exe  string
 		want string
 	}{
-		{"windows", `C:\Users\user\bin\engram.exe`, `C:\Users\user\bin\engram.exe`},
-		{"linux", "/usr/local/bin/engram", "/usr/local/bin/engram"},
-		{"darwin", "/opt/homebrew/bin/engram", "/opt/homebrew/bin/engram"},
+		{"windows", `C:\Users\user\bin\yiz-brain.exe`, `C:\Users\user\bin\yiz-brain.exe`},
+		{"linux", "/usr/local/bin/yiz-brain", "/usr/local/bin/yiz-brain"},
+		{"darwin", "/opt/homebrew/bin/yiz-brain", "/opt/homebrew/bin/yiz-brain"},
 	} {
 		t.Run(tc.goos+" uses absolute path in codex block", func(t *testing.T) {
 			resetSetupSeams(t)
 			runtimeGOOS = tc.goos
 			osExecutable = func() (string, error) { return tc.exe, nil }
 
-			command, err := codexEngramCommand()
+			command, err := codexYizBrainCommand()
 			if err != nil {
 				t.Fatalf("resolve Codex command: %v", err)
 			}
-			block := codexEngramBlockStr(command)
-			if !strings.Contains(block, "[mcp_servers.engram]") {
-				t.Fatalf("expected mcp_servers.engram header, got:\n%s", block)
+			block := codexYizBrainBlockStr(command)
+			if !strings.Contains(block, "[mcp_servers.yiz-brain]") {
+				t.Fatalf("expected mcp_servers.yiz-brain header, got:\n%s", block)
 			}
 			if !strings.Contains(block, `args = ["mcp", "--tools=agent"]`) {
 				t.Fatalf("expected args in codex block, got:\n%s", block)
 			}
-			if block == codexEngramBlock {
-				t.Fatalf("expected absolute path, got bare-engram fallback block:\n%s", block)
+			if block == codexYizBrainBlock {
+				t.Fatalf("expected absolute path, got bare-yiz-brain fallback block:\n%s", block)
 			}
 		})
 	}
 
-	t.Run("falls back to bare engram when os.Executable fails", func(t *testing.T) {
+	t.Run("falls back to bare yiz-brain when os.Executable fails", func(t *testing.T) {
 		resetSetupSeams(t)
 		runtimeGOOS = "linux"
 		osExecutable = func() (string, error) { return "", errors.New("no executable") }
 
-		command, err := codexEngramCommand()
+		command, err := codexYizBrainCommand()
 		if err != nil {
 			t.Fatalf("resolve non-Windows Codex fallback: %v", err)
 		}
-		block := codexEngramBlockStr(command)
-		if !strings.Contains(block, `command = "engram"`) {
-			t.Fatalf("expected bare engram fallback in codex block, got:\n%s", block)
+		block := codexYizBrainBlockStr(command)
+		if !strings.Contains(block, `command = "yiz-brain"`) {
+			t.Fatalf("expected bare yiz-brain fallback in codex block, got:\n%s", block)
 		}
 	})
 }
@@ -2445,10 +2444,10 @@ func TestPathHelpersAcrossOSVariants(t *testing.T) {
 	if got := geminiEnvPath(); got != filepath.Join(filepath.Dir(geminiConfigPath()), ".env") {
 		t.Fatalf("unexpected gemini env path: %s", got)
 	}
-	if got := codexInstructionsPath(); got != filepath.Join(filepath.Dir(codexConfigPath()), "engram-instructions.md") {
+	if got := codexInstructionsPath(); got != filepath.Join(filepath.Dir(codexConfigPath()), "yiz-brain-instructions.md") {
 		t.Fatalf("unexpected codex instructions path: %s", got)
 	}
-	if got := codexCompactPromptPath(); got != filepath.Join(filepath.Dir(codexConfigPath()), "engram-compact-prompt.md") {
+	if got := codexCompactPromptPath(); got != filepath.Join(filepath.Dir(codexConfigPath()), "yiz-brain-compact-prompt.md") {
 		t.Fatalf("unexpected codex compact prompt path: %s", got)
 	}
 }
@@ -2545,7 +2544,7 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 	t.Run("injectGeminiMCP creates file from missing config", func(t *testing.T) {
 		resetSetupSeams(t)
 		// Force a known absolute path so the test is deterministic.
-		osExecutable = func() (string, error) { return "/usr/local/bin/engram", nil }
+		osExecutable = func() (string, error) { return "/usr/local/bin/yiz-brain", nil }
 		configPath := filepath.Join(t.TempDir(), "settings.json")
 
 		if err := injectGeminiMCP(configPath); err != nil {
@@ -2566,14 +2565,14 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected mcpServers object")
 		}
-		engram, ok := mcpServers["engram"].(map[string]any)
+		yizBrain, ok := mcpServers["yiz-brain"].(map[string]any)
 		if !ok {
-			t.Fatalf("expected engram server object")
+			t.Fatalf("expected yiz-brain server object")
 		}
-		// resolveEngramCommand() now returns absolute path on all platforms.
-		cmd, ok := engram["command"].(string)
-		if !ok || !strings.Contains(cmd, "engram") {
-			t.Fatalf("expected command containing 'engram', got %#v", engram["command"])
+		// resolveYizBrainCommand() now returns absolute path on all platforms.
+		cmd, ok := yizBrain["command"].(string)
+		if !ok || !strings.Contains(cmd, "yiz-brain") {
+			t.Fatalf("expected command containing 'yiz-brain', got %#v", yizBrain["command"])
 		}
 	})
 
@@ -2585,8 +2584,8 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 		}
 
 		err := injectGeminiMCP(configPath)
-		if err == nil || !strings.Contains(err.Error(), "marshal engram entry") {
-			t.Fatalf("expected marshal engram entry error, got %v", err)
+		if err == nil || !strings.Contains(err.Error(), "marshal yiz-brain entry") {
+			t.Fatalf("expected marshal yiz-brain entry error, got %v", err)
 		}
 	})
 
@@ -2746,7 +2745,7 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 			t.Fatalf("make config path directory: %v", err)
 		}
 
-		err := injectCodexMCP(configPath, "/usr/local/bin/engram")
+		err := injectCodexMCP(configPath, "/usr/local/bin/yiz-brain")
 		if err == nil || !strings.Contains(err.Error(), "read config") {
 			t.Fatalf("expected read config error, got %v", err)
 		}
@@ -2788,8 +2787,8 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 	t.Run("injectCodexMemoryConfig strips legacy override keys", func(t *testing.T) {
 		configPath := filepath.Join(t.TempDir(), "config.toml")
 		legacy := "model = \"gpt-5\"\n" +
-			"model_instructions_file = \"/home/u/.codex/engram-instructions.md\"\n" +
-			"experimental_compact_prompt_file = \"/home/u/.codex/engram-compact-prompt.md\"\n" +
+			"model_instructions_file = \"/home/u/.codex/yiz-brain-instructions.md\"\n" +
+			"experimental_compact_prompt_file = \"/home/u/.codex/yiz-brain-compact-prompt.md\"\n" +
 			"\n[projects.\"/tmp/x\"]\ntrust_level = \"trusted\"\n"
 		if err := os.WriteFile(configPath, []byte(legacy), 0644); err != nil {
 			t.Fatalf("seed config: %v", err)
@@ -2828,9 +2827,9 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 		}
 	})
 
-	t.Run("upsertCodexEngramBlock replaces section before another section", func(t *testing.T) {
+	t.Run("upsertCodexYizBrainBlock replaces section before another section", func(t *testing.T) {
 		input := strings.Join([]string{
-			"[mcp_servers.engram]",
+			"[mcp_servers.yiz-brain]",
 			"command = \"wrong\"",
 			"args = [\"wrong\"]",
 			"",
@@ -2838,25 +2837,25 @@ func TestGeminiAndCodexHelpersErrorPaths(t *testing.T) {
 			"command = \"other\"",
 		}, "\n")
 
-		output, err := upsertCodexEngramBlock(input, "/usr/local/bin/engram")
+		output, err := upsertCodexYizBrainBlock(input, "/usr/local/bin/yiz-brain")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Count(output, "[mcp_servers.engram]") != 1 {
-			t.Fatalf("expected one engram block, got:\n%s", output)
+		if strings.Count(output, "[mcp_servers.yiz-brain]") != 1 {
+			t.Fatalf("expected one yiz-brain block, got:\n%s", output)
 		}
 		if !strings.Contains(output, "[mcp_servers.other]") {
 			t.Fatalf("expected other section preserved, got:\n%s", output)
 		}
 	})
 
-	t.Run("upsertCodexEngramBlock from empty content", func(t *testing.T) {
+	t.Run("upsertCodexYizBrainBlock from empty content", func(t *testing.T) {
 		resetSetupSeams(t)
-		output, err := upsertCodexEngramBlock("\n\n", "engram")
+		output, err := upsertCodexYizBrainBlock("\n\n", "yiz-brain")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if output != codexEngramBlock+"\n" {
+		if output != codexYizBrainBlock+"\n" {
 			t.Fatalf("unexpected output for empty content:\n%s", output)
 		}
 	})
@@ -2932,7 +2931,7 @@ func TestAdditionalHelperBranches(t *testing.T) {
 			t.Fatalf("write blocker: %v", err)
 		}
 
-		err := injectCodexMCP(filepath.Join(blocked, "config.toml"), "/usr/local/bin/engram")
+		err := injectCodexMCP(filepath.Join(blocked, "config.toml"), "/usr/local/bin/yiz-brain")
 		if err == nil || !strings.Contains(err.Error(), "create config dir") {
 			t.Fatalf("expected create config dir error, got %v", err)
 		}
@@ -2945,7 +2944,7 @@ func TestAdditionalHelperBranches(t *testing.T) {
 			return errors.New("write codex boom")
 		}
 
-		err := injectCodexMCP(configPath, "/usr/local/bin/engram")
+		err := injectCodexMCP(configPath, "/usr/local/bin/yiz-brain")
 		if err == nil || !strings.Contains(err.Error(), "write config") {
 			t.Fatalf("expected write config error, got %v", err)
 		}
@@ -2956,7 +2955,7 @@ func TestAdditionalHelperBranches(t *testing.T) {
 		home := useTestHome(t)
 		runtimeGOOS = "linux"
 
-		instructionsPath := filepath.Join(home, ".codex", "engram-instructions.md")
+		instructionsPath := filepath.Join(home, ".codex", "yiz-brain-instructions.md")
 		if err := os.MkdirAll(instructionsPath, 0755); err != nil {
 			t.Fatalf("create instructions path as dir: %v", err)
 		}
@@ -2972,7 +2971,7 @@ func TestAdditionalHelperBranches(t *testing.T) {
 		home := useTestHome(t)
 		runtimeGOOS = "linux"
 
-		compactPath := filepath.Join(home, ".codex", "engram-compact-prompt.md")
+		compactPath := filepath.Join(home, ".codex", "yiz-brain-compact-prompt.md")
 		if err := os.MkdirAll(compactPath, 0755); err != nil {
 			t.Fatalf("create compact path as dir: %v", err)
 		}
@@ -3036,20 +3035,20 @@ func TestClaudeCodePermissionTools(t *testing.T) {
 	})
 
 	want := []string{
-		"mcp__engram__mem_current_project",
-		"mcp__engram__mem_search",
-		"mcp__plugin_engram_engram__mem_current_project",
-		"mcp__plugin_engram_engram__mem_search",
+		"mcp__yiz-brain__mem_current_project",
+		"mcp__yiz-brain__mem_search",
+		"mcp__plugin_yiz-brain_yiz-brain__mem_current_project",
+		"mcp__plugin_yiz-brain_yiz-brain__mem_search",
 	}
 	if !reflect.DeepEqual(tools, want) {
 		t.Fatalf("unexpected permissions:\nwant %#v\n got %#v", want, tools)
 	}
 
 	for _, tool := range []string{
-		"mcp__engram__mem_current_project",
-		"mcp__engram__mem_judge",
-		"mcp__plugin_engram_engram__mem_current_project",
-		"mcp__plugin_engram_engram__mem_judge",
+		"mcp__yiz-brain__mem_current_project",
+		"mcp__yiz-brain__mem_judge",
+		"mcp__plugin_yiz-brain_yiz-brain__mem_current_project",
+		"mcp__plugin_yiz-brain_yiz-brain__mem_judge",
 	} {
 		if !slices.Contains(claudeCodeMCPTools, tool) {
 			t.Fatalf("claudeCodeMCPTools missing current agent permission %q", tool)
@@ -3063,10 +3062,10 @@ func TestClaudeCodeMemorySkillDoesNotHardcodePluginScopedToolSearch(t *testing.T
 		t.Fatalf("read memory skill: %v", err)
 	}
 	text := string(data)
-	if strings.Contains(text, "select:mcp__plugin_engram_engram__") {
+	if strings.Contains(text, "select:mcp__plugin_yiz-brain_yiz-brain__") {
 		t.Fatalf("memory skill must not hardcode plugin-scoped ToolSearch names")
 	}
-	if !strings.Contains(text, "engram setup claude-code") {
+	if !strings.Contains(text, "yiz-brain setup claude-code") {
 		t.Fatalf("memory skill fallback should direct users to repair Claude Code setup")
 	}
 }
@@ -3082,7 +3081,7 @@ func TestClaudeCodeUserPromptHookDefersProjectDetectionUntilNeeded(t *testing.T)
 		t.Fatal("user prompt hook must not use Git/basename project detection")
 	}
 
-	if !strings.Contains(text, "SESSION_KEY=\"engram-claude-unknown-$$-tools-loaded\"") {
+	if !strings.Contains(text, "SESSION_KEY=\"yiz-brain-claude-unknown-$$-tools-loaded\"") {
 		t.Fatal("user prompt hook must use a process-local fallback key when session_id is absent")
 	}
 
@@ -3165,7 +3164,7 @@ func TestClaudeCodeUserPromptHookUsesCollisionResistantWindowsSafeSessionKey(t *
 	windowsSafePath := text[safePath : safePath+blockEnd]
 	for _, want := range []string{
 		`session_state_key_part "$SESSION_ID"`,
-		`SESSION_KEY="engram-claude-${JSON_VALUE}-tools-loaded"`,
+		`SESSION_KEY="yiz-brain-claude-${JSON_VALUE}-tools-loaded"`,
 	} {
 		if !strings.Contains(windowsSafePath, want) {
 			t.Fatalf("Windows-safe path does not build its state key through the collision-resistant helper: %q", want)
@@ -3261,13 +3260,13 @@ func TestClaudeCodeUserPromptHookWithoutJQPreservesSessionStateAndNudge(t *testi
 		t.Fatalf("resolve user prompt hook path: %v", err)
 	}
 	stateDir := t.TempDir()
-	env := withoutEnv(os.Environ(), "PATH", "TMPDIR", "ENGRAM_PORT", "ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE", "ENGRAM_HOOK_MAX_TIME")
+	env := withoutEnv(os.Environ(), "PATH", "TMPDIR", "YIZ_BRAIN_PORT", "YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE", "YIZ_BRAIN_HOOK_MAX_TIME")
 	env = append(env,
 		"PATH="+strings.Join(pathDirs, string(os.PathListSeparator)),
 		"TMPDIR="+stateDir,
-		"ENGRAM_PORT="+serverURL.Port(),
-		"ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE=0",
-		"ENGRAM_HOOK_MAX_TIME=1",
+		"YIZ_BRAIN_PORT="+serverURL.Port(),
+		"YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE=0",
+		"YIZ_BRAIN_HOOK_MAX_TIME=1",
 	)
 
 	runHook := func(input string, env []string) (string, string) {
@@ -3317,7 +3316,7 @@ func TestClaudeCodeUserPromptHookWithoutJQPreservesSessionStateAndNudge(t *testi
 		t.Fatalf("third hook invocation = %q, want cooldown response", thirdOutput)
 	}
 
-	stateFiles, err := filepath.Glob(filepath.Join(stateDir, "engram-claude-*"))
+	stateFiles, err := filepath.Glob(filepath.Join(stateDir, "yiz-brain-claude-*"))
 	if err != nil {
 		t.Fatalf("list hook state files: %v", err)
 	}
@@ -3398,7 +3397,7 @@ func TestClaudeCodeUserPromptHookWithoutJQPreservesSessionStateAndNudge(t *testi
 			t.Fatalf("first hook invocation for unsafe session %q = %q, want bootstrap response", sessionID, output)
 		}
 	}
-	collisionStateFiles, err := filepath.Glob(filepath.Join(collisionStateDir, "engram-claude-*-tools-loaded"))
+	collisionStateFiles, err := filepath.Glob(filepath.Join(collisionStateDir, "yiz-brain-claude-*-tools-loaded"))
 	if err != nil {
 		t.Fatalf("list unsafe session state files: %v", err)
 	}
@@ -3472,14 +3471,14 @@ func TestClaudeCodeUserPromptHookWithoutJQValidatesObservationArraysAndFirstSave
 				t.Fatalf("parse test server URL: %v", err)
 			}
 
-			env := withoutEnv(os.Environ(), "PATH", "TMPDIR", "TZ", "ENGRAM_PORT", "ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE", "ENGRAM_HOOK_MAX_TIME")
+			env := withoutEnv(os.Environ(), "PATH", "TMPDIR", "TZ", "YIZ_BRAIN_PORT", "YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE", "YIZ_BRAIN_HOOK_MAX_TIME")
 			env = append(env,
 				"PATH="+strings.Join(pathDirs, string(os.PathListSeparator)),
 				"TMPDIR="+t.TempDir(),
 				"TZ="+tt.timezone,
-				"ENGRAM_PORT="+serverURL.Port(),
-				"ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE=0",
-				"ENGRAM_HOOK_MAX_TIME=1",
+				"YIZ_BRAIN_PORT="+serverURL.Port(),
+				"YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE=0",
+				"YIZ_BRAIN_HOOK_MAX_TIME=1",
 			)
 
 			runHook := func() string {
@@ -3520,7 +3519,7 @@ func TestClaudeCodeUserPromptHookWithoutJQFirstSaveThresholdIsExact(t *testing.T
 	const sessionID = "session-first-save-boundary"
 	fixedNow := time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC)
 	bashEnvPath := filepath.Join(t.TempDir(), "fixed-date.sh")
-	bashEnv := fmt.Sprintf(`if [ "${ENGRAM_TEST_STDERR_WARNING:-}" = "true" ]; then
+	bashEnv := fmt.Sprintf(`if [ "${YIZ_BRAIN_TEST_STDERR_WARNING:-}" = "true" ]; then
   printf 'bash.exe: warning: could not find /tmp, please create!\n' >&2
 fi
 date() {
@@ -3572,15 +3571,15 @@ esac
 				t.Fatalf("parse test server URL: %v", err)
 			}
 
-			env := withoutEnv(os.Environ(), "PATH", "TMPDIR", "BASH_ENV", "ENGRAM_PORT", "ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE", "ENGRAM_HOOK_MAX_TIME", "ENGRAM_TEST_STDERR_WARNING")
+			env := withoutEnv(os.Environ(), "PATH", "TMPDIR", "BASH_ENV", "YIZ_BRAIN_PORT", "YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE", "YIZ_BRAIN_HOOK_MAX_TIME", "YIZ_BRAIN_TEST_STDERR_WARNING")
 			env = append(env,
 				"PATH="+strings.Join(pathDirs, string(os.PathListSeparator)),
 				"TMPDIR="+t.TempDir(),
 				"BASH_ENV="+bashEnvPath,
-				"ENGRAM_TEST_STDERR_WARNING="+strconv.FormatBool(tt.stderrWarning),
-				"ENGRAM_PORT="+serverURL.Port(),
-				"ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE=0",
-				"ENGRAM_HOOK_MAX_TIME=1",
+				"YIZ_BRAIN_TEST_STDERR_WARNING="+strconv.FormatBool(tt.stderrWarning),
+				"YIZ_BRAIN_PORT="+serverURL.Port(),
+				"YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE=0",
+				"YIZ_BRAIN_HOOK_MAX_TIME=1",
 			)
 			runHook := func() string {
 				t.Helper()
@@ -3889,7 +3888,7 @@ func TestClaudeCodeUserPromptHookIncludesPowerShellFallback(t *testing.T) {
 	for _, want := range []string{
 		"[Console]::In.ReadToEnd()",
 		"ConvertFrom-Json",
-		"mcp__engram__mem_context",
+		"mcp__yiz-brain__mem_context",
 		"Write-EmptyHookResponse",
 	} {
 		if !strings.Contains(text, want) {
@@ -3919,7 +3918,7 @@ func TestClaudePreToolUseHookUsesWindowsPortableCommand(t *testing.T) {
 
 	for _, entry := range cfg.Hooks["PreToolUse"] {
 		for _, hook := range entry.Hooks {
-			if hook.Command != "engram" || !slices.Equal(hook.Args, []string{"hook", "claude-pre-tool-use"}) {
+			if hook.Command != "yiz-brain" || !slices.Equal(hook.Args, []string{"hook", "claude-pre-tool-use"}) {
 				continue
 			}
 			// Current manifest uses only JS-compatible literal alternatives and groups.
@@ -3930,7 +3929,7 @@ func TestClaudePreToolUseHookUsesWindowsPortableCommand(t *testing.T) {
 			if err != nil {
 				t.Fatalf("invalid PreToolUse matcher %q: %v", entry.Matcher, err)
 			}
-			for _, prefix := range []string{"mcp__engram__", "mcp__plugin_engram_engram__"} {
+			for _, prefix := range []string{"mcp__yiz-brain__", "mcp__plugin_yiz-brain_yiz-brain__"} {
 				if !matcher.MatchString(prefix+"mem_session_end") || !matcher.MatchString(prefix+"mem_save") {
 					t.Errorf("PreToolUse matcher %q misses representative writes for %s", entry.Matcher, prefix)
 				}
@@ -4483,7 +4482,7 @@ func TestInjectOpenCodeMCPHandlesJSONC(t *testing.T) {
 		t.Fatalf("injectOpenCodeMCP with JSONC failed: %v", err)
 	}
 
-	// Verify engram was added to the .jsonc file
+	// Verify yiz-brain was added to the .jsonc file
 	raw, err := os.ReadFile(jsoncPath)
 	if err != nil {
 		t.Fatalf("read result: %v", err)
@@ -4496,8 +4495,8 @@ func TestInjectOpenCodeMCPHandlesJSONC(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected mcp object in result")
 	}
-	if _, ok := mcp["engram"]; !ok {
-		t.Fatalf("expected engram to be registered")
+	if _, ok := mcp["yiz-brain"]; !ok {
+		t.Fatalf("expected yiz-brain to be registered")
 	}
 	if _, ok := mcp["other"]; !ok {
 		t.Fatalf("expected existing 'other' entry to be preserved")
@@ -4563,9 +4562,9 @@ func TestInjectOpenCodeMCPUsesResolvedCommand(t *testing.T) {
 		goos string
 		exe  string
 	}{
-		{"windows", `C:\Users\user\bin\engram.exe`},
-		{"linux", "/usr/local/bin/engram"},
-		{"darwin", "/opt/homebrew/bin/engram"},
+		{"windows", `C:\Users\user\bin\yiz-brain.exe`},
+		{"linux", "/usr/local/bin/yiz-brain"},
+		{"darwin", "/opt/homebrew/bin/yiz-brain"},
 	} {
 		t.Run(tc.goos+" writes absolute path in command array", func(t *testing.T) {
 			resetSetupSeams(t)
@@ -4592,17 +4591,17 @@ func TestInjectOpenCodeMCPUsesResolvedCommand(t *testing.T) {
 				t.Fatalf("parse config: %v", err)
 			}
 			mcp := cfg["mcp"].(map[string]any)
-			engram := mcp["engram"].(map[string]any)
-			cmd := engram["command"].([]any)
+			yizBrain := mcp["yiz-brain"].(map[string]any)
+			cmd := yizBrain["command"].([]any)
 			if len(cmd) == 0 {
 				t.Fatalf("expected non-empty command array")
 			}
 			first := cmd[0].(string)
-			if first == "engram" {
-				t.Fatalf("expected absolute path on %s, got bare 'engram'", tc.goos)
+			if first == "yiz-brain" {
+				t.Fatalf("expected absolute path on %s, got bare 'yiz-brain'", tc.goos)
 			}
-			if !strings.Contains(first, "engram") {
-				t.Fatalf("expected engram in command path, got %q", first)
+			if !strings.Contains(first, "yiz-brain") {
+				t.Fatalf("expected yiz-brain in command path, got %q", first)
 			}
 			// Remaining args should be the MCP flags
 			if len(cmd) != 3 || cmd[1] != "mcp" || cmd[2] != "--tools=agent" {
@@ -4611,7 +4610,7 @@ func TestInjectOpenCodeMCPUsesResolvedCommand(t *testing.T) {
 		})
 	}
 
-	t.Run("executable error falls back to bare engram on all platforms", func(t *testing.T) {
+	t.Run("executable error falls back to bare yiz-brain on all platforms", func(t *testing.T) {
 		for _, goos := range []string{"linux", "darwin", "windows"} {
 			t.Run(goos, func(t *testing.T) {
 				resetSetupSeams(t)
@@ -4638,13 +4637,13 @@ func TestInjectOpenCodeMCPUsesResolvedCommand(t *testing.T) {
 					t.Fatalf("parse config: %v", err)
 				}
 				mcp := cfg["mcp"].(map[string]any)
-				engram := mcp["engram"].(map[string]any)
-				cmd := engram["command"].([]any)
+				yizBrain := mcp["yiz-brain"].(map[string]any)
+				cmd := yizBrain["command"].([]any)
 				if len(cmd) == 0 {
 					t.Fatalf("expected non-empty command array")
 				}
-				if got := cmd[0].(string); got != "engram" {
-					t.Fatalf("expected fallback to bare 'engram' when os.Executable fails, got %q", got)
+				if got := cmd[0].(string); got != "yiz-brain" {
+					t.Fatalf("expected fallback to bare 'yiz-brain' when os.Executable fails, got %q", got)
 				}
 			})
 		}
@@ -4660,9 +4659,9 @@ func TestInstallOpenCodeWarningUsesResolvedCommand(t *testing.T) {
 		goos string
 		exe  string
 	}{
-		{"windows", `C:\bin\engram.exe`},
-		{"linux", "/nonexistent/bin/engram"},  // non-existent so EvalSymlinks is a no-op
-		{"darwin", "/nonexistent/bin/engram"}, // non-existent so EvalSymlinks is a no-op
+		{"windows", `C:\bin\yiz-brain.exe`},
+		{"linux", "/nonexistent/bin/yiz-brain"},  // non-existent so EvalSymlinks is a no-op
+		{"darwin", "/nonexistent/bin/yiz-brain"}, // non-existent so EvalSymlinks is a no-op
 	} {
 		t.Run(tc.goos+" warning contains absolute path", func(t *testing.T) {
 			resetSetupSeams(t)
@@ -4696,28 +4695,28 @@ func TestInstallOpenCodeWarningUsesResolvedCommand(t *testing.T) {
 			n, _ := r.Read(buf)
 			stderr := string(buf[:n])
 
-			// Warning must reference the binary path — not just bare "engram"
-			if !strings.Contains(stderr, "engram") {
-				t.Fatalf("expected engram path in warning on %s, got:\n%s", tc.goos, stderr)
+			// Warning must reference the binary path — not just bare "yiz-brain"
+			if !strings.Contains(stderr, "yiz-brain") {
+				t.Fatalf("expected yiz-brain path in warning on %s, got:\n%s", tc.goos, stderr)
 			}
-			// Must NOT be the bare "engram" unquoted form (since we have an absolute path)
-			if strings.Contains(stderr, `["engram",`) {
-				t.Fatalf("expected absolute path (not bare engram) in warning message, got:\n%s", stderr)
+			// Must NOT be the bare "yiz-brain" unquoted form (since we have an absolute path)
+			if strings.Contains(stderr, `["yiz-brain",`) {
+				t.Fatalf("expected absolute path (not bare yiz-brain) in warning message, got:\n%s", stderr)
 			}
 		})
 	}
 }
 
-// ─── Issue #113: OpenCode plugin ENGRAM_BIN bake-in ─────────────────────────
+// ─── Issue #113: OpenCode plugin YIZ_BRAIN_BIN bake-in ─────────────────────────
 
-// TestPatchEngramBINLine verifies that patchEngramBINLine() preserves an
+// TestPatchYizBrainBINLine verifies that patchYizBrainBINLine() preserves an
 // explicit environment override and uses a baked absolute or bare fallback.
-func TestPatchEngramBINLine(t *testing.T) {
-	const original = `const ENGRAM_BIN = optionalEnvironmentValue(process.env.ENGRAM_BIN) ?? "engram"`
+func TestPatchYizBrainBINLine(t *testing.T) {
+	const original = `const YIZ_BRAIN_BIN = optionalEnvironmentValue(process.env.YIZ_BRAIN_BIN) ?? "yiz-brain"`
 
 	t.Run("bakes in an absolute fallback without Bun", func(t *testing.T) {
-		result := string(patchEngramBINLine([]byte(original), "/usr/local/bin/engram"))
-		want := `const ENGRAM_BIN = optionalEnvironmentValue(process.env.ENGRAM_BIN) ?? "/usr/local/bin/engram"`
+		result := string(patchYizBrainBINLine([]byte(original), "/usr/local/bin/yiz-brain"))
+		want := `const YIZ_BRAIN_BIN = optionalEnvironmentValue(process.env.YIZ_BRAIN_BIN) ?? "/usr/local/bin/yiz-brain"`
 		if result != want {
 			t.Fatalf("patched line = %q, want %q", result, want)
 		}
@@ -4727,8 +4726,8 @@ func TestPatchEngramBINLine(t *testing.T) {
 	})
 
 	t.Run("Windows path with backslashes is JSON-quoted correctly", func(t *testing.T) {
-		result := string(patchEngramBINLine([]byte(original), `C:\Users\user\bin\engram.exe`))
-		if !strings.Contains(result, `"C:\\Users\\user\\bin\\engram.exe"`) {
+		result := string(patchYizBrainBINLine([]byte(original), `C:\Users\user\bin\yiz-brain.exe`))
+		if !strings.Contains(result, `"C:\\Users\\user\\bin\\yiz-brain.exe"`) {
 			t.Fatalf("must include JSON-quoted Windows binary path, got:\n%s", result)
 		}
 		if strings.Contains(result, `Bun.which`) {
@@ -4736,16 +4735,16 @@ func TestPatchEngramBINLine(t *testing.T) {
 		}
 	})
 
-	t.Run("preserves bare engram fallback when os.Executable failed", func(t *testing.T) {
-		result := string(patchEngramBINLine([]byte(original), "engram"))
+	t.Run("preserves bare yiz-brain fallback when os.Executable failed", func(t *testing.T) {
+		result := string(patchYizBrainBINLine([]byte(original), "yiz-brain"))
 		if result != original {
 			t.Fatalf("bare fallback = %q, want %q", result, original)
 		}
 	})
 
 	t.Run("does not modify source if marker is absent", func(t *testing.T) {
-		src := []byte(`// already patched\nconst ENGRAM_BIN = process.env.ENGRAM_BIN ?? "/bin/engram"`)
-		result := patchEngramBINLine(src, "/new/bin/engram")
+		src := []byte(`// already patched\nconst YIZ_BRAIN_BIN = process.env.YIZ_BRAIN_BIN ?? "/bin/yiz-brain"`)
+		result := patchYizBrainBINLine(src, "/new/bin/yiz-brain")
 		// Marker not found — returns original unchanged
 		if string(result) != string(src) {
 			t.Fatalf("expected no-op when marker absent, got:\n%s", string(result))
@@ -4754,22 +4753,22 @@ func TestPatchEngramBINLine(t *testing.T) {
 
 	t.Run("only replaces first occurrence", func(t *testing.T) {
 		doubled := original + "\n" + original
-		result := string(patchEngramBINLine([]byte(doubled), "/bin/engram"))
+		result := string(patchYizBrainBINLine([]byte(doubled), "/bin/yiz-brain"))
 		// One line should be replaced, the other should remain as-is
-		if strings.Count(result, `?? "engram"`) != 1 {
+		if strings.Count(result, `?? "yiz-brain"`) != 1 {
 			t.Fatalf("expected exactly one original line to remain, got:\n%s", result)
 		}
 	})
 }
 
-// TestInstallOpenCodeBakesENGRAMBIN verifies that installOpenCode() writes a
+// TestInstallOpenCodeBakesYIZ_BRAINBIN verifies that installOpenCode() writes a
 // Node-compatible plugin file with an absolute or bare command fallback.
-func TestInstallOpenCodeBakesENGRAMBIN(t *testing.T) {
+func TestInstallOpenCodeBakesYIZ_BRAINBIN(t *testing.T) {
 	t.Run("installed plugin contains absolute path fallback without Bun", func(t *testing.T) {
 		resetSetupSeams(t)
 		home := useTestHome(t)
 		runtimeGOOS = "linux"
-		osExecutable = func() (string, error) { return "/usr/local/bin/engram", nil }
+		osExecutable = func() (string, error) { return "/usr/local/bin/yiz-brain", nil }
 		t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
 
 		result, err := installOpenCode()
@@ -4780,7 +4779,7 @@ func TestInstallOpenCodeBakesENGRAMBIN(t *testing.T) {
 			t.Fatalf("unexpected agent: %q", result.Agent)
 		}
 
-		pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "engram.ts")
+		pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "yiz-brain.ts")
 		raw, err := os.ReadFile(pluginPath)
 		if err != nil {
 			t.Fatalf("read installed plugin: %v", err)
@@ -4788,42 +4787,42 @@ func TestInstallOpenCodeBakesENGRAMBIN(t *testing.T) {
 		content := string(raw)
 
 		// Must have env var override as first priority
-		if !strings.Contains(content, `process.env.ENGRAM_BIN`) {
-			t.Fatalf("installed plugin must keep process.env.ENGRAM_BIN override")
+		if !strings.Contains(content, `process.env.YIZ_BRAIN_BIN`) {
+			t.Fatalf("installed plugin must keep process.env.YIZ_BRAIN_BIN override")
 		}
 		if strings.Contains(content, `Bun.which`) {
 			t.Fatalf("installed Node plugin must not reference Bun, got:\n%s", content)
 		}
-		if !strings.Contains(content, `const ENGRAM_BIN = optionalEnvironmentValue(process.env.ENGRAM_BIN) ?? "/usr/local/bin/engram"`) {
+		if !strings.Contains(content, `const YIZ_BRAIN_BIN = optionalEnvironmentValue(process.env.YIZ_BRAIN_BIN) ?? "/usr/local/bin/yiz-brain"`) {
 			t.Fatalf("installed plugin must contain the expected absolute fallback, got:\n%s", content)
 		}
 		if !strings.Contains(content, `return value?.trim() ? value : undefined`) {
-			t.Fatalf("installed plugin must treat blank and whitespace ENGRAM_BIN overrides as unset, got:\n%s", content)
+			t.Fatalf("installed plugin must treat blank and whitespace YIZ_BRAIN_BIN overrides as unset, got:\n%s", content)
 		}
 		// Source plugin file must remain unchanged (no patching of the template)
-		srcRaw, err := openCodeReadFile("plugins/opencode/engram.ts")
+		srcRaw, err := openCodeReadFile("plugins/opencode/yiz-brain.ts")
 		if err != nil {
 			t.Fatalf("read embedded plugin: %v", err)
 		}
-		if !strings.Contains(string(srcRaw), `?? "engram"`) {
+		if !strings.Contains(string(srcRaw), `?? "yiz-brain"`) {
 			t.Fatalf("source embedded plugin must remain unpatched")
 		}
 	})
 
-	t.Run("ENGRAM_BIN env var still takes precedence at runtime", func(t *testing.T) {
+	t.Run("YIZ_BRAIN_BIN env var still takes precedence at runtime", func(t *testing.T) {
 		// We verify by inspection: the installed plugin must use ?? so that a
-		// truthy process.env.ENGRAM_BIN short-circuits before the baked-in path.
+		// truthy process.env.YIZ_BRAIN_BIN short-circuits before the baked-in path.
 		resetSetupSeams(t)
 		home := useTestHome(t)
 		runtimeGOOS = "linux"
-		osExecutable = func() (string, error) { return "/usr/local/bin/engram", nil }
+		osExecutable = func() (string, error) { return "/usr/local/bin/yiz-brain", nil }
 		t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
 
 		if _, err := installOpenCode(); err != nil {
 			t.Fatalf("installOpenCode failed: %v", err)
 		}
 
-		pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "engram.ts")
+		pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "yiz-brain.ts")
 		raw, err := os.ReadFile(pluginPath)
 		if err != nil {
 			t.Fatalf("read installed plugin: %v", err)
@@ -4831,15 +4830,15 @@ func TestInstallOpenCodeBakesENGRAMBIN(t *testing.T) {
 		content := string(raw)
 
 		// The line must have the form:
-		// const ENGRAM_BIN = optionalEnvironmentValue(process.env.ENGRAM_BIN) ?? "/abs/path"
-		// where process.env.ENGRAM_BIN remains the leftmost input (wins when nonblank).
-		envIdx := strings.Index(content, `process.env.ENGRAM_BIN`)
-		absIdx := strings.Index(content, `"/usr/local/bin/engram"`)
+		// const YIZ_BRAIN_BIN = optionalEnvironmentValue(process.env.YIZ_BRAIN_BIN) ?? "/abs/path"
+		// where process.env.YIZ_BRAIN_BIN remains the leftmost input (wins when nonblank).
+		envIdx := strings.Index(content, `process.env.YIZ_BRAIN_BIN`)
+		absIdx := strings.Index(content, `"/usr/local/bin/yiz-brain"`)
 		if envIdx == -1 || absIdx == -1 || strings.Contains(content, `Bun.which`) {
-			t.Fatalf("missing Node-compatible ENGRAM_BIN line in installed plugin:\n%s", content)
+			t.Fatalf("missing Node-compatible YIZ_BRAIN_BIN line in installed plugin:\n%s", content)
 		}
 		if envIdx >= absIdx {
-			t.Fatalf("wrong operator precedence in ENGRAM_BIN line:\n%s", content)
+			t.Fatalf("wrong operator precedence in YIZ_BRAIN_BIN line:\n%s", content)
 		}
 	})
 
@@ -4854,14 +4853,14 @@ func TestInstallOpenCodeBakesENGRAMBIN(t *testing.T) {
 			t.Fatalf("installOpenCode failed: %v", err)
 		}
 
-		pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "engram.ts")
+		pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "yiz-brain.ts")
 		raw, err := os.ReadFile(pluginPath)
 		if err != nil {
 			t.Fatalf("read installed plugin: %v", err)
 		}
 		content := string(raw)
 
-		if !strings.Contains(content, `const ENGRAM_BIN = optionalEnvironmentValue(process.env.ENGRAM_BIN) ?? "engram"`) {
+		if !strings.Contains(content, `const YIZ_BRAIN_BIN = optionalEnvironmentValue(process.env.YIZ_BRAIN_BIN) ?? "yiz-brain"`) {
 			t.Fatalf("must preserve the normalized bare fallback when os.Executable fails, got:\n%s", content)
 		}
 		if strings.Contains(content, `Bun.which`) {
@@ -4882,14 +4881,14 @@ func TestEnsureClaudeCodeUserMCPUsesClaudeManagedUserConfig(t *testing.T) {
 	resetSetupSeams(t)
 	home := useTestHome(t)
 	path := filepath.Join(home, ".claude.json")
-	command := filepath.Join(t.TempDir(), "engram")
+	command := filepath.Join(t.TempDir(), "yiz-brain")
 	claude := filepath.Join(t.TempDir(), "claude")
 	osExecutable = func() (string, error) { return command, nil }
 	lookPathFn = func(string) (string, error) { return claude, nil }
 	var calls [][]string
 	runCommand = func(name string, args ...string) ([]byte, error) {
 		calls = append(calls, append([]string{name}, args...))
-		if err := os.WriteFile(path, []byte(fmt.Sprintf(`{"mcpServers":{"engram":{"type":"stdio","command":%q,"args":["mcp","--tools=agent"]}}}`, command)), 0644); err != nil {
+		if err := os.WriteFile(path, []byte(fmt.Sprintf(`{"mcpServers":{"yiz-brain":{"type":"stdio","command":%q,"args":["mcp","--tools=agent"]}}}`, command)), 0644); err != nil {
 			t.Fatalf("simulate Claude config write: %v", err)
 		}
 		return nil, nil
@@ -4897,7 +4896,7 @@ func TestEnsureClaudeCodeUserMCPUsesClaudeManagedUserConfig(t *testing.T) {
 	if err := ensureClaudeCodeUserMCP(runCommand); err != nil {
 		t.Fatalf("ensure absent registration: %v", err)
 	}
-	want := [][]string{{claude, "mcp", "add", "--transport", "stdio", "--scope", "user", "engram", "--", command, "mcp", "--tools=agent"}}
+	want := [][]string{{claude, "mcp", "add", "--transport", "stdio", "--scope", "user", "yiz-brain", "--", command, "mcp", "--tools=agent"}}
 	if !reflect.DeepEqual(calls, want) {
 		t.Fatalf("commands = %#v, want %#v (Claude must own the config write)", calls, want)
 	}
@@ -4907,10 +4906,10 @@ func TestEnsureClaudeCodeUserMCPUsesClaudeManagedUserConfig(t *testing.T) {
 }
 
 func TestEnsureClaudeCodeUserMCPConflictAndRecovery(t *testing.T) {
-	command := filepath.Join(t.TempDir(), "engram")
+	command := filepath.Join(t.TempDir(), "yiz-brain")
 	claude := filepath.Join(t.TempDir(), "claude")
 	config := func(command string) string {
-		return fmt.Sprintf(`{"mcpServers":{"engram":{"type":"stdio","command":%q,"args":["mcp","--tools=agent"]}}}`, command)
+		return fmt.Sprintf(`{"mcpServers":{"yiz-brain":{"type":"stdio","command":%q,"args":["mcp","--tools=agent"]}}}`, command)
 	}
 	prepare := func(t *testing.T, contents string) (string, *[][]string) {
 		t.Helper()
@@ -4967,9 +4966,9 @@ func TestEnsureClaudeCodeUserMCPConflictAndRecovery(t *testing.T) {
 			}
 			entryCommand := command
 			if tc.name == "relative command" {
-				entryCommand = "engram"
+				entryCommand = "yiz-brain"
 			}
-			contents := fmt.Sprintf(`{"mcpServers":{"engram":{%s%s}}}`, tc.typeJSON, fmt.Sprintf(entry, entryCommand))
+			contents := fmt.Sprintf(`{"mcpServers":{"yiz-brain":{%s%s}}}`, tc.typeJSON, fmt.Sprintf(entry, entryCommand))
 			path, calls := prepare(t, contents)
 			err := ensureClaudeCodeUserMCP(runCommand)
 			wantError := "conflict"
@@ -4987,7 +4986,7 @@ func TestEnsureClaudeCodeUserMCPConflictAndRecovery(t *testing.T) {
 	}
 
 	t.Run("mismatch is not clobbered", func(t *testing.T) {
-		path, calls := prepare(t, config(`C:\Custom\engram.exe`))
+		path, calls := prepare(t, config(`C:\Custom\yiz-brain.exe`))
 		before, _ := os.ReadFile(path)
 		err := ensureClaudeCodeUserMCP(runCommand)
 		after, _ := os.ReadFile(path)
@@ -5011,8 +5010,8 @@ func TestEnsureClaudeCodeUserMCPConflictAndRecovery(t *testing.T) {
 			t.Fatalf("error = %v", err)
 		}
 		want := [][]string{
-			{claude, "mcp", "add", "--transport", "stdio", "--scope", "user", "engram", "--", command, "mcp", "--tools=agent"},
-			{claude, "mcp", "remove", "engram", "--scope", "user"},
+			{claude, "mcp", "add", "--transport", "stdio", "--scope", "user", "yiz-brain", "--", command, "mcp", "--tools=agent"},
+			{claude, "mcp", "remove", "yiz-brain", "--scope", "user"},
 		}
 		if !reflect.DeepEqual(*calls, want) {
 			t.Fatalf("commands=%#v want=%#v", *calls, want)
@@ -5041,7 +5040,7 @@ func TestEnsureClaudeCodeUserMCPConflictAndRecovery(t *testing.T) {
 			want     string
 		}{
 			{name: "exact succeeds", contents: config(command)},
-			{name: "mismatch conflicts", contents: config(`C:\Custom\engram.exe`), want: "conflict"},
+			{name: "mismatch conflicts", contents: config(`C:\Custom\yiz-brain.exe`), want: "conflict"},
 			{name: "absent returns add error", want: "already exists"},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
@@ -5084,9 +5083,9 @@ func TestClaudeCodeUserMCPPathUsesClaudeJSONLocations(t *testing.T) {
 		useTestHome(t)
 		override := t.TempDir()
 		t.Setenv("CLAUDE_CONFIG_DIR", override)
-		command := filepath.Join(t.TempDir(), "engram")
+		command := filepath.Join(t.TempDir(), "yiz-brain")
 		osExecutable = func() (string, error) { return command, nil }
-		if err := os.WriteFile(ClaudeCodeUserMCPPath(), []byte(fmt.Sprintf(`{"mcpServers":{"engram":{"type":"stdio","command":%q,"args":["mcp","--tools=agent"]}}}`, command)), 0644); err != nil {
+		if err := os.WriteFile(ClaudeCodeUserMCPPath(), []byte(fmt.Sprintf(`{"mcpServers":{"yiz-brain":{"type":"stdio","command":%q,"args":["mcp","--tools=agent"]}}}`, command)), 0644); err != nil {
 			t.Fatalf("write overridden Claude config: %v", err)
 		}
 		lookPathFn = func(string) (string, error) {
@@ -5103,14 +5102,14 @@ func TestPluginSubAgentFiltering(t *testing.T) {
 	resetSetupSeams(t)
 	home := useTestHome(t)
 	runtimeGOOS = "linux"
-	osExecutable = func() (string, error) { return "/usr/local/bin/engram", nil }
+	osExecutable = func() (string, error) { return "/usr/local/bin/yiz-brain", nil }
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
 
 	if _, err := installOpenCode(); err != nil {
 		t.Fatalf("installOpenCode failed: %v", err)
 	}
 
-	pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "engram.ts")
+	pluginPath := filepath.Join(home, "xdg", "opencode", "plugins", "yiz-brain.ts")
 	raw, err := os.ReadFile(pluginPath)
 	if err != nil {
 		t.Fatalf("read installed plugin: %v", err)
@@ -5160,6 +5159,39 @@ func TestPluginSubAgentFiltering(t *testing.T) {
 	} {
 		if !strings.Contains(content, snippet) {
 			t.Fatalf("session.deleted hierarchy invalidation must contain %q", snippet)
+		}
+	}
+}
+
+// testMarketplaceDir is the local marketplace path setup passes to the agent CLIs.
+func testMarketplaceDir() string {
+	dir, err := marketplaceDir()
+	if err != nil {
+		panic(err)
+	}
+	return dir
+}
+
+func TestWriteMarketplaceMaterializesThePlugins(t *testing.T) {
+	t.Setenv("YIZ_BRAIN_DATA_DIR", t.TempDir())
+	root, err := writeMarketplace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		".claude-plugin/marketplace.json",
+		".agents/plugins/marketplace.json",
+		"plugin/claude-code/.claude-plugin/plugin.json",
+		"plugin/claude-code/hooks/hooks.json",
+		"plugin/claude-code/scripts/_helpers.sh",
+		"plugin/codex/.codex-plugin/plugin.json",
+	} {
+		info, err := os.Stat(filepath.Join(root, filepath.FromSlash(name)))
+		if err != nil {
+			t.Fatalf("missing %s: %v", name, err)
+		}
+		if runtime.GOOS != "windows" && strings.HasSuffix(name, ".sh") && info.Mode().Perm()&0o100 == 0 {
+			t.Fatalf("%s is not executable: %v", name, info.Mode())
 		}
 	}
 }

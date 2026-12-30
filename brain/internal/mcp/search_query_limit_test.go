@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	httpserver "github.com/Gentleman-Programming/engram/v3/internal/server"
+	httpserver "github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
 )
 
 // Exercise current JSON-RPC mem_search dispatch and compact HTTP, both of which

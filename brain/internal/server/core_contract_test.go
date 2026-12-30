@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestCoreRuntimeContract(t *testing.T) {
@@ -41,7 +41,7 @@ func TestCoreRuntimeContract(t *testing.T) {
 	if err := json.Unmarshal(send("GET", path, "", 200), &c); err != nil {
 		t.Fatal(err)
 	}
-	if c.ContractID != "engram.core-http/v1" || c.InstanceID != st.InstanceID() || len(c.Operations) != 6 {
+	if c.ContractID != "yiz-brain.core-http/v1" || c.InstanceID != st.InstanceID() || len(c.Operations) != 6 {
 		t.Fatalf("unexpected contract %s, %d operations", c.ContractID, len(c.Operations))
 	}
 	digest := c.Digest

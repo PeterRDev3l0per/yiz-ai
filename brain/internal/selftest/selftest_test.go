@@ -11,7 +11,7 @@ func TestRunQuickAllSuitesPass(t *testing.T) {
 	if !report.Passed {
 		t.Fatalf("quick report failed: %#v", report)
 	}
-	if report.SchemaVersion != "engram-self-test/v1" || report.Suite != SuiteAll || len(report.Scenarios) != 3 {
+	if report.SchemaVersion != "yiz-brain-self-test/v1" || report.Suite != SuiteAll || len(report.Scenarios) != 3 {
 		t.Fatalf("unexpected report shape: %#v", report)
 	}
 	for _, scenario := range report.Scenarios {

@@ -14,9 +14,9 @@ import (
 	sqlite "modernc.org/sqlite"
 )
 
-// ErrDatabaseGenerationChanged means Engram's SQLite files were replaced while
-// this process was running. Restart Engram before accessing the store again.
-var ErrDatabaseGenerationChanged = errors.New("Engram database generation changed; restart Engram")
+// ErrDatabaseGenerationChanged means yiz-brain's SQLite files were replaced while
+// this process was running. Restart yiz-brain before accessing the store again.
+var ErrDatabaseGenerationChanged = errors.New("yiz-brain database generation changed; restart yiz-brain")
 
 // GenerationError returns only an already observed permanent invalidation.
 // It performs no filesystem probes and does not initiate a generation check.

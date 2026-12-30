@@ -15,7 +15,7 @@ import (
 )
 
 func TestCodexWindowsCurlFixtureResolution(t *testing.T) {
-	const probeKey = "ENGRAM_TEST_CODEX_CURL_FIXTURE_CASE"
+	const probeKey = "YIZ_BRAIN_TEST_CODEX_CURL_FIXTURE_CASE"
 	if scenario := os.Getenv(probeKey); scenario != "" {
 		codexWindowsCurlFixtureProbe(t, scenario)
 		return

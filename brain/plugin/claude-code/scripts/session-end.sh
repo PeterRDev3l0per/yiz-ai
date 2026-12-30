@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Engram — SessionEnd hook for Claude Code
+# yiz-brain — SessionEnd hook for Claude Code
 #
 # Marks the session as ended via the HTTP API. This adapter is intentionally
 # synchronous, silent, and fail-open so SessionEnd waits only for its bounded
@@ -7,7 +7,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=_helpers.sh
-source "${SCRIPT_DIR}/_helpers.sh" "__engram_hook_default_max_time=2"
+source "${SCRIPT_DIR}/_helpers.sh" "__yiz_brain_hook_default_max_time=2"
 
 INPUT=$(cat)
 SESSION_ID=$(printf '%s' "$INPUT" | jq -er '
@@ -22,12 +22,12 @@ ENCODED_SESSION_ID=$(printf '%s' "$SESSION_ID" | jq -sRr @uri 2>/dev/null) || ex
 
 # A resumed Claude session keeps its ID while the original session is already
 # ended; close its live continuation through the runtime scope instead.
-SESSION=$(engram_curl -sf "${ENGRAM_URL}/sessions/${ENCODED_SESSION_ID}" --max-time 1 2>/dev/null)
+SESSION=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/sessions/${ENCODED_SESSION_ID}" --max-time 1 2>/dev/null)
 if [ -n "$SESSION" ] && RUNTIME_SCOPE=$(printf '%s' "$SESSION" | jq -ce --arg id "$SESSION_ID" '
   select(.id == $id and .ended_at != null and (.project // "") != "" and (.directory // "") != "")
   | {id, project, directory, ownership_mode: (.ownership_mode // "shared")}
 ' 2>/dev/null); then
-  HEALTH=$(engram_curl -s "${ENGRAM_URL}/health" --no-location --retry 0 --max-time 0.5 -w '\n%{http_code}' 2>/dev/null) || exit 0
+  HEALTH=$(yiz_brain_curl -s "${YIZ_BRAIN_URL}/health" --no-location --retry 0 --max-time 0.5 -w '\n%{http_code}' 2>/dev/null) || exit 0
   [ "${HEALTH##*$'\n'}" = 200 ] || exit 0
   HEALTH=${HEALTH%$'\n'*}
   END_MODE=$(printf '%s' "$HEALTH" | jq -ers '
@@ -40,7 +40,7 @@ if [ -n "$SESSION" ] && RUNTIME_SCOPE=$(printf '%s' "$SESSION" | jq -ce --arg id
   ' 2>/dev/null) || exit 0
   case "$END_MODE" in
     conditional)
-      RESOLVED=$(engram_curl -s "${ENGRAM_URL}/runtime-sessions/resolve" --no-location --retry 0 --max-time 1 -w '\n%{http_code}' \
+      RESOLVED=$(yiz_brain_curl -s "${YIZ_BRAIN_URL}/runtime-sessions/resolve" --no-location --retry 0 --max-time 1 -w '\n%{http_code}' \
         -H "Content-Type: application/json" -d "$RUNTIME_SCOPE" 2>/dev/null) || exit 0
       [ "${RESOLVED##*$'\n'}" = 200 ] || exit 0
       # A later resume may replace the continuation while this callback is in flight.
@@ -62,7 +62,7 @@ if [ -n "$SESSION" ] && RUNTIME_SCOPE=$(printf '%s' "$SESSION" | jq -ce --arg id
       ;;
     *) exit 0 ;;
   esac
-  engram_curl -sf "${ENGRAM_URL}/runtime-sessions/end" --no-location --retry 0 \
+  yiz_brain_curl -sf "${YIZ_BRAIN_URL}/runtime-sessions/end" --no-location --retry 0 \
     -X POST \
     -H "Content-Type: application/json" \
     -d "$RUNTIME_SCOPE" \
@@ -70,7 +70,7 @@ if [ -n "$SESSION" ] && RUNTIME_SCOPE=$(printf '%s' "$SESSION" | jq -ce --arg id
   exit 0
 fi
 
-engram_curl -sf "${ENGRAM_URL}/sessions/${ENCODED_SESSION_ID}/end" \
+yiz_brain_curl -sf "${YIZ_BRAIN_URL}/sessions/${ENCODED_SESSION_ID}/end" \
   -X POST \
   -H "Content-Type: application/json" \
   -d '{}' \

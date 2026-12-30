@@ -1,11 +1,11 @@
 {
-  "name": "engram",
+  "name": "yiz-brain",
   "interface": {
-    "displayName": "Engram Persistent Memory"
+    "displayName": "yiz-brain Persistent Memory"
   },
   "plugins": [
     {
-      "name": "engram",
+      "name": "yiz-brain",
       "source": {
         "source": "local",
         "path": "./plugin/codex"

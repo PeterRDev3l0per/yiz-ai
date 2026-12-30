@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestClaudeCodeSessionEndHook(t *testing.T) {
@@ -92,7 +92,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 
 		sessionID := "session/id?and=more"
 		input := fmt.Sprintf(`{"session_id":%q}`, sessionID)
-		runHook(t, "session-end.sh", input, map[string]string{"ENGRAM_URL": srv.URL})
+		runHook(t, "session-end.sh", input, map[string]string{"YIZ_BRAIN_URL": srv.URL})
 
 		mu.Lock()
 		defer mu.Unlock()
@@ -119,7 +119,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 			t.Skip("Unix socket hook transport requires a Linux test process")
 		}
 
-		socketPath := filepath.Join(t.TempDir(), "engram.sock")
+		socketPath := filepath.Join(t.TempDir(), "yiz-brain.sock")
 		listener, err := net.Listen("unix", socketPath)
 		if err != nil {
 			t.Fatalf("listen on Unix socket: %v", err)
@@ -133,7 +133,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 		go func() { _ = server.Serve(listener) }()
 		t.Cleanup(func() { _ = server.Close() })
 
-		runHook(t, "session-end.sh", `{"session_id":"socket-session"}`, map[string]string{"ENGRAM_SOCKET": socketPath})
+		runHook(t, "session-end.sh", `{"session_id":"socket-session"}`, map[string]string{"YIZ_BRAIN_SOCKET": socketPath})
 
 		select {
 		case lookup := <-requests:
@@ -194,7 +194,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 			}))
 			t.Cleanup(srv.Close)
 
-			stdout, stderr := runHookWithStderr(t, "session-end.sh", `{"session_id":"fallback-root"}`, map[string]string{"ENGRAM_URL": srv.URL})
+			stdout, stderr := runHookWithStderr(t, "session-end.sh", `{"session_id":"fallback-root"}`, map[string]string{"YIZ_BRAIN_URL": srv.URL})
 			if stdout != "" || stderr != "" {
 				t.Errorf("hook stdout=%q stderr=%q, want both empty", stdout, stderr)
 			}
@@ -236,7 +236,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 
-		runHook(t, "session-end.sh", `{"session_id":"resumed-root"}`, map[string]string{"ENGRAM_URL": srv.URL})
+		runHook(t, "session-end.sh", `{"session_id":"resumed-root"}`, map[string]string{"YIZ_BRAIN_URL": srv.URL})
 
 		mu.Lock()
 		defer mu.Unlock()
@@ -259,7 +259,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 			}))
 			t.Cleanup(srv.Close)
 
-			runHook(t, "session-end.sh", input, map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
+			runHook(t, "session-end.sh", input, map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)})
 			if requests != 0 {
 				t.Errorf("got %d requests, want 0", requests)
 			}
@@ -268,7 +268,7 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 
 	t.Run("bounds transport and ignores HTTP failure", func(t *testing.T) {
 		script := claudeScript(t, "session-end.sh")
-		if !strings.Contains(script, "_helpers.sh") || !strings.Contains(script, "engram_curl") {
+		if !strings.Contains(script, "_helpers.sh") || !strings.Contains(script, "yiz_brain_curl") {
 			t.Error("session-end.sh must use the shared bounded transport")
 		}
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -276,14 +276,14 @@ func TestClaudeCodeSessionEndHook(t *testing.T) {
 		}))
 		t.Cleanup(srv.Close)
 
-		runHook(t, "session-end.sh", `{"session_id":"server-failure"}`, map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
+		runHook(t, "session-end.sh", `{"session_id":"server-failure"}`, map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)})
 	})
 }
 
 func TestClaudeSessionEndDoesNotCloseReplacementContinuation(t *testing.T) {
 	requireHookBinaries(t)
 	dataDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dataDir, "engram.db"), nil, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dataDir, "yiz-brain.db"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	db, err := store.New(store.FallbackConfig(dataDir))
@@ -328,7 +328,7 @@ func TestClaudeSessionEndDoesNotCloseReplacementContinuation(t *testing.T) {
 		w.WriteHeader(response.Code)
 	}))
 	t.Cleanup(endpoint.Close)
-	stdout, stderr := runHookWithStderr(t, "session-end.sh", `{"session_id":"delayed-end"}`, map[string]string{"ENGRAM_URL": endpoint.URL})
+	stdout, stderr := runHookWithStderr(t, "session-end.sh", `{"session_id":"delayed-end"}`, map[string]string{"YIZ_BRAIN_URL": endpoint.URL})
 	if stdout != "" || stderr != "" {
 		t.Fatalf("expected a silent hook, got %q, %q", stdout, stderr)
 	}
@@ -391,7 +391,7 @@ func TestClaudeContinuationEndRequiresConfirmedScope(t *testing.T) {
 				}
 			}))
 			t.Cleanup(endpoint.Close)
-			runHook(t, "session-end.sh", `{"session_id":"root"}`, map[string]string{"ENGRAM_URL": endpoint.URL})
+			runHook(t, "session-end.sh", `{"session_id":"root"}`, map[string]string{"YIZ_BRAIN_URL": endpoint.URL})
 			var want int32
 			if tc.wantEnd {
 				want = 1

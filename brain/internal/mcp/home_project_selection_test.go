@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcpserver "github.com/mark3labs/mcp-go/server"
 )
 
-const homeSelectionGuidance = "explicit project required: use --project, ENGRAM_PROJECT, or .engram/config.json project_name"
+const homeSelectionGuidance = "explicit project required: use --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name"
 
 func mcpHomeSelectionFixture(t *testing.T) (string, string) {
 	t.Helper()
@@ -24,7 +24,7 @@ func mcpHomeSelectionFixture(t *testing.T) (string, string) {
 	if err := os.MkdirAll(cwd, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_TEMPLATE_DIR", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "ENGRAM_PROJECT", "ENGRAM_HTTP_TOKEN"} {
+	for _, key := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_TEMPLATE_DIR", "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE", "GIT_PREFIX", "YIZ_BRAIN_PROJECT", "YIZ_BRAIN_HTTP_TOKEN"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -33,7 +33,7 @@ func mcpHomeSelectionFixture(t *testing.T) (string, string) {
 	for key, value := range map[string]string{
 		"HOME": home, "USERPROFILE": home, "XDG_CONFIG_HOME": filepath.Join(root, "config"),
 		"APPDATA": filepath.Join(root, "appdata"), "LOCALAPPDATA": filepath.Join(root, "localappdata"), "GIT_ATTR_NOSYSTEM": "1",
-		"ENGRAM_DATA_DIR": filepath.Join(root, "data"), "GIT_CONFIG_COUNT": "0",
+		"YIZ_BRAIN_DATA_DIR": filepath.Join(root, "data"), "GIT_CONFIG_COUNT": "0",
 		"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": filepath.Join(root, "global.gitconfig"),
 		"GIT_CONFIG_SYSTEM": filepath.Join(root, "system.gitconfig"), "GIT_CEILING_DIRECTORIES": root,
 	} {
@@ -122,12 +122,12 @@ func TestHomeProjectSelectionMCPRejectsImplicitCapture(t *testing.T) {
 			srv := NewServerWithConfig(s, MCPConfig{}, nil)
 			if operation == "save" || operation == "new-dotfiles" {
 				// Prime the same server's automatic-prompt context using an explicit override.
-				t.Setenv("ENGRAM_PROJECT", "home")
+				t.Setenv("YIZ_BRAIN_PROJECT", "home")
 				failed, body := homeSelectionRPC(t, srv, "mem_save_prompt", map[string]any{"content": "automatic prompt context"})
 				if failed {
 					t.Fatalf("prime prompt context: %v", body)
 				}
-				t.Setenv("ENGRAM_PROJECT", "")
+				t.Setenv("YIZ_BRAIN_PROJECT", "")
 			}
 			before := mcpHomeSelectionState(t, s)
 			name := "mem_save"
@@ -163,7 +163,7 @@ func TestHomeProjectSelectionMCPRejectsImplicitCapture(t *testing.T) {
 			if !reflect.DeepEqual(before, mcpHomeSelectionState(t, s)) {
 				t.Error("rejection changed persistent records, stats, pending mutations or sequence")
 			}
-			if _, err := os.Stat(filepath.Join(home, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(home, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 				t.Errorf("rejection published HOME binding: %v", err)
 			}
 		})
@@ -210,10 +210,10 @@ func TestHomeProjectSelectionMCPAuthorityAndReads(t *testing.T) {
 			name := "mem_save"
 			wantProject := "home"
 			if operation == "request" || operation == "environment" || operation == "process" || operation == "config" || operation == "inherited-config" {
-				if err := os.Mkdir(filepath.Join(cwd, ".engram"), 0o700); err != nil {
+				if err := os.Mkdir(filepath.Join(cwd, ".yiz-brain"), 0o700); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(cwd, ".engram", "config.json"), []byte(`{"project_name":"configured"}`), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(cwd, ".yiz-brain", "config.json"), []byte(`{"project_name":"configured"}`), 0o600); err != nil {
 					t.Fatal(err)
 				}
 				wantProject = "configured"
@@ -227,14 +227,14 @@ func TestHomeProjectSelectionMCPAuthorityAndReads(t *testing.T) {
 			}
 			switch operation {
 			case "request":
-				t.Setenv("ENGRAM_PROJECT", "environment")
+				t.Setenv("YIZ_BRAIN_PROJECT", "environment")
 				args["project"] = "home"
 				wantProject = "home"
 			case "environment":
-				t.Setenv("ENGRAM_PROJECT", "environment")
+				t.Setenv("YIZ_BRAIN_PROJECT", "environment")
 				wantProject = "environment"
 			case "process":
-				t.Setenv("ENGRAM_PROJECT", "environment")
+				t.Setenv("YIZ_BRAIN_PROJECT", "environment")
 				cfg.DefaultProject = "process"
 				wantProject = "process"
 			case "bound-save", "bound-prompt", "bound-summary", "bound-passive":
@@ -299,7 +299,7 @@ func TestHomeProjectSelectionMCPAuthorityAndReads(t *testing.T) {
 				}
 			}
 			if operation == "bound-save" || operation == "bound-prompt" || operation == "bound-summary" || operation == "bound-passive" {
-				if _, err := os.Stat(filepath.Join(home, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+				if _, err := os.Stat(filepath.Join(home, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 					t.Errorf("session-authoritative capture initialized binding: %v", err)
 				}
 			}

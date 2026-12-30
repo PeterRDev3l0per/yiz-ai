@@ -1,7 +1,7 @@
 # Binaries
-/engram
-/cmd/engram/main
-/cmd/engram/engram
+/yiz-brain
+/cmd/yiz-brain/main
+/cmd/yiz-brain/yiz-brain
 *.exe
 
 # Database
@@ -10,7 +10,7 @@
 *.db-shm
 
 # Export files
-engram-export.json
+yiz-brain-export.json
 
 # OS
 .DS_Store
@@ -23,5 +23,5 @@ Thumbs.db
 *.swo
 *~
 
-engram-dev
+yiz-brain-dev
 .atl/

@@ -14,7 +14,7 @@ import (
 )
 
 func TestCodexWindowsPowerShellFileCancellation(t *testing.T) {
-	const modeKey = "ENGRAM_TEST_POWERSHELL_FILE_CANCEL_MODE"
+	const modeKey = "YIZ_BRAIN_TEST_POWERSHELL_FILE_CANCEL_MODE"
 	if mode := os.Getenv(modeKey); mode != "" {
 		script := filepath.Join(t.TempDir(), "owned-deadline.ps1")
 		// Sleep inside this process: killing PowerShell leaves no fixture child.

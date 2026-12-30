@@ -22,7 +22,7 @@ func NewStartupTrace(out io.Writer, start time.Time) *StartupTrace {
 // Mark reports a fixed phase label supplied by the caller.
 func (trace *StartupTrace) Mark(phase string) {
 	if trace != nil {
-		_, _ = fmt.Fprintf(trace.out, "ENGRAM_STARTUP_PHASE v1 %d %s\n", time.Since(trace.start).Milliseconds(), phase)
+		_, _ = fmt.Fprintf(trace.out, "YIZ_BRAIN_STARTUP_PHASE v1 %d %s\n", time.Since(trace.start).Milliseconds(), phase)
 	}
 }
 

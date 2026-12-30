@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const currentProjectGitEchoDirectory = "ENGRAM_TEST_CURRENT_PROJECT_GIT_ECHO_DIRECTORY"
+const currentProjectGitEchoDirectory = "YIZ_BRAIN_TEST_CURRENT_PROJECT_GIT_ECHO_DIRECTORY"
 
 func TestMain(m *testing.M) {
 	if name := filepath.Base(os.Args[0]); name == "git" || name == "git.exe" {

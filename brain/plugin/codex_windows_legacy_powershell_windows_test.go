@@ -14,7 +14,7 @@ import (
 )
 
 func TestCodexWindowsLegacyPowerShellCancellation(t *testing.T) {
-	const modeKey = "ENGRAM_TEST_LEGACY_POWERSHELL_DEADLINE"
+	const modeKey = "YIZ_BRAIN_TEST_LEGACY_POWERSHELL_DEADLINE"
 	if os.Getenv(modeKey) == "1" {
 		script := filepath.Join(t.TempDir(), "owned-deadline.ps1")
 		// Sleep in PowerShell itself; cancellation creates no fixture child.
@@ -61,7 +61,7 @@ func TestCodexWindowsLegacyPowerShellExitCodes(t *testing.T) {
 }
 
 func TestCodexWindowsSubagentTraceOnCancellation(t *testing.T) {
-	const modeKey = "ENGRAM_TEST_SUBAGENT_TRACE_DEADLINE"
+	const modeKey = "YIZ_BRAIN_TEST_SUBAGENT_TRACE_DEADLINE"
 	if os.Getenv(modeKey) == "1" {
 		source, err := os.ReadFile(filepath.Join(repoRoot(t), "plugin", "codex", "scripts", "subagent-stop.ps1"))
 		if err != nil {
@@ -101,7 +101,7 @@ func TestCodexWindowsSubagentTraceOnCancellation(t *testing.T) {
 // Prove that the added bootstrap phases distinguish a process that read stdin
 // from one blocked between parse markers. The delay affects only this owned copy.
 func TestCodexWindowsSubagentParseTraceOnCancellation(t *testing.T) {
-	const modeKey = "ENGRAM_TEST_SUBAGENT_PARSE_DEADLINE"
+	const modeKey = "YIZ_BRAIN_TEST_SUBAGENT_PARSE_DEADLINE"
 	if os.Getenv(modeKey) == "1" {
 		source, err := os.ReadFile(filepath.Join(repoRoot(t), "plugin", "codex", "scripts", "subagent-stop.ps1"))
 		if err != nil {
@@ -112,17 +112,17 @@ func TestCodexWindowsSubagentParseTraceOnCancellation(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		const marker = "Write-EngramTestSubagentStage 'json-parse-start'"
+		const marker = "Write-YizBrainTestSubagentStage 'json-parse-start'"
 		if strings.Count(string(instrumented), marker) != 1 {
 			t.Fatal("negative control requires exactly one parse-start marker")
 		}
 		// Target a directory for one write, then block without any later successful
 		// stage. The failed write must be observable independently of the trace.
 		const block = `
-$savedTracePath = $engramTestTracePath
-$engramTestTracePath = $PSScriptRoot
-Write-EngramTestSubagentStage 'owned-write-failure'
-$engramTestTracePath = $savedTracePath
+$savedTracePath = $yizBrainTestTracePath
+$yizBrainTestTracePath = $PSScriptRoot
+Write-YizBrainTestSubagentStage 'owned-write-failure'
+$yizBrainTestTracePath = $savedTracePath
 [Threading.Thread]::Sleep(20000)`
 		instrumented = []byte(strings.Replace(string(instrumented), marker, marker+block, 1))
 		if err := os.WriteFile(adapterPath, instrumented, 0600); err != nil {

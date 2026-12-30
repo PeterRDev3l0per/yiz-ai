@@ -12,11 +12,11 @@ func TestInstallCodexTOMLPreservation(t *testing.T) {
 	for _, tt := range []struct{ name, input, keep, absent string }{
 		{"multiline basic", "model_instructions_file = \"\"\"\ninstructions.md\"\"\"\nkeep = \"yes\"\n", "keep = \"yes\"\n", "instructions.md"},
 		{"multiline literal", "experimental_compact_prompt_file = '''\ncompact.md'''\nkeep = 'yes'\n", "keep = 'yes'\n", "compact.md"},
-		{"unrelated multiline", "notes = \"\"\"\nmodel_instructions_file = 'text'\n[mcp_servers.engram]\n[not.a.table]\n\"\"\"\n", "notes = \"\"\"\nmodel_instructions_file = 'text'\n[mcp_servers.engram]\n[not.a.table]\n\"\"\"\n", ""},
+		{"unrelated multiline", "notes = \"\"\"\nmodel_instructions_file = 'text'\n[mcp_servers.yiz-brain]\n[not.a.table]\n\"\"\"\n", "notes = \"\"\"\nmodel_instructions_file = 'text'\n[mcp_servers.yiz-brain]\n[not.a.table]\n\"\"\"\n", ""},
 		{"quoted keys", "\"model_instructions_file\" = 'old'\n'experimental_compact_prompt_file' = \"old2\"\nkeep = true\n", "keep = true\n", "old"},
 		{"escaped key", "\"model_instructions_\\u0066ile\" = 'old'\nkeep = true\n", "keep = true\n", "old"},
 		{"table entries", "model_instructions_file_extra = 'keep'\n[profile]\nmodel_instructions_file = 'table'\n", "model_instructions_file_extra = 'keep'\n[profile]\nmodel_instructions_file = 'table'\n", ""},
-		{"existing setup", "model = 'gpt-5'\n[mcp_servers.engram]\ncommand = 'old'\nargs = ['old']\n[mcp_servers.other]\ncommand = 'other'\n", "[mcp_servers.other]\ncommand = 'other'\n", "'old'"},
+		{"existing setup", "model = 'gpt-5'\n[mcp_servers.yiz-brain]\ncommand = 'old'\nargs = ['old']\n[mcp_servers.other]\ncommand = 'other'\n", "[mcp_servers.other]\ncommand = 'other'\n", "'old'"},
 		{"CRLF and BOM", "\ufeff# keep\r\nmodel_instructions_file = '''old'''\r\nnotes = '''a\r\nb'''\r\n", "# keep\r\nnotes = '''a\r\nb'''\r\n", "old"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -25,7 +25,7 @@ func TestInstallCodexTOMLPreservation(t *testing.T) {
 			expectedMarker := ""
 			if tt.name == "CRLF and BOM" {
 				runtimeGOOS = "windows"
-				command := filepath.Join(profile, "engram&test.exe")
+				command := filepath.Join(profile, "yiz-brain&test.exe")
 				osExecutable = func() (string, error) { return command, nil }
 				encodedCommand, err := json.Marshal(command)
 				if err != nil {
@@ -96,10 +96,10 @@ func TestInstallCodexTOMLRejectedUnchanged(t *testing.T) {
 		"model_instructions_file = [\"old\",\n",
 		"notes = 'unfinished\n",
 		"model_instructions_file = { path = 'old' }\n",
-		"mcp_servers.engram.command = \"old\"\n",
-		"mcp_servers = { engram = { command = 'old' } }\n",
-		"[mcp_servers]\nengram.command = 'old'\n",
-		"[mcp_servers]\nengram = { command = 'old' }\n",
+		"mcp_servers.yiz-brain.command = \"old\"\n",
+		"mcp_servers = { yiz-brain = { command = 'old' } }\n",
+		"[mcp_servers]\nyiz-brain.command = 'old'\n",
+		"[mcp_servers]\nyiz-brain = { command = 'old' }\n",
 		"[[mcp_servers]]\ncommand = 'old'\n",
 		"model_instructions_file = 'old' junk\n",
 		"notes = \"\"\"a\"\"\"\"\"\"\n",

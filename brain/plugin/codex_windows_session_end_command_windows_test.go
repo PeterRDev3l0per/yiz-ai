@@ -40,7 +40,7 @@ func newCodexManifestCommand(t *testing.T, ctx context.Context, command string) 
 func runCodexWindowsManifestCommandContext(t *testing.T, ctx context.Context, command, input, port string) (string, string, int) {
 	t.Helper()
 	run := newCodexManifestCommand(t, ctx, command)
-	run.Env = append(os.Environ(), "ENGRAM_PORT="+port)
+	run.Env = append(os.Environ(), "YIZ_BRAIN_PORT="+port)
 	run.Stdin = strings.NewReader(input)
 	var stdout, stderr strings.Builder
 	run.Stdout = &stdout
@@ -60,7 +60,7 @@ func runCodexWindowsManifestCommandContext(t *testing.T, ctx context.Context, co
 }
 
 func TestCodexWindowsManifestCommandCancellation(t *testing.T) {
-	const modeKey = "ENGRAM_TEST_MANIFEST_CANCELLATION"
+	const modeKey = "YIZ_BRAIN_TEST_MANIFEST_CANCELLATION"
 	if mode := os.Getenv(modeKey); mode != "" {
 		ctx, cancel := context.WithCancel(context.Background())
 		if mode == "deadline" {

@@ -18,7 +18,7 @@ import (
 // keeps the path short enough for Unix sockets. Never repair unsafe permissions.
 func privateUnixSocketPath(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp(os.TempDir(), "engram-uds-")
+	dir, err := os.MkdirTemp(os.TempDir(), "yiz-brain-uds-")
 	if err != nil {
 		t.Fatalf("create private socket directory: %v", err)
 	}
@@ -34,7 +34,7 @@ func privateUnixSocketPath(t *testing.T) string {
 	if !info.IsDir() || info.Mode().Perm() != 0o700 {
 		t.Fatalf("private socket directory mode = %v, want directory with permissions 700", info.Mode())
 	}
-	socketPath, err := secureUnixSocketPath(filepath.Join(dir, "engram.sock"))
+	socketPath, err := secureUnixSocketPath(filepath.Join(dir, "yiz-brain.sock"))
 	if err != nil {
 		t.Fatalf("private socket fixture does not satisfy directory trust policy: %v", err)
 	}
@@ -163,7 +163,7 @@ func TestUnixSocketServesHTTPWithRestrictivePermissions(t *testing.T) {
 	}
 	_ = response.Body.Close()
 
-	response, err = client.Post("http://localhost/sessions", "application/json", bytes.NewBufferString(`{"id":"uds-session","project":"engram","directory":"/tmp/engram"}`))
+	response, err = client.Post("http://localhost/sessions", "application/json", bytes.NewBufferString(`{"id":"uds-session","project":"yiz-brain","directory":"/tmp/yiz-brain"}`))
 	if err != nil {
 		t.Fatalf("POST /sessions over Unix socket: %v", err)
 	}

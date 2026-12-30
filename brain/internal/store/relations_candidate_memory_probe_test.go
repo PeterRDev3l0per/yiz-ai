@@ -15,7 +15,7 @@ import (
 	sqlitelib "modernc.org/sqlite/lib"
 )
 
-const candidateCounterProbeEnv = "ENGRAM_TEST_SQLITE_COUNTER_PROBE"
+const candidateCounterProbeEnv = "YIZ_BRAIN_TEST_SQLITE_COUNTER_PROBE"
 const candidateCounterProbePrefix = "sqlite_counter_probe "
 
 // Every mode runs in a fresh test process: SQLite configuration never changes

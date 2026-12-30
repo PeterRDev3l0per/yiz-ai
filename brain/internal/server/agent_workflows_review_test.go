@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 type workflowReviewFixture struct {
@@ -20,7 +20,7 @@ type workflowReviewFixture struct {
 
 func newWorkflowReviewFixture(t *testing.T) *workflowReviewFixture {
 	t.Helper()
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	f := &workflowReviewFixture{store: newServerTestStore(t)}
 	if err := f.store.CreateSession("review", "project", "/tmp"); err != nil {
 		t.Fatal(err)

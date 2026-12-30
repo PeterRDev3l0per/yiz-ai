@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/setup"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/setup"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -38,7 +38,7 @@ func TestTruncateStr(t *testing.T) {
 func TestRenderObservationListItem(t *testing.T) {
 	m := New(nil, "")
 	m.Cursor = 1
-	project := "engram"
+	project := "yiz-brain"
 
 	line := m.renderObservationListItem(
 		1,
@@ -62,7 +62,7 @@ func TestRenderObservationListItem(t *testing.T) {
 	if !strings.Contains(line, "content line 1 content line 2") {
 		t.Fatal("content preview should be rendered on second line")
 	}
-	if !strings.Contains(line, "engram") {
+	if !strings.Contains(line, "yiz-brain") {
 		t.Fatal("project label should be rendered when project is set")
 	}
 	if !strings.Contains(line, "pinned") {
@@ -163,7 +163,7 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 	}
 
 	tool := "bash"
-	project := "engram"
+	project := "yiz-brain"
 	m.SelectedObservation = &store.Observation{
 		ID:        42,
 		Type:      "decision",
@@ -201,7 +201,7 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 		Focus:        store.Observation{ID: 42, Type: "decision", Title: "focus", Content: "focus content"},
 		Before:       []store.TimelineEntry{{ID: 40, Type: "bugfix", Title: "before title"}},
 		After:        []store.TimelineEntry{{ID: 43, Type: "pattern", Title: "after title"}},
-		SessionInfo:  &store.Session{ID: "session-1", Project: "engram"},
+		SessionInfo:  &store.Session{ID: "session-1", Project: "yiz-brain"},
 		TotalInRange: 3,
 	}
 	out = m.viewTimeline()
@@ -218,13 +218,13 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 	summary := "session summary"
 	m.Height = 14
 	m.Sessions = []store.SessionSummary{
-		{ID: "s1", Project: "engram", StartedAt: "2026-01-01", Summary: &summary, ObservationCount: 2},
-		{ID: "s2", Project: "engram", StartedAt: "2026-01-02", ObservationCount: 1},
-		{ID: "s3", Project: "engram", StartedAt: "2026-01-03", ObservationCount: 1},
-		{ID: "s4", Project: "engram", StartedAt: "2026-01-04", ObservationCount: 1},
-		{ID: "s5", Project: "engram", StartedAt: "2026-01-05", ObservationCount: 1},
-		{ID: "s6", Project: "engram", StartedAt: "2026-01-06", ObservationCount: 1},
-		{ID: "s7", Project: "engram", StartedAt: "2026-01-07", ObservationCount: 1},
+		{ID: "s1", Project: "yiz-brain", StartedAt: "2026-01-01", Summary: &summary, ObservationCount: 2},
+		{ID: "s2", Project: "yiz-brain", StartedAt: "2026-01-02", ObservationCount: 1},
+		{ID: "s3", Project: "yiz-brain", StartedAt: "2026-01-03", ObservationCount: 1},
+		{ID: "s4", Project: "yiz-brain", StartedAt: "2026-01-04", ObservationCount: 1},
+		{ID: "s5", Project: "yiz-brain", StartedAt: "2026-01-05", ObservationCount: 1},
+		{ID: "s6", Project: "yiz-brain", StartedAt: "2026-01-06", ObservationCount: 1},
+		{ID: "s7", Project: "yiz-brain", StartedAt: "2026-01-07", ObservationCount: 1},
 	}
 	out = m.viewSessions()
 	if !strings.Contains(out, "Sessions") || !strings.Contains(out, "showing 1-6 of 7") {
@@ -267,16 +267,16 @@ func TestViewObservationDetailTimelineSessionsAndSessionDetail(t *testing.T) {
 func TestViewSessionsDeletePrompt(t *testing.T) {
 	m := New(nil, "")
 	m.Screen = ScreenSessions
-	m.Sessions = []store.SessionSummary{{ID: "session-1", Project: "engram", StartedAt: "2026-01-01"}}
+	m.Sessions = []store.SessionSummary{{ID: "session-1", Project: "yiz-brain", StartedAt: "2026-01-01"}}
 	m.SessionDeleteState = SessionDeleteStatePrompt
 	m.SessionDeleteID = "session-1"
-	m.SessionDeleteProject = "engram"
+	m.SessionDeleteProject = "yiz-brain"
 
 	out := m.viewSessions()
 	if !strings.Contains(out, "Confirm Session Delete") {
 		t.Fatal("delete prompt should render heading")
 	}
-	if !strings.Contains(out, "session-1") || !strings.Contains(out, "engram") {
+	if !strings.Contains(out, "session-1") || !strings.Contains(out, "yiz-brain") {
 		t.Fatal("delete prompt should render selected session context")
 	}
 	if !strings.Contains(out, "[y] Delete") || !strings.Contains(out, "[n] Cancel") || !strings.Contains(out, "[esc] Cancel") {

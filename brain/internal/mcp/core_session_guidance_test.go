@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func callRegisteredSave(t *testing.T, tools map[string]bool, args map[string]any) (bool, string, *store.Store) {
@@ -19,7 +19,7 @@ func callRegisteredSave(t *testing.T, tools map[string]bool, args map[string]any
 func coreSaveArguments() map[string]any {
 	return map[string]any{
 		"title": "Session recovery guidance", "content": "Verified behavior for session recovery.",
-		"type": "bugfix", "project": "engram",
+		"type": "bugfix", "project": "yiz-brain",
 	}
 }
 
@@ -50,7 +50,7 @@ func TestCoreSessionGuidanceForAmbiguousSessions(t *testing.T) {
 					t.Errorf("core guidance contains forbidden instruction %q: %s", forbidden, text)
 				}
 			}
-			if got := observationSessions(t, s, "engram"); len(got) != 0 {
+			if got := observationSessions(t, s, "yiz-brain"); len(got) != 0 {
 				t.Fatalf("rejected save wrote observations for sessions %v", got)
 			}
 		})
@@ -76,7 +76,7 @@ func TestCoreSessionGuidanceForStaleBinding(t *testing.T) {
 			t.Errorf("core guidance contains forbidden instruction %q: %s", forbidden, text)
 		}
 	}
-	if got := observationSessions(t, s, "engram"); len(got) != 0 {
+	if got := observationSessions(t, s, "yiz-brain"); len(got) != 0 {
 		t.Fatalf("rejected save wrote observations for sessions %v", got)
 	}
 }
@@ -92,7 +92,7 @@ func TestCoreSessionGuidanceKeepsValidAndExplicitSaves(t *testing.T) {
 		if isError || !strings.Contains(text, `"id"`) {
 			t.Fatalf("verified omitted-ID save failed: %v %q", isError, text)
 		}
-		if got := observationSessions(t, s, "engram"); len(got) != 1 || got[0] != "uuid-second" {
+		if got := observationSessions(t, s, "yiz-brain"); len(got) != 1 || got[0] != "uuid-second" {
 			t.Fatalf("saved observation sessions = %v; want [uuid-second]", got)
 		}
 	})
@@ -108,7 +108,7 @@ func TestCoreSessionGuidanceKeepsValidAndExplicitSaves(t *testing.T) {
 		if isError || !strings.Contains(text, `"id"`) {
 			t.Fatalf("explicit-ID save failed: %v %q", isError, text)
 		}
-		if got := observationSessions(t, s, "engram"); len(got) != 1 || got[0] != "uuid-first" {
+		if got := observationSessions(t, s, "yiz-brain"); len(got) != 1 || got[0] != "uuid-first" {
 			t.Fatalf("saved observation sessions = %v; want [uuid-first]", got)
 		}
 	})
@@ -116,7 +116,7 @@ func TestCoreSessionGuidanceKeepsValidAndExplicitSaves(t *testing.T) {
 
 func TestAgentSessionGuidancePreservesExistingMessages(t *testing.T) {
 	_, text, _ := callRegisteredSave(t, ResolveTools("agent"), coreSaveArguments())
-	want := "multiple active runtime sessions match the current project and directory; provide session_id, end other active matching sessions, or save independently with engram save."
+	want := "multiple active runtime sessions match the current project and directory; provide session_id, end other active matching sessions, or save independently with yiz-brain save."
 	if !strings.Contains(text, want) {
 		t.Fatalf("agent response changed: %q", text)
 	}

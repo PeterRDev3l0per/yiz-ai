@@ -47,13 +47,13 @@ func TestExtractRepoName(t *testing.T) {
 		},
 		{
 			name: "SSH org with dots in repo name",
-			url:  "git@github.com:Gentleman-Programming/engram.git",
-			want: "engram",
+			url:  "git@github.com:Gentleman-Programming/widget.git",
+			want: "widget",
 		},
 		{
 			name: "HTTPS org with dots",
-			url:  "https://github.com/Gentleman-Programming/engram.git",
-			want: "engram",
+			url:  "https://github.com/Gentleman-Programming/widget.git",
+			want: "widget",
 		},
 		{
 			name: "Repo name without .git from SSH",
@@ -169,7 +169,7 @@ func TestDetectProjectFull_GitRemote_HTTPS(t *testing.T) {
 	initGit(t, dir)
 
 	cmd := exec.Command("git", "-C", dir, "remote", "add", "origin",
-		"https://github.com/Gentleman-Programming/engram.git")
+		"https://github.com/Gentleman-Programming/widget.git")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git remote add: %v\n%s", err, out)
 	}
@@ -178,8 +178,8 @@ func TestDetectProjectFull_GitRemote_HTTPS(t *testing.T) {
 	if res.Error != nil {
 		t.Fatal(res.Error)
 	}
-	if res.Project != "engram" {
-		t.Errorf("DetectProjectFull HTTPS remote = %q; want %q", res.Project, "engram")
+	if res.Project != "widget" {
+		t.Errorf("DetectProjectFull HTTPS remote = %q; want %q", res.Project, "widget")
 	}
 }
 
@@ -544,7 +544,7 @@ func TestDetectProjectFull_ConfigFromRepoRootOverridesRemoteFromSubdir(t *testin
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git remote add: %v\n%s", err, out)
 	}
-	configDir := filepath.Join(root, ".engram")
+	configDir := filepath.Join(root, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -573,7 +573,7 @@ func TestDetectProjectFull_ConfigFromRepoRootOverridesRemoteFromSubdir(t *testin
 
 func TestDetectProjectFull_ConfigCanonicalizesRepeatedSeparators(t *testing.T) {
 	dir := t.TempDir()
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -588,11 +588,11 @@ func TestDetectProjectFull_ConfigCanonicalizesRepeatedSeparators(t *testing.T) {
 }
 
 // TestDetectProjectFull_ConfigOrgIsExposedAndTrimmed verifies the "org" field
-// (#776) is read from .engram/config.json, trimmed, and exposed on
+// (#776) is read from .yiz-brain/config.json, trimmed, and exposed on
 // DetectionResult when the org grouping label is set.
 func TestDetectProjectFull_ConfigOrgIsExposedAndTrimmed(t *testing.T) {
 	dir := t.TempDir()
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -614,7 +614,7 @@ func TestDetectProjectFull_ConfigOrgIsExposedAndTrimmed(t *testing.T) {
 // users with an existing config.json see zero behavior change.
 func TestDetectProjectFull_ConfigWithoutOrgLeavesItEmpty(t *testing.T) {
 	dir := t.TempDir()
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -632,7 +632,7 @@ func TestDetectProjectFull_NearestSubprojectConfigOverridesRepoRoot(t *testing.T
 	root := t.TempDir()
 	initGit(t, root)
 
-	rootConfigDir := filepath.Join(root, ".engram")
+	rootConfigDir := filepath.Join(root, ".yiz-brain")
 	if err := os.MkdirAll(rootConfigDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -641,7 +641,7 @@ func TestDetectProjectFull_NearestSubprojectConfigOverridesRepoRoot(t *testing.T
 	}
 
 	backend := filepath.Join(root, "backend")
-	backendConfigDir := filepath.Join(backend, ".engram")
+	backendConfigDir := filepath.Join(backend, ".yiz-brain")
 	if err := os.MkdirAll(backendConfigDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -679,7 +679,7 @@ func TestDetectProjectFull_MonorepoSubprojectConfigsResolveIndependently(t *test
 		backend:  "backend-app",
 		frontend: "frontend-app",
 	} {
-		configDir := filepath.Join(path, ".engram")
+		configDir := filepath.Join(path, ".yiz-brain")
 		if err := os.MkdirAll(configDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -719,7 +719,7 @@ func TestDetectProjectFull_MonorepoSubprojectConfigsResolveIndependently(t *test
 
 func TestDetectProjectFull_InvalidConfigFailsClearly(t *testing.T) {
 	dir := t.TempDir()
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -739,7 +739,7 @@ func TestDetectProjectFull_InvalidConfigFailsClearly(t *testing.T) {
 
 func TestDetectProjectFull_DoesNotInheritParentConfigOutsideGitRepo(t *testing.T) {
 	parent := t.TempDir()
-	configDir := filepath.Join(parent, ".engram")
+	configDir := filepath.Join(parent, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -767,7 +767,7 @@ func TestDetectProjectFull_DoesNotInheritParentConfigOutsideGitRepo(t *testing.T
 func TestDetectProjectFull_InvalidRepoConfigFromSubdirFailsClearly(t *testing.T) {
 	root := t.TempDir()
 	initGit(t, root)
-	configDir := filepath.Join(root, ".engram")
+	configDir := filepath.Join(root, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -796,7 +796,7 @@ func TestDetectProjectFull_InvalidRepoConfigFromSubdirFailsClearly(t *testing.T)
 
 func TestDetectProjectFull_DoesNotLeakHomeAncestorConfigIntoNestedRepo(t *testing.T) {
 	homeLike := t.TempDir()
-	homeConfigDir := filepath.Join(homeLike, ".engram")
+	homeConfigDir := filepath.Join(homeLike, ".yiz-brain")
 	if err := os.MkdirAll(homeConfigDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -992,10 +992,10 @@ func TestDetectProjectFull_Case3_CanonicalChildIdentity(t *testing.T) {
 				}
 			}
 			if tt.config != "" {
-				if err := os.Mkdir(filepath.Join(child, ".engram"), 0o755); err != nil {
+				if err := os.Mkdir(filepath.Join(child, ".yiz-brain"), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(child, ".engram", "config.json"), []byte(tt.config), 0o644); err != nil {
+				if err := os.WriteFile(filepath.Join(child, ".yiz-brain", "config.json"), []byte(tt.config), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -1324,7 +1324,7 @@ func TestDetectProjectFull_BareRepositoryUsesRepositoryName(t *testing.T) {
 
 func TestDetectProjectFull_WorktreeDoesNotInheritCommonAncestorConfig(t *testing.T) {
 	parent := t.TempDir()
-	configDir := filepath.Join(parent, ".engram")
+	configDir := filepath.Join(parent, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

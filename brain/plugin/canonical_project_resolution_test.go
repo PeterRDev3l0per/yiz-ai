@@ -141,10 +141,10 @@ func TestLifecycleScriptsUseCanonicalProjectResolution(t *testing.T) {
 func lifecycleProjectDirectory(t *testing.T) string {
 	t.Helper()
 	cwd := filepath.Join(t.TempDir(), "git-derived & space")
-	if err := os.MkdirAll(filepath.Join(cwd, ".engram"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cwd, ".yiz-brain"), 0o755); err != nil {
 		t.Fatalf("create project directory: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(cwd, ".engram", "config.json"), []byte(`{"project_name":"configured-project"}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cwd, ".yiz-brain", "config.json"), []byte(`{"project_name":"configured-project"}`), 0o644); err != nil {
 		t.Fatalf("write project config: %v", err)
 	}
 	if output, err := exec.Command("git", "-C", cwd, "init").CombinedOutput(); err != nil {

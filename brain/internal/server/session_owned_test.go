@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestSessionOwnedFullHandlerAuth(t *testing.T) {
@@ -46,7 +46,7 @@ func TestSessionOwnedSharedHealthUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	t.Setenv("ENGRAM_HTTP_TOKEN", "shared")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "shared")
 	w := httptest.NewRecorder()
 	New(s, 0).Handler().ServeHTTP(w, httptest.NewRequest("GET", "/health", nil))
 	if w.Code != 200 {

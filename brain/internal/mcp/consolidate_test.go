@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"github.com/mark3labs/mcp-go/server"
 )
 
@@ -50,24 +50,24 @@ func callConsolidateRPC(t *testing.T, srv *server.MCPServer, args map[string]any
 func seedConsolidateMCP(t *testing.T) (*store.Store, *server.MCPServer, map[string]any) {
 	t.Helper()
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("cons-old", "engram", ""); err != nil {
+	if err := s.CreateSession("cons-old", "yiz-brain", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.CreateSession("cons-new", "engram", ""); err != nil {
+	if err := s.CreateSession("cons-new", "yiz-brain", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatal(err)
 	}
 	ids := []int64{}
 	for i, session := range []string{"cons-old", "cons-new"} {
-		id, err := s.AddObservation(store.AddObservationParams{SessionID: session, Project: "engram", Scope: "project", Type: "decision", Title: []string{"Old", "New"}[i], Content: []string{"Old content", "New content"}[i]})
+		id, err := s.AddObservation(store.AddObservationParams{SessionID: session, Project: "yiz-brain", Scope: "project", Type: "decision", Title: []string{"Old", "New"}[i], Content: []string{"Old content", "New content"}[i]})
 		if err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, id)
 	}
-	return s, NewServerWithTools(s, ResolveTools("agent")), map[string]any{"ids_to_delete": ids, "new_title": "Consolidated decision", "new_content": "Approved summary", "expected_project": "engram"}
+	return s, NewServerWithTools(s, ResolveTools("agent")), map[string]any{"ids_to_delete": ids, "new_title": "Consolidated decision", "new_content": "Approved summary", "expected_project": "yiz-brain"}
 }
 
 func consolidateState(t *testing.T, s *store.Store) string {
@@ -120,7 +120,7 @@ func TestConsolidateMCPPreviewAndConfirm(t *testing.T) {
 		t.Fatalf("preview: %+v", body)
 	}
 	plan := body["plan"].(map[string]any)
-	if plan["project"] != "engram" || len(plan["sources"].([]any)) != 2 || plan["fingerprint"] == "" {
+	if plan["project"] != "yiz-brain" || len(plan["sources"].([]any)) != 2 || plan["fingerprint"] == "" {
 		t.Fatalf("plan: %+v", plan)
 	}
 	survivor := plan["survivor"].(map[string]any)

@@ -1,11 +1,11 @@
 {
-  "name": "engram",
+  "name": "yiz-brain",
   "description": "Persistent memory for AI coding agents. Survives across sessions and compactions.",
   "version": "0.1.30",
   "author": {
-    "name": "Gentleman Programming"
+    "name": "PeterRDev3l0per"
   },
-  "homepage": "https://github.com/Gentleman-Programming/engram",
-  "repository": "https://github.com/Gentleman-Programming/engram",
+  "homepage": "https://github.com/PeterRDev3l0per/yiz-ai",
+  "repository": "https://github.com/PeterRDev3l0per/yiz-ai",
   "license": "MIT"
 }

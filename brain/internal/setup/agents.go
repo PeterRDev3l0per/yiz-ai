@@ -34,7 +34,7 @@ func agentAdapters() []agentAdapter {
 			installDir:  geminiConfigPath,
 			postInstall: []string{
 				"Restart Gemini CLI so MCP config is reloaded",
-				"Verify ~/.gemini/settings.json includes mcpServers.engram",
+				"Verify ~/.gemini/settings.json includes mcpServers.yiz-brain",
 				"Verify ~/.gemini/system.md + ~/.gemini/.env exist for compaction recovery",
 			},
 		},
@@ -45,10 +45,10 @@ func agentAdapters() []agentAdapter {
 			installDir:  codexConfigPath,
 			postInstall: []string{
 				"Restart Codex so MCP config and plugin are reloaded",
-				"Verify ~/.codex/config.toml has [mcp_servers.engram]",
+				"Verify ~/.codex/config.toml has [mcp_servers.yiz-brain]",
 				"Verify ~/.codex/config.toml does NOT set model_instructions_file or experimental_compact_prompt_file (they replace Codex's built-in prompt)",
 				"Verify plugin is installed with: codex plugin list",
-				"If codex CLI was absent during setup, install manually: codex plugin marketplace add Gentleman-Programming/engram --ref main && codex plugin add engram@engram",
+				"If codex CLI was absent during setup, install manually: codex plugin marketplace add PeterRDev3l0per/yiz-ai --ref main && codex plugin add yiz-brain@yiz-brain",
 			},
 		},
 		{
@@ -61,8 +61,8 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart Antigravity so the shared MCP config is reloaded",
-				"Verify ~/.gemini/config/mcp_config.json includes mcpServers.engram",
-				"Verify ~/.gemini/GEMINI.md has the Engram Memory Protocol block",
+				"Verify ~/.gemini/config/mcp_config.json includes mcpServers.yiz-brain",
+				"Verify ~/.gemini/GEMINI.md has the yiz-brain Memory Protocol block",
 			},
 		},
 		{
@@ -75,7 +75,7 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart Windsurf so Cascade reloads MCP config",
-				"Verify ~/.codeium/windsurf/mcp_config.json includes mcpServers.engram",
+				"Verify ~/.codeium/windsurf/mcp_config.json includes mcpServers.yiz-brain",
 				"Verify ~/.codeium/windsurf/memories/global_rules.md has the Memory Protocol block",
 			},
 		},
@@ -89,8 +89,8 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart Qwen Code so MCP config is reloaded",
-				"Verify ~/.qwen/settings.json includes mcpServers.engram",
-				"Verify ~/.qwen/QWEN.md has the Engram Memory Protocol block",
+				"Verify ~/.qwen/settings.json includes mcpServers.yiz-brain",
+				"Verify ~/.qwen/QWEN.md has the yiz-brain Memory Protocol block",
 			},
 		},
 		{
@@ -103,8 +103,8 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart Kiro so MCP config is reloaded",
-				"Verify ~/.kiro/settings/mcp.json includes mcpServers.engram",
-				"Verify ~/.kiro/steering/engram.md has the Memory Protocol block",
+				"Verify ~/.kiro/settings/mcp.json includes mcpServers.yiz-brain",
+				"Verify ~/.kiro/steering/yiz-brain.md has the Memory Protocol block",
 			},
 		},
 		{
@@ -117,9 +117,9 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart Cursor so MCP config is reloaded",
-				"Verify ~/.cursor/mcp.json includes mcpServers.engram",
+				"Verify ~/.cursor/mcp.json includes mcpServers.yiz-brain",
 				"NOTE: Cursor does NOT read global rule files from the filesystem — .mdc files outside a project are silently ignored",
-				"Open ~/.cursor/engram-memory-protocol.md and copy its contents",
+				"Open ~/.cursor/yiz-brain-memory-protocol.md and copy its contents",
 				"In Cursor, open Settings → Rules → User Rules and paste the copied contents",
 			},
 		},
@@ -133,8 +133,8 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart VS Code so Copilot reloads MCP config",
-				"Verify <VS Code User>/mcp.json includes servers.engram",
-				"Verify <VS Code User>/prompts/engram.instructions.md exists",
+				"Verify <VS Code User>/mcp.json includes servers.yiz-brain",
+				"Verify <VS Code User>/prompts/yiz-brain.instructions.md exists",
 			},
 		},
 		{
@@ -147,7 +147,7 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart Kilo Code so MCP config is reloaded",
-				"Verify ~/.config/kilo/opencode.json includes mcp.engram",
+				"Verify ~/.config/kilo/opencode.json includes mcp.yiz-brain",
 				"Verify ~/.config/kilo/AGENTS.md has the Memory Protocol block",
 			},
 		},
@@ -161,7 +161,7 @@ func agentAdapters() []agentAdapter {
 			},
 			postInstall: []string{
 				"Restart the CommandCode session so MCP config is reloaded",
-				"Verify ~/.commandcode/mcp.json includes mcpServers.engram",
+				"Verify ~/.commandcode/mcp.json includes mcpServers.yiz-brain",
 				"Verify ~/.commandcode/AGENTS.md has the Memory Protocol block",
 			},
 		},
@@ -178,7 +178,7 @@ func agentAdapters() []agentAdapter {
 			// ~/.kimi-code would send the user to files setup never wrote.
 			postInstall: []string{
 				"Restart Kimi Code so MCP config is reloaded",
-				fmt.Sprintf("Verify %s includes mcpServers.engram", kimiMCPPath()),
+				fmt.Sprintf("Verify %s includes mcpServers.yiz-brain", kimiMCPPath()),
 				fmt.Sprintf("Verify %s has the Memory Protocol block", kimiAgentsPath()),
 			},
 		},
@@ -244,7 +244,7 @@ func kiroMCPPath() string {
 
 func kiroSteeringPath() string {
 	home, _ := userHome()
-	return filepath.Join(home, ".kiro", "steering", "engram.md")
+	return filepath.Join(home, ".kiro", "steering", "yiz-brain.md")
 }
 
 // ─── Cursor paths ────────────────────────────────────────────────────────────
@@ -261,7 +261,7 @@ func cursorMCPPath() string {
 // Settings → Rules → User Rules inside Cursor.
 func cursorMemoryProtocolPath() string {
 	home, _ := userHome()
-	return filepath.Join(home, ".cursor", "engram-memory-protocol.md")
+	return filepath.Join(home, ".cursor", "yiz-brain-memory-protocol.md")
 }
 
 // ─── VS Code (Copilot) paths ─────────────────────────────────────────────────
@@ -290,7 +290,7 @@ func vscodeMCPPath() string {
 }
 
 func vscodePromptPath() string {
-	return filepath.Join(vscodeUserDir(), "prompts", "engram.instructions.md")
+	return filepath.Join(vscodeUserDir(), "prompts", "yiz-brain.instructions.md")
 }
 
 // ─── Kilo Code paths ─────────────────────────────────────────────────────────

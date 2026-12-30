@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -39,12 +39,12 @@ func budgetFiller() string {
 // budgetDataset seeds the standard budget-test dataset: 120 pinned
 // observations (the issue's pin-count stress shape), 25 unpinned
 // observations (20 render under the legacy MaxContextResults default), and
-// 10 user prompts, all under session "s-budget" in project "engram".
+// 10 user prompts, all under session "s-budget" in project "yiz-brain".
 // Pre-cap rendering is ~28 KiB, so every default-budget case truncates while
 // the 64 KiB ceiling case does not.
 func budgetDataset(t *testing.T, s *store.Store) {
 	t.Helper()
-	if err := s.CreateSession("s-budget", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-budget", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	filler := budgetFiller()
@@ -55,7 +55,7 @@ func budgetDataset(t *testing.T, s *store.Store) {
 			Type:      "note",
 			Title:     title,
 			Content:   title + " " + filler,
-			Project:   "engram",
+			Project:   "yiz-brain",
 		})
 		if err != nil {
 			t.Fatalf("add pinned observation %d: %v", i, err)
@@ -71,7 +71,7 @@ func budgetDataset(t *testing.T, s *store.Store) {
 			Type:      "note",
 			Title:     title,
 			Content:   title + " " + filler,
-			Project:   "engram",
+			Project:   "yiz-brain",
 		}); err != nil {
 			t.Fatalf("add recent observation %d: %v", i, err)
 		}
@@ -80,7 +80,7 @@ func budgetDataset(t *testing.T, s *store.Store) {
 		if _, err := s.AddPrompt(store.AddPromptParams{
 			SessionID: "s-budget",
 			Content:   strings.Repeat("é", 150),
-			Project:   "engram",
+			Project:   "yiz-brain",
 		}); err != nil {
 			t.Fatalf("add prompt %d: %v", i, err)
 		}
@@ -137,7 +137,7 @@ func budgetSection(t *testing.T, context, name string) string {
 // the context block (fresh activity produces no nudge in these tests).
 func budgetStatsSuffix(t *testing.T, s *store.Store) string {
 	t.Helper()
-	stats, totalProjects, err := loadContextStats(s, "engram")
+	stats, totalProjects, err := loadContextStats(s, "yiz-brain")
 	if err != nil {
 		t.Fatalf("loadContextStats: %v", err)
 	}
@@ -148,7 +148,7 @@ func budgetStatsSuffix(t *testing.T, s *store.Store) string {
 // budgetWant renders the direct store call the handler output must match.
 func budgetWant(t *testing.T, s *store.Store, opts store.ContextOptions) string {
 	t.Helper()
-	want, err := s.FormatContextWithOptions("engram", "", opts)
+	want, err := s.FormatContextWithOptions("yiz-brain", "", opts)
 	if err != nil {
 		t.Fatalf("direct FormatContextWithOptions call: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestMemContextBudgetDefaultBindsOutput(t *testing.T) {
 	s := newMCPTestStore(t)
 	budgetDataset(t, s)
 
-	got := budgetCallContext(t, s, map[string]any{"project": "engram"})
+	got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain"})
 	suffix := budgetStatsSuffix(t, s)
 	want := budgetWant(t, s, store.ContextOptions{MaxBytes: 16*1024 - len(suffix), Pinned: 20})
 
@@ -185,7 +185,7 @@ func TestMemContextBudgetPinnedCap(t *testing.T) {
 	budgetDataset(t, s)
 
 	got := budgetContextPart(t, budgetCallContext(t, s, map[string]any{
-		"project":   "engram",
+		"project":   "yiz-brain",
 		"max_bytes": 1e12, // clamps to the 64 KiB ceiling: full render, no truncation
 	}))
 	pinned := budgetSection(t, got, "Pinned")
@@ -211,7 +211,7 @@ func TestMemContextBudgetMaxBytesParamHonored(t *testing.T) {
 	s := newMCPTestStore(t)
 	budgetDataset(t, s)
 
-	got := budgetCallContext(t, s, map[string]any{"project": "engram", "max_bytes": 1024.0})
+	got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "max_bytes": 1024.0})
 
 	if len(got) > 1024 {
 		t.Fatalf("max_bytes=1024 complete result = %d bytes, want <= 1024", len(got))
@@ -231,7 +231,7 @@ func TestMemContextBudgetCeilingClamp(t *testing.T) {
 	s := newMCPTestStore(t)
 	budgetDataset(t, s)
 
-	got := budgetContextPart(t, budgetCallContext(t, s, map[string]any{"project": "engram", "max_bytes": 1e12}))
+	got := budgetContextPart(t, budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "max_bytes": 1e12}))
 	want := budgetWant(t, s, store.ContextOptions{MaxBytes: 64 * 1024, Pinned: 20})
 
 	if got != want {
@@ -248,7 +248,7 @@ func TestMemContextBudgetNonPositiveFallsBackToDefault(t *testing.T) {
 			s := newMCPTestStore(t)
 			budgetDataset(t, s)
 
-			got := budgetCallContext(t, s, map[string]any{"project": "engram", "max_bytes": value})
+			got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "max_bytes": value})
 			suffix := budgetStatsSuffix(t, s)
 			want := budgetWant(t, s, store.ContextOptions{MaxBytes: 16*1024 - len(suffix), Pinned: 20})
 
@@ -266,7 +266,7 @@ func TestMemContextBudgetCompactParam(t *testing.T) {
 	s := newMCPTestStore(t)
 	budgetDataset(t, s)
 
-	got := budgetContextPart(t, budgetCallContext(t, s, map[string]any{"project": "engram", "compact": true}))
+	got := budgetContextPart(t, budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "compact": true}))
 	want := budgetWant(t, s, store.ContextOptions{MaxBytes: 16 * 1024, Pinned: 20, Compact: true})
 
 	if got != want {
@@ -302,7 +302,7 @@ func TestMemContextBudgetSubIntegerAndMistypedMaxBytes(t *testing.T) {
 			s := newMCPTestStore(t)
 			budgetDataset(t, s)
 
-			got := budgetCallContext(t, s, map[string]any{"project": "engram", "max_bytes": value})
+			got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "max_bytes": value})
 			if len(got) > 16*1024 {
 				t.Fatalf("fractional/NaN max_bytes must fall back to the bounded default: got %d bytes", len(got))
 			}
@@ -318,7 +318,7 @@ func TestMemContextBudgetSubIntegerAndMistypedMaxBytes(t *testing.T) {
 		s := newMCPTestStore(t)
 		budgetDataset(t, s)
 
-		got := budgetCallContext(t, s, map[string]any{"project": "engram", "max_bytes": "1024"})
+		got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "max_bytes": "1024"})
 		if len(got) > 16*1024 || !strings.Contains(got, "[truncated]") {
 			t.Fatalf("mistyped max_bytes must fall back to the bounded truncated default: got %d bytes", len(got))
 		}
@@ -332,7 +332,7 @@ func TestMemContextBudgetMinFloor(t *testing.T) {
 	s := newMCPTestStore(t)
 	budgetDataset(t, s)
 
-	got := budgetCallContext(t, s, map[string]any{"project": "engram", "max_bytes": 1.0})
+	got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "max_bytes": 1.0})
 	if len(got) > 1 {
 		t.Fatalf("max_bytes=1 result = %d bytes, want <= 1", len(got))
 	}
@@ -348,7 +348,7 @@ func TestMemContextBudgetCompactMistypedIsFalse(t *testing.T) {
 	s := newMCPTestStore(t)
 	budgetDataset(t, s)
 
-	got := budgetCallContext(t, s, map[string]any{"project": "engram", "compact": "yes"})
+	got := budgetCallContext(t, s, map[string]any{"project": "yiz-brain", "compact": "yes"})
 	if len(got) > 16*1024 || !strings.Contains(got, "[truncated]") {
 		t.Fatalf("mistyped compact must render the bounded default: got %d bytes", len(got))
 	}
@@ -363,23 +363,23 @@ func TestMemContextBudgetCompactMistypedIsFalse(t *testing.T) {
 // personal context and the activity nudge. A store with many long project names must
 // never push the tool result past the requested budget.
 func TestMemContextBudgetTotalResultBound(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "engram")
+	t.Setenv("YIZ_BRAIN_PROJECT", "yiz-brain")
 	s := newMCPTestStore(t)
 	// Small memory dataset so the context block itself stays tiny; the bulk of
 	// the result is the projects join in the stats suffix (~150 x ~120 chars).
-	if err := s.CreateSession("s-projects", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-projects", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(store.AddObservationParams{
 		SessionID: "s-projects", Type: "note", Title: "tiny", Content: "tiny",
-		Project: "engram", Scope: "personal",
+		Project: "yiz-brain", Scope: "personal",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
 	longName := strings.Repeat("proj", 30) // 120 chars
 	for i := 0; i < 150; i++ {
 		project := fmt.Sprintf("%s-%03d", longName, i)
-		if err := s.CreateSession(fmt.Sprintf("s-proj-%03d", i), project, "/tmp/engram"); err != nil {
+		if err := s.CreateSession(fmt.Sprintf("s-proj-%03d", i), project, "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create project session %d: %v", i, err)
 		}
 		// stats.Projects is derived from observations, not sessions.
@@ -437,7 +437,7 @@ func TestMemContextBudgetStatsErrorPropagates(t *testing.T) {
 
 	handler := handleContext(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	res, err := handler(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"project":   "engram",
+		"project":   "yiz-brain",
 		"max_bytes": 1024.0,
 	}}})
 	if err != nil {

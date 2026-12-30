@@ -7,8 +7,8 @@
   "showOrphans": true,
   "collapse-color-groups": true,
   "colorGroups": [
-    { "query": "path:engram/_sessions", "color": { "a": 1, "rgb": 14736466 } },
-    { "query": "path:engram/_topics",   "color": { "a": 1, "rgb": 13893887 } },
+    { "query": "path:yiz-brain/_sessions", "color": { "a": 1, "rgb": 14736466 } },
+    { "query": "path:yiz-brain/_topics",   "color": { "a": 1, "rgb": 13893887 } },
     { "query": "tag:#architecture",     "color": { "a": 1, "rgb": 7935 } },
     { "query": "tag:#bugfix",           "color": { "a": 1, "rgb": 16711680 } },
     { "query": "tag:#decision",         "color": { "a": 1, "rgb": 65322 } },

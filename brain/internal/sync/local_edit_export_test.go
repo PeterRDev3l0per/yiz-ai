@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestLocalExportComparesObservationVersions(t *testing.T) {
@@ -50,7 +50,7 @@ func TestLocalExportComparesObservationVersions(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				dir := filepath.Join(t.TempDir(), ".engram")
+				dir := filepath.Join(t.TempDir(), ".yiz-brain")
 				manifest := &Manifest{Version: 1}
 				for i, stamp := range tc.history {
 					history := *obs
@@ -82,7 +82,7 @@ func TestLocalExportComparesObservationVersions(t *testing.T) {
 
 func TestLocalEditOvertakenByRemoteChunk(t *testing.T) {
 	a, b := newTestStore(t), newTestStore(t)
-	dir := filepath.Join(t.TempDir(), ".engram")
+	dir := filepath.Join(t.TempDir(), ".yiz-brain")
 	sa, sb := New(a, dir), New(b, dir)
 	if err := a.CreateSession("a", "demo", "/synthetic/demo"); err != nil {
 		t.Fatal(err)
@@ -174,7 +174,7 @@ func TestLocalEditAfterLegacyOrDeletedHistoryRoundTrip(t *testing.T) {
 					history.UpdatedAt = "zzzz"
 				}
 			}
-			dir := filepath.Join(t.TempDir(), ".engram")
+			dir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, dir, "initial", ChunkData{Sessions: []store.Session{*session}, Observations: []store.Observation{history}})
 			m := &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "initial", CreatedAt: "2025-01-01T00:00:00Z"}}}
 			if kind == "delete-then-stale" {

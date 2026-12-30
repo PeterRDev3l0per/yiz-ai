@@ -3,7 +3,7 @@ package sync
 // Regression tests for issue #1494: a pulled chunk that deletes and then
 // recreates the same session must apply in one pass and converge to the
 // source's final state. The chunk shape and payloads come from the
-// reporter's minimal reproduction (quirozino, engram#1494), with convergence
+// reporter's minimal reproduction (quirozino, yiz-brain#1494), with convergence
 // assertions added on top.
 
 import (
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func newChunkOrderingStore(t *testing.T) *store.Store {

@@ -355,7 +355,7 @@ func TestStoreConcurrentWritesWithTxLock(t *testing.T) {
 	}
 }
 
-const storeContentionChildEnv = "ENGRAM_TEST_STORE_CONTENTION_DIR"
+const storeContentionChildEnv = "YIZ_BRAIN_TEST_STORE_CONTENTION_DIR"
 
 func TestStoreContentionChildProcess(t *testing.T) {
 	dataDir := os.Getenv(storeContentionChildEnv)

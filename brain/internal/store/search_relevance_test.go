@@ -11,12 +11,12 @@ import (
 func seedRelevance(t *testing.T, contents ...string) *Store {
 	t.Helper()
 	s := newTestStore(t)
-	if err := s.CreateSession("s-relevance", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-relevance", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	for _, content := range contents {
 		title, _, _ := strings.Cut(content, "\n")
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-relevance", Type: "bugfix", Title: title, Content: content, Project: "engram", Scope: "project"}); err != nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-relevance", Type: "bugfix", Title: title, Content: content, Project: "yiz-brain", Scope: "project"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -139,7 +139,7 @@ func TestSearchDefaultRanksWithTheLongestTerms(t *testing.T) {
 
 func TestSearchDefaultKeepsExactTopicKeyFirst(t *testing.T) {
 	s := seedRelevance(t, "decision/aurora-key decision/aurora-key", "decision/aurora-key notes")
-	if _, err := s.AddObservation(AddObservationParams{SessionID: "s-relevance", Type: "bugfix", Title: "owner", Content: "plain", Project: "engram", Scope: "project", TopicKey: "decision/aurora-key"}); err != nil {
+	if _, err := s.AddObservation(AddObservationParams{SessionID: "s-relevance", Type: "bugfix", Title: "owner", Content: "plain", Project: "yiz-brain", Scope: "project", TopicKey: "decision/aurora-key"}); err != nil {
 		t.Fatal(err)
 	}
 	got := searchTitles(t, s, "decision/aurora-key", "")

@@ -132,7 +132,7 @@ func TestClaudeCodeNoJQDecisionBytes(t *testing.T) {
 			}
 			mustNotExist := filepath.Join(dir, "must-not-create-store")
 			env := map[string]string{
-				"ENGRAM_PORT": port, "TMPDIR": dir, "BASH_ENV": bashScriptPath(t, bashEnv), "ENGRAM_DATA_DIR": mustNotExist,
+				"YIZ_BRAIN_PORT": port, "TMPDIR": dir, "BASH_ENV": bashScriptPath(t, bashEnv), "YIZ_BRAIN_DATA_DIR": mustNotExist,
 			}
 			stdout, stderr := runHookWithStderr(t, "user-prompt-submit.sh", string(input), env)
 			if stderr != "" {

@@ -1,14 +1,14 @@
 {
-  "name": "engram",
-  "displayName": "Engram Persistent Memory",
+  "name": "yiz-brain",
+  "displayName": "yiz-brain Persistent Memory",
   "version": "0.1.5",
   "description": "Persistent memory for AI coding agents. Survives across sessions and compactions.",
   "shortDescription": "Persistent memory with session tracking, compaction recovery, and Memory Protocol.",
   "author": {
-    "name": "Gentleman Programming"
+    "name": "PeterRDev3l0per"
   },
-  "homepage": "https://github.com/Gentleman-Programming/engram",
-  "repository": "https://github.com/Gentleman-Programming/engram",
+  "homepage": "https://github.com/PeterRDev3l0per/yiz-ai",
+  "repository": "https://github.com/PeterRDev3l0per/yiz-ai",
   "license": "MIT",
   "category": "Productivity",
   "keywords": ["memory", "persistence", "sessions", "context"],

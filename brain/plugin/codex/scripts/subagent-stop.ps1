@@ -10,12 +10,12 @@ function Write-EmptyHookResponse {
 function Write-HookDiagnostic {
     param([string]$Message)
 
-    [Console]::Error.WriteLine("engram: $Message")
+    [Console]::Error.WriteLine("yiz-brain: $Message")
 }
 
-function Resolve-EngramProject {
+function Resolve-YizBrainProject {
     param(
-        [string]$EngramUrl,
+        [string]$YizBrainUrl,
         [string]$Cwd,
         [int]$TimeoutSec
     )
@@ -26,7 +26,7 @@ function Resolve-EngramProject {
 
     try {
         $encodedCwd = [System.Uri]::EscapeDataString($Cwd)
-        $resolution = Invoke-RestMethod -Method Get -Uri "$EngramUrl/project/current?cwd=$encodedCwd" -TimeoutSec $TimeoutSec -MaximumRedirection 0 -ErrorAction Stop
+        $resolution = Invoke-RestMethod -Method Get -Uri "$YizBrainUrl/project/current?cwd=$encodedCwd" -TimeoutSec $TimeoutSec -MaximumRedirection 0 -ErrorAction Stop
         $projectProperty = @($resolution.PSObject.Properties | Where-Object { $_.Name -ceq 'project' })
         $sourceProperty = @($resolution.PSObject.Properties | Where-Object { $_.Name -ceq 'project_source' })
         $validSources = @('config', 'git_remote', 'git_root', 'git_child', 'dir_basename', 'process_override')
@@ -74,19 +74,19 @@ try {
         }
 
         if (-not [string]::IsNullOrEmpty($output)) {
-            $portText = [Environment]::GetEnvironmentVariable('ENGRAM_PORT')
+            $portText = [Environment]::GetEnvironmentVariable('YIZ_BRAIN_PORT')
             if ([string]::IsNullOrWhiteSpace($portText)) {
-                $portText = '7437'
+                $portText = '7447'
             }
 
             $port = 0
             if ($portText -notmatch '^[0-9]+$' -or -not [int]::TryParse($portText, [ref]$port) -or $port -lt 1 -or $port -gt 65535) {
-                Write-HookDiagnostic 'invalid ENGRAM_PORT; skipping passive capture'
+                Write-HookDiagnostic 'invalid YIZ_BRAIN_PORT; skipping passive capture'
             } else {
-                $engramUrl = "http://127.0.0.1:$port"
+                $yizBrainUrl = "http://127.0.0.1:$port"
                 $networkBudgetSec = 7
                 $networkDeadline = [DateTime]::UtcNow.AddSeconds($networkBudgetSec)
-                $project = Resolve-EngramProject -EngramUrl $engramUrl -Cwd ([string]$payload.cwd) -TimeoutSec 2
+                $project = Resolve-YizBrainProject -YizBrainUrl $yizBrainUrl -Cwd ([string]$payload.cwd) -TimeoutSec 2
 
                 if ([string]::IsNullOrWhiteSpace($project)) {
                     Write-HookDiagnostic 'unable to resolve project; skipping passive capture'
@@ -103,7 +103,7 @@ try {
                         Write-HookDiagnostic 'network budget exhausted; skipping passive capture'
                     } else {
                         try {
-                            Invoke-WebRequest -Uri "$engramUrl/observations/passive" -Method Post -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec $captureTimeoutSec -MaximumRedirection 0 -ErrorAction Stop *> $null
+                            Invoke-WebRequest -Uri "$yizBrainUrl/observations/passive" -Method Post -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec $captureTimeoutSec -MaximumRedirection 0 -ErrorAction Stop *> $null
                         } catch {
                             Write-HookDiagnostic 'passive capture failed; skipping'
                         }

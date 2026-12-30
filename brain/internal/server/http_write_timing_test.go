@@ -130,7 +130,7 @@ func serveJSON(srv *Server, path string, body map[string]any) *httptest.Response
 
 func decodeWriteTimingRecords(t *testing.T, output string) []map[string]any {
 	t.Helper()
-	const prefix = "engram: http_write_timing "
+	const prefix = "yiz-brain: http_write_timing "
 	var records []map[string]any
 	for _, line := range strings.Split(strings.TrimSpace(output), "\n") {
 		if !strings.HasPrefix(line, prefix) {

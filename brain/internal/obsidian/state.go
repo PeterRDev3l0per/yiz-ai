@@ -7,7 +7,7 @@ import (
 )
 
 // SyncState tracks the state of a previous export run.
-// It is persisted as JSON in {vault}/engram/.engram-sync-state.json.
+// It is persisted as JSON in {vault}/yiz-brain/.yiz-brain-sync-state.json.
 type SyncState struct {
 	PendingRetirements map[int64][]string `json:"pending_retirements,omitempty"` // obs ID → superseded paths awaiting removal
 	LastExportAt       string             `json:"last_export_at"`

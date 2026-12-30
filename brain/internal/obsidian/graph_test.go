@@ -89,8 +89,8 @@ func TestEmbeddedGraphTemplate(t *testing.T) {
 		query string
 		rgb   float64
 	}{
-		{"path:engram/_sessions", 14736466},
-		{"path:engram/_topics", 13893887},
+		{"path:yiz-brain/_sessions", 14736466},
+		{"path:yiz-brain/_topics", 13893887},
 		{"tag:#architecture", 7935},
 		{"tag:#bugfix", 16711680},
 		{"tag:#decision", 65322},

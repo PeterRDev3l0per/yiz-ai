@@ -2,7 +2,7 @@ package mcp
 
 import (
 	"context"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"reflect"
 	"strings"
 	"testing"
@@ -73,7 +73,7 @@ func TestOlderHistorySchema(t *testing.T) {
 
 func TestOlderHistoryForwarding(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("history", "engram", t.TempDir()); err != nil {
+	if err := s.CreateSession("history", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
 	old := contextHistoryFormatter
@@ -89,12 +89,12 @@ func TestOlderHistoryForwarding(t *testing.T) {
 			called := false
 			contextHistoryFormatter = func(_ context.Context, _ *store.Store, project, scope string, opts store.ContextOptions) (string, error) {
 				called = true
-				if project != "engram" || scope != "personal" || opts.OlderHistory != tc.want || !opts.Compact || opts.Pinned != 20 || opts.MaxBytes <= 0 || opts.MaxBytes >= 1024 {
+				if project != "yiz-brain" || scope != "personal" || opts.OlderHistory != tc.want || !opts.Compact || opts.Pinned != 20 || opts.MaxBytes <= 0 || opts.MaxBytes >= 1024 {
 					t.Errorf("forwarded %q %q %+v", project, scope, opts)
 				}
 				return "fixture", nil
 			}
-			args := map[string]any{"project": "engram", "scope": "personal", "compact": true, "max_bytes": float64(1024)}
+			args := map[string]any{"project": "yiz-brain", "scope": "personal", "compact": true, "max_bytes": float64(1024)}
 			if tc.value != nil {
 				args["older_history"] = tc.value
 			}

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestBuildRepairPlanForeignSyncTargetUsesStoreClassification(t *testing.T) {
@@ -44,7 +44,7 @@ func TestBuildRepairPlanForeignSyncTargetUsesStoreClassification(t *testing.T) {
 
 func TestBuildRepairPlanDirectoryMismatchUsesTrustedEvidence(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("s-engram", "sias-app", "/work/engram"); err != nil {
+	if err := s.CreateSession("s-yiz-brain", "sias-app", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	if err := s.CreateSession("s-ignored", "sias-app", "/work/ignored"); err != nil {
@@ -53,8 +53,8 @@ func TestBuildRepairPlanDirectoryMismatchUsesTrustedEvidence(t *testing.T) {
 
 	scope := Scope{Store: s, Project: "sias-app", DetectProject: func(dir string) (DetectedProject, bool) {
 		switch dir {
-		case "/work/engram":
-			return DetectedProject{Project: "engram", Source: "git_remote", Path: dir}, true
+		case "/work/yiz-brain":
+			return DetectedProject{Project: "yiz-brain", Source: "git_remote", Path: dir}, true
 		case "/work/ignored":
 			return DetectedProject{Project: "ignored", Source: projectpkg.SourceDirBasename, Path: dir}, true
 		default:
@@ -74,7 +74,7 @@ func TestBuildRepairPlanDirectoryMismatchUsesTrustedEvidence(t *testing.T) {
 		t.Fatalf("actions=%+v skipped=%+v", plan.Actions, plan.Skipped)
 	}
 	got := plan.Actions[0]
-	if got.SessionID != "s-engram" || got.FromProject != "sias-app" || got.ToProject != "engram" || got.EvidenceSource != "git_remote" {
+	if got.SessionID != "s-yiz-brain" || got.FromProject != "sias-app" || got.ToProject != "yiz-brain" || got.EvidenceSource != "git_remote" {
 		t.Fatalf("action=%+v", got)
 	}
 	if len(plan.Skipped) != 0 {
@@ -95,17 +95,17 @@ func TestBuildRepairPlanOrphanedSessionRejectsWhitespaceEvidence(t *testing.T) {
 	}{
 		{
 			name:     "whitespace-only session id",
-			evidence: store.OrphanedObservationSessionEvidence{Project: "engram", SessionID: " \t\n ", ObservationCount: 1, FirstObservedAt: "2026-01-01 00:00:00"},
+			evidence: store.OrphanedObservationSessionEvidence{Project: "yiz-brain", SessionID: " \t\n ", ObservationCount: 1, FirstObservedAt: "2026-01-01 00:00:00"},
 			wantSkip: "invalid_orphaned_session_evidence",
 		},
 		{
 			name:     "whitespace-only first observed timestamp",
-			evidence: store.OrphanedObservationSessionEvidence{Project: "engram", SessionID: "missing-session", ObservationCount: 1, FirstObservedAt: "  \n "},
+			evidence: store.OrphanedObservationSessionEvidence{Project: "yiz-brain", SessionID: "missing-session", ObservationCount: 1, FirstObservedAt: "  \n "},
 			wantSkip: "invalid_orphaned_session_evidence",
 		},
 		{
 			name:      "complete evidence plans placeholder",
-			evidence:  store.OrphanedObservationSessionEvidence{Project: "engram", SessionID: "missing-session", ObservationCount: 1, FirstObservedAt: "2026-01-01 00:00:00"},
+			evidence:  store.OrphanedObservationSessionEvidence{Project: "yiz-brain", SessionID: "missing-session", ObservationCount: 1, FirstObservedAt: "2026-01-01 00:00:00"},
 			wantPlans: 1,
 		},
 	}
@@ -152,23 +152,23 @@ func TestBuildRepairPlanManualSessionNameRules(t *testing.T) {
 		{
 			name: "exact manual save known project",
 			sessions: []store.DiagnosticSessionEvidence{
-				{ID: "manual-save-engram", Name: "manual-save-engram", Project: "sias-app", Directory: "/work/engram"},
-				{ID: "known", Name: "known", Project: "engram", Directory: "/work/engram"},
+				{ID: "manual-save-yiz-brain", Name: "manual-save-yiz-brain", Project: "sias-app", Directory: "/work/yiz-brain"},
+				{ID: "known", Name: "known", Project: "yiz-brain", Directory: "/work/yiz-brain"},
 			},
 			wantAction: true,
 		},
 		{
 			name: "unknown manual target skipped",
 			sessions: []store.DiagnosticSessionEvidence{
-				{ID: "manual-save-engram", Name: "manual-save-engram", Project: "sias-app", Directory: "/work/engram"},
+				{ID: "manual-save-yiz-brain", Name: "manual-save-yiz-brain", Project: "sias-app", Directory: "/work/yiz-brain"},
 			},
 			wantSkip: "manual_name_unknown_project",
 		},
 		{
 			name: "trusted third project directory leaves directory repair authoritative",
 			sessions: []store.DiagnosticSessionEvidence{
-				{ID: "manual-save-engram", Name: "manual-save-engram", Project: "sias-app", Directory: "/work/third-project"},
-				{ID: "known", Name: "known", Project: "engram", Directory: "/work/engram"},
+				{ID: "manual-save-yiz-brain", Name: "manual-save-yiz-brain", Project: "sias-app", Directory: "/work/third-project"},
+				{ID: "known", Name: "known", Project: "yiz-brain", Directory: "/work/yiz-brain"},
 			},
 			detect: func(string) (DetectedProject, bool) {
 				return DetectedProject{Project: "third-project", Source: "git_root", Path: "/work/third-project"}, true
@@ -190,7 +190,7 @@ func TestBuildRepairPlanManualSessionNameRules(t *testing.T) {
 			if err != nil {
 				t.Fatalf("BuildRepairPlan: %v", err)
 			}
-			if tc.wantAction && (len(plan.Actions) != 1 || plan.Actions[0].ToProject != "engram") {
+			if tc.wantAction && (len(plan.Actions) != 1 || plan.Actions[0].ToProject != "yiz-brain") {
 				t.Fatalf("actions=%+v skipped=%+v", plan.Actions, plan.Skipped)
 			}
 			if tc.name == "trusted third project directory leaves directory repair authoritative" && len(plan.Actions) != 0 {

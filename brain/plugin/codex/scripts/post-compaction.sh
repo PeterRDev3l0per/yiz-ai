@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Engram — Post-compaction hook for Codex
+# yiz-brain — Post-compaction hook for Codex
 #
 # When compaction happens, inject Memory Protocol + context and instruct
 # the agent to persist the compacted summary via mem_session_summary.
 
-ENGRAM_PORT="${ENGRAM_PORT:-7437}"
-ENGRAM_EXTERNAL_URL="${ENGRAM_URL:-}"
-ENGRAM_EXTERNAL_URL="${ENGRAM_EXTERNAL_URL#"${ENGRAM_EXTERNAL_URL%%[![:space:]]*}"}"
-ENGRAM_EXTERNAL_URL="${ENGRAM_EXTERNAL_URL%"${ENGRAM_EXTERNAL_URL##*[![:space:]]}"}"
-ENGRAM_NATIVE_URL="$ENGRAM_EXTERNAL_URL"
-ENGRAM_URL="${ENGRAM_EXTERNAL_URL:-http://127.0.0.1:${ENGRAM_PORT}}"
+YIZ_BRAIN_PORT="${YIZ_BRAIN_PORT:-7447}"
+YIZ_BRAIN_EXTERNAL_URL="${YIZ_BRAIN_URL:-}"
+YIZ_BRAIN_EXTERNAL_URL="${YIZ_BRAIN_EXTERNAL_URL#"${YIZ_BRAIN_EXTERNAL_URL%%[![:space:]]*}"}"
+YIZ_BRAIN_EXTERNAL_URL="${YIZ_BRAIN_EXTERNAL_URL%"${YIZ_BRAIN_EXTERNAL_URL##*[![:space:]]}"}"
+YIZ_BRAIN_NATIVE_URL="$YIZ_BRAIN_EXTERNAL_URL"
+YIZ_BRAIN_URL="${YIZ_BRAIN_EXTERNAL_URL:-http://127.0.0.1:${YIZ_BRAIN_PORT}}"
 
 # Load shared helpers
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -22,11 +22,11 @@ CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
 # An older CLI rejects the option with usage before contacting the daemon.
 LEGACY=1
 NATIVE_COMPLETED=0
-if [ -z "$ENGRAM_EXTERNAL_URL" ] && [ -z "${ENGRAM_SOCKET:-}" ]; then
-  if RESOLUTION=$(printf '%s' "$INPUT" | engram_native_hook codex-resolve --local-compaction 2>&1); then
+if [ -z "$YIZ_BRAIN_EXTERNAL_URL" ] && [ -z "${YIZ_BRAIN_SOCKET:-}" ]; then
+  if RESOLUTION=$(printf '%s' "$INPUT" | yiz_brain_native_hook codex-resolve --local-compaction 2>&1); then
     LEGACY=0
     NATIVE_COMPLETED=1
-  elif [ "$?" -ne 1 ] || [[ "$RESOLUTION" != 'usage: engram hook '* || "$RESOLUTION" == *$'\n'* ]]; then
+  elif [ "$?" -ne 1 ] || [[ "$RESOLUTION" != 'usage: yiz-brain hook '* || "$RESOLUTION" == *$'\n'* ]]; then
     LEGACY=0
     RESOLUTION=""
   fi
@@ -34,7 +34,7 @@ fi
 
 if [ "$LEGACY" -eq 1 ]; then
   PROJECT=$(resolve_project "$CWD") || PROJECT=""
-  SESSION_HANDOFF=$(ENGRAM_HOOK_CODEX_COMPACTION=1 engram_session_handoff "$INPUT" "$PROJECT" "$CWD" codex-resolve) && REGISTERED=1 || REGISTERED=0
+  SESSION_HANDOFF=$(YIZ_BRAIN_HOOK_CODEX_COMPACTION=1 yiz_brain_session_handoff "$INPUT" "$PROJECT" "$CWD" codex-resolve) && REGISTERED=1 || REGISTERED=0
 else
   PROJECT=""
   if [ "$NATIVE_COMPLETED" -eq 1 ]; then
@@ -47,14 +47,14 @@ else
       PROJECT=$(resolve_project "$CWD") || { PROJECT=""; RESOLUTION=""; }
     fi
   fi
-  SESSION_HANDOFF=$(ENGRAM_HOOK_CODEX_COMPACTION=1 engram_render_session_handoff "$RESOLUTION") && REGISTERED=1 || REGISTERED=0
+  SESSION_HANDOFF=$(YIZ_BRAIN_HOOK_CODEX_COMPACTION=1 yiz_brain_render_session_handoff "$RESOLUTION") && REGISTERED=1 || REGISTERED=0
 fi
 
 # Fetch context from previous sessions
 CONTEXT=""
 if [ -n "$PROJECT" ]; then
   ENCODED_PROJECT=$(printf '%s' "$PROJECT" | jq -sRr @uri)
-  CONTEXT=$(curl -sf "${ENGRAM_URL}/context?project=${ENCODED_PROJECT}" --max-time 3 2>/dev/null | jq -r '.context // empty')
+  CONTEXT=$(curl -sf "${YIZ_BRAIN_URL}/context?project=${ENCODED_PROJECT}" --max-time 3 2>/dev/null | jq -r '.context // empty')
 fi
 
 # Inject Memory Protocol + compaction instruction + context
@@ -66,11 +66,11 @@ if [ "$REGISTERED" -ne 1 ]; then
   fi
   exit 0
 fi
-if [ "${ENGRAM_PROFILE:-}" = core ]; then
-  engram_print_core_context compact "$CONTEXT"
+if [ "${YIZ_BRAIN_PROFILE:-}" = core ]; then
+  yiz_brain_print_core_context compact "$CONTEXT"
   exit 0
 fi
-engram_print_memory_protocol
+yiz_brain_print_memory_protocol
 cat <<'PROTOCOL'
 
 ---

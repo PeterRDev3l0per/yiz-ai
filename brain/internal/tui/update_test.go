@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/setup"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/setup"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -307,7 +307,7 @@ func TestSessionDeletePromptFlow(t *testing.T) {
 		fx := newTestFixture(t)
 		m := New(fx.store, "")
 		m.Screen = ScreenSessions
-		m.Sessions = []store.SessionSummary{{ID: fx.sessionID, Project: "engram"}, {ID: fx.otherSession, Project: "engram"}}
+		m.Sessions = []store.SessionSummary{{ID: fx.sessionID, Project: "yiz-brain"}, {ID: fx.otherSession, Project: "yiz-brain"}}
 		m.Cursor = 1
 
 		updatedModel, cmd := m.handleSessionsKeys("D")
@@ -315,7 +315,7 @@ func TestSessionDeletePromptFlow(t *testing.T) {
 		if cmd != nil {
 			t.Fatal("opening delete prompt should not return command")
 		}
-		if updated.SessionDeleteState != SessionDeleteStatePrompt || updated.SessionDeleteID != fx.otherSession || updated.SessionDeleteProject != "engram" {
+		if updated.SessionDeleteState != SessionDeleteStatePrompt || updated.SessionDeleteID != fx.otherSession || updated.SessionDeleteProject != "yiz-brain" {
 			t.Fatalf("delete prompt state = state:%v id:%q project:%q", updated.SessionDeleteState, updated.SessionDeleteID, updated.SessionDeleteProject)
 		}
 
@@ -344,7 +344,7 @@ func TestSessionDeletePromptFlow(t *testing.T) {
 		fx := newTestFixture(t)
 		m := New(fx.store, "")
 		m.Screen = ScreenSessions
-		m.Sessions = []store.SessionSummary{{ID: fx.sessionID, Project: "engram"}, {ID: fx.otherSession, Project: "engram"}}
+		m.Sessions = []store.SessionSummary{{ID: fx.sessionID, Project: "yiz-brain"}, {ID: fx.otherSession, Project: "yiz-brain"}}
 		m.Cursor = 1
 
 		updatedModel, _ := m.handleSessionsKeys("d")
@@ -386,7 +386,7 @@ func TestSessionDeletePromptFlow(t *testing.T) {
 		fx := newTestFixture(t)
 		m := New(fx.store, "")
 		m.Screen = ScreenSessions
-		m.Sessions = []store.SessionSummary{{ID: fx.sessionID, Project: "engram"}}
+		m.Sessions = []store.SessionSummary{{ID: fx.sessionID, Project: "yiz-brain"}}
 
 		updatedModel, _ := m.handleSessionsKeys("d")
 		updated := updatedModel.(Model)
@@ -415,7 +415,7 @@ func TestSessionDeletePromptFlow(t *testing.T) {
 	t.Run("nil store returns graceful error", func(t *testing.T) {
 		m := New(nil, "")
 		m.Screen = ScreenSessions
-		m.Sessions = []store.SessionSummary{{ID: "session-missing-store", Project: "engram"}}
+		m.Sessions = []store.SessionSummary{{ID: "session-missing-store", Project: "yiz-brain"}}
 
 		updatedModel, _ := m.handleSessionsKeys("d")
 		updated := updatedModel.(Model)

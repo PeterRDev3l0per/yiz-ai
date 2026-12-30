@@ -27,20 +27,20 @@ const (
 // ProbeResult captures the outcome of a single daemon health probe. Token
 // is the daemon identity the server reported on /health ("daemon_token"):
 // set only when the probed server is a token-carrying daemon, empty for a
-// foreground serve or any non-engram listener, so callers can compare it
+// foreground serve or any non-yiz-brain listener, so callers can compare it
 // with the pidfile record before trusting the pid.
 type ProbeResult struct {
 	Status Status
 	Port   int
 	Token  string
-	// Version is optional metadata from an Engram health response, not identity.
+	// Version is optional metadata from a yiz-brain health response, not identity.
 	Version string
 	// Service is validated health metadata for diagnostics, never PID authority.
 	Service string
 	Err     error
 }
 
-// Probe issues a bounded GET to /health on the local engram daemon. A dial
+// Probe issues a bounded GET to /health on the local yiz-brain daemon. A dial
 // error to 127.0.0.1 means "not running"; any other error (timeout, non-2xx
 // response, malformed reply) maps to "unreachable" so callers can tell "the
 // daemon is gone" from "the daemon is misbehaving".
@@ -73,7 +73,7 @@ func Probe(ctx context.Context, port int, timeout time.Duration) ProbeResult {
 	decodeErr := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&health)
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		var version, service string
-		if decodeErr == nil && health.Service == "engram" {
+		if decodeErr == nil && health.Service == "yiz-brain" {
 			service = health.Service
 			_ = json.Unmarshal(health.Version, &version)
 		}

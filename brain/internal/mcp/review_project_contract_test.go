@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -28,7 +28,7 @@ func TestReviewProjectContractUnresolvedRPC(t *testing.T) {
 
 func TestReviewProjectContractAmbiguousRPC(t *testing.T) {
 	parent := t.TempDir()
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	for _, name := range []string{"read-a", "read-b"} {
 		child := filepath.Join(parent, name)
 		if err := os.MkdirAll(child, 0o755); err != nil {
@@ -66,7 +66,7 @@ func TestReviewProjectContractRPC(t *testing.T) {
 		{"omitted current rejects other project", "", "alpha", "observation_id", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ENGRAM_PROJECT", "beta")
+			t.Setenv("YIZ_BRAIN_PROJECT", "beta")
 			s := newMCPTestStore(t)
 			for _, p := range []string{"alpha", "beta"} {
 				if err := s.CreateSession(p, p, ""); err != nil {

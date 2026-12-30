@@ -1,7 +1,7 @@
-// Package store implements the persistent memory engine for Engram.
+// Package store implements the persistent memory engine for yiz-brain.
 //
 // It uses SQLite with FTS5 full-text search to store and retrieve
-// observations from AI coding sessions. This is the core of Engram —
+// observations from AI coding sessions. This is the core of yiz-brain —
 // everything else (HTTP server, MCP server, CLI, plugins) talks to this.
 package store
 
@@ -32,8 +32,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/timeutil"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/timeutil"
 	sqlite "modernc.org/sqlite"
 )
 
@@ -772,7 +772,7 @@ type backupObservation struct {
 	Pinned bool `json:"pinned"`
 }
 
-// ExportData is the full serializable direct-backup dump of the engram database.
+// ExportData is the full serializable direct-backup dump of the yiz-brain database.
 type PromptTombstone struct {
 	SyncID        string  `json:"sync_id"`
 	SessionID     string  `json:"session_id"`
@@ -890,10 +890,10 @@ type Config struct {
 func DefaultConfig() (Config, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return Config{}, fmt.Errorf("engram: determine home directory: %w", err)
+		return Config{}, fmt.Errorf("yiz-brain: determine home directory: %w", err)
 	}
 	return Config{
-		DataDir:              filepath.Join(home, ".engram"),
+		DataDir:              filepath.Join(home, ".yiz-brain"),
 		MaxObservationLength: 50000,
 		MaxContextResults:    20,
 		MaxSearchResults:     20,
@@ -1127,7 +1127,7 @@ func newStoreWithStartupContext(ctx context.Context, cfg Config, ownedStartup bo
 		return nil, err
 	}
 	if err := os.MkdirAll(cfg.DataDir, 0755); err != nil {
-		return nil, fmt.Errorf("engram: create data dir: %w", err)
+		return nil, fmt.Errorf("yiz-brain: create data dir: %w", err)
 	}
 	var instanceID string
 	var err error
@@ -1135,12 +1135,12 @@ func newStoreWithStartupContext(ctx context.Context, cfg Config, ownedStartup bo
 	if ownedStartup {
 		unlockInstance, lockErr := acquireMigrationLockContext(ctx, filepath.Join(cfg.DataDir, ".instance-id.lock"))
 		if lockErr != nil {
-			return nil, fmt.Errorf("engram: acquire instance identity lock: %w", lockErr)
+			return nil, fmt.Errorf("yiz-brain: acquire instance identity lock: %w", lockErr)
 		}
 		defer unlockInstance()
 		unlockMigration, lockErr := acquireMigrationLockContext(ctx, filepath.Join(cfg.DataDir, ".migrate.lock"))
 		if lockErr != nil {
-			return nil, fmt.Errorf("engram: acquire migration lock: %w", lockErr)
+			return nil, fmt.Errorf("yiz-brain: acquire migration lock: %w", lockErr)
 		}
 		defer unlockMigration()
 		instanceID, err = ensureInstanceIDLocked(ctx, cfg.DataDir)
@@ -1155,19 +1155,19 @@ func newStoreWithStartupContext(ctx context.Context, cfg Config, ownedStartup bo
 	}
 
 	trace.Mark("database-file")
-	dbPath := filepath.Join(cfg.DataDir, "engram.db")
+	dbPath := filepath.Join(cfg.DataDir, "yiz-brain.db")
 	if err := ensureDatabaseFile(dbPath); err != nil {
-		return nil, fmt.Errorf("engram: create database file: %w", err)
+		return nil, fmt.Errorf("yiz-brain: create database file: %w", err)
 	}
 	trace.Mark("database-generation")
 	generation, err := newDatabaseGeneration(dbPath)
 	if err != nil {
-		return nil, fmt.Errorf("engram: capture database generation: %w", err)
+		return nil, fmt.Errorf("yiz-brain: capture database generation: %w", err)
 	}
 	trace.Mark("sqlite-open")
 	db, err := openDB(dbPath, generation)
 	if err != nil {
-		return nil, fmt.Errorf("engram: open database: %w", err)
+		return nil, fmt.Errorf("yiz-brain: open database: %w", err)
 	}
 	db.SetMaxOpenConns(1)
 	succeeded := false
@@ -1190,7 +1190,7 @@ func newStoreWithStartupContext(ctx context.Context, cfg Config, ownedStartup bo
 	}
 	readinessDB, err := openGenerationDB(readinessDSN(dbPath), generation, true)
 	if err != nil {
-		return nil, fmt.Errorf("engram: create readiness pool: %w", err)
+		return nil, fmt.Errorf("yiz-brain: create readiness pool: %w", err)
 	}
 	readinessDB.SetMaxOpenConns(1)
 	defer func() {
@@ -1208,7 +1208,7 @@ func newStoreWithStartupContext(ctx context.Context, cfg Config, ownedStartup bo
 	if s.compatibilityReady {
 		var runtimeID [16]byte
 		if _, err := rand.Read(runtimeID[:]); err != nil {
-			return nil, fmt.Errorf("engram: runtime identity: %w", err)
+			return nil, fmt.Errorf("yiz-brain: runtime identity: %w", err)
 		}
 		s.compatibilityRuntimeID = hex.EncodeToString(runtimeID[:])
 	}
@@ -1284,7 +1284,7 @@ func primeConnection(ctx context.Context, db *sql.DB) error {
 		}
 		trace.markSQLiteLock("sqlite-prime-lock-result", lastErr)
 		if !isRetryableSQLiteLockError(lastErr) || attempt == len(walSwitchRetryBackoffs) {
-			return fmt.Errorf("engram: open initial connection: %w", lastErr)
+			return fmt.Errorf("yiz-brain: open initial connection: %w", lastErr)
 		}
 		timer := time.NewTimer(walSwitchRetryBackoffs[attempt])
 		select {
@@ -1299,14 +1299,14 @@ func primeConnection(ctx context.Context, db *sql.DB) error {
 	return conn.Raw(func(driverConn any) error {
 		fc, ok := driverConn.(sqlite.FileControl)
 		if !ok {
-			return fmt.Errorf("engram: driver connection %T does not implement sqlite.FileControl", driverConn)
+			return fmt.Errorf("yiz-brain: driver connection %T does not implement sqlite.FileControl", driverConn)
 		}
 		mode, err := fc.FileControlPersistWAL("main", 1)
 		if err != nil {
-			return fmt.Errorf("engram: enable persistent WAL: %w", err)
+			return fmt.Errorf("yiz-brain: enable persistent WAL: %w", err)
 		}
 		if mode != 1 {
-			return fmt.Errorf("engram: persistent WAL not active (file control returned mode %d)", mode)
+			return fmt.Errorf("yiz-brain: persistent WAL not active (file control returned mode %d)", mode)
 		}
 		return nil
 	})
@@ -1323,7 +1323,7 @@ func (s *Store) runStartupMigrations(ctx context.Context, startupLockHeld bool) 
 	return s.generation.withStartupChecks(func() error {
 		current, err := s.readUserVersion()
 		if err != nil {
-			return fmt.Errorf("engram: read user_version: %w", err)
+			return fmt.Errorf("yiz-brain: read user_version: %w", err)
 		}
 		if isFutureSchemaVersion(current) {
 			return nil
@@ -1344,12 +1344,12 @@ func (s *Store) runStartupMigrations(ctx context.Context, startupLockHeld bool) 
 				defer func(conn *sql.Conn) { _ = conn.Close() }(checked.conn)
 			}
 			if err != nil {
-				return fmt.Errorf("engram: acquire migration lock: %w", err)
+				return fmt.Errorf("yiz-brain: acquire migration lock: %w", err)
 			}
 			defer unlock()
 		}
 		if err := s.generation.check(); err != nil {
-			return fmt.Errorf("engram: check database generation after migration lock: %w", err)
+			return fmt.Errorf("yiz-brain: check database generation after migration lock: %w", err)
 		}
 
 		// Re-read under the lock before deciding whether any startup write is safe:
@@ -1357,7 +1357,7 @@ func (s *Store) runStartupMigrations(ctx context.Context, startupLockHeld bool) 
 		// have replaced it, while this process waited for the lock.
 		current, err = s.readUserVersion()
 		if err != nil {
-			return fmt.Errorf("engram: re-read user_version: %w", err)
+			return fmt.Errorf("yiz-brain: re-read user_version: %w", err)
 		}
 		if isFutureSchemaVersion(current) {
 			return nil
@@ -1375,12 +1375,12 @@ func (s *Store) runStartupMigrations(ctx context.Context, startupLockHeld bool) 
 		trace.Mark("migration-work")
 		if err := s.migrateWithObservationCheck(ctx, checked); err != nil {
 			trace.markSQLiteLock("sqlite-migration-lock-result", err)
-			return fmt.Errorf("engram: migration: %w", err)
+			return fmt.Errorf("yiz-brain: migration: %w", err)
 		}
 		trace.Mark("migration-work-complete")
 		if needsVersionStamp {
 			if err := s.setUserVersion(schemaVersion); err != nil {
-				return fmt.Errorf("engram: set user_version: %w", err)
+				return fmt.Errorf("yiz-brain: set user_version: %w", err)
 			}
 		}
 		s.compatibilityReady = true
@@ -1390,7 +1390,7 @@ func (s *Store) runStartupMigrations(ctx context.Context, startupLockHeld bool) 
 
 func isFutureSchemaVersion(current int) bool {
 	if current > schemaVersion {
-		log.Printf("[store] database schema version %d is newer than this binary's %d — skipping migrations (upgrade engram to manage this database)", current, schemaVersion)
+		log.Printf("[store] database schema version %d is newer than this binary's %d — skipping migrations (upgrade yiz-brain to manage this database)", current, schemaVersion)
 		return true
 	}
 	return false
@@ -6090,7 +6090,7 @@ func (s *Store) deleteObservation(id int64, hardDelete bool, expected *string) e
 func init() {
 	// SQLite's built-in LOWER and TRIM do not match Go's Unicode-aware
 	// EqualFold/TrimSpace semantics, which legacy project values may require.
-	if err := sqlite.RegisterDeterministicScalarFunction("engram_timeline_project_matches", 2,
+	if err := sqlite.RegisterDeterministicScalarFunction("yiz_brain_timeline_project_matches", 2,
 		func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 			stored, storedOK := args[0].(string)
 			requested, requestedOK := args[1].(string)
@@ -6162,7 +6162,7 @@ func (s *Store) timelineFromFocus(focus *Observation, project *string, before, a
 				SELECT EXISTS (
 					SELECT 1 FROM observations
 					WHERE session_id = ?
-					  AND engram_timeline_project_matches(project, ?) = 0
+					  AND yiz_brain_timeline_project_matches(project, ?) = 0
 				)
 			`, focus.SessionID, *project).Scan(&hasOtherProject); err != nil {
 				return nil, fmt.Errorf("timeline: session project check: %w", err)
@@ -6178,7 +6178,7 @@ func (s *Store) timelineFromFocus(focus *Observation, project *string, before, a
 	if project != nil {
 		// Apply the same Go TrimSpace/EqualFold comparison as the focus check
 		// before LIMIT so foreign rows cannot displace neighbors.
-		projectClause = " AND engram_timeline_project_matches(project, ?) = 1"
+		projectClause = " AND yiz_brain_timeline_project_matches(project, ?) = 1"
 		projectArgs = []any{*project}
 	}
 
@@ -6299,7 +6299,7 @@ func (s *Store) SearchContext(ctx context.Context, query string, opts SearchOpti
 		return nil, err
 	}
 
-	// Normalize project filter so "Engram" finds records stored as "engram"
+	// Normalize project filter so "yiz-brain" finds records stored as "yiz-brain"
 	opts.Project, _ = NormalizeProject(opts.Project)
 
 	limit := opts.Limit
@@ -7722,7 +7722,7 @@ func (s *Store) Import(data *ExportData) (*ImportResult, error) {
 		return nil, fmt.Errorf("import: unsupported export version %q", data.Version)
 	}
 	// A blank or whitespace directory is a legitimate local partial session, so
-	// it is accepted and preserved exactly as carried (engram#1287). Completion
+	// it is accepted and preserved exactly as carried (yiz-brain#1287). Completion
 	// happens through createSessionTx/startSessionTx's upsert CASE when a later
 	// non-blank directory arrives under the same id.
 	for _, sess := range data.Sessions {
@@ -9231,7 +9231,7 @@ func (s *Store) MarkSyncPending(targetKey string) error {
 // closed here would be a permanent retry loop: immutable remote data cannot
 // become valid through local retries, so halting would pin the cursor forever
 // and block every later mutation behind it. Quarantining keeps the dropped data
-// visible in `engram conflicts deferred`.
+// visible in `yiz-brain conflicts deferred`.
 //
 // Every other apply failure keeps its existing fail-closed behavior.
 func (s *Store) ApplyPulledMutation(targetKey string, mutation SyncMutation) error {
@@ -10941,7 +10941,7 @@ type DeleteProjectResult struct {
 // observations.session_id is a NOT NULL FK to sessions — removing sessions
 // while soft-deleted observation rows still reference them would violate the FK
 // constraint. The session rows remain and can be cleaned up with
-// engram delete session <id> once the observations are purged.
+// yiz-brain delete session <id> once the observations are purged.
 //
 // Returns ErrProjectNotFound when no sessions or observations exist for the
 // given project name.
@@ -12623,7 +12623,7 @@ func (s *Store) resolveSessionProjectTx(tx *sql.Tx, sessionID string) (string, e
 // server authorization configuration is: it reaches the local store directly and
 // never goes through the HTTP endpoint. Every ownership error names it, so the
 // failure carries its own remedy instead of pointing at a changelog.
-const RescueOwnershipCommand = "engram projects rescue-ownership"
+const RescueOwnershipCommand = "yiz-brain projects rescue-ownership"
 
 // rescueOwnershipHint renders the exact repair for one session.
 func rescueOwnershipHint(sessionID string) string {
@@ -13085,7 +13085,7 @@ func validatePulledSessionDirectoryCloudMutation(raw []byte) error {
 // value (blank included), so a local partial session round-trips through pulled
 // chunks without being rejected, spliced, or normalized: the payload bytes are
 // applied as carried and the stored session keeps the blank directory
-// (engram#1287). Transport-level faults (undecodable raw), JSON null, and
+// (yiz-brain#1287). Transport-level faults (undecodable raw), JSON null, and
 // non-string directory values stay rejected. The pointer decode is what keeps
 // JSON null out: unmarshalling null into a plain string is a silent no-op that
 // would otherwise masquerade as a blank value.
@@ -14871,7 +14871,7 @@ func cleanMarkdown(text string) string {
 }
 
 // passiveCaptureOrg returns the org label the captured project carries in
-// .engram/config.json. Passive capture has no explicit org argument, so it
+// .yiz-brain/config.json. Passive capture has no explicit org argument, so it
 // resolves the label through the session's registered directory, the same
 // source a normal save inherits from its working directory (#2511). An
 // unresolvable session or directory leaves the org unset, keeping the previous

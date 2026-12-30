@@ -1,13 +1,13 @@
 {
-  "description": "Engram persistent memory hooks — session tracking, auto-import, compaction recovery, and passive capture",
+  "description": "yiz-brain persistent memory hooks — session tracking, auto-import, compaction recovery, and passive capture",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^(mcp__engram__|mcp__plugin_engram_engram__)(mem_save|mem_update|mem_review|mem_delete|mem_save_prompt|mem_pin|mem_unpin|mem_session_summary|mem_session_start|mem_session_end|mem_capture_passive|mem_merge_projects|mem_judge|mem_compare)$",
+        "matcher": "^(mcp__yiz-brain__|mcp__plugin_yiz-brain_yiz-brain__)(mem_save|mem_update|mem_review|mem_delete|mem_save_prompt|mem_pin|mem_unpin|mem_session_summary|mem_session_start|mem_session_end|mem_capture_passive|mem_merge_projects|mem_judge|mem_compare)$",
         "hooks": [
           {
             "type": "command",
-            "command": "engram",
+            "command": "yiz-brain",
             "args": ["hook", "claude-pre-tool-use"],
             "onFailure": "block",
             "timeout": 5
@@ -23,7 +23,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.sh\"",
             "timeout": 10,
-            "statusMessage": "Loading engram memory..."
+            "statusMessage": "Loading yiz-brain memory..."
           }
         ]
       },
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "engram",
+            "command": "yiz-brain",
             "args": ["hook", "claude-bind-session"],
             "timeout": 5
           }
@@ -45,7 +45,7 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/post-compaction.sh\"",
             "timeout": 10,
-            "statusMessage": "Recovering engram context after compaction..."
+            "statusMessage": "Recovering yiz-brain context after compaction..."
           }
         ]
       }

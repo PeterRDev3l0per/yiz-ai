@@ -10,7 +10,7 @@ import (
 
 // migrationLockTimeout bounds how long a process waits for the migration
 // lock. A hung holder must produce a loud, actionable error instead of
-// silently blocking every engram process on the machine forever. It is a
+// silently blocking every yiz-brain process on the machine forever. It is a
 // variable (not a constant) so tests can shorten the timeout path.
 var migrationLockTimeout = 60 * time.Second
 
@@ -92,7 +92,7 @@ func acquireMigrationLockOnContention(ctx context.Context, path string, onConten
 			}
 			_ = f.Close()
 			return nil, fmt.Errorf(
-				"timed out after %s waiting for migration lock %s — another engram process appears to be holding it; check for a stuck engram process (and terminate it) before retrying",
+				"timed out after %s waiting for migration lock %s — another yiz-brain process appears to be holding it; check for a stuck yiz-brain process (and terminate it) before retrying",
 				migrationLockTimeout, path,
 			)
 		}
@@ -111,7 +111,7 @@ func acquireMigrationLockOnContention(ctx context.Context, path string, onConten
 		}
 		// Grow the poll interval but cap it low: healthy holders release the
 		// lock within milliseconds (the startup repair fast path is read-only),
-		// and every engram subcommand acquires this lock, so an aggressive cap
+		// and every yiz-brain subcommand acquires this lock, so an aggressive cap
 		// keeps contended cold starts snappy.
 		if backoff < 100*time.Millisecond {
 			backoff *= 2

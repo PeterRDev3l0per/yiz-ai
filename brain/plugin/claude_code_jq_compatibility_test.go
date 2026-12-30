@@ -22,14 +22,14 @@ func jq16CompatibilityPath(t *testing.T) string {
 	if runtime.GOOS == "windows" {
 		t.Skip("jq compatibility wrapper requires POSIX bash and /usr/bin/jq")
 	}
-	delegate := os.Getenv("ENGRAM_TEST_JQ16")
+	delegate := os.Getenv("YIZ_BRAIN_TEST_JQ16")
 	if delegate != "" {
 		if !filepath.IsAbs(delegate) {
-			t.Fatal("ENGRAM_TEST_JQ16 must be an absolute path to jq-1.6")
+			t.Fatal("YIZ_BRAIN_TEST_JQ16 must be an absolute path to jq-1.6")
 		}
 		version, err := exec.Command(delegate, "--version").Output()
 		if err != nil || string(version) != "jq-1.6\n" {
-			t.Fatalf("ENGRAM_TEST_JQ16 delegate must report version jq-1.6: got %q, error: %v", version, err)
+			t.Fatalf("YIZ_BRAIN_TEST_JQ16 delegate must report version jq-1.6: got %q, error: %v", version, err)
 		}
 		t.Logf("verified jq-1.6 delegate: %s", delegate)
 	} else {
@@ -75,7 +75,7 @@ func TestClaudeJQ16SelectorRejectsWrongVersion(t *testing.T) {
 	if err := os.WriteFile(delegate, []byte("#!/bin/sh\nprintf 'jq-0.0.0\\n'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ENGRAM_TEST_JQ16", delegate)
+	t.Setenv("YIZ_BRAIN_TEST_JQ16", delegate)
 	binary, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +85,7 @@ func TestClaudeJQ16SelectorRejectsWrongVersion(t *testing.T) {
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err = cmd.Run()
 	exit, ok := err.(*exec.ExitError)
-	if !ok || exit.ExitCode() != 1 || !strings.Contains(stdout.String(), "ENGRAM_TEST_JQ16 delegate must report version jq-1.6") || stderr.String() != "" || strings.Contains(stdout.String(), "--- SKIP:") {
+	if !ok || exit.ExitCode() != 1 || !strings.Contains(stdout.String(), "YIZ_BRAIN_TEST_JQ16 delegate must report version jq-1.6") || stderr.String() != "" || strings.Contains(stdout.String(), "--- SKIP:") {
 		t.Fatalf("wrong-version child: error=%v stdout=%q stderr=%q", err, stdout.String(), stderr.String())
 	}
 }
@@ -116,8 +116,8 @@ func TestClaudeHookResponseValidation(t *testing.T) {
 				name, response, call, want string
 				wantExit                   int
 			}{
-				{"empty health", "", "engram_health_matches_instance expected", "", 1},
-				{"valid health", `{"instance_id":"expected"}`, "engram_health_matches_instance expected", "", 0},
+				{"empty health", "", "yiz_brain_health_matches_instance expected", "", 1},
+				{"valid health", `{"instance_id":"expected"}`, "yiz_brain_health_matches_instance expected", "", 0},
 				{"empty project", "", "resolve_project /work", "", 1},
 				{"valid project", `{"project":"client","project_source":"config"}`, "resolve_project /work", "client\n", 0},
 				{"invalid project", `{"project":"client","project_source":"invalid"}`, "resolve_project /work", "", 1},
@@ -145,11 +145,11 @@ func TestClaudeHookResponseValidation(t *testing.T) {
 					cmd := exec.Command("bash", "-c", `source "$1"; `+tc.call, "bash", bashScriptPath(t, helper))
 					for _, entry := range os.Environ() {
 						key := strings.SplitN(entry, "=", 2)[0]
-						if key != "ENGRAM_URL" && key != "ENGRAM_SOCKET" && key != "ENGRAM_PORT" {
+						if key != "YIZ_BRAIN_URL" && key != "YIZ_BRAIN_SOCKET" && key != "YIZ_BRAIN_PORT" {
 							cmd.Env = append(cmd.Env, entry)
 						}
 					}
-					cmd.Env = append(cmd.Env, "ENGRAM_URL="+srv.URL, "ENGRAM_SOCKET=")
+					cmd.Env = append(cmd.Env, "YIZ_BRAIN_URL="+srv.URL, "YIZ_BRAIN_SOCKET=")
 					var stdout, stderr strings.Builder
 					cmd.Stdout, cmd.Stderr = &stdout, &stderr
 					err := cmd.Run()

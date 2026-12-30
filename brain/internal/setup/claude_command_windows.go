@@ -75,7 +75,7 @@ func runClaudeJob(ctx context.Context, name string, args ...string) ([]byte, err
 		return nil, err
 	}
 	defer input.Close()
-	output, err := os.CreateTemp("", "engram-claude-setup-")
+	output, err := os.CreateTemp("", "yiz-brain-claude-setup-")
 	if err != nil {
 		return nil, err
 	}

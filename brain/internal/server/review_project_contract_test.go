@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestReviewProjectContractUnresolvedHTTP(t *testing.T) {
@@ -22,7 +22,7 @@ func TestReviewProjectContractUnresolvedHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := homeSelectionHTTP(t, f.server, http.MethodPost, "/review/mark_reviewed?cwd="+url.QueryEscape(cwd), fmt.Sprintf(`{"id":%d}`, f.ids[0]), http.StatusConflict)
-	want := map[string]any{"code": "explicit_project_required", "error": "project resolution failed: explicit project required: use --project, ENGRAM_PROJECT, or .engram/config.json project_name"}
+	want := map[string]any{"code": "explicit_project_required", "error": "project resolution failed: explicit project required: use --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("unresolved refusal: %v, want %v", got, want)
 	}
@@ -40,7 +40,7 @@ func TestReviewProjectContractHTTP(t *testing.T) {
 		{"omitted wrong owner", "alpha", "beta", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ENGRAM_PROJECT", tc.current)
+			t.Setenv("YIZ_BRAIN_PROJECT", tc.current)
 			s := newServerTestStore(t)
 			for _, p := range []string{"alpha", "beta"} {
 				if err := s.CreateSession(p, p, ""); err != nil {

@@ -23,7 +23,7 @@ func ShouldCreateTopicHub(count int) bool {
 // SessionHubMarkdown generates the markdown content for a session hub note.
 // It lists all observations in the session as wikilinks.
 //
-// Output path: {vault}/engram/_sessions/{sessionID}.md
+// Output path: {vault}/yiz-brain/_sessions/{sessionID}.md
 func SessionHubMarkdown(sessionID string, obs []ObsRef) string {
 	var sb strings.Builder
 
@@ -51,7 +51,7 @@ func SessionHubMarkdown(sessionID string, obs []ObsRef) string {
 // It lists all observations sharing the same topic prefix as wikilinks with
 // type annotations.
 //
-// Output path: {vault}/engram/_topics/{prefix}.md
+// Output path: {vault}/yiz-brain/_topics/{prefix}.md
 // where prefix uses "--" instead of "/" for filesystem safety.
 func TopicHubMarkdown(prefix string, obs []ObsRef) string {
 	var sb strings.Builder

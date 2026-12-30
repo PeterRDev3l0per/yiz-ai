@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/identityfile"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/identityfile"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // ExportConfig holds all CLI flags for the obsidian-export command.
@@ -82,14 +82,14 @@ func (e *Exporter) GraphConfig() GraphConfigMode {
 	return e.config.GraphConfig
 }
 
-// engramRoot returns the {vault}/engram/ root path.
-func (e *Exporter) engramRoot() string {
-	return filepath.Join(e.config.VaultPath, "engram")
+// yizBrainRoot returns the {vault}/yiz-brain/ root path.
+func (e *Exporter) yizBrainRoot() string {
+	return filepath.Join(e.config.VaultPath, "yiz-brain")
 }
 
 // stateFilePath returns the path to the sync state JSON file.
 func (e *Exporter) stateFilePath() string {
-	return filepath.Join(e.engramRoot(), ".engram-sync-state.json")
+	return filepath.Join(e.yizBrainRoot(), ".yiz-brain-sync-state.json")
 }
 
 // matchesFilters reports whether obs is in scope for the current export's
@@ -138,7 +138,7 @@ func (e *Exporter) Export() (*ExportResult, error) {
 	}
 
 	// ── Create vault namespace directory ─────────────────────────────────────
-	engRoot := e.engramRoot()
+	engRoot := e.yizBrainRoot()
 	if err := os.MkdirAll(engRoot, 0755); err != nil {
 		return nil, fmt.Errorf("obsidian: create vault dir %q: %w", engRoot, err)
 	}
@@ -607,7 +607,7 @@ func (e *Exporter) writeScopedTopicHub(path string, content []byte) (created boo
 // removeExportFile deletes one note tracked by the sync state from the export
 // root. relPath is resolved against engRoot and rejected when it escapes that
 // root, so a corrupted or hostile state file cannot delete anything outside
-// {vault}/engram. A missing file is not an error: the goal is only that the
+// {vault}/yiz-brain. A missing file is not an error: the goal is only that the
 // note is gone.
 func (e *Exporter) removeExportFile(engRoot, relPath string) error {
 	cleanPath := filepath.Clean(filepath.Join(engRoot, relPath))

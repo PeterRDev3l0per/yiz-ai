@@ -21,9 +21,9 @@ func TestCodexFixtureCLIReused(t *testing.T) {
 }
 
 func TestCodexWindowsEndEnvPortIsolation(t *testing.T) {
-	t.Setenv("ENGRAM_URL", "http://inherited.invalid:9999")
-	t.Setenv("ENGRAM_SOCKET", "inherited-socket")
-	t.Setenv("ENGRAM_PORT", "9999")
+	t.Setenv("YIZ_BRAIN_URL", "http://inherited.invalid:9999")
+	t.Setenv("YIZ_BRAIN_SOCKET", "inherited-socket")
+	t.Setenv("YIZ_BRAIN_PORT", "9999")
 	const port = "invalid"
 	effective := make(map[string]string)
 	for _, item := range codexWindowsEndEnv(t, port) {
@@ -32,7 +32,7 @@ func TestCodexWindowsEndEnvPortIsolation(t *testing.T) {
 			effective[strings.ToUpper(key)] = value
 		}
 	}
-	for key, want := range map[string]string{"ENGRAM_URL": "", "ENGRAM_SOCKET": "", "ENGRAM_PORT": port} {
+	for key, want := range map[string]string{"YIZ_BRAIN_URL": "", "YIZ_BRAIN_SOCKET": "", "YIZ_BRAIN_PORT": port} {
 		if got, present := effective[key]; !present || got != want {
 			t.Errorf("effective %s=%q (present=%t), want %q", key, got, present, want)
 		}

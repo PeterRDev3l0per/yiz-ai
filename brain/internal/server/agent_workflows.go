@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/agentops"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/agentops"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // Workflow requests are bounded independently of the Store's content policy.

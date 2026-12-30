@@ -302,7 +302,7 @@ func newTestStoreWithNullableLegacySessions(t *testing.T, sessions ...struct{ id
 	t.Helper()
 	cfg := mustDefaultConfig(t)
 	cfg.DataDir = t.TempDir()
-	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open legacy database: %v", err)
 	}
@@ -938,10 +938,10 @@ func TestAddObservationAdoptsUnownedLegacySessionProject(t *testing.T) {
 
 func TestPromptInboxIdentityStore(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("inbox-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("inbox-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	p := AddPromptParams{SessionID: "inbox-session", Project: "engram", Content: "same", SourceInboxID: "inbox-1"}
+	p := AddPromptParams{SessionID: "inbox-session", Project: "yiz-brain", Content: "same", SourceInboxID: "inbox-1"}
 	first, inserted, err := s.AddPromptWithResult(p)
 	if err != nil || !inserted {
 		t.Fatalf("first: %d %v %v", first, inserted, err)
@@ -958,7 +958,7 @@ func TestPromptInboxIdentityStore(t *testing.T) {
 	if err := s.DB().QueryRow(`SELECT count(*) FROM sync_mutations`).Scan(&after); err != nil || after != before {
 		t.Fatalf("mutations: %d -> %d: %v", before, after, err)
 	}
-	if err := s.CreateSession("other-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("other-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	other := p
@@ -986,7 +986,7 @@ func TestPromptInboxIdentityStore(t *testing.T) {
 func TestPromptInboxIdentitySyncRoundTrip(t *testing.T) {
 	source := newTestStore(t)
 	remote := newTestStore(t)
-	if err := source.CreateSession("sync-inbox", "engram", "/tmp"); err != nil {
+	if err := source.CreateSession("sync-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	sessionBackup, err := source.Export()
@@ -996,10 +996,10 @@ func TestPromptInboxIdentitySyncRoundTrip(t *testing.T) {
 	if _, err := remote.Import(sessionBackup); err != nil {
 		t.Fatal(err)
 	}
-	enrollTestProject(t, remote, "engram")
-	enrollTestProject(t, source, "engram")
+	enrollTestProject(t, remote, "yiz-brain")
+	enrollTestProject(t, source, "yiz-brain")
 	for _, id := range []string{"a", "b"} {
-		if _, _, err := source.AddPromptWithResult(AddPromptParams{SessionID: "sync-inbox", Project: "engram", Content: "same", SourceInboxID: id}); err != nil {
+		if _, _, err := source.AddPromptWithResult(AddPromptParams{SessionID: "sync-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: id}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1037,7 +1037,7 @@ func TestPromptInboxIdentitySyncRoundTrip(t *testing.T) {
 	if err := remote.DB().QueryRow(`SELECT count(*) FROM user_prompts WHERE session_id = ? AND source_inbox_id IN ('a','b')`, "sync-inbox").Scan(&count); err != nil || count != 2 {
 		t.Fatalf("remote identities: %d %v", count, err)
 	}
-	before, inserted, err := remote.AddPromptWithResult(AddPromptParams{SessionID: "sync-inbox", Project: "engram", Content: "same", SourceInboxID: "a"})
+	before, inserted, err := remote.AddPromptWithResult(AddPromptParams{SessionID: "sync-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "a"})
 	if err != nil || inserted || before == 0 {
 		t.Fatalf("replay: %d %v %v", before, inserted, err)
 	}
@@ -1045,10 +1045,10 @@ func TestPromptInboxIdentitySyncRoundTrip(t *testing.T) {
 
 func TestPromptInboxIdentitySyncConflict(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("conflict-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("conflict-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "conflict-session", Project: "engram", Content: "original", SourceInboxID: "shared"}); err != nil {
+	if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "conflict-session", Project: "yiz-brain", Content: "original", SourceInboxID: "shared"}); err != nil {
 		t.Fatal(err)
 	}
 	payload := `{"sync_id":"different-sync-id","session_id":"conflict-session","content":"replacement","source_inbox_id":"shared"}`
@@ -1060,10 +1060,10 @@ func TestPromptInboxIdentitySyncConflict(t *testing.T) {
 
 func TestPromptInboxIdentityRejectsSameSyncIDRebinding(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("rebind-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("rebind-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "rebind-session", Project: "engram", Content: "original", SourceInboxID: "a"})
+	id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "rebind-session", Project: "yiz-brain", Content: "original", SourceInboxID: "a"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1090,7 +1090,7 @@ func TestPromptInboxIdentityRejectsSameSyncIDRebinding(t *testing.T) {
 	if cursor != 0 {
 		t.Fatalf("pull cursor after rejected rebind = %d", cursor)
 	}
-	got, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "rebind-session", Project: "engram", Content: "replay", SourceInboxID: "a"})
+	got, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "rebind-session", Project: "yiz-brain", Content: "replay", SourceInboxID: "a"})
 	if err != nil || inserted || got != id {
 		t.Fatalf("replay A = (%d, %v, %v), want (%d, false, nil)", got, inserted, err, id)
 	}
@@ -1106,11 +1106,11 @@ func TestPromptInboxIdentityRejectsSessionMove(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
 			for _, session := range []string{"s1", "s2"} {
-				if err := s.CreateSession(session, "engram", "/tmp"); err != nil {
+				if err := s.CreateSession(session, "yiz-brain", "/tmp"); err != nil {
 					t.Fatal(err)
 				}
 			}
-			id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "s1", Project: "engram", Content: "original", SourceInboxID: "a"})
+			id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "s1", Project: "yiz-brain", Content: "original", SourceInboxID: "a"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1137,7 +1137,7 @@ func TestPromptInboxIdentityRejectsSessionMove(t *testing.T) {
 			if cursor != 0 {
 				t.Fatalf("pull cursor after rejected move = %d", cursor)
 			}
-			got, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "s1", Project: "engram", Content: "replay", SourceInboxID: "a"})
+			got, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "s1", Project: "yiz-brain", Content: "replay", SourceInboxID: "a"})
 			if err != nil || inserted || got != id {
 				t.Fatalf("replay s1/a = (%d, %v, %v), want (%d, false, nil)", got, inserted, err, id)
 			}
@@ -1148,11 +1148,11 @@ func TestPromptInboxIdentityRejectsSessionMove(t *testing.T) {
 func TestPromptInboxIdentityLegacyUpgradeAndMove(t *testing.T) {
 	s := newTestStore(t)
 	for _, session := range []string{"legacy-s1", "legacy-s2"} {
-		if err := s.CreateSession(session, "engram", "/tmp"); err != nil {
+		if err := s.CreateSession(session, "yiz-brain", "/tmp"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-s1", Project: "engram", Content: "original"})
+	id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-s1", Project: "yiz-brain", Content: "original"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1175,7 +1175,7 @@ func TestPromptInboxIdentityLegacyUpgradeAndMove(t *testing.T) {
 	if session != "legacy-s2" || identity != "a" || content != "upgraded" {
 		t.Fatalf("upgraded prompt = (%q, %q, %q)", session, identity, content)
 	}
-	got, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-s2", Project: "engram", Content: "replay", SourceInboxID: "a"})
+	got, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-s2", Project: "yiz-brain", Content: "replay", SourceInboxID: "a"})
 	if err != nil || inserted || got != id {
 		t.Fatalf("replay upgraded identity = (%d, %v, %v), want (%d, false, nil)", got, inserted, err, id)
 	}
@@ -1183,10 +1183,10 @@ func TestPromptInboxIdentityLegacyUpgradeAndMove(t *testing.T) {
 
 func TestPromptInboxIdentityLegacyPayload(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("legacy-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("legacy-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-inbox", Project: "engram", Content: "original", SourceInboxID: "retained"}); err != nil {
+	if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-inbox", Project: "yiz-brain", Content: "original", SourceInboxID: "retained"}); err != nil {
 		t.Fatal(err)
 	}
 	var syncID string
@@ -1201,7 +1201,7 @@ func TestPromptInboxIdentityLegacyPayload(t *testing.T) {
 	if err := s.DB().QueryRow(`SELECT source_inbox_id FROM user_prompts WHERE sync_id = ?`, syncID).Scan(&identity); err != nil || identity != "retained" {
 		t.Fatalf("legacy update identity = %q, err %v", identity, err)
 	}
-	id, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-inbox", Project: "engram", Content: "replay", SourceInboxID: "retained"})
+	id, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-inbox", Project: "yiz-brain", Content: "replay", SourceInboxID: "retained"})
 	if err != nil || inserted || id == 0 {
 		t.Fatalf("replay = %d, %v, %v", id, inserted, err)
 	}
@@ -1209,11 +1209,11 @@ func TestPromptInboxIdentityLegacyPayload(t *testing.T) {
 
 func TestPromptInboxIdentityExportImport(t *testing.T) {
 	source := newTestStore(t)
-	if err := source.CreateSession("export-inbox", "engram", "/tmp"); err != nil {
+	if err := source.CreateSession("export-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"a", "b"} {
-		if _, _, err := source.AddPromptWithResult(AddPromptParams{SessionID: "export-inbox", Project: "engram", Content: "same", SourceInboxID: id}); err != nil {
+		if _, _, err := source.AddPromptWithResult(AddPromptParams{SessionID: "export-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: id}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -1232,7 +1232,7 @@ func TestPromptInboxIdentityExportImport(t *testing.T) {
 	if err := restored.DB().QueryRow(`SELECT count(*) FROM sync_mutations`).Scan(&before); err != nil {
 		t.Fatal(err)
 	}
-	_, inserted, err := restored.AddPromptWithResult(AddPromptParams{SessionID: "export-inbox", Project: "engram", Content: "same", SourceInboxID: "a"})
+	_, inserted, err := restored.AddPromptWithResult(AddPromptParams{SessionID: "export-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "a"})
 	if err != nil || inserted {
 		t.Fatalf("restored replay: %v %v", inserted, err)
 	}
@@ -1244,10 +1244,10 @@ func TestPromptInboxIdentityExportImport(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedLocal(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("deleted-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("deleted-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	p := AddPromptParams{SessionID: "deleted-inbox", Project: "engram", Content: "same", SourceInboxID: "one"}
+	p := AddPromptParams{SessionID: "deleted-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "one"}
 	id, _, err := s.AddPromptWithResult(p)
 	if err != nil {
 		t.Fatal(err)
@@ -1274,17 +1274,17 @@ func TestPromptInboxIdentityDeletedLocal(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedSession(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("deleted-session-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("deleted-session-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	p := AddPromptParams{SessionID: "deleted-session-inbox", Project: "engram", Content: "same", SourceInboxID: "one"}
+	p := AddPromptParams{SessionID: "deleted-session-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "one"}
 	if _, _, err := s.AddPromptWithResult(p); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.DeleteSession(p.SessionID); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.CreateSession(p.SessionID, "engram", "/tmp"); err != nil {
+	if err := s.CreateSession(p.SessionID, "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	if id, inserted, err := s.AddPromptWithResult(p); !errors.Is(err, ErrPromptInboxDeleted) || id != 0 || inserted {
@@ -1294,7 +1294,7 @@ func TestPromptInboxIdentityDeletedSession(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedPulled(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("pulled-deleted-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("pulled-deleted-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	deletion := `{"sync_id":"old-sync","session_id":"pulled-deleted-inbox","source_inbox_id":"one","deleted":true}`
@@ -1316,10 +1316,10 @@ func TestPromptInboxIdentityDeletedPulled(t *testing.T) {
 
 func TestPromptInboxIdentityPulledDeleteUsesLiveIdentity(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("live-delete-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("live-delete-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	id, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "live-delete-session", Project: "engram", Content: "original", SourceInboxID: "live-key"})
+	id, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "live-delete-session", Project: "yiz-brain", Content: "original", SourceInboxID: "live-key"})
 	if err != nil || !inserted {
 		t.Fatalf("create prompt: id=%d inserted=%v err=%v", id, inserted, err)
 	}
@@ -1328,7 +1328,7 @@ func TestPromptInboxIdentityPulledDeleteUsesLiveIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	deletion := SyncMutation{Seq: 1, Entity: SyncEntityPrompt, EntityKey: syncID, Op: SyncOpDelete,
-		Payload: fmt.Sprintf(`{"sync_id":%q,"session_id":"wrong-session","source_inbox_id":"wrong-key","project":"engram","deleted":true}`, syncID)}
+		Payload: fmt.Sprintf(`{"sync_id":%q,"session_id":"wrong-session","source_inbox_id":"wrong-key","project":"yiz-brain","deleted":true}`, syncID)}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, deletion); err != nil {
 		t.Fatal(err)
 	}
@@ -1339,14 +1339,14 @@ func TestPromptInboxIdentityPulledDeleteUsesLiveIdentity(t *testing.T) {
 	if sessionID != "live-delete-session" || inboxID != "live-key" {
 		t.Fatalf("delete recorded payload identity instead of live identity: session=%q inbox=%q", sessionID, inboxID)
 	}
-	if id, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "live-delete-session", Project: "engram", Content: "replay", SourceInboxID: "live-key"}); !errors.Is(err, ErrPromptInboxDeleted) || id != 0 || inserted {
+	if id, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "live-delete-session", Project: "yiz-brain", Content: "replay", SourceInboxID: "live-key"}); !errors.Is(err, ErrPromptInboxDeleted) || id != 0 || inserted {
 		t.Fatalf("deleted identity was reused: id=%d inserted=%v err=%v", id, inserted, err)
 	}
 }
 
 func TestPromptInboxIdentityDeletedPulledAgainWithoutSession(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("repeated-delete-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("repeated-delete-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	first := `{"sync_id":"old-sync","session_id":"repeated-delete-inbox","source_inbox_id":"one","deleted":true}`
@@ -1366,7 +1366,7 @@ func TestPromptInboxIdentityDeletedPulledAgainWithoutSession(t *testing.T) {
 	if sessionID != "repeated-delete-inbox" || inboxID != "one" {
 		t.Fatalf("repeated deletion lost identity: session=%q inbox=%q", sessionID, inboxID)
 	}
-	p := AddPromptParams{SessionID: sessionID, Project: "engram", Content: "same", SourceInboxID: inboxID}
+	p := AddPromptParams{SessionID: sessionID, Project: "yiz-brain", Content: "same", SourceInboxID: inboxID}
 	if id, inserted, err := s.AddPromptWithResult(p); !errors.Is(err, ErrPromptInboxDeleted) || id != 0 || inserted {
 		t.Fatalf("local replay: %d %v %v", id, inserted, err)
 	}
@@ -1376,11 +1376,11 @@ func TestPromptSparseDeleteRetainsProjectAfterSessionRemoval(t *testing.T) {
 	s := newTestStore(t)
 	const sessionID = "sparse-project-session"
 	const syncID = "sparse-project-prompt"
-	if err := s.CreateSession(sessionID, "engram", "/tmp"); err != nil {
+	if err := s.CreateSession(sessionID, "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	deletion := SyncMutation{Seq: 1, Entity: SyncEntityPrompt, EntityKey: syncID, Op: SyncOpDelete,
-		Payload: `{"sync_id":"sparse-project-prompt","session_id":"sparse-project-session","project":"engram","source_inbox_id":"one","deleted":true}`}
+		Payload: `{"sync_id":"sparse-project-prompt","session_id":"sparse-project-session","project":"yiz-brain","source_inbox_id":"one","deleted":true}`}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, deletion); err != nil {
 		t.Fatal(err)
 	}
@@ -1392,30 +1392,30 @@ func TestPromptSparseDeleteRetainsProjectAfterSessionRemoval(t *testing.T) {
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, deletion); err != nil {
 		t.Fatal(err)
 	}
-	exported, err := s.ExportProject("engram")
+	exported, err := s.ExportProject("yiz-brain")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(exported.PromptTombstones) != 1 || exported.PromptTombstones[0].SyncID != syncID ||
 		exported.PromptTombstones[0].SessionID != sessionID || exported.PromptTombstones[0].SourceInboxID != "one" ||
-		exported.PromptTombstones[0].Project == nil || *exported.PromptTombstones[0].Project != "engram" {
+		exported.PromptTombstones[0].Project == nil || *exported.PromptTombstones[0].Project != "yiz-brain" {
 		t.Fatalf("project export lost scoped tombstone: %+v", exported.PromptTombstones)
 	}
 	fresh := newTestStore(t)
 	if _, err := fresh.Import(exported); err != nil {
 		t.Fatal(err)
 	}
-	if err := fresh.CreateSession(sessionID, "engram", "/tmp"); err != nil {
+	if err := fresh.CreateSession(sessionID, "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if id, inserted, err := fresh.AddPromptWithResult(AddPromptParams{SessionID: sessionID, Project: "engram", Content: "stale", SourceInboxID: "one"}); !errors.Is(err, ErrPromptInboxDeleted) || id != 0 || inserted {
+	if id, inserted, err := fresh.AddPromptWithResult(AddPromptParams{SessionID: sessionID, Project: "yiz-brain", Content: "stale", SourceInboxID: "one"}); !errors.Is(err, ErrPromptInboxDeleted) || id != 0 || inserted {
 		t.Fatalf("stale inbox replay: id=%d inserted=%v err=%v", id, inserted, err)
 	}
 }
 
 func TestPulledSparsePromptDeleteSurvivesSessionRemoval(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("sparse-owner", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("sparse-owner", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	deletion := SyncMutation{Seq: 1, Entity: SyncEntityPrompt, EntityKey: "sparse-key", Op: SyncOpDelete, Payload: `{"sync_id":"sparse-key","session_id":"sparse-owner","source_inbox_id":"inbox","deleted":true}`}
@@ -1425,7 +1425,7 @@ func TestPulledSparsePromptDeleteSurvivesSessionRemoval(t *testing.T) {
 	if err := s.DeleteSession("sparse-owner"); err != nil {
 		t.Fatal(err)
 	}
-	exported, err := s.ExportProject("engram")
+	exported, err := s.ExportProject("yiz-brain")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1443,10 +1443,10 @@ func TestPulledSparsePromptDeleteSurvivesSessionRemoval(t *testing.T) {
 	if _, err := fresh.Import(exported); err != nil {
 		t.Fatal(err)
 	}
-	if err := fresh.CreateSession("sparse-owner", "engram", "/tmp"); err != nil {
+	if err := fresh.CreateSession("sparse-owner", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := fresh.AddPromptWithResult(AddPromptParams{SessionID: "sparse-owner", Project: "engram", SourceInboxID: "inbox", Content: "replay"}); !errors.Is(err, ErrPromptInboxDeleted) {
+	if _, _, err := fresh.AddPromptWithResult(AddPromptParams{SessionID: "sparse-owner", Project: "yiz-brain", SourceInboxID: "inbox", Content: "replay"}); !errors.Is(err, ErrPromptInboxDeleted) {
 		t.Fatalf("replay: %v", err)
 	}
 }
@@ -1654,10 +1654,10 @@ func TestPulledPromptDeleteQuarantinesInboxWithoutSession(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedPulledBackfill(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("pulled-backfill-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("pulled-backfill-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	p := AddPromptParams{SessionID: "pulled-backfill-inbox", Project: "engram", Content: "same", SourceInboxID: "one"}
+	p := AddPromptParams{SessionID: "pulled-backfill-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "one"}
 	id, _, err := s.AddPromptWithResult(p)
 	if err != nil {
 		t.Fatal(err)
@@ -1673,7 +1673,7 @@ func TestPromptInboxIdentityDeletedPulledBackfill(t *testing.T) {
 	if _, _, err := s.AddPromptWithResult(p); !errors.Is(err, ErrPromptInboxDeleted) {
 		t.Fatalf("backfilled deletion: %v", err)
 	}
-	mutations, err := s.ExportLocalDeleteTombstones("engram")
+	mutations, err := s.ExportLocalDeleteTombstones("yiz-brain")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1695,17 +1695,17 @@ func TestPromptInboxIdentityDeletedPulledBackfill(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedEnrollmentBackfill(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("enrollment-deleted-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("enrollment-deleted-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "enrollment-deleted-inbox", Project: "engram", Content: "same", SourceInboxID: "one"})
+	id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "enrollment-deleted-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "one"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := s.DeletePrompt(id); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatal(err)
 	}
 	var payloadJSON string
@@ -1738,14 +1738,14 @@ func TestPromptInboxIdentityDeletedLegacyBackupJSON(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedLegacyBackup(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("legacy-deleted-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("legacy-deleted-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	backup := &ExportData{Version: currentExportVersion, PromptTombstones: []PromptTombstone{{SyncID: "legacy-deleted", SessionID: "legacy-deleted-inbox", DeletedAt: Now()}}}
 	if _, err := s.Import(backup); err != nil {
 		t.Fatal(err)
 	}
-	if _, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-deleted-inbox", Project: "engram", Content: "new", SourceInboxID: "one"}); err != nil || !inserted {
+	if _, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "legacy-deleted-inbox", Project: "yiz-brain", Content: "new", SourceInboxID: "one"}); err != nil || !inserted {
 		t.Fatalf("legacy tombstone blocks unrelated ID: %v %v", inserted, err)
 	}
 }
@@ -1756,7 +1756,7 @@ func TestImportRejectsInboxTombstoneWithoutSessionAtomically(t *testing.T) {
 			s := newTestStore(t)
 			backup := &ExportData{
 				Version:          currentExportVersion,
-				Sessions:         []Session{{ID: "partial-import-session", Project: "engram", Directory: "/tmp", StartedAt: Now()}},
+				Sessions:         []Session{{ID: "partial-import-session", Project: "yiz-brain", Directory: "/tmp", StartedAt: Now()}},
 				PromptTombstones: []PromptTombstone{{SyncID: "invalid-inbox-delete", SessionID: sessionID, SourceInboxID: "inbox-1", DeletedAt: Now()}},
 			}
 			if _, err := s.Import(backup); err == nil || !strings.Contains(err.Error(), "invalid-inbox-delete") {
@@ -1791,10 +1791,10 @@ func TestImportLegacyEmptySessionTombstone(t *testing.T) {
 
 func TestPromptInboxIdentityDeletedBackup(t *testing.T) {
 	source := newTestStore(t)
-	if err := source.CreateSession("backup-deleted-inbox", "engram", "/tmp"); err != nil {
+	if err := source.CreateSession("backup-deleted-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	p := AddPromptParams{SessionID: "backup-deleted-inbox", Project: "engram", Content: "same", SourceInboxID: "one"}
+	p := AddPromptParams{SessionID: "backup-deleted-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "one"}
 	id, _, err := source.AddPromptWithResult(p)
 	if err != nil {
 		t.Fatal(err)
@@ -1825,11 +1825,11 @@ func TestPromptInboxIdentityDeletedBackup(t *testing.T) {
 
 func TestPromptInboxIdentityStoreRetryReplaysCompetingWrite(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("retry-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("retry-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	p := AddPromptParams{SessionID: "retry-inbox", Project: "engram", Content: "attempt", SourceInboxID: "inbox-1"}
-	competing, err := sql.Open("sqlite", storeDSN(filepath.Join(s.cfg.DataDir, "engram.db")))
+	p := AddPromptParams{SessionID: "retry-inbox", Project: "yiz-brain", Content: "attempt", SourceInboxID: "inbox-1"}
+	competing, err := sql.Open("sqlite", storeDSN(filepath.Join(s.cfg.DataDir, "yiz-brain.db")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1885,10 +1885,10 @@ func TestPromptInboxIdentityStoreRetryReplaysCompetingWrite(t *testing.T) {
 
 func TestPromptInboxIdentityStoreConcurrentReplay(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("concurrent-inbox", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("concurrent-inbox", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	enrollTestProject(t, s, "engram")
+	enrollTestProject(t, s, "yiz-brain")
 	const workers = 12
 	start := make(chan struct{})
 	type result struct {
@@ -1897,7 +1897,7 @@ func TestPromptInboxIdentityStoreConcurrentReplay(t *testing.T) {
 		err      error
 	}
 	results := make(chan result, workers)
-	p := AddPromptParams{SessionID: "concurrent-inbox", Project: "engram", Content: "same", SourceInboxID: "shared"}
+	p := AddPromptParams{SessionID: "concurrent-inbox", Project: "yiz-brain", Content: "same", SourceInboxID: "shared"}
 	for i := 0; i < workers; i++ {
 		go func() {
 			<-start
@@ -1962,7 +1962,7 @@ func TestAddObservationRefusesAdoptionWhenSessionParentsForeignOwnedRecord(t *te
 	if !errors.Is(err, ErrProjectOwnershipAmbiguous) {
 		t.Fatalf("AddObservation error = %v, want ErrProjectOwnershipAmbiguous", err)
 	}
-	if !strings.Contains(err.Error(), "engram projects rescue-ownership") {
+	if !strings.Contains(err.Error(), "yiz-brain projects rescue-ownership") {
 		t.Fatalf("error %q must name the concrete repair command", err)
 	}
 	if got := sessionProjectOrNull(t, s, "null-session"); got != "<NULL>" {
@@ -1980,7 +1980,7 @@ func TestAddObservationUnownedSessionErrorNamesReachableRepair(t *testing.T) {
 	if !errors.Is(err, ErrProjectRequired) {
 		t.Fatalf("error = %v, want ErrProjectRequired", err)
 	}
-	for _, want := range []string{"null-session", "engram projects rescue-ownership"} {
+	for _, want := range []string{"null-session", "yiz-brain projects rescue-ownership"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("error %q must mention %q", err, want)
 		}
@@ -2489,7 +2489,7 @@ func TestPersistenceRoutesTruncateContentAtUTF8Boundary(t *testing.T) {
 		{
 			name: "add observation",
 			write: func(s *Store) (string, error) {
-				id, err := s.AddObservation(AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "title", Content: content, Project: "engram", Scope: "project"})
+				id, err := s.AddObservation(AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "title", Content: content, Project: "yiz-brain", Scope: "project"})
 				if err != nil {
 					return "", err
 				}
@@ -2503,10 +2503,10 @@ func TestPersistenceRoutesTruncateContentAtUTF8Boundary(t *testing.T) {
 		{
 			name: "add prompt",
 			write: func(s *Store) (string, error) {
-				if _, err := s.AddPrompt(AddPromptParams{SessionID: "s1", Content: content, Project: "engram"}); err != nil {
+				if _, err := s.AddPrompt(AddPromptParams{SessionID: "s1", Content: content, Project: "yiz-brain"}); err != nil {
 					return "", err
 				}
-				prompts, err := s.RecentPrompts("engram", 1)
+				prompts, err := s.RecentPrompts("yiz-brain", 1)
 				if err != nil {
 					return "", err
 				}
@@ -2516,10 +2516,10 @@ func TestPersistenceRoutesTruncateContentAtUTF8Boundary(t *testing.T) {
 		{
 			name: "add prompt if missing",
 			write: func(s *Store) (string, error) {
-				if _, _, err := s.AddPromptIfMissing(AddPromptParams{SessionID: "s1", Content: content, Project: "engram"}); err != nil {
+				if _, _, err := s.AddPromptIfMissing(AddPromptParams{SessionID: "s1", Content: content, Project: "yiz-brain"}); err != nil {
 					return "", err
 				}
-				prompts, err := s.RecentPrompts("engram", 1)
+				prompts, err := s.RecentPrompts("yiz-brain", 1)
 				if err != nil {
 					return "", err
 				}
@@ -2529,7 +2529,7 @@ func TestPersistenceRoutesTruncateContentAtUTF8Boundary(t *testing.T) {
 		{
 			name: "update observation",
 			write: func(s *Store) (string, error) {
-				id, err := s.AddObservation(AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "title", Content: "original", Project: "engram", Scope: "project"})
+				id, err := s.AddObservation(AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "title", Content: "original", Project: "yiz-brain", Scope: "project"})
 				if err != nil {
 					return "", err
 				}
@@ -2545,7 +2545,7 @@ func TestPersistenceRoutesTruncateContentAtUTF8Boundary(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
 			s.cfg.MaxObservationLength = 3
-			if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatalf("create session: %v", err)
 			}
 
@@ -2596,7 +2596,7 @@ func (f *fakeRows) Close() error {
 func TestAddObservationDeduplicatesWithinWindow(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2605,7 +2605,7 @@ func TestAddObservationDeduplicatesWithinWindow(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fixed tokenizer",
 		Content:   "Normalized tokenizer panic on edge case",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -2617,7 +2617,7 @@ func TestAddObservationDeduplicatesWithinWindow(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fixed tokenizer",
 		Content:   "normalized   tokenizer panic on EDGE case",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -2646,7 +2646,7 @@ func TestAddObservationDeduplicatesWithinWindow(t *testing.T) {
 func TestAddObservationDeduplicatesSeparatelyPerOrg(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2655,7 +2655,7 @@ func TestAddObservationDeduplicatesSeparatelyPerOrg(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fixed tokenizer",
 		Content:   "Normalized tokenizer panic on edge case",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	})
@@ -2668,7 +2668,7 @@ func TestAddObservationDeduplicatesSeparatelyPerOrg(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fixed tokenizer",
 		Content:   "Normalized tokenizer panic on edge case",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "globex-inc",
 	})
@@ -2708,7 +2708,7 @@ func TestAddObservationDeduplicatesSeparatelyPerOrg(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fixed tokenizer",
 		Content:   "normalized   tokenizer panic on EDGE case",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	})
@@ -2729,12 +2729,12 @@ func TestAddObservationDeduplicatesSeparatelyPerOrg(t *testing.T) {
 
 func TestObservationWritesStoreProjectAsText(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-project-storage", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-project-storage", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
 	id, err := s.AddObservation(AddObservationParams{
-		SessionID: "s-project-storage", Type: "bugfix", Title: "Store project as text", Content: "Project storage must be text", Project: "engram", Scope: "project",
+		SessionID: "s-project-storage", Type: "bugfix", Title: "Store project as text", Content: "Project storage must be text", Project: "yiz-brain", Scope: "project",
 	})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
@@ -2750,8 +2750,8 @@ func TestObservationWritesStoreProjectAsText(t *testing.T) {
 
 func TestUpdateObservationPreservesProjectAsTextAndProjectVisibility(t *testing.T) {
 	s := newTestStore(t)
-	project := "engram"
-	if err := s.CreateSession("s-update-project-storage", project, "/tmp/engram"); err != nil {
+	project := "yiz-brain"
+	if err := s.CreateSession("s-update-project-storage", project, "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2796,7 +2796,7 @@ func TestUpdateObservationPreservesProjectAsTextAndProjectVisibility(t *testing.
 
 func TestAddObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-admission", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-admission", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2805,7 +2805,7 @@ func TestAddObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T) {
 		Type:      "decision",
 		Title:     "Existing title",
 		Content:   "Existing content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/admission",
 	})
@@ -2826,7 +2826,7 @@ func TestAddObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T) {
 		Type:      "decision",
 		Title:     " \t\n ",
 		Content:   "Replacement content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/admission",
 	})
@@ -2856,7 +2856,7 @@ func TestAddObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T) {
 
 func TestUpdateObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-update-admission", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-update-admission", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2865,7 +2865,7 @@ func TestUpdateObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T
 		Type:      "decision",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -2902,7 +2902,7 @@ func TestUpdateObservationRejectsBlankTitleBeforePersistenceAndSync(t *testing.T
 
 func TestAddObservationRejectsBlankContentBeforePersistenceAndSync(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-content-admission", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-content-admission", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2911,7 +2911,7 @@ func TestAddObservationRejectsBlankContentBeforePersistenceAndSync(t *testing.T)
 		Type:      "decision",
 		Title:     "Existing title",
 		Content:   "Existing content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/content-admission",
 	})
@@ -2932,7 +2932,7 @@ func TestAddObservationRejectsBlankContentBeforePersistenceAndSync(t *testing.T)
 		Type:      "decision",
 		Title:     "Replacement title",
 		Content:   " \t\n ",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/content-admission",
 	})
@@ -2962,7 +2962,7 @@ func TestAddObservationRejectsBlankContentBeforePersistenceAndSync(t *testing.T)
 
 func TestUpdateObservationRejectsBlankContentBeforePersistenceAndSync(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-update-content-admission", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-update-content-admission", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2971,7 +2971,7 @@ func TestUpdateObservationRejectsBlankContentBeforePersistenceAndSync(t *testing
 		Type:      "decision",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3013,14 +3013,14 @@ func TestUpdateObservationFindReplace(t *testing.T) {
 		if max > 0 {
 			s.cfg.MaxObservationLength = max
 		}
-		if err := s.CreateSession("s-find-replace", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-find-replace", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		if err := s.EnrollProject("engram"); err != nil {
+		if err := s.EnrollProject("yiz-brain"); err != nil {
 			t.Fatalf("enroll project: %v", err)
 		}
 		id, err := s.AddObservation(AddObservationParams{
-			SessionID: "s-find-replace", Type: "note", Title: "Original", Content: content, Project: "engram", Scope: "project",
+			SessionID: "s-find-replace", Type: "note", Title: "Original", Content: content, Project: "yiz-brain", Scope: "project",
 		})
 		if err != nil {
 			t.Fatalf("add observation: %v", err)
@@ -3258,21 +3258,21 @@ func TestAddPromptRejectsBlankContentBeforePersistenceAndSync(t *testing.T) {
 		{
 			name: "add prompt",
 			add: func(s *Store) addResult {
-				_, err := s.AddPrompt(AddPromptParams{SessionID: "s-prompt-admission", Content: " \t\n ", Project: "engram"})
+				_, err := s.AddPrompt(AddPromptParams{SessionID: "s-prompt-admission", Content: " \t\n ", Project: "yiz-brain"})
 				return addResult{err: err}
 			},
 		},
 		{
 			name: "add prompt if missing",
 			add: func(s *Store) addResult {
-				_, inserted, err := s.AddPromptIfMissing(AddPromptParams{SessionID: "s-prompt-admission", Content: " \t\n ", Project: "engram"})
+				_, inserted, err := s.AddPromptIfMissing(AddPromptParams{SessionID: "s-prompt-admission", Content: " \t\n ", Project: "yiz-brain"})
 				return addResult{err: err, inserted: &inserted}
 			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("s-prompt-admission", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("s-prompt-admission", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatalf("create session: %v", err)
 			}
 
@@ -3309,7 +3309,7 @@ func TestAddPromptRejectsBlankContentBeforePersistenceAndSync(t *testing.T) {
 func TestScopeFiltersSearchAndContext(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3318,7 +3318,7 @@ func TestScopeFiltersSearchAndContext(t *testing.T) {
 		Type:      "decision",
 		Title:     "Project auth",
 		Content:   "Keep auth middleware in project memory",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3330,14 +3330,14 @@ func TestScopeFiltersSearchAndContext(t *testing.T) {
 		Type:      "decision",
 		Title:     "Personal note",
 		Content:   "Use this regex trick later",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "personal",
 	})
 	if err != nil {
 		t.Fatalf("add personal observation: %v", err)
 	}
 
-	projectResults, err := s.Search("regex", SearchOptions{Project: "engram", Scope: "project", Limit: 10})
+	projectResults, err := s.Search("regex", SearchOptions{Project: "yiz-brain", Scope: "project", Limit: 10})
 	if err != nil {
 		t.Fatalf("search project scope: %v", err)
 	}
@@ -3345,7 +3345,7 @@ func TestScopeFiltersSearchAndContext(t *testing.T) {
 		t.Fatalf("expected no project-scope regex results, got %d", len(projectResults))
 	}
 
-	personalResults, err := s.Search("regex", SearchOptions{Project: "engram", Scope: "personal", Limit: 10})
+	personalResults, err := s.Search("regex", SearchOptions{Project: "yiz-brain", Scope: "personal", Limit: 10})
 	if err != nil {
 		t.Fatalf("search personal scope: %v", err)
 	}
@@ -3353,7 +3353,7 @@ func TestScopeFiltersSearchAndContext(t *testing.T) {
 		t.Fatalf("expected 1 personal-scope result, got %d", len(personalResults))
 	}
 
-	ctx, err := s.FormatContext("engram", "personal")
+	ctx, err := s.FormatContext("yiz-brain", "personal")
 	if err != nil {
 		t.Fatalf("format context personal: %v", err)
 	}
@@ -3368,7 +3368,7 @@ func TestScopeFiltersSearchAndContext(t *testing.T) {
 func TestUpdateAndSoftDeleteExcludedFromSearchAndTimeline(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3377,7 +3377,7 @@ func TestUpdateAndSoftDeleteExcludedFromSearchAndTimeline(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "first",
 		Content:   "first event",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3389,7 +3389,7 @@ func TestUpdateAndSoftDeleteExcludedFromSearchAndTimeline(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "middle",
 		Content:   "to be deleted",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3401,7 +3401,7 @@ func TestUpdateAndSoftDeleteExcludedFromSearchAndTimeline(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "last",
 		Content:   "last event",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3431,7 +3431,7 @@ func TestUpdateAndSoftDeleteExcludedFromSearchAndTimeline(t *testing.T) {
 		t.Fatalf("expected deleted observation to be hidden from GetObservation")
 	}
 
-	searchResults, err := s.Search("deleted", SearchOptions{Project: "engram", Limit: 10})
+	searchResults, err := s.Search("deleted", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("search after delete: %v", err)
 	}
@@ -3466,7 +3466,7 @@ func TestPinnedObservationsAndFormatContextPriority(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3478,7 +3478,7 @@ func TestPinnedObservationsAndFormatContextPriority(t *testing.T) {
 			Type:      "decision",
 			Title:     title,
 			Content:   fmt.Sprintf("content %d", i),
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 		})
 		if err != nil {
@@ -3505,7 +3505,7 @@ func TestPinnedObservationsAndFormatContextPriority(t *testing.T) {
 	if updatedAtAfterPin != updatedAtBeforePin {
 		t.Fatalf("pin should not change updated_at: before=%q after=%q", updatedAtBeforePin, updatedAtAfterPin)
 	}
-	pinned, err := s.PinnedObservations("engram", "project")
+	pinned, err := s.PinnedObservations("yiz-brain", "project")
 	if err != nil {
 		t.Fatalf("pinned observations: %v", err)
 	}
@@ -3513,7 +3513,7 @@ func TestPinnedObservationsAndFormatContextPriority(t *testing.T) {
 		t.Fatalf("expected pinned observation %d, got %#v", ids[0], pinned)
 	}
 
-	ctx, err := s.FormatContext("engram", "project")
+	ctx, err := s.FormatContext("yiz-brain", "project")
 	if err != nil {
 		t.Fatalf("format context: %v", err)
 	}
@@ -3531,7 +3531,7 @@ func TestPinnedObservationsAndFormatContextPriority(t *testing.T) {
 	if strings.Contains(ctx, "recent one") {
 		t.Fatalf("expected recent window to stay at MaxContextResults, got:\n%s", ctx)
 	}
-	exported, err := s.ExportProject("engram")
+	exported, err := s.ExportProject("yiz-brain")
 	if err != nil {
 		t.Fatalf("export project: %v", err)
 	}
@@ -3560,7 +3560,7 @@ func TestPinnedObservationsAndFormatContextPriority(t *testing.T) {
 	if updatedAtAfterUnpin != updatedAtBeforePin {
 		t.Fatalf("unpin should not change updated_at: before=%q after=%q", updatedAtBeforePin, updatedAtAfterUnpin)
 	}
-	pinned, err = s.PinnedObservations("engram", "project")
+	pinned, err = s.PinnedObservations("yiz-brain", "project")
 	if err != nil {
 		t.Fatalf("pinned observations after unpin: %v", err)
 	}
@@ -3573,7 +3573,7 @@ func TestFormatCompactionContextIsSessionScoped(t *testing.T) {
 	s := newTestStore(t)
 
 	for _, sessionID := range []string{"session-a", "session-b"} {
-		if err := s.CreateSession(sessionID, "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession(sessionID, "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create %s: %v", sessionID, err)
 		}
 	}
@@ -3591,7 +3591,7 @@ func TestFormatCompactionContextIsSessionScoped(t *testing.T) {
 			Type:      "decision",
 			Title:     title,
 			Content:   content,
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 		})
 		if err != nil {
@@ -3613,7 +3613,7 @@ func TestFormatCompactionContextIsSessionScoped(t *testing.T) {
 		{"session-a", "prompt-a"},
 		{"session-b", "prompt-b"},
 	} {
-		if _, err := s.AddPrompt(AddPromptParams{SessionID: prompt.sessionID, Content: prompt.content, Project: "engram"}); err != nil {
+		if _, err := s.AddPrompt(AddPromptParams{SessionID: prompt.sessionID, Content: prompt.content, Project: "yiz-brain"}); err != nil {
 			t.Fatalf("add %s: %v", prompt.content, err)
 		}
 	}
@@ -3655,7 +3655,7 @@ func TestFormatCompactionContextIsSessionScoped(t *testing.T) {
 func TestTopicKeyUpsertUpdatesSameTopicWithoutCreatingNewRow(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3664,7 +3664,7 @@ func TestTopicKeyUpsertUpdatesSameTopicWithoutCreatingNewRow(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Use middleware for JWT validation.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture auth model",
 	})
@@ -3677,7 +3677,7 @@ func TestTopicKeyUpsertUpdatesSameTopicWithoutCreatingNewRow(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Move auth to gateway + middleware chain.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "ARCHITECTURE   AUTH  MODEL",
 	})
@@ -3708,7 +3708,7 @@ func TestTopicKeyUpsertMovesObservationToLatestSession(t *testing.T) {
 	s := newTestStore(t)
 
 	for _, sessionID := range []string{"session-a", "session-b"} {
-		if err := s.CreateSession(sessionID, "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession(sessionID, "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create %s: %v", sessionID, err)
 		}
 	}
@@ -3718,7 +3718,7 @@ func TestTopicKeyUpsertMovesObservationToLatestSession(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "content-written-by-session-a",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -3731,7 +3731,7 @@ func TestTopicKeyUpsertMovesObservationToLatestSession(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "content-written-by-session-b",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -3761,7 +3761,7 @@ func TestTopicKeyUpsertMovesObservationToLatestSession(t *testing.T) {
 		t.Fatalf("session A compaction context leaked session B content: %s", context)
 	}
 
-	observations, err := s.AllObservations("engram", "project", 10)
+	observations, err := s.AllObservations("yiz-brain", "project", 10)
 	if err != nil {
 		t.Fatalf("list observations: %v", err)
 	}
@@ -3773,7 +3773,7 @@ func TestTopicKeyUpsertMovesObservationToLatestSession(t *testing.T) {
 func TestDifferentTopicsDoNotReplaceEachOther(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3782,7 +3782,7 @@ func TestDifferentTopicsDoNotReplaceEachOther(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Architecture decision",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth",
 	})
@@ -3795,7 +3795,7 @@ func TestDifferentTopicsDoNotReplaceEachOther(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fix auth nil panic",
 		Content:   "Bugfix details",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "bug/auth-nil-panic",
 	})
@@ -3807,7 +3807,7 @@ func TestDifferentTopicsDoNotReplaceEachOther(t *testing.T) {
 		t.Fatalf("expected different topic keys to create different observations")
 	}
 
-	observations, err := s.AllObservations("engram", "project", 10)
+	observations, err := s.AllObservations("yiz-brain", "project", 10)
 	if err != nil {
 		t.Fatalf("all observations: %v", err)
 	}
@@ -3818,7 +3818,7 @@ func TestDifferentTopicsDoNotReplaceEachOther(t *testing.T) {
 
 func TestNewMigratesLegacyObservationIDSchema(t *testing.T) {
 	dataDir := t.TempDir()
-	dbPath := filepath.Join(dataDir, "engram.db")
+	dbPath := filepath.Join(dataDir, "yiz-brain.db")
 
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -3844,12 +3844,12 @@ func TestNewMigratesLegacyObservationIDSchema(t *testing.T) {
 			project TEXT,
 			created_at TEXT
 		);
-		INSERT INTO sessions (id, project, directory) VALUES ('s1', 'engram', '/tmp/engram');
+		INSERT INTO sessions (id, project, directory) VALUES ('s1', 'yiz-brain', '/tmp/yiz-brain');
 		INSERT INTO observations (id, session_id, type, title, content, project, created_at)
 		VALUES
-			(NULL, 's1', 'bugfix', 'legacy null', 'legacy null content', 'engram', datetime('now')),
-			(7, 's1', 'bugfix', 'legacy fixed', 'legacy fixed content', 'engram', datetime('now')),
-			(7, 's1', 'bugfix', 'legacy duplicate', 'legacy duplicate content', 'engram', datetime('now'));
+			(NULL, 's1', 'bugfix', 'legacy null', 'legacy null content', 'yiz-brain', datetime('now')),
+			(7, 's1', 'bugfix', 'legacy fixed', 'legacy fixed content', 'yiz-brain', datetime('now')),
+			(7, 's1', 'bugfix', 'legacy duplicate', 'legacy duplicate content', 'yiz-brain', datetime('now'));
 	`)
 	if err != nil {
 		_ = db.Close()
@@ -3868,7 +3868,7 @@ func TestNewMigratesLegacyObservationIDSchema(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	obs, err := s.AllObservations("engram", "", 20)
+	obs, err := s.AllObservations("yiz-brain", "", 20)
 	if err != nil {
 		t.Fatalf("all observations after migration: %v", err)
 	}
@@ -3887,7 +3887,7 @@ func TestNewMigratesLegacyObservationIDSchema(t *testing.T) {
 		seen[o.ID] = true
 	}
 
-	results, err := s.Search("legacy", SearchOptions{Project: "engram", Limit: 10})
+	results, err := s.Search("legacy", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("search after migration: %v", err)
 	}
@@ -3900,7 +3900,7 @@ func TestNewMigratesLegacyObservationIDSchema(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "post migration",
 		Content:   "new row should get id",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3925,7 +3925,7 @@ func TestNewMigratesPreOrgDatabaseIdempotently(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new store: %v", err)
 	}
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		_ = s.Close()
 		t.Fatalf("create session: %v", err)
 	}
@@ -3934,7 +3934,7 @@ func TestNewMigratesPreOrgDatabaseIdempotently(t *testing.T) {
 		Type:      "decision",
 		Title:     "Predates org",
 		Content:   "Written before the org column existed",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3948,7 +3948,7 @@ func TestNewMigratesPreOrgDatabaseIdempotently(t *testing.T) {
 	// Simulate a database created before #776: every other migration has
 	// already run (this store just applied them), but org and its index
 	// have not.
-	dbPath := filepath.Join(cfg.DataDir, "engram.db")
+	dbPath := filepath.Join(cfg.DataDir, "yiz-brain.db")
 	raw, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		t.Fatalf("reopen raw db: %v", err)
@@ -3990,7 +3990,7 @@ func TestNewMigratesPreOrgDatabaseIdempotently(t *testing.T) {
 		Type:      "decision",
 		Title:     "Post migration",
 		Content:   "Written after org was migrated back in",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	})
@@ -4021,7 +4021,7 @@ func TestNewMigratesPreOrgDatabaseIdempotently(t *testing.T) {
 
 func TestNewMigratesLegacyUserPromptsSyncIDSchema(t *testing.T) {
 	dataDir := t.TempDir()
-	dbPath := filepath.Join(dataDir, "engram.db")
+	dbPath := filepath.Join(dataDir, "yiz-brain.db")
 
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -4045,8 +4045,8 @@ func TestNewMigratesLegacyUserPromptsSyncIDSchema(t *testing.T) {
 			created_at TEXT NOT NULL DEFAULT (datetime('now')),
 			FOREIGN KEY (session_id) REFERENCES sessions(id)
 		);
-		INSERT INTO sessions (id, project, directory) VALUES ('s1', 'engram', '/tmp/engram');
-		INSERT INTO user_prompts (session_id, content, project) VALUES ('s1', 'legacy prompt', 'engram');
+		INSERT INTO sessions (id, project, directory) VALUES ('s1', 'yiz-brain', '/tmp/yiz-brain');
+		INSERT INTO user_prompts (session_id, content, project) VALUES ('s1', 'legacy prompt', 'yiz-brain');
 	`)
 	if err != nil {
 		_ = db.Close()
@@ -4124,7 +4124,7 @@ func TestNewMigratesLegacyUserPromptsSyncIDSchema(t *testing.T) {
 		t.Fatalf("expected unique partial session/inbox index, got %q", indexSQL)
 	}
 
-	params := AddPromptParams{SessionID: "s1", Content: "new prompt", Project: "engram", SourceInboxID: "inbox-1"}
+	params := AddPromptParams{SessionID: "s1", Content: "new prompt", Project: "yiz-brain", SourceInboxID: "inbox-1"}
 	promptID, inserted, err := s.AddPromptWithResult(params)
 	if err != nil || !inserted || promptID <= 0 || promptID == legacyID {
 		t.Fatalf("insert inbox prompt: id=%d inserted=%v err=%v", promptID, inserted, err)
@@ -4234,7 +4234,7 @@ func TestSuggestTopicKeyPreservesDiscardedUnicodeIdentity(t *testing.T) {
 
 func TestSuggestedTopicKeysKeepDistinctObservationsAndSameKeyRevision(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("unicode-topic-keys", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("unicode-topic-keys", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -4253,7 +4253,7 @@ func TestSuggestedTopicKeysKeepDistinctObservationsAndSameKeyRevision(t *testing
 			Type:      "decision",
 			Title:     title,
 			Content:   content,
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 			TopicKey:  key,
 		})
@@ -4293,7 +4293,7 @@ func TestSuggestedTopicKeysKeepDistinctObservationsAndSameKeyRevision(t *testing
 		t.Fatalf("same-key revision = %#v", first)
 	}
 
-	observations, err := s.AllObservations("engram", "project", 10)
+	observations, err := s.AllObservations("yiz-brain", "project", 10)
 	if err != nil {
 		t.Fatalf("list observations: %v", err)
 	}
@@ -4317,7 +4317,7 @@ func TestSuggestTopicKeyInfersFamilyFromTextWhenTypeIsGeneric(t *testing.T) {
 func TestTopicKeyUpsertIsScopedByProjectAndScope(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if err := s.CreateSession("s2", "another-project", "/tmp/another-project"); err != nil {
@@ -4329,7 +4329,7 @@ func TestTopicKeyUpsertIsScopedByProjectAndScope(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Initial architecture",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -4342,7 +4342,7 @@ func TestTopicKeyUpsertIsScopedByProjectAndScope(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Personal take",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "personal",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -4376,7 +4376,7 @@ func TestTopicKeyUpsertIsScopedByProjectAndScope(t *testing.T) {
 func TestTopicKeyUpsertIsScopedByOrg(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -4385,7 +4385,7 @@ func TestTopicKeyUpsertIsScopedByOrg(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Acme uses JWT",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 		TopicKey:  "architecture/auth-model",
@@ -4399,7 +4399,7 @@ func TestTopicKeyUpsertIsScopedByOrg(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Globex uses OAuth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "globex-inc",
 		TopicKey:  "architecture/auth-model",
@@ -4435,7 +4435,7 @@ func TestTopicKeyUpsertIsScopedByOrg(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Acme uses JWT with refresh rotation",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 		TopicKey:  "architecture/auth-model",
@@ -4467,7 +4467,7 @@ func TestTopicKeyUpsertIsScopedByOrg(t *testing.T) {
 func TestPromptProjectNullScan(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -4783,7 +4783,7 @@ func TestExtractLearningsCleansMarkdown(t *testing.T) {
 func TestPassiveCaptureStoresLearnings(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -4795,7 +4795,7 @@ func TestPassiveCaptureStoresLearnings(t *testing.T) {
 	result, err := s.PassiveCapture(PassiveCaptureParams{
 		SessionID: "s1",
 		Content:   text,
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Source:    "test",
 	})
 	if err != nil {
@@ -4808,7 +4808,7 @@ func TestPassiveCaptureStoresLearnings(t *testing.T) {
 		t.Fatalf("expected 2 saved, got %d", result.Saved)
 	}
 
-	obs, err := s.AllObservations("engram", "", 10)
+	obs, err := s.AllObservations("yiz-brain", "", 10)
 	if err != nil {
 		t.Fatalf("all observations: %v", err)
 	}
@@ -4827,18 +4827,18 @@ func TestPassiveCaptureStoresLearnings(t *testing.T) {
 
 // TestPassiveCaptureStoresProjectOrg is a regression test for #2511: a passive
 // capture has no explicit org argument, so it must carry the org its project
-// carries in .engram/config.json — resolved through the session's registered
+// carries in .yiz-brain/config.json — resolved through the session's registered
 // directory — and an org-filtered search must find it, exactly like a normal
 // save made from that same project.
 func TestPassiveCaptureStoresProjectOrg(t *testing.T) {
 	s := newTestStore(t)
 
 	projectDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(projectDir, ".engram"), 0o755); err != nil {
-		t.Fatalf("create .engram dir: %v", err)
+	if err := os.MkdirAll(filepath.Join(projectDir, ".yiz-brain"), 0o755); err != nil {
+		t.Fatalf("create .yiz-brain dir: %v", err)
 	}
 	config := []byte(`{"project_name":"acme-app","org":"acme-corp"}`)
-	if err := os.WriteFile(filepath.Join(projectDir, ".engram", "config.json"), config, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(projectDir, ".yiz-brain", "config.json"), config, 0o644); err != nil {
 		t.Fatalf("write project config: %v", err)
 	}
 	if err := s.CreateSession("s1", "acme-app", projectDir); err != nil {
@@ -4900,14 +4900,14 @@ func TestPassiveCaptureStoresProjectOrg(t *testing.T) {
 func TestPassiveCaptureEmptyContent(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
 	result, err := s.PassiveCapture(PassiveCaptureParams{
 		SessionID: "s1",
 		Content:   "",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Source:    "test",
 	})
 	if err != nil {
@@ -4921,7 +4921,7 @@ func TestPassiveCaptureEmptyContent(t *testing.T) {
 func TestPassiveCaptureDedupesAgainstExistingObservations(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -4931,7 +4931,7 @@ func TestPassiveCaptureDedupesAgainstExistingObservations(t *testing.T) {
 		Type:      "decision",
 		Title:     "bcrypt cost",
 		Content:   "bcrypt cost=12 is the right balance for our server performance",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -4947,7 +4947,7 @@ func TestPassiveCaptureDedupesAgainstExistingObservations(t *testing.T) {
 	result, err := s.PassiveCapture(PassiveCaptureParams{
 		SessionID: "s1",
 		Content:   text,
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Source:    "test",
 	})
 	if err != nil {
@@ -4974,7 +4974,7 @@ func TestPassiveCaptureReturnsErrorWhenSessionDoesNotExist(t *testing.T) {
 	_, err := s.PassiveCapture(PassiveCaptureParams{
 		SessionID: "missing-session",
 		Content:   text,
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Source:    "test",
 	})
 	if err == nil {
@@ -5013,10 +5013,10 @@ func TestStatsPropagatesCountErrors(t *testing.T) {
 func TestStatsProjectsOrderedByMostRecentObservation(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session s1: %v", err)
 	}
-	if err := s.CreateSession("s2", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s2", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session s2: %v", err)
 	}
 
@@ -5083,8 +5083,8 @@ func TestSessionsOrderedByMostRecentActivity(t *testing.T) {
 		`INSERT INTO sessions (id, project, directory, started_at) VALUES
 		 (?, ?, ?, ?),
 		 (?, ?, ?, ?)`,
-		"s-older", "engram", "/tmp/engram", "2026-02-01 09:00:00",
-		"s-newer", "engram", "/tmp/engram", "2026-02-02 09:00:00",
+		"s-older", "yiz-brain", "/tmp/yiz-brain", "2026-02-01 09:00:00",
+		"s-newer", "yiz-brain", "/tmp/yiz-brain", "2026-02-02 09:00:00",
 	)
 	if err != nil {
 		t.Fatalf("insert sessions: %v", err)
@@ -5093,7 +5093,7 @@ func TestSessionsOrderedByMostRecentActivity(t *testing.T) {
 	_, err = s.db.Exec(
 		`INSERT INTO observations (session_id, type, title, content, project, scope, normalized_hash, revision_count, duplicate_count, created_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?)`,
-		"s-older", "note", "latest", "session old got new activity", "engram", "project", hashNormalized("session old got new activity"), "2026-02-03 09:00:00", "2026-02-03 09:00:00",
+		"s-older", "note", "latest", "session old got new activity", "yiz-brain", "project", hashNormalized("session old got new activity"), "2026-02-03 09:00:00", "2026-02-03 09:00:00",
 	)
 	if err != nil {
 		t.Fatalf("insert latest observation: %v", err)
@@ -5125,7 +5125,7 @@ func TestSessionsOrderedByMostRecentActivity(t *testing.T) {
 func TestSessionObservationsAddPromptImportAndSyncChunks(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -5134,7 +5134,7 @@ func TestSessionObservationsAddPromptImportAndSyncChunks(t *testing.T) {
 		Type:      "decision",
 		Title:     "Auth",
 		Content:   "Use middleware chain",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -5142,7 +5142,7 @@ func TestSessionObservationsAddPromptImportAndSyncChunks(t *testing.T) {
 	}
 
 	longPrompt := strings.Repeat("x", s.cfg.MaxObservationLength+25)
-	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s1", Content: longPrompt, Project: "engram"})
+	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s1", Content: longPrompt, Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add prompt: %v", err)
 	}
@@ -5212,12 +5212,12 @@ func TestSessionObservationsAddPromptImportAndSyncChunks(t *testing.T) {
 func TestStoreLocalSyncFoundationEnqueuesCoreMutations(t *testing.T) {
 	s := newTestStore(t)
 
-	// Enroll "engram" so mutations are visible via ListPendingSyncMutations.
-	if err := s.EnrollProject("engram"); err != nil {
+	// Enroll "yiz-brain" so mutations are visible via ListPendingSyncMutations.
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll: %v", err)
 	}
 
-	if err := s.CreateSession("sync-session", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("sync-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -5226,7 +5226,7 @@ func TestStoreLocalSyncFoundationEnqueuesCoreMutations(t *testing.T) {
 		Type:      "decision",
 		Title:     "Initial title",
 		Content:   "Initial content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -5249,7 +5249,7 @@ func TestStoreLocalSyncFoundationEnqueuesCoreMutations(t *testing.T) {
 	promptID, err := s.AddPrompt(AddPromptParams{
 		SessionID: "sync-session",
 		Content:   "How do we keep this local-first?",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add prompt: %v", err)
@@ -5741,7 +5741,7 @@ func TestCloudUpgradeSnapshotMigrationRedactsAndPreservesOnlyTrustedCaptures(t *
 		{"malformed-enrolled", UpgradeStageBootstrapEnrolled, `{"captured":`, CloudUpgradeSnapshot{}},
 		{"malformed-pushed", UpgradeStageBootstrapPushed, `{"captured":`, CloudUpgradeSnapshot{}},
 	}
-	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open raw store: %v", err)
 	}
@@ -6092,7 +6092,7 @@ func TestUpgradeRepairDryRunAndApply(t *testing.T) {
 			JudgmentID:    rel.SyncID,
 			Relation:      RelationCompatible,
 			Reason:        &reason,
-			MarkedByActor: "engram-test",
+			MarkedByActor: "yiz-brain-test",
 			MarkedByKind:  "system",
 			SessionID:     "legacy-rel-s1",
 		}); err != nil {
@@ -6529,7 +6529,7 @@ func TestApplyRemoteMutationIdempotent(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-session",
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"remote-session","project":"engram","directory":"/remote"}`,
+		Payload:   `{"id":"remote-session","project":"yiz-brain","directory":"/remote"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, create); err != nil {
 		t.Fatalf("apply session mutation: %v", err)
@@ -6544,7 +6544,7 @@ func TestApplyRemoteMutationIdempotent(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-remote-1",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-remote-1","session_id":"remote-session","type":"decision","title":"Remote","content":"Pulled from cloud","project":"engram","scope":"project"}`,
+		Payload:   `{"sync_id":"obs-remote-1","session_id":"remote-session","type":"decision","title":"Remote","content":"Pulled from cloud","project":"yiz-brain","scope":"project"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, obsMutation); err != nil {
 		t.Fatalf("apply observation mutation: %v", err)
@@ -6610,7 +6610,7 @@ func TestStoreHasObservationBySyncIDAnyState(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-session",
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"remote-session","project":"engram","directory":"/remote"}`,
+		Payload:   `{"id":"remote-session","project":"yiz-brain","directory":"/remote"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, create); err != nil {
 		t.Fatalf("apply session mutation: %v", err)
@@ -6622,7 +6622,7 @@ func TestStoreHasObservationBySyncIDAnyState(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-remote-1",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-remote-1","session_id":"remote-session","type":"decision","title":"Remote","content":"Pulled from cloud","project":"engram","scope":"project"}`,
+		Payload:   `{"sync_id":"obs-remote-1","session_id":"remote-session","type":"decision","title":"Remote","content":"Pulled from cloud","project":"yiz-brain","scope":"project"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, obsMutation); err != nil {
 		t.Fatalf("apply observation mutation: %v", err)
@@ -6702,7 +6702,7 @@ func TestApplyPulledMutationClearsDegradedReasonFields(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-session",
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"remote-session","project":"engram","directory":"/remote"}`,
+		Payload:   `{"id":"remote-session","project":"yiz-brain","directory":"/remote"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled mutation: %v", err)
@@ -6729,7 +6729,7 @@ func TestApplyPulledMutationAcceptsStringifiedSessionPayload(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-session",
 		Op:        SyncOpUpsert,
-		Payload:   `"{\"id\":\"remote-session\",\"project\":\"engram\",\"directory\":\"/remote\"}"`,
+		Payload:   `"{\"id\":\"remote-session\",\"project\":\"yiz-brain\",\"directory\":\"/remote\"}"`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply stringified session mutation: %v", err)
@@ -6739,7 +6739,7 @@ func TestApplyPulledMutationAcceptsStringifiedSessionPayload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get session: %v", err)
 	}
-	if session.Project != "engram" || session.Directory != "/remote" {
+	if session.Project != "yiz-brain" || session.Directory != "/remote" {
 		t.Fatalf("unexpected session after pulled apply: %+v", session)
 	}
 }
@@ -6747,10 +6747,10 @@ func TestApplyPulledMutationAcceptsStringifiedSessionPayload(t *testing.T) {
 func TestApplyPulledSessionDeleteRemovesSessionAndPrompts(t *testing.T) {
 	s := newTestStore(t)
 
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "remote-delete", "engram", "/tmp/engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "remote-delete", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES (?, ?, ?, ?)`, "prompt-remote-delete", "remote-delete", "prompt", "engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES (?, ?, ?, ?)`, "prompt-remote-delete", "remote-delete", "prompt", "yiz-brain"); err != nil {
 		t.Fatalf("seed prompt: %v", err)
 	}
 
@@ -6760,7 +6760,7 @@ func TestApplyPulledSessionDeleteRemovesSessionAndPrompts(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-delete",
 		Op:        SyncOpDelete,
-		Payload:   `{"id":"remote-delete","project":"engram","deleted_at":"2026-04-26T10:00:00Z"}`,
+		Payload:   `{"id":"remote-delete","project":"yiz-brain","deleted_at":"2026-04-26T10:00:00Z"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled session delete: %v", err)
@@ -6789,10 +6789,10 @@ func TestApplyPulledSessionDeleteRemovesSessionAndPrompts(t *testing.T) {
 func TestApplyPulledSessionUpsertTombstoneRemovesSessionAndPrompts(t *testing.T) {
 	s := newTestStore(t)
 
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "remote-tombstone", "engram", "/tmp/engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "remote-tombstone", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES (?, ?, ?, ?)`, "prompt-remote-tombstone", "remote-tombstone", "prompt", "engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES (?, ?, ?, ?)`, "prompt-remote-tombstone", "remote-tombstone", "prompt", "yiz-brain"); err != nil {
 		t.Fatalf("seed prompt: %v", err)
 	}
 
@@ -6802,7 +6802,7 @@ func TestApplyPulledSessionUpsertTombstoneRemovesSessionAndPrompts(t *testing.T)
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-tombstone",
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"remote-tombstone","project":"engram","deleted_at":"2026-04-26T11:00:00Z"}`,
+		Payload:   `{"id":"remote-tombstone","project":"yiz-brain","deleted_at":"2026-04-26T11:00:00Z"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled upsert tombstone: %v", err)
@@ -6822,9 +6822,9 @@ func TestApplyPulledSessionUpsertTombstoneRemovesSessionAndPrompts(t *testing.T)
 
 func TestSessionSyncPayloadPreservesStartedAtOnApply(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
+	enrollTestProject(t, s, "yiz-brain")
 
-	if err := s.CreateSession("local-session", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("local-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -6850,7 +6850,7 @@ func TestSessionSyncPayloadPreservesStartedAtOnApply(t *testing.T) {
 		Entity:    SyncEntitySession,
 		EntityKey: "remote-started-at",
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"remote-started-at","project":"engram","directory":"/remote","started_at":"2024-01-02 03:04:05"}`,
+		Payload:   `{"id":"remote-started-at","project":"yiz-brain","directory":"/remote","started_at":"2024-01-02 03:04:05"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled session with started_at: %v", err)
@@ -6867,7 +6867,7 @@ func TestSessionSyncPayloadPreservesStartedAtOnApply(t *testing.T) {
 
 func TestApplyPulledObservationPreservesChronologyAndRevisionMetadata(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("remote-obs-session", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("remote-obs-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -6877,7 +6877,7 @@ func TestApplyPulledObservationPreservesChronologyAndRevisionMetadata(t *testing
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-meta-1",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-meta-1","session_id":"remote-obs-session","type":"decision","title":"meta","content":"preserve metadata","project":"engram","scope":"project","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-05 12:30:00","last_seen_at":"2024-01-06 09:15:00","revision_count":7,"duplicate_count":3}`,
+		Payload:   `{"sync_id":"obs-meta-1","session_id":"remote-obs-session","type":"decision","title":"meta","content":"preserve metadata","project":"yiz-brain","scope":"project","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-05 12:30:00","last_seen_at":"2024-01-06 09:15:00","revision_count":7,"duplicate_count":3}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled observation metadata: %v", err)
@@ -6914,7 +6914,7 @@ func TestApplyPulledObservationPreservesChronologyAndRevisionMetadata(t *testing
 // chronology and revision metadata.
 func TestApplyPulledObservationPreservesOrgOnInsertAndUpdate(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("remote-org-session", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("remote-org-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -6924,7 +6924,7 @@ func TestApplyPulledObservationPreservesOrgOnInsertAndUpdate(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-org-1",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-org-1","session_id":"remote-org-session","type":"decision","title":"org meta","content":"preserve org on insert","project":"engram","scope":"project","org":"acme-corp","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-05 12:30:00"}`,
+		Payload:   `{"sync_id":"obs-org-1","session_id":"remote-org-session","type":"decision","title":"org meta","content":"preserve org on insert","project":"yiz-brain","scope":"project","org":"acme-corp","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-05 12:30:00"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, insert); err != nil {
 		t.Fatalf("apply pulled observation insert: %v", err)
@@ -6944,7 +6944,7 @@ func TestApplyPulledObservationPreservesOrgOnInsertAndUpdate(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-org-1",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-org-1","session_id":"remote-org-session","type":"decision","title":"org meta","content":"preserve org on update","project":"engram","scope":"project","org":"globex-inc","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-06 08:00:00"}`,
+		Payload:   `{"sync_id":"obs-org-1","session_id":"remote-org-session","type":"decision","title":"org meta","content":"preserve org on update","project":"yiz-brain","scope":"project","org":"globex-inc","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-06 08:00:00"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, update); err != nil {
 		t.Fatalf("apply pulled observation update: %v", err)
@@ -6968,7 +6968,7 @@ func TestApplyPulledObservationPreservesOrgOnInsertAndUpdate(t *testing.T) {
 // an empty org must still be honored as a real clear, not preserved.
 func TestApplyPulledObservationLegacyPayloadPreservesOrg(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("legacy-org-session", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("legacy-org-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -6978,7 +6978,7 @@ func TestApplyPulledObservationLegacyPayloadPreservesOrg(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-legacy-org",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-legacy-org","session_id":"legacy-org-session","type":"decision","title":"legacy org meta","content":"seed with org","project":"engram","scope":"project","org":"acme-corp","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-05 12:30:00"}`,
+		Payload:   `{"sync_id":"obs-legacy-org","session_id":"legacy-org-session","type":"decision","title":"legacy org meta","content":"seed with org","project":"yiz-brain","scope":"project","org":"acme-corp","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-05 12:30:00"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, seed); err != nil {
 		t.Fatalf("seed pulled observation: %v", err)
@@ -6991,7 +6991,7 @@ func TestApplyPulledObservationLegacyPayloadPreservesOrg(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-legacy-org",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-legacy-org","session_id":"legacy-org-session","type":"decision","title":"legacy org meta","content":"updated by a pre-org payload","project":"engram","scope":"project","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-06 08:00:00"}`,
+		Payload:   `{"sync_id":"obs-legacy-org","session_id":"legacy-org-session","type":"decision","title":"legacy org meta","content":"updated by a pre-org payload","project":"yiz-brain","scope":"project","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-06 08:00:00"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, legacyUpdate); err != nil {
 		t.Fatalf("apply legacy-shaped update: %v", err)
@@ -7015,7 +7015,7 @@ func TestApplyPulledObservationLegacyPayloadPreservesOrg(t *testing.T) {
 		Entity:    SyncEntityObservation,
 		EntityKey: "obs-legacy-org",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"obs-legacy-org","session_id":"legacy-org-session","type":"decision","title":"legacy org meta","content":"explicitly cleared org","project":"engram","scope":"project","org":"","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-07 08:00:00"}`,
+		Payload:   `{"sync_id":"obs-legacy-org","session_id":"legacy-org-session","type":"decision","title":"legacy org meta","content":"explicitly cleared org","project":"yiz-brain","scope":"project","org":"","created_at":"2024-01-01 00:00:00","updated_at":"2024-01-07 08:00:00"}`,
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, explicitClear); err != nil {
 		t.Fatalf("apply explicit-clear update: %v", err)
@@ -7031,7 +7031,7 @@ func TestApplyPulledObservationLegacyPayloadPreservesOrg(t *testing.T) {
 
 func TestApplyPulledChunkIsAtomicAndRetrySafe(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("missing-session", "engram", "/tmp/missing-session"); err != nil {
+	if err := s.CreateSession("missing-session", "yiz-brain", "/tmp/missing-session"); err != nil {
 		t.Fatalf("create observation parent: %v", err)
 	}
 	injectedObservationWriteErr := errors.New("injected observation foreign-key failure")
@@ -7049,13 +7049,13 @@ func TestApplyPulledChunkIsAtomicAndRetrySafe(t *testing.T) {
 			Entity:    SyncEntitySession,
 			EntityKey: "chunk-session",
 			Op:        SyncOpUpsert,
-			Payload:   `{"id":"chunk-session","project":"engram","directory":"/remote"}`,
+			Payload:   `{"id":"chunk-session","project":"yiz-brain","directory":"/remote"}`,
 		},
 		{
 			Entity:    SyncEntityObservation,
 			EntityKey: "chunk-obs-bad",
 			Op:        SyncOpUpsert,
-			Payload:   `{"sync_id":"chunk-obs-bad","session_id":"missing-session","type":"note","title":"bad","content":"fails fk","project":"engram","scope":"project"}`,
+			Payload:   `{"sync_id":"chunk-obs-bad","session_id":"missing-session","type":"note","title":"bad","content":"fails fk","project":"yiz-brain","scope":"project"}`,
 		},
 	}
 
@@ -7078,7 +7078,7 @@ func TestApplyPulledChunkIsAtomicAndRetrySafe(t *testing.T) {
 			Entity:    SyncEntitySession,
 			EntityKey: "chunk-session",
 			Op:        SyncOpUpsert,
-			Payload:   `{"id":"chunk-session","project":"engram","directory":"/remote"}`,
+			Payload:   `{"id":"chunk-session","project":"yiz-brain","directory":"/remote"}`,
 		},
 	}
 	if err := s.ApplyPulledChunk(DefaultSyncTargetKey, "chunk-retry-safe", goodChunk); err != nil {
@@ -7144,10 +7144,10 @@ func TestApplyPulledPromptDeleteInvalidInboxIdentityQuarantinesAndContinues(t *t
 
 func TestPulledPromptDeleteConflictingTombstoneQuarantines(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("owner", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("owner", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.CreateSession("other", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("other", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	first := SyncMutation{Seq: 1, Entity: SyncEntityPrompt, EntityKey: "fixed", Op: SyncOpDelete, Payload: `{"sync_id":"fixed","session_id":"owner","source_inbox_id":"key","deleted":true}`}
@@ -7172,7 +7172,7 @@ func TestPulledPromptDeleteConflictingTombstoneQuarantines(t *testing.T) {
 			t.Fatalf("cursor=%+v, err=%v", state, err)
 		}
 	}
-	if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "owner", Project: "engram", Content: "replay", SourceInboxID: "key"}); !errors.Is(err, ErrPromptInboxDeleted) {
+	if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "owner", Project: "yiz-brain", Content: "replay", SourceInboxID: "key"}); !errors.Is(err, ErrPromptInboxDeleted) {
 		t.Fatalf("deleted key reused: %v", err)
 	}
 	legacy := SyncMutation{Seq: 4, Entity: SyncEntityPrompt, EntityKey: "legacy-idless", Op: SyncOpDelete, Payload: `{"sync_id":"legacy-idless","session_id":"owner","deleted":true}`}
@@ -7186,10 +7186,10 @@ func TestPulledPromptDeleteConflictingTombstoneQuarantines(t *testing.T) {
 
 func TestApplyPulledPromptDeleteCreatesTombstoneAndRemovesPrompt(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-prompt", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-prompt", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s-prompt", Content: "to-delete", Project: "engram"})
+	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s-prompt", Content: "to-delete", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add prompt: %v", err)
 	}
@@ -7204,7 +7204,7 @@ func TestApplyPulledPromptDeleteCreatesTombstoneAndRemovesPrompt(t *testing.T) {
 		Entity:    SyncEntityPrompt,
 		EntityKey: syncID,
 		Op:        SyncOpDelete,
-		Payload:   fmt.Sprintf(`{"sync_id":"%s","session_id":"s-prompt","project":"engram","deleted":true,"hard_delete":true}`, syncID),
+		Payload:   fmt.Sprintf(`{"sync_id":"%s","session_id":"s-prompt","project":"yiz-brain","deleted":true,"hard_delete":true}`, syncID),
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled prompt delete: %v", err)
@@ -7229,10 +7229,10 @@ func TestApplyPulledPromptDeleteCreatesTombstoneAndRemovesPrompt(t *testing.T) {
 
 func TestApplyPulledPromptUpsertUpdatesCreatedAtOnExistingPrompt(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-prompt-upsert", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-prompt-upsert", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s-prompt-upsert", Content: "local", Project: "engram"})
+	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s-prompt-upsert", Content: "local", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add prompt: %v", err)
 	}
@@ -7248,7 +7248,7 @@ func TestApplyPulledPromptUpsertUpdatesCreatedAtOnExistingPrompt(t *testing.T) {
 		Entity:    SyncEntityPrompt,
 		EntityKey: syncID,
 		Op:        SyncOpUpsert,
-		Payload:   fmt.Sprintf(`{"sync_id":"%s","session_id":"s-prompt-upsert","content":"remote overwrite","project":"engram","created_at":"2024-01-02 03:04:05"}`, syncID),
+		Payload:   fmt.Sprintf(`{"sync_id":"%s","session_id":"s-prompt-upsert","content":"remote overwrite","project":"yiz-brain","created_at":"2024-01-02 03:04:05"}`, syncID),
 	}
 	if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("apply pulled prompt upsert: %v", err)
@@ -7272,11 +7272,11 @@ func TestImportPromptTombstoneJournalsMatchedLocalDelete(t *testing.T) {
 		for _, repairFirst := range []bool{true, false} {
 			t.Run(fmt.Sprintf("sameSyncID=%t/repairFirst=%t", sameSyncID, repairFirst), func(t *testing.T) {
 				s := newTestStore(t)
-				enrollTestProject(t, s, "engram")
-				if err := s.CreateSession("import-delete-session", "engram", "/tmp/engram"); err != nil {
+				enrollTestProject(t, s, "yiz-brain")
+				if err := s.CreateSession("import-delete-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project, source_inbox_id) VALUES (?, ?, ?, ?, ?)`, "local-prompt", "import-delete-session", "hello", "engram", "inbox-1"); err != nil {
+				if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project, source_inbox_id) VALUES (?, ?, ?, ?, ?)`, "local-prompt", "import-delete-session", "hello", "yiz-brain", "inbox-1"); err != nil {
 					t.Fatal(err)
 				}
 				if repairFirst {
@@ -7289,7 +7289,7 @@ func TestImportPromptTombstoneJournalsMatchedLocalDelete(t *testing.T) {
 					incomingID = "local-prompt"
 				}
 				deletedAt := Now()
-				data := &ExportData{PromptTombstones: []PromptTombstone{{SyncID: incomingID, SessionID: "import-delete-session", Project: nullableString("engram"), SourceInboxID: "inbox-1", DeletedAt: deletedAt}}}
+				data := &ExportData{PromptTombstones: []PromptTombstone{{SyncID: incomingID, SessionID: "import-delete-session", Project: nullableString("yiz-brain"), SourceInboxID: "inbox-1", DeletedAt: deletedAt}}}
 				for i := 0; i < 2; i++ {
 					if _, err := s.Import(data); err != nil {
 						t.Fatal(err)
@@ -7309,17 +7309,17 @@ func TestImportPromptTombstoneJournalsMatchedLocalDelete(t *testing.T) {
 					t.Fatalf("tombstones = %d, want %d", got, wantTombstones)
 				}
 				var payloadJSON string
-				if err := s.db.QueryRow(`SELECT payload FROM sync_mutations WHERE entity = 'prompt' AND entity_key = ? AND op = 'delete' AND project = 'engram' AND disposition = 'pending'`, "local-prompt").Scan(&payloadJSON); err != nil {
+				if err := s.db.QueryRow(`SELECT payload FROM sync_mutations WHERE entity = 'prompt' AND entity_key = ? AND op = 'delete' AND project = 'yiz-brain' AND disposition = 'pending'`, "local-prompt").Scan(&payloadJSON); err != nil {
 					t.Fatalf("local pending delete: %v", err)
 				}
 				var payload syncPromptPayload
 				if err := json.Unmarshal([]byte(payloadJSON), &payload); err != nil {
 					t.Fatal(err)
 				}
-				if payload.SyncID != "local-prompt" || payload.SessionID != "import-delete-session" || payload.SourceInboxID != "inbox-1" || payload.Project == nil || *payload.Project != "engram" || !payload.Deleted || !payload.HardDelete || payload.DeletedAt == nil || *payload.DeletedAt != deletedAt {
+				if payload.SyncID != "local-prompt" || payload.SessionID != "import-delete-session" || payload.SourceInboxID != "inbox-1" || payload.Project == nil || *payload.Project != "yiz-brain" || !payload.Deleted || !payload.HardDelete || payload.DeletedAt == nil || *payload.DeletedAt != deletedAt {
 					t.Fatalf("pending delete payload = %+v", payload)
 				}
-				if got := scalarInt(t, s, `SELECT count(*) FROM sync_mutations WHERE entity = 'prompt' AND entity_key = ? AND op = 'delete' AND project = 'engram' AND disposition = 'pending'`, "local-prompt"); got != 1 {
+				if got := scalarInt(t, s, `SELECT count(*) FROM sync_mutations WHERE entity = 'prompt' AND entity_key = ? AND op = 'delete' AND project = 'yiz-brain' AND disposition = 'pending'`, "local-prompt"); got != 1 {
 					t.Fatalf("local pending deletes = %d, want 1", got)
 				}
 			})
@@ -7329,11 +7329,11 @@ func TestImportPromptTombstoneJournalsMatchedLocalDelete(t *testing.T) {
 
 func TestDeletePromptEnqueuesDeleteMutationAndTombstone(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if err := s.CreateSession("s-del-prompt", "engram", "/tmp/engram"); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if err := s.CreateSession("s-del-prompt", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s-del-prompt", Content: "bye", Project: "engram"})
+	promptID, err := s.AddPrompt(AddPromptParams{SessionID: "s-del-prompt", Content: "bye", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add prompt: %v", err)
 	}
@@ -7365,8 +7365,8 @@ func TestDeletePromptEnqueuesDeleteMutationAndTombstone(t *testing.T) {
 
 func TestDeleteObservationHardDeleteEnqueuesProjectScopedMutationMetadata(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if err := s.CreateSession("s-del-obs", "engram", "/tmp/engram"); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if err := s.CreateSession("s-del-obs", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	obsID, err := s.AddObservation(AddObservationParams{
@@ -7374,7 +7374,7 @@ func TestDeleteObservationHardDeleteEnqueuesProjectScopedMutationMetadata(t *tes
 		Type:      "decision",
 		Title:     "to-delete",
 		Content:   "content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -7394,7 +7394,7 @@ func TestDeleteObservationHardDeleteEnqueuesProjectScopedMutationMetadata(t *tes
 	).Scan(&project, &payloadRaw); err != nil {
 		t.Fatalf("query observation delete mutation: %v", err)
 	}
-	if project != "engram" {
+	if project != "yiz-brain" {
 		t.Fatalf("expected project-scoped delete mutation, got project=%q", project)
 	}
 
@@ -7405,16 +7405,16 @@ func TestDeleteObservationHardDeleteEnqueuesProjectScopedMutationMetadata(t *tes
 	if payload["session_id"] != "s-del-obs" {
 		t.Fatalf("expected delete payload session_id metadata, got %#v", payload["session_id"])
 	}
-	if payload["project"] != "engram" {
+	if payload["project"] != "yiz-brain" {
 		t.Fatalf("expected delete payload project metadata, got %#v", payload["project"])
 	}
 }
 
 func TestDeleteObservationHardDeleteAfterSoftDeleteCleansSessionReference(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
+	enrollTestProject(t, s, "yiz-brain")
 	const sessionID = "s-soft-then-hard-delete"
-	if err := s.CreateSession(sessionID, "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession(sessionID, "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	obsID, err := s.AddObservation(AddObservationParams{
@@ -7422,7 +7422,7 @@ func TestDeleteObservationHardDeleteAfterSoftDeleteCleansSessionReference(t *tes
 		Type:      "decision",
 		Title:     "to-delete",
 		Content:   "content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -7465,7 +7465,7 @@ func TestDeleteObservationHardDeleteAfterSoftDeleteCleansSessionReference(t *tes
 	).Scan(&tombstoneEntity, &tombstoneSessionID, &tombstoneProject, &tombstoneHardDelete, &tombstoneActive); err != nil {
 		t.Fatalf("load hard-delete tombstone: %v", err)
 	}
-	if tombstoneEntity != SyncEntityObservation || tombstoneSessionID != sessionID || tombstoneProject != "engram" || tombstoneHardDelete != 1 || tombstoneActive != 1 {
+	if tombstoneEntity != SyncEntityObservation || tombstoneSessionID != sessionID || tombstoneProject != "yiz-brain" || tombstoneHardDelete != 1 || tombstoneActive != 1 {
 		t.Fatalf("hard-delete tombstone = entity=%q session_id=%q project=%q hard_delete=%d active=%d", tombstoneEntity, tombstoneSessionID, tombstoneProject, tombstoneHardDelete, tombstoneActive)
 	}
 
@@ -7482,7 +7482,7 @@ func TestDeleteObservationHardDeleteAfterSoftDeleteCleansSessionReference(t *tes
 	if err := json.Unmarshal([]byte(payloadRaw), &payload); err != nil {
 		t.Fatalf("decode hard-delete mutation payload: %v", err)
 	}
-	if !payload.Deleted || !payload.HardDelete || payload.SessionID != sessionID || derefString(payload.Project) != "engram" {
+	if !payload.Deleted || !payload.HardDelete || payload.SessionID != sessionID || derefString(payload.Project) != "yiz-brain" {
 		t.Fatalf("hard-delete mutation payload = %+v", payload)
 	}
 
@@ -7508,8 +7508,8 @@ func TestDeleteObservationHardDeleteAfterSoftDeleteCleansSessionReference(t *tes
 
 func TestDeleteObservationHardDeleteDerivesProjectFromSessionWhenEntityProjectEmpty(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if err := s.CreateSession("s-del-obs-empty", "engram", "/tmp/engram"); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if err := s.CreateSession("s-del-obs-empty", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	obsID, err := s.AddObservation(AddObservationParams{
@@ -7536,7 +7536,7 @@ func TestDeleteObservationHardDeleteDerivesProjectFromSessionWhenEntityProjectEm
 	).Scan(&project); err != nil {
 		t.Fatalf("query observation delete mutation: %v", err)
 	}
-	if project != "engram" {
+	if project != "yiz-brain" {
 		t.Fatalf("expected session-derived project on hard delete mutation, got %q", project)
 	}
 }
@@ -7590,7 +7590,7 @@ func TestUtilityHelpersCoverage(t *testing.T) {
 func TestEndSessionAndTimelineDefaults(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s-end", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-end", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -7599,7 +7599,7 @@ func TestEndSessionAndTimelineDefaults(t *testing.T) {
 		Type:      "note",
 		Title:     "first",
 		Content:   "first note",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add first observation: %v", err)
@@ -7609,7 +7609,7 @@ func TestEndSessionAndTimelineDefaults(t *testing.T) {
 		Type:      "note",
 		Title:     "second",
 		Content:   "second note",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add second observation: %v", err)
@@ -7682,7 +7682,7 @@ func TestInferTopicFamilyCoverage(t *testing.T) {
 func TestStoreAdditionalQueryAndMutationBranches(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s-q", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-q", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if err := s.CreateSession("s-q-alpha", "alpha", "/tmp/alpha"); err != nil {
@@ -7698,7 +7698,7 @@ func TestStoreAdditionalQueryAndMutationBranches(t *testing.T) {
 		Type:      "note",
 		Title:     "Private <private>secret</private> title",
 		Content:   longContent + " <private>token</private>",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -7724,8 +7724,8 @@ func TestStoreAdditionalQueryAndMutationBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update observation: %v", err)
 	}
-	if updated.Project == nil || *updated.Project != "engram" {
-		t.Fatalf("expected immutable project engram after rejected update, got %v", updated.Project)
+	if updated.Project == nil || *updated.Project != "yiz-brain" {
+		t.Fatalf("expected immutable project yiz-brain after rejected update, got %v", updated.Project)
 	}
 	if updated.TopicKey != nil {
 		t.Fatalf("expected nil topic key after empty update")
@@ -7804,7 +7804,7 @@ func TestStoreErrorBranchesWithClosedDatabase(t *testing.T) {
 func TestEndSessionEdgeCases(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s-edge", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-edge", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -7841,7 +7841,7 @@ func TestTimelineHandlesMissingSessionRecord(t *testing.T) {
 	res, err := s.db.Exec(
 		`INSERT INTO observations (session_id, type, title, content, project, scope, normalized_hash, revision_count, duplicate_count, last_seen_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, datetime('now'), datetime('now'))`,
-		"manual-save", "manual", "orphan", "orphan content", "engram", "project", hashNormalized("orphan content"),
+		"manual-save", "manual", "orphan", "orphan content", "yiz-brain", "project", hashNormalized("orphan content"),
 	)
 	if err != nil {
 		t.Fatalf("insert orphan observation: %v", err)
@@ -8354,7 +8354,7 @@ func TestImportLegacyExportWithoutRelationsAndPinned(t *testing.T) {
 func TestImportSkipsObservationWithExistingSyncID(t *testing.T) {
 	s := newTestStore(t)
 	now := Now()
-	project := "engram"
+	project := "yiz-brain"
 	observations := make([]Observation, 3)
 	for i := range observations {
 		observations[i] = Observation{
@@ -8372,8 +8372,8 @@ func TestImportSkipsObservationWithExistingSyncID(t *testing.T) {
 	data := &ExportData{
 		Sessions: []Session{{
 			ID:        "import-session",
-			Project:   "engram",
-			Directory: "/tmp/engram",
+			Project:   "yiz-brain",
+			Directory: "/tmp/yiz-brain",
 			StartedAt: now,
 		}},
 		Observations: observations,
@@ -8409,9 +8409,9 @@ func TestImportSkipsObservationWithExistingSyncID(t *testing.T) {
 func TestImportStoresObservationProjectAsText(t *testing.T) {
 	s := newTestStore(t)
 	now := Now()
-	project := "engram"
+	project := "yiz-brain"
 	_, err := s.Import(&ExportData{
-		Sessions:     []Session{{ID: "import-project-storage", Project: project, Directory: "/tmp/engram", StartedAt: now}},
+		Sessions:     []Session{{ID: "import-project-storage", Project: project, Directory: "/tmp/yiz-brain", StartedAt: now}},
 		Observations: []Observation{{SyncID: "obs-import-project-storage", SessionID: "import-project-storage", Type: "bugfix", Title: "Import project as text", Content: "Import boundary stores text", Project: &project, Scope: "project", CreatedAt: now, UpdatedAt: now}},
 	})
 	if err != nil {
@@ -8428,7 +8428,7 @@ func TestImportStoresObservationProjectAsText(t *testing.T) {
 
 func TestImportObservationUsesLastWriteWinsOrdering(t *testing.T) {
 	s := newTestStore(t)
-	project := "engram"
+	project := "yiz-brain"
 	base := &ExportData{
 		Sessions:     []Session{{ID: "import-lww-session", Project: project, Directory: "/tmp", StartedAt: "2026-01-01 00:00:00"}},
 		Observations: []Observation{{SyncID: "import-lww-observation", SessionID: "import-lww-session", Type: "note", Title: "old", Content: "old", Project: &project, Scope: "project", CreatedAt: "2026-01-01 00:00:00", UpdatedAt: "2026-01-01 00:00:00"}},
@@ -8508,7 +8508,7 @@ func TestImportObservationUsesLastWriteWinsOrdering(t *testing.T) {
 // how the last-write-wins ordering test already covers title/content.
 func TestImportPreservesOrgOnInsertAndUpdate(t *testing.T) {
 	s := newTestStore(t)
-	project := "engram"
+	project := "yiz-brain"
 	acme := "acme-corp"
 	globex := "globex-inc"
 
@@ -8551,7 +8551,7 @@ func TestImportPreservesOrgOnInsertAndUpdate(t *testing.T) {
 // explicitly carries an empty org must still be honored as a real clear.
 func TestImportLegacySnapshotPreservesOrg(t *testing.T) {
 	s := newTestStore(t)
-	project := "engram"
+	project := "yiz-brain"
 	acme := "acme-corp"
 	empty := ""
 
@@ -8598,7 +8598,7 @@ func TestImportLegacySnapshotPreservesOrg(t *testing.T) {
 }
 
 func TestImportObservationPreservesFieldsFromPartialNewerSnapshot(t *testing.T) {
-	project := "engram"
+	project := "yiz-brain"
 	base := Observation{
 		SyncID:         "import-partial-observation",
 		SessionID:      "import-partial-session",
@@ -8683,7 +8683,7 @@ func TestImportObservationPreservesFieldsFromPartialNewerSnapshot(t *testing.T) 
 
 func TestImportOlderObservationDoesNotResurrectLocalDeletion(t *testing.T) {
 	s := newTestStore(t)
-	project := "engram"
+	project := "yiz-brain"
 	if _, err := s.Import(&ExportData{
 		Sessions:     []Session{{ID: "import-delete-session", Project: project, Directory: "/tmp", StartedAt: "2026-01-01 00:00:00"}},
 		Observations: []Observation{{SyncID: "import-delete-observation", SessionID: "import-delete-session", Type: "note", Title: "active", Content: "active", Project: &project, Scope: "project", CreatedAt: "2026-01-01 00:00:00", UpdatedAt: "2026-01-01 00:00:00"}},
@@ -8704,19 +8704,19 @@ func TestImportOlderObservationDoesNotResurrectLocalDeletion(t *testing.T) {
 
 func TestImportAdoptionAppendsCanonicalPromptMutation(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("adoption-pending", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("adoption-pending", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatal(err)
 	}
-	id, err := s.AddPrompt(AddPromptParams{SessionID: "adoption-pending", Project: "engram", Content: "original"})
+	id, err := s.AddPrompt(AddPromptParams{SessionID: "adoption-pending", Project: "yiz-brain", Content: "original"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	syncID := scalarString(t, s, `SELECT sync_id FROM user_prompts WHERE id = ?`, id)
 	before := scalarInt(t, s, `SELECT count(*) FROM sync_mutations WHERE entity = ? AND entity_key = ?`, SyncEntityPrompt, syncID)
-	_, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adoption-pending", Project: "engram", Content: "original", SourceInboxID: "adopted"}}})
+	_, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adoption-pending", Project: "yiz-brain", Content: "original", SourceInboxID: "adopted"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -8815,13 +8815,13 @@ func TestImportAdoptionKeepsFollowUpAfterOriginalAck(t *testing.T) {
 	for _, ackBefore := range []bool{true, false} {
 		t.Run(fmt.Sprintf("ack before import=%t", ackBefore), func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("adoption-ack", "engram", "/tmp"); err != nil {
+			if err := s.CreateSession("adoption-ack", "yiz-brain", "/tmp"); err != nil {
 				t.Fatal(err)
 			}
-			if err := s.EnrollProject("engram"); err != nil {
+			if err := s.EnrollProject("yiz-brain"); err != nil {
 				t.Fatal(err)
 			}
-			id, err := s.AddPrompt(AddPromptParams{SessionID: "adoption-ack", Project: "engram", Content: "canonical"})
+			id, err := s.AddPrompt(AddPromptParams{SessionID: "adoption-ack", Project: "yiz-brain", Content: "canonical"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -8836,7 +8836,7 @@ func TestImportAdoptionKeepsFollowUpAfterOriginalAck(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			_, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adoption-ack", Project: "engram", Content: "untrusted incoming", SourceInboxID: "adopted"}}})
+			_, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adoption-ack", Project: "yiz-brain", Content: "untrusted incoming", SourceInboxID: "adopted"}}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -8854,16 +8854,16 @@ func TestImportAdoptionKeepsFollowUpAfterOriginalAck(t *testing.T) {
 
 func TestImportAdoptionWithoutEnrollmentDoesNotEnqueue(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("adoption-unenrolled", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("adoption-unenrolled", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	id, err := s.AddPrompt(AddPromptParams{SessionID: "adoption-unenrolled", Project: "engram", Content: "canonical"})
+	id, err := s.AddPrompt(AddPromptParams{SessionID: "adoption-unenrolled", Project: "yiz-brain", Content: "canonical"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	syncID := scalarString(t, s, `SELECT sync_id FROM user_prompts WHERE id = ?`, id)
 	before := scalarInt(t, s, `SELECT count(*) FROM sync_mutations WHERE entity = ? AND entity_key = ?`, SyncEntityPrompt, syncID)
-	if _, err := s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adoption-unenrolled", Project: "engram", SourceInboxID: "adopted"}}}); err != nil {
+	if _, err := s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adoption-unenrolled", Project: "yiz-brain", SourceInboxID: "adopted"}}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := scalarInt(t, s, `SELECT count(*) FROM sync_mutations WHERE entity = ? AND entity_key = ?`, SyncEntityPrompt, syncID); got != before {
@@ -8938,15 +8938,15 @@ func TestPulledDeleteRejectsPairOwnedByDifferentPrompt(t *testing.T) {
 
 func TestImportAdoptsLegacyPromptInboxIdentity(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("adopt-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("adopt-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	id, err := s.AddPrompt(AddPromptParams{SessionID: "adopt-session", Project: "engram", Content: "original"})
+	id, err := s.AddPrompt(AddPromptParams{SessionID: "adopt-session", Project: "yiz-brain", Content: "original"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	syncID := scalarString(t, s, `SELECT sync_id FROM user_prompts WHERE id = ?`, id)
-	incoming := &ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adopt-session", SourceInboxID: "inbox-a", Content: "imported", Project: "engram"}}}
+	incoming := &ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: "adopt-session", SourceInboxID: "inbox-a", Content: "imported", Project: "yiz-brain"}}}
 	result, err := s.Import(incoming)
 	if err != nil || result.PromptsImported != 0 {
 		t.Fatalf("import = %+v, %v", result, err)
@@ -8954,7 +8954,7 @@ func TestImportAdoptsLegacyPromptInboxIdentity(t *testing.T) {
 	if got := scalarString(t, s, `SELECT ifnull(source_inbox_id, '') FROM user_prompts WHERE id = ?`, id); got != "inbox-a" {
 		t.Fatalf("identity = %q", got)
 	}
-	replayed, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "adopt-session", Project: "engram", Content: "replay", SourceInboxID: "inbox-a"})
+	replayed, inserted, err := s.AddPromptWithResult(AddPromptParams{SessionID: "adopt-session", Project: "yiz-brain", Content: "replay", SourceInboxID: "inbox-a"})
 	if err != nil || inserted || replayed != id {
 		t.Fatalf("replay = %d, %v, %v; original %d", replayed, inserted, err, id)
 	}
@@ -9033,21 +9033,21 @@ func TestImportRejectsConflictingPromptInboxIdentity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
 			for _, session := range []string{"s1", "s2"} {
-				if err := s.CreateSession(session, "engram", "/tmp"); err != nil {
+				if err := s.CreateSession(session, "yiz-brain", "/tmp"); err != nil {
 					t.Fatal(err)
 				}
 			}
-			id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: tc.localSession, Project: "engram", Content: "original", SourceInboxID: tc.localIdentity})
+			id, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: tc.localSession, Project: "yiz-brain", Content: "original", SourceInboxID: tc.localIdentity})
 			if err != nil {
 				t.Fatal(err)
 			}
 			if tc.owner {
-				if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "s1", Project: "engram", Content: "owner", SourceInboxID: tc.incomingIdentity}); err != nil {
+				if _, _, err := s.AddPromptWithResult(AddPromptParams{SessionID: "s1", Project: "yiz-brain", Content: "owner", SourceInboxID: tc.incomingIdentity}); err != nil {
 					t.Fatal(err)
 				}
 			}
 			syncID := scalarString(t, s, `SELECT sync_id FROM user_prompts WHERE id = ?`, id)
-			_, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: tc.incomingSession, SourceInboxID: tc.incomingIdentity, Content: "replacement", Project: "engram"}}})
+			_, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: syncID, SessionID: tc.incomingSession, SourceInboxID: tc.incomingIdentity, Content: "replacement", Project: "yiz-brain"}}})
 			if err == nil {
 				t.Fatal("expected identity conflict")
 			}
@@ -9063,10 +9063,10 @@ func TestImportRejectsConflictingPromptInboxIdentity(t *testing.T) {
 
 func TestPromptTombstoneIdentityCannotRebind(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("original", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("original", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.CreateSession("other", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("other", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	original := PromptTombstone{SyncID: "fixed", SessionID: "original", SourceInboxID: "key", DeletedAt: Now()}
@@ -9140,16 +9140,16 @@ func TestImportPromptTombstoneProjectCannotRebind(t *testing.T) {
 
 func TestImportConflictingTombstoneDoesNotDeleteMatchedPrompt(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("owner", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("owner", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.CreateSession("other", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("other", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Import(&ExportData{PromptTombstones: []PromptTombstone{{SyncID: "fixed", SessionID: "owner", SourceInboxID: "key", DeletedAt: Now()}}}); err != nil {
 		t.Fatal(err)
 	}
-	id, err := s.AddPrompt(AddPromptParams{SessionID: "other", Project: "engram", Content: "keep", SourceInboxID: "other-key"})
+	id, err := s.AddPrompt(AddPromptParams{SessionID: "other", Project: "yiz-brain", Content: "keep", SourceInboxID: "other-key"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -9169,14 +9169,14 @@ func TestImportConflictingTombstoneDoesNotDeleteMatchedPrompt(t *testing.T) {
 
 func TestImportPromptIdentityAndTombstoneOrdering(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("import-prompt-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("import-prompt-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
-	base := &ExportData{Prompts: []Prompt{{SyncID: "import-prompt", SessionID: "import-prompt-session", Content: "first", Project: "engram", CreatedAt: "2026-01-01 00:00:00"}}}
+	base := &ExportData{Prompts: []Prompt{{SyncID: "import-prompt", SessionID: "import-prompt-session", Content: "first", Project: "yiz-brain", CreatedAt: "2026-01-01 00:00:00"}}}
 	if result, err := s.Import(base); err != nil || result.PromptsImported != 1 {
 		t.Fatalf("base prompt import = %+v, %v", result, err)
 	}
-	duplicate := &ExportData{Prompts: []Prompt{{SyncID: "import-prompt", SessionID: "import-prompt-session", Content: "must remain first", Project: "engram", CreatedAt: "2026-01-02 00:00:00"}}}
+	duplicate := &ExportData{Prompts: []Prompt{{SyncID: "import-prompt", SessionID: "import-prompt-session", Content: "must remain first", Project: "yiz-brain", CreatedAt: "2026-01-02 00:00:00"}}}
 	if result, err := s.Import(duplicate); err != nil || result.PromptsImported != 0 {
 		t.Fatalf("duplicate prompt import = %+v, %v", result, err)
 	}
@@ -9184,21 +9184,21 @@ func TestImportPromptIdentityAndTombstoneOrdering(t *testing.T) {
 		t.Fatalf("prompt content = %q, want immutable original", got)
 	}
 
-	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "import-tombstoned-prompt", "import-prompt-session", "engram", "2026-01-02 00:00:00"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "import-tombstoned-prompt", "import-prompt-session", "yiz-brain", "2026-01-02 00:00:00"); err != nil {
 		t.Fatal(err)
 	}
-	stale := &ExportData{Prompts: []Prompt{{SyncID: "import-tombstoned-prompt", SessionID: "import-prompt-session", Content: "stale", Project: "engram", CreatedAt: "2026-01-01 00:00:00"}}}
+	stale := &ExportData{Prompts: []Prompt{{SyncID: "import-tombstoned-prompt", SessionID: "import-prompt-session", Content: "stale", Project: "yiz-brain", CreatedAt: "2026-01-01 00:00:00"}}}
 	if result, err := s.Import(stale); err != nil || result.PromptsImported != 0 {
 		t.Fatalf("stale tombstoned prompt import = %+v, %v", result, err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "offset-tombstoned-prompt", "import-prompt-session", "engram", "2026-01-02T00:00:00Z"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "offset-tombstoned-prompt", "import-prompt-session", "yiz-brain", "2026-01-02T00:00:00Z"); err != nil {
 		t.Fatal(err)
 	}
-	result, err := s.Import(&ExportData{Prompts: []Prompt{{SyncID: "offset-tombstoned-prompt", SessionID: "import-prompt-session", Content: "stale", Project: "engram", CreatedAt: "2026-01-02T01:00:00+02:00"}}})
+	result, err := s.Import(&ExportData{Prompts: []Prompt{{SyncID: "offset-tombstoned-prompt", SessionID: "import-prompt-session", Content: "stale", Project: "yiz-brain", CreatedAt: "2026-01-02T01:00:00+02:00"}}})
 	if err != nil || result.PromptsImported != 0 || scalarInt(t, s, `SELECT count(*) FROM prompt_tombstones WHERE sync_id = ?`, "offset-tombstoned-prompt") != 1 || scalarInt(t, s, `SELECT count(*) FROM user_prompts WHERE sync_id = ?`, "offset-tombstoned-prompt") != 0 {
 		t.Fatalf("offset stale tombstoned prompt import = %+v, %v", result, err)
 	}
-	newer := &ExportData{Prompts: []Prompt{{SyncID: "import-tombstoned-prompt", SessionID: "import-prompt-session", Content: "newer", Project: "engram", CreatedAt: "2026-01-03 00:00:00"}}}
+	newer := &ExportData{Prompts: []Prompt{{SyncID: "import-tombstoned-prompt", SessionID: "import-prompt-session", Content: "newer", Project: "yiz-brain", CreatedAt: "2026-01-03 00:00:00"}}}
 	if result, err := s.Import(newer); err != nil || result.PromptsImported != 1 {
 		t.Fatalf("newer tombstoned prompt import = %+v, %v", result, err)
 	}
@@ -9206,7 +9206,7 @@ func TestImportPromptIdentityAndTombstoneOrdering(t *testing.T) {
 		t.Fatalf("newer prompt left tombstone: %d", got)
 	}
 
-	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "fractional-tombstone", "import-prompt-session", "engram", "2026-01-04 00:00:00.500000000"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "fractional-tombstone", "import-prompt-session", "yiz-brain", "2026-01-04 00:00:00.500000000"); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
@@ -9217,7 +9217,7 @@ func TestImportPromptIdentityAndTombstoneOrdering(t *testing.T) {
 		{name: "fractional newer", createdAt: "2026-01-04 00:00:00.600000000", wantImported: 1, wantTombstones: 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			result, err := s.Import(&ExportData{Prompts: []Prompt{{SyncID: "fractional-tombstone", SessionID: "import-prompt-session", Content: tc.name, Project: "engram", CreatedAt: tc.createdAt}}})
+			result, err := s.Import(&ExportData{Prompts: []Prompt{{SyncID: "fractional-tombstone", SessionID: "import-prompt-session", Content: tc.name, Project: "yiz-brain", CreatedAt: tc.createdAt}}})
 			if err != nil || result.PromptsImported != tc.wantImported {
 				t.Fatalf("result = %+v, err = %v", result, err)
 			}
@@ -9229,10 +9229,10 @@ func TestImportPromptIdentityAndTombstoneOrdering(t *testing.T) {
 	if got := scalarString(t, s, `SELECT content FROM user_prompts WHERE sync_id = ?`, "fractional-tombstone"); got != "fractional newer" {
 		t.Fatalf("prompt content = %q, want fractional newer", got)
 	}
-	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "invalid-tombstone", "import-prompt-session", "engram", "not-a-time"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO prompt_tombstones (sync_id, session_id, project, deleted_at) VALUES (?, ?, ?, ?)`, "invalid-tombstone", "import-prompt-session", "yiz-brain", "not-a-time"); err != nil {
 		t.Fatal(err)
 	}
-	result, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: "invalid-tombstone", SessionID: "import-prompt-session", Content: "must remain deleted", Project: "engram", CreatedAt: "2026-01-05 00:00:00"}}})
+	result, err = s.Import(&ExportData{Prompts: []Prompt{{SyncID: "invalid-tombstone", SessionID: "import-prompt-session", Content: "must remain deleted", Project: "yiz-brain", CreatedAt: "2026-01-05 00:00:00"}}})
 	if err != nil || result.PromptsImported != 0 {
 		t.Fatalf("invalid tombstone import = %+v, %v", result, err)
 	}
@@ -9318,7 +9318,7 @@ func TestExportImportEdgeBranches(t *testing.T) {
 				ID:        1,
 				SessionID: "missing-session",
 				Content:   "prompt",
-				Project:   "engram",
+				Project:   "yiz-brain",
 				CreatedAt: Now(),
 			}},
 		})
@@ -9347,7 +9347,7 @@ func TestNewErrorBranches(t *testing.T) {
 
 	t.Run("fails when db path is a directory", func(t *testing.T) {
 		dataDir := t.TempDir()
-		dbAsDir := filepath.Join(dataDir, "engram.db")
+		dbAsDir := filepath.Join(dataDir, "yiz-brain.db")
 		if err := os.Mkdir(dbAsDir, 0755); err != nil {
 			t.Fatalf("mkdir db path: %v", err)
 		}
@@ -9363,7 +9363,7 @@ func TestNewErrorBranches(t *testing.T) {
 
 	t.Run("fails when migration encounters conflicting object", func(t *testing.T) {
 		dataDir := t.TempDir()
-		dbPath := filepath.Join(dataDir, "engram.db")
+		dbPath := filepath.Join(dataDir, "yiz-brain.db")
 
 		db, err := sql.Open("sqlite", dbPath)
 		if err != nil {
@@ -9509,7 +9509,7 @@ func TestMigrationInternalErrorAndNoopBranches(t *testing.T) {
 				DROP TRIGGER IF EXISTS obs_fts_delete;
 				DROP TABLE IF EXISTS observations_fts;
 				DROP TABLE observations;
-				INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('s1', 'engram', '/tmp/engram');
+				INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('s1', 'yiz-brain', '/tmp/yiz-brain');
 				CREATE TABLE observations (
 					id INT,
 					session_id TEXT,
@@ -9529,7 +9529,7 @@ func TestMigrationInternalErrorAndNoopBranches(t *testing.T) {
 					deleted_at TEXT
 				);
 				INSERT INTO observations (id, session_id, type, title, content, project, created_at, updated_at)
-				VALUES (1, 's1', 'bugfix', 'legacy', 'legacy row', 'engram', datetime('now'), datetime('now'));
+				VALUES (1, 's1', 'bugfix', 'legacy', 'legacy row', 'yiz-brain', datetime('now'), datetime('now'));
 			`); err != nil {
 				t.Fatalf("prepare legacy table: %v", err)
 			}
@@ -9740,19 +9740,19 @@ func TestHookFallbacksAndAdditionalBranches(t *testing.T) {
 
 	t.Run("timeline includes before and after in chronological order", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("s-tl", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-tl", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
 
-		firstID, err := s.AddObservation(AddObservationParams{SessionID: "s-tl", Type: "note", Title: "1", Content: "one", Project: "engram"})
+		firstID, err := s.AddObservation(AddObservationParams{SessionID: "s-tl", Type: "note", Title: "1", Content: "one", Project: "yiz-brain"})
 		if err != nil {
 			t.Fatalf("add first observation: %v", err)
 		}
-		middleID, err := s.AddObservation(AddObservationParams{SessionID: "s-tl", Type: "note", Title: "2", Content: "two", Project: "engram"})
+		middleID, err := s.AddObservation(AddObservationParams{SessionID: "s-tl", Type: "note", Title: "2", Content: "two", Project: "yiz-brain"})
 		if err != nil {
 			t.Fatalf("add middle observation: %v", err)
 		}
-		lastID, err := s.AddObservation(AddObservationParams{SessionID: "s-tl", Type: "note", Title: "3", Content: "three", Project: "engram"})
+		lastID, err := s.AddObservation(AddObservationParams{SessionID: "s-tl", Type: "note", Title: "3", Content: "three", Project: "yiz-brain"})
 		if err != nil {
 			t.Fatalf("add last observation: %v", err)
 		}
@@ -9780,7 +9780,7 @@ func TestHookFallbacksAndAdditionalBranches(t *testing.T) {
 
 		t.Run("recent observations error", func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("s-ctx", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("s-ctx", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatalf("create session: %v", err)
 			}
 			if _, err := s.db.Exec("DROP TABLE observations"); err != nil {
@@ -9793,7 +9793,7 @@ func TestHookFallbacksAndAdditionalBranches(t *testing.T) {
 
 		t.Run("recent prompts error", func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("s-ctx2", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("s-ctx2", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatalf("create session: %v", err)
 			}
 			if _, err := s.db.Exec("DROP TABLE user_prompts"); err != nil {
@@ -10056,11 +10056,11 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 
 	t.Run("add observation, prompt, update forced errors", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("s-e", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-e", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
 
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "top", Content: "x", Project: "engram", TopicKey: "x"}); err != nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "top", Content: "x", Project: "yiz-brain", TopicKey: "x"}); err != nil {
 			t.Fatalf("seed topic observation: %v", err)
 		}
 		origExec := s.hooks.exec
@@ -10070,12 +10070,12 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 			}
 			return origExec(db, query, args...)
 		}
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "top", Content: "x", Project: "engram", TopicKey: "x"}); err == nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "top", Content: "x", Project: "yiz-brain", TopicKey: "x"}); err == nil {
 			t.Fatalf("expected topic upsert exec error")
 		}
 
 		s.hooks = defaultStoreHooks()
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "dup", Content: "dup content", Project: "engram"}); err != nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "dup", Content: "dup content", Project: "yiz-brain"}); err != nil {
 			t.Fatalf("seed dedupe observation: %v", err)
 		}
 		origExec = s.hooks.exec
@@ -10085,17 +10085,17 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 			}
 			return origExec(db, query, args...)
 		}
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "dup", Content: "dup content", Project: "engram"}); err == nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "dup", Content: "dup content", Project: "yiz-brain"}); err == nil {
 			t.Fatalf("expected dedupe exec error")
 		}
 
 		if err := s.Close(); err != nil {
 			t.Fatalf("close store: %v", err)
 		}
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "x", Content: "y", Project: "engram", TopicKey: "t"}); err == nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "x", Content: "y", Project: "yiz-brain", TopicKey: "t"}); err == nil {
 			t.Fatalf("expected topic query error on closed db")
 		}
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "x", Content: "y", Project: "engram"}); err == nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-e", Type: "note", Title: "x", Content: "y", Project: "yiz-brain"}); err == nil {
 			t.Fatalf("expected dedupe query error on closed db")
 		}
 		if _, err := s.AddPrompt(AddPromptParams{SessionID: "s-e", Content: "x"}); err == nil {
@@ -10105,10 +10105,10 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 
 	t.Run("update observation remaining branches", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("s-u", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-u", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		id, err := s.AddObservation(AddObservationParams{SessionID: "s-u", Type: "old", Title: "t", Content: "c", Project: "engram", TopicKey: "topic/key"})
+		id, err := s.AddObservation(AddObservationParams{SessionID: "s-u", Type: "old", Title: "t", Content: "c", Project: "yiz-brain", TopicKey: "topic/key"})
 		if err != nil {
 			t.Fatalf("seed observation: %v", err)
 		}
@@ -10170,13 +10170,13 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 			}
 		}
 
-		if err := s.CreateSession("s-iter", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-iter", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-iter", Type: "note", Title: "one", Content: "one", Project: "engram"}); err != nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-iter", Type: "note", Title: "one", Content: "one", Project: "yiz-brain"}); err != nil {
 			t.Fatalf("add observation: %v", err)
 		}
-		if _, err := s.AddPrompt(AddPromptParams{SessionID: "s-iter", Content: "prompt", Project: "engram"}); err != nil {
+		if _, err := s.AddPrompt(AddPromptParams{SessionID: "s-iter", Content: "prompt", Project: "yiz-brain"}); err != nil {
 			t.Fatalf("add prompt: %v", err)
 		}
 
@@ -10323,15 +10323,15 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 
 	t.Run("timeline and search type filter branches", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("s-t2", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-t2", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		first, _ := s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "a", Content: "a", Project: "engram"})
-		_, _ = s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "aa", Content: "aa", Project: "engram"})
-		focus, _ := s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "b", Content: "b", Project: "engram"})
-		_, _ = s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "c", Content: "c", Project: "engram"})
+		first, _ := s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "a", Content: "a", Project: "yiz-brain"})
+		_, _ = s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "aa", Content: "aa", Project: "yiz-brain"})
+		focus, _ := s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "b", Content: "b", Project: "yiz-brain"})
+		_, _ = s.AddObservation(AddObservationParams{SessionID: "s-t2", Type: "decision", Title: "c", Content: "c", Project: "yiz-brain"})
 
-		if _, err := s.Search("b", SearchOptions{Type: "decision", Project: "engram", Scope: "project", Limit: 5}); err != nil {
+		if _, err := s.Search("b", SearchOptions{Type: "decision", Project: "yiz-brain", Scope: "project", Limit: 5}); err != nil {
 			t.Fatalf("search with type filter: %v", err)
 		}
 
@@ -10408,10 +10408,10 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 
 	t.Run("format context and stats remaining branches", func(t *testing.T) {
 		s := newTestStore(t)
-		if err := s.CreateSession("s-c", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-c", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-c", Type: "note", Title: "n", Content: "n", Project: "engram"}); err != nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-c", Type: "note", Title: "n", Content: "n", Project: "yiz-brain"}); err != nil {
 			t.Fatalf("add obs: %v", err)
 		}
 
@@ -10422,7 +10422,7 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 			}
 			return origQueryIt(db, query, args...)
 		}
-		if _, err := s.FormatContext("engram", "project"); err == nil {
+		if _, err := s.FormatContext("yiz-brain", "project"); err == nil {
 			t.Fatalf("expected format context observations error")
 		}
 
@@ -10440,7 +10440,7 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 			t.Fatalf("end session: %v", err)
 		}
 		s.hooks.queryIt = origQueryIt
-		ctx, err := s.FormatContext("engram", "project")
+		ctx, err := s.FormatContext("yiz-brain", "project")
 		if err != nil {
 			t.Fatalf("format context with summary: %v", err)
 		}
@@ -10474,7 +10474,7 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 			DROP TRIGGER IF EXISTS obs_fts_delete;
 			DROP TABLE IF EXISTS observations_fts;
 			DROP TABLE observations;
-			INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('s1', 'engram', '/tmp/engram');
+			INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('s1', 'yiz-brain', '/tmp/yiz-brain');
 			CREATE TABLE observations (
 				id INT,
 				session_id TEXT,
@@ -10494,7 +10494,7 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 				deleted_at TEXT
 			);
 			INSERT INTO observations (id, session_id, type, title, content, project, created_at, updated_at)
-			VALUES (1, 's1', 'bugfix', 'legacy', 'legacy row', 'engram', datetime('now'), datetime('now'));
+			VALUES (1, 's1', 'bugfix', 'legacy', 'legacy row', 'yiz-brain', datetime('now'), datetime('now'));
 		`); err != nil {
 			t.Fatalf("prepare legacy table: %v", err)
 		}
@@ -10509,7 +10509,7 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 					DROP TRIGGER IF EXISTS obs_fts_delete;
 					DROP TABLE IF EXISTS observations_fts;
 					DROP TABLE observations;
-					INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('s1', 'engram', '/tmp/engram');
+					INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('s1', 'yiz-brain', '/tmp/yiz-brain');
 					CREATE TABLE observations (
 						id INT,
 						session_id TEXT,
@@ -10529,7 +10529,7 @@ func TestStoreUncoveredBranchesPushToHundred(t *testing.T) {
 						deleted_at TEXT
 					);
 					INSERT INTO observations (id, session_id, type, title, content, project, created_at, updated_at)
-					VALUES (1, 's1', 'bugfix', 'legacy', 'legacy row', 'engram', datetime('now'), datetime('now'));
+					VALUES (1, 's1', 'bugfix', 'legacy', 'legacy row', 'yiz-brain', datetime('now'), datetime('now'));
 				`); err != nil {
 					t.Fatalf("prepare legacy schema: %v", err)
 				}
@@ -10586,7 +10586,7 @@ func TestCreateSessionRejectsBlankIDWithoutPersistence(t *testing.T) {
 	for _, id := range []string{"", " \t\n "} {
 		t.Run(fmt.Sprintf("%q", id), func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession(id, "engram", "/tmp/engram"); err == nil || !strings.Contains(err.Error(), "session id is required") {
+			if err := s.CreateSession(id, "yiz-brain", "/tmp/yiz-brain"); err == nil || !strings.Contains(err.Error(), "session id is required") {
 				t.Fatalf("CreateSession error = %v, want required-id error", err)
 			}
 			var sessions, mutations int
@@ -10608,8 +10608,8 @@ func TestSessionIdentityPreservesNonblankWhitespace(t *testing.T) {
 
 	t.Run("creation and journal", func(t *testing.T) {
 		s := newTestStore(t)
-		enrollTestProject(t, s, "engram")
-		if err := s.CreateSession(id, "engram", "/tmp/engram"); err != nil {
+		enrollTestProject(t, s, "yiz-brain")
+		if err := s.CreateSession(id, "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("CreateSession: %v", err)
 		}
 		session, err := s.GetSession(id)
@@ -10631,7 +10631,7 @@ func TestSessionIdentityPreservesNonblankWhitespace(t *testing.T) {
 
 	t.Run("import", func(t *testing.T) {
 		s := newTestStore(t)
-		if _, err := s.Import(&ExportData{Sessions: []Session{{ID: id, Project: "engram", Directory: "/tmp/engram"}}}); err != nil {
+		if _, err := s.Import(&ExportData{Sessions: []Session{{ID: id, Project: "yiz-brain", Directory: "/tmp/yiz-brain"}}}); err != nil {
 			t.Fatalf("Import: %v", err)
 		}
 		session, err := s.GetSession(id)
@@ -10642,7 +10642,7 @@ func TestSessionIdentityPreservesNonblankWhitespace(t *testing.T) {
 
 	t.Run("pulled mutation", func(t *testing.T) {
 		s := newTestStore(t)
-		payload := fmt.Sprintf(`{"id":%q,"project":"engram","directory":"/tmp/engram"}`, id)
+		payload := fmt.Sprintf(`{"id":%q,"project":"yiz-brain","directory":"/tmp/yiz-brain"}`, id)
 		if err := s.ApplyPulledMutation(DefaultSyncTargetKey, SyncMutation{Seq: 1, Entity: SyncEntitySession, EntityKey: id, Op: SyncOpUpsert, Payload: payload}); err != nil {
 			t.Fatalf("ApplyPulledMutation: %v", err)
 		}
@@ -10655,11 +10655,11 @@ func TestSessionIdentityPreservesNonblankWhitespace(t *testing.T) {
 
 func TestCreateSessionMutationUsesPersistedCanonicalData(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if err := s.CreateSession("canonical-session", "engram", "/canonical"); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if err := s.CreateSession("canonical-session", "yiz-brain", "/canonical"); err != nil {
 		t.Fatalf("initial CreateSession: %v", err)
 	}
-	if err := s.CreateSession("canonical-session", "ENGRAM", "/stale"); err != nil {
+	if err := s.CreateSession("canonical-session", "YIZ-BRAIN", "/stale"); err != nil {
 		t.Fatalf("idempotent CreateSession: %v", err)
 	}
 	var raw string
@@ -10670,7 +10670,7 @@ func TestCreateSessionMutationUsesPersistedCanonicalData(t *testing.T) {
 	if err := decodeSyncPayload([]byte(raw), &payload); err != nil {
 		t.Fatalf("decode mutation: %v", err)
 	}
-	if payload.Project != "engram" || payload.Directory != "/canonical" {
+	if payload.Project != "yiz-brain" || payload.Directory != "/canonical" {
 		t.Fatalf("mutation payload = %+v, want persisted canonical session", payload)
 	}
 }
@@ -10760,14 +10760,14 @@ func TestLocalSessionUpsertsCoalescePendingState(t *testing.T) {
 func TestPartialLocalSessionWaitsForDirectoryBeforeJournal(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("partial-session", "engram", " \t "); err != nil {
+	if err := s.CreateSession("partial-session", "yiz-brain", " \t "); err != nil {
 		t.Fatalf("create partial session: %v", err)
 	}
 	partial, err := s.GetSession("partial-session")
 	if err != nil || strings.TrimSpace(partial.Directory) != "" {
 		t.Fatalf("partial session = %+v, %v; want persisted blank directory", partial, err)
 	}
-	enrollTestProject(t, s, "engram")
+	enrollTestProject(t, s, "yiz-brain")
 	var mutations int
 	if err := s.DB().QueryRow(`SELECT COUNT(*) FROM sync_mutations WHERE entity = ? AND entity_key = ?`, SyncEntitySession, "partial-session").Scan(&mutations); err != nil {
 		t.Fatalf("count partial mutations: %v", err)
@@ -10776,10 +10776,10 @@ func TestPartialLocalSessionWaitsForDirectoryBeforeJournal(t *testing.T) {
 		t.Fatalf("partial session mutations = %d, want 0", mutations)
 	}
 
-	if err := s.CreateSession("partial-session", "engram", "/ready"); err != nil {
+	if err := s.CreateSession("partial-session", "yiz-brain", "/ready"); err != nil {
 		t.Fatalf("complete partial session: %v", err)
 	}
-	if err := s.StartSession("partial-session", "engram", "/ignored"); err != nil {
+	if err := s.StartSession("partial-session", "yiz-brain", "/ignored"); err != nil {
 		t.Fatalf("refresh completed session: %v", err)
 	}
 	if err := s.DB().QueryRow(`SELECT COUNT(*) FROM sync_mutations WHERE entity = ? AND entity_key = ? AND op = ? AND source = ? AND acked_at IS NULL`, SyncEntitySession, "partial-session", SyncOpUpsert, SyncSourceLocal).Scan(&mutations); err != nil {
@@ -10800,9 +10800,9 @@ func TestPartialLocalSessionWaitsForDirectoryBeforeJournal(t *testing.T) {
 
 func TestStartSessionCreatesAndIdempotentlyStartsActiveSession(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
+	enrollTestProject(t, s, "yiz-brain")
 
-	if err := s.StartSession("strict-active", "engram", "/original"); err != nil {
+	if err := s.StartSession("strict-active", "yiz-brain", "/original"); err != nil {
 		t.Fatalf("initial StartSession: %v", err)
 	}
 	if err := s.StartSession("strict-active", "other", "/replacement"); err != nil {
@@ -10813,7 +10813,7 @@ func TestStartSessionCreatesAndIdempotentlyStartsActiveSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get session: %v", err)
 	}
-	if session.Project != "engram" || session.Directory != "/original" || session.EndedAt != nil {
+	if session.Project != "yiz-brain" || session.Directory != "/original" || session.EndedAt != nil {
 		t.Fatalf("active session = %+v, want original active session", session)
 	}
 	var mutations int
@@ -10851,7 +10851,7 @@ func TestStartSessionAdoptsLegacyUnownedProject(t *testing.T) {
 
 func TestStartSessionRejectsEndedSessionWithoutMutation(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("strict-ended", "engram", "/original"); err != nil {
+	if err := s.CreateSession("strict-ended", "yiz-brain", "/original"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if err := s.EndSession("strict-ended", "completed"); err != nil {
@@ -10889,8 +10889,8 @@ func TestStartSessionRejectsEndedSessionWithoutMutation(t *testing.T) {
 func TestImportRejectsBlankSessionIDAtomically(t *testing.T) {
 	s := newTestStore(t)
 	data := &ExportData{Sessions: []Session{
-		{ID: "valid-import", Project: "engram", Directory: "/tmp/engram"},
-		{ID: " \t", Project: "engram", Directory: "/tmp/engram"},
+		{ID: "valid-import", Project: "yiz-brain", Directory: "/tmp/yiz-brain"},
+		{ID: " \t", Project: "yiz-brain", Directory: "/tmp/yiz-brain"},
 	}}
 	if _, err := s.Import(data); err == nil || !strings.Contains(err.Error(), "session id is required") {
 		t.Fatalf("Import error = %v, want required-id error", err)
@@ -10906,7 +10906,7 @@ func TestImportRejectsBlankSessionIDAtomically(t *testing.T) {
 
 func TestEndSessionRejectsRawBlankIDWithoutMutation(t *testing.T) {
 	s := newTestStore(t)
-	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, summary) VALUES ('', 'engram', '/tmp', 'before')`); err != nil {
+	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, summary) VALUES ('', 'yiz-brain', '/tmp', 'before')`); err != nil {
 		t.Fatalf("seed corrupt session: %v", err)
 	}
 	if err := s.EndSession("", "after"); !errors.Is(err, ErrSessionIDRequired) {
@@ -10952,7 +10952,7 @@ func TestDeleteSessionRejectsRawBlankIDsWithoutMutation(t *testing.T) {
 func TestEnqueueSessionMutationRejectsBlankKeyAndRollsBack(t *testing.T) {
 	s := newTestStore(t)
 	err := s.withTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('prior-write', 'engram', '/tmp')`); err != nil {
+		if _, err := tx.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('prior-write', 'yiz-brain', '/tmp')`); err != nil {
 			return err
 		}
 		return s.enqueueSyncMutationTx(tx, SyncEntitySession, "", SyncOpUpsert, syncSessionPayload{})
@@ -10977,7 +10977,7 @@ func TestInboundSessionDirectoryAdmissionRejectsInvalidValues(t *testing.T) {
 	}{
 		// A blank string or omitted directory is admitted as an inert partial
 		// session; see TestCloudPulledMutationAcceptsBlankOrMissingDirectory.
-		{name: "pulled mutation with null directory", id: "null-directory", payload: `{"id":"null-directory","project":"engram","directory":null}`},
+		{name: "pulled mutation with null directory", id: "null-directory", payload: `{"id":"null-directory","project":"yiz-brain","directory":null}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
@@ -11001,9 +11001,9 @@ func TestApplyPulledSessionMutationSkipsInvalidIdentityWithEvidence(t *testing.T
 		entity  string
 		payload string
 	}{
-		{name: "both IDs empty", entity: " ", payload: `{"id":"","project":"engram","directory":"/remote"}`},
-		{name: "empty entity key", entity: " ", payload: `{"id":"remote","project":"engram","directory":"/remote"}`},
-		{name: "mismatched identity", entity: "other", payload: `{"id":"remote","project":"engram","directory":"/remote"}`},
+		{name: "both IDs empty", entity: " ", payload: `{"id":"","project":"yiz-brain","directory":"/remote"}`},
+		{name: "empty entity key", entity: " ", payload: `{"id":"remote","project":"yiz-brain","directory":"/remote"}`},
+		{name: "mismatched identity", entity: "other", payload: `{"id":"remote","project":"yiz-brain","directory":"/remote"}`},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -11036,8 +11036,8 @@ func TestApplyPulledSessionMutationSkipsInvalidIdentityWithEvidence(t *testing.T
 
 func TestApplyPulledSessionInvalidIdentityDoesNotBlockLaterMutations(t *testing.T) {
 	s := newTestStore(t)
-	invalid := SyncMutation{Seq: 1, Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/bad"}`}
-	valid := SyncMutation{Seq: 2, Entity: SyncEntitySession, EntityKey: "opaque id", Op: SyncOpUpsert, Payload: `{"id":"opaque id","project":"engram","directory":"/good"}`}
+	invalid := SyncMutation{Seq: 1, Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/bad"}`}
+	valid := SyncMutation{Seq: 2, Entity: SyncEntitySession, EntityKey: "opaque id", Op: SyncOpUpsert, Payload: `{"id":"opaque id","project":"yiz-brain","directory":"/good"}`}
 	for _, mutation := range []SyncMutation{invalid, valid} {
 		if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
 			t.Fatalf("ApplyPulledMutation seq=%d: %v", mutation.Seq, err)
@@ -11054,7 +11054,7 @@ func TestApplyPulledSessionInvalidIdentityDoesNotBlockLaterMutations(t *testing.
 func TestPulledObservationIdentityInvalidQuarantinesDirectPull(t *testing.T) {
 	s := newTestStore(t)
 	const sessionID = "observation-quarantine-parent"
-	if err := s.CreateSession(sessionID, "engram", "/tmp/observation-quarantine"); err != nil {
+	if err := s.CreateSession(sessionID, "yiz-brain", "/tmp/observation-quarantine"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 
@@ -11064,14 +11064,14 @@ func TestPulledObservationIdentityInvalidQuarantinesDirectPull(t *testing.T) {
 		EntityKey: "observation-mutation-id",
 		Op:        SyncOpUpsert,
 		Payload:   `{"sync_id":"observation-payload-id","session_id":"observation-quarantine-parent","type":"decision","title":"invalid identity","content":"must be retained as evidence","project":"payload-project","scope":"project"}`,
-		Project:   " Engram ",
+		Project:   " Yiz-brain ",
 	}
 	valid := SyncMutation{
 		Seq:       2,
 		Entity:    SyncEntityObservation,
 		EntityKey: "observation-valid-id",
 		Op:        SyncOpUpsert,
-		Payload:   `{"sync_id":"observation-valid-id","session_id":"observation-quarantine-parent","type":"decision","title":"valid identity","content":"must apply after the invalid mutation","project":"engram","scope":"project"}`,
+		Payload:   `{"sync_id":"observation-valid-id","session_id":"observation-quarantine-parent","type":"decision","title":"valid identity","content":"must apply after the invalid mutation","project":"yiz-brain","scope":"project"}`,
 	}
 	for _, mutation := range []SyncMutation{invalid, valid} {
 		if err := s.ApplyPulledMutation(DefaultSyncTargetKey, mutation); err != nil {
@@ -11101,7 +11101,7 @@ func TestPulledObservationIdentityInvalidQuarantinesDirectPull(t *testing.T) {
 	if payload != invalid.Payload || targetKey != DefaultSyncTargetKey || remoteSeq != invalid.Seq || entityKey != invalid.EntityKey || op != invalid.Op {
 		t.Fatalf("observation evidence coordinates = payload=%q target=%q seq=%d entity_key=%q op=%q", payload, targetKey, remoteSeq, entityKey, op)
 	}
-	if reasonCode != SyncObservationIdentityInvalidReasonCode || project != "engram" || scopeClass != "scoped" || applyStatus != "dead" {
+	if reasonCode != SyncObservationIdentityInvalidReasonCode || project != "yiz-brain" || scopeClass != "scoped" || applyStatus != "dead" {
 		t.Fatalf("observation evidence metadata = reason=%q project=%q scope=%q status=%q", reasonCode, project, scopeClass, applyStatus)
 	}
 	state, err := s.GetSyncState(DefaultSyncTargetKey)
@@ -11113,14 +11113,14 @@ func TestPulledObservationIdentityInvalidQuarantinesDirectPull(t *testing.T) {
 func TestApplyPulledChunkObservationIdentityInvalidQuarantinesAndContinues(t *testing.T) {
 	s := newTestStore(t)
 	const sessionID = "observation-chunk-parent"
-	if err := s.CreateSession(sessionID, "engram", "/tmp/observation-chunk"); err != nil {
+	if err := s.CreateSession(sessionID, "yiz-brain", "/tmp/observation-chunk"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 
-	invalidA := SyncMutation{Entity: SyncEntityObservation, EntityKey: "shared-mutation-id", Op: SyncOpUpsert, Payload: `{"sync_id":"payload-id-a","session_id":"observation-chunk-parent","type":"decision","title":"invalid A","content":"first discarded payload","project":"engram","scope":"project"}`}
-	invalidB := SyncMutation{Entity: SyncEntityObservation, EntityKey: "shared-mutation-id", Op: SyncOpUpsert, Payload: `{"sync_id":"payload-id-b","session_id":"observation-chunk-parent","type":"decision","title":"invalid B","content":"second discarded payload","project":"engram","scope":"project"}`}
-	firstValid := SyncMutation{Entity: SyncEntityObservation, EntityKey: "chunk-valid-one", Op: SyncOpUpsert, Payload: `{"sync_id":"chunk-valid-one","session_id":"observation-chunk-parent","type":"decision","title":"valid one","content":"applies after malformed observations","project":"engram","scope":"project"}`}
-	secondValid := SyncMutation{Entity: SyncEntityObservation, EntityKey: "chunk-valid-two", Op: SyncOpUpsert, Payload: `{"sync_id":"chunk-valid-two","session_id":"observation-chunk-parent","type":"decision","title":"valid two","content":"applies after redelivery","project":"engram","scope":"project"}`}
+	invalidA := SyncMutation{Entity: SyncEntityObservation, EntityKey: "shared-mutation-id", Op: SyncOpUpsert, Payload: `{"sync_id":"payload-id-a","session_id":"observation-chunk-parent","type":"decision","title":"invalid A","content":"first discarded payload","project":"yiz-brain","scope":"project"}`}
+	invalidB := SyncMutation{Entity: SyncEntityObservation, EntityKey: "shared-mutation-id", Op: SyncOpUpsert, Payload: `{"sync_id":"payload-id-b","session_id":"observation-chunk-parent","type":"decision","title":"invalid B","content":"second discarded payload","project":"yiz-brain","scope":"project"}`}
+	firstValid := SyncMutation{Entity: SyncEntityObservation, EntityKey: "chunk-valid-one", Op: SyncOpUpsert, Payload: `{"sync_id":"chunk-valid-one","session_id":"observation-chunk-parent","type":"decision","title":"valid one","content":"applies after malformed observations","project":"yiz-brain","scope":"project"}`}
+	secondValid := SyncMutation{Entity: SyncEntityObservation, EntityKey: "chunk-valid-two", Op: SyncOpUpsert, Payload: `{"sync_id":"chunk-valid-two","session_id":"observation-chunk-parent","type":"decision","title":"valid two","content":"applies after redelivery","project":"yiz-brain","scope":"project"}`}
 
 	if err := s.ApplyPulledChunk(DefaultSyncTargetKey, "observation-identity-one", []SyncMutation{invalidA, invalidB, firstValid}); err != nil {
 		t.Fatalf("ApplyPulledChunk first delivery: %v", err)
@@ -11148,7 +11148,7 @@ func TestApplyPulledChunkObservationIdentityInvalidQuarantinesAndContinues(t *te
 }
 
 func TestApplyPulledChunkObservationFailuresRemainClosed(t *testing.T) {
-	valid := SyncMutation{Entity: SyncEntityObservation, EntityKey: "closed-valid", Op: SyncOpUpsert, Payload: `{"sync_id":"closed-valid","session_id":"closed-parent","type":"decision","title":"valid","content":"must roll back","project":"engram","scope":"project"}`}
+	valid := SyncMutation{Entity: SyncEntityObservation, EntityKey: "closed-valid", Op: SyncOpUpsert, Payload: `{"sync_id":"closed-valid","session_id":"closed-parent","type":"decision","title":"valid","content":"must roll back","project":"yiz-brain","scope":"project"}`}
 	injectedForeignKeyErr := errors.New("injected foreign-key failure")
 	tests := []struct {
 		name    string
@@ -11159,11 +11159,11 @@ func TestApplyPulledChunkObservationFailuresRemainClosed(t *testing.T) {
 		{name: "decode error", bad: SyncMutation{Entity: SyncEntityObservation, EntityKey: "decode-invalid", Op: SyncOpUpsert, Payload: "not JSON"}},
 		{
 			name:    "injected foreign key error",
-			bad:     SyncMutation{Entity: SyncEntityObservation, EntityKey: "injected-fk", Op: SyncOpUpsert, Payload: `{"sync_id":"injected-fk","session_id":"injected-fk-parent","type":"decision","title":"injected FK","content":"must not quarantine","project":"engram","scope":"project"}`},
+			bad:     SyncMutation{Entity: SyncEntityObservation, EntityKey: "injected-fk", Op: SyncOpUpsert, Payload: `{"sync_id":"injected-fk","session_id":"injected-fk-parent","type":"decision","title":"injected FK","content":"must not quarantine","project":"yiz-brain","scope":"project"}`},
 			wantErr: injectedForeignKeyErr,
 			setup: func(t *testing.T, s *Store) {
 				t.Helper()
-				if err := s.CreateSession("injected-fk-parent", "engram", "/tmp/injected-fk-parent"); err != nil {
+				if err := s.CreateSession("injected-fk-parent", "yiz-brain", "/tmp/injected-fk-parent"); err != nil {
 					t.Fatalf("create observation parent: %v", err)
 				}
 				originalExec := s.hooks.exec
@@ -11220,8 +11220,8 @@ func TestPulledSessionDeadLetterKeepsDistinctMutationsWithEqualSequence(t *testi
 		t.Run(fmt.Sprintf("seq_%d", seq), func(t *testing.T) {
 			s := newTestStore(t)
 			mutations := []SyncMutation{
-				{Seq: seq, Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/first"}`},
-				{Seq: seq, Entity: SyncEntitySession, EntityKey: "\t", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/second"}`},
+				{Seq: seq, Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/first"}`},
+				{Seq: seq, Entity: SyncEntitySession, EntityKey: "\t", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/second"}`},
 			}
 			if err := s.withTx(func(tx *sql.Tx) error {
 				for _, mutation := range mutations {
@@ -11251,7 +11251,7 @@ func TestPulledSessionDeadLetterKeepsDistinctMutationsWithEqualSequence(t *testi
 				}
 			}
 
-			evidence, err := s.ListQuarantinedPulledSessionEvidence("engram")
+			evidence, err := s.ListQuarantinedPulledSessionEvidence("yiz-brain")
 			if err != nil {
 				t.Fatalf("ListQuarantinedPulledSessionEvidence: %v", err)
 			}
@@ -11272,9 +11272,9 @@ func TestPulledSessionDeadLetterKeepsDistinctMutationsWithEqualSequence(t *testi
 // remote data was actually discarded.
 func TestPulledSessionDeadLetterIsIdempotentAcrossRedelivery(t *testing.T) {
 	s := newTestStore(t)
-	invalid := SyncMutation{Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/bad"}`}
-	first := SyncMutation{Entity: SyncEntitySession, EntityKey: "first", Op: SyncOpUpsert, Payload: `{"id":"first","project":"engram","directory":"/first"}`}
-	second := SyncMutation{Entity: SyncEntitySession, EntityKey: "second", Op: SyncOpUpsert, Payload: `{"id":"second","project":"engram","directory":"/second"}`}
+	invalid := SyncMutation{Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/bad"}`}
+	first := SyncMutation{Entity: SyncEntitySession, EntityKey: "first", Op: SyncOpUpsert, Payload: `{"id":"first","project":"yiz-brain","directory":"/first"}`}
+	second := SyncMutation{Entity: SyncEntitySession, EntityKey: "second", Op: SyncOpUpsert, Payload: `{"id":"second","project":"yiz-brain","directory":"/second"}`}
 
 	if err := s.ApplyPulledChunk(DefaultSyncTargetKey, "chunk-one", []SyncMutation{invalid, first}); err != nil {
 		t.Fatalf("ApplyPulledChunk chunk-one: %v", err)
@@ -11306,13 +11306,13 @@ func TestPulledSessionDeadLetterIsIdempotentAcrossRedelivery(t *testing.T) {
 func TestApplyPulledChunkRetainsEveryInvalidSessionInOneChunk(t *testing.T) {
 	s := newTestStore(t)
 	mutations := []SyncMutation{
-		{Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/a"}`},
-		{Entity: SyncEntitySession, EntityKey: "\t", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/b"}`},
+		{Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/a"}`},
+		{Entity: SyncEntitySession, EntityKey: "\t", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/b"}`},
 	}
 	if err := s.ApplyPulledChunk(DefaultSyncTargetKey, "two-invalid-sessions", mutations); err != nil {
 		t.Fatalf("ApplyPulledChunk: %v", err)
 	}
-	evidence, err := s.ListQuarantinedPulledSessionEvidence("engram")
+	evidence, err := s.ListQuarantinedPulledSessionEvidence("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListQuarantinedPulledSessionEvidence: %v", err)
 	}
@@ -11325,8 +11325,8 @@ func TestApplyPulledChunkRetainsEveryInvalidSessionInOneChunk(t *testing.T) {
 }
 
 func TestApplyPulledChunkSkipsInvalidSessionButMalformedPayloadFailsClosed(t *testing.T) {
-	valid := SyncMutation{Entity: SyncEntitySession, EntityKey: "valid", Op: SyncOpUpsert, Payload: `{"id":"valid","project":"engram","directory":"/good"}`}
-	invalid := SyncMutation{Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/bad"}`}
+	valid := SyncMutation{Entity: SyncEntitySession, EntityKey: "valid", Op: SyncOpUpsert, Payload: `{"id":"valid","project":"yiz-brain","directory":"/good"}`}
+	invalid := SyncMutation{Entity: SyncEntitySession, EntityKey: " ", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/bad"}`}
 	t.Run("skip and continue atomically", func(t *testing.T) {
 		s := newTestStore(t)
 		if err := s.ApplyPulledChunk(DefaultSyncTargetKey, "invalid-session", []SyncMutation{invalid, valid}); err != nil {
@@ -11365,7 +11365,7 @@ func TestApplyPulledLegacySessionMutationUsesEntityKeyForMissingPayloadID(t *tes
 		Entity:    SyncEntitySession,
 		EntityKey: id,
 		Op:        SyncOpUpsert,
-		Payload:   `{"project":"engram","directory":"/remote"}`,
+		Payload:   `{"project":"yiz-brain","directory":"/remote"}`,
 	}); err != nil {
 		t.Fatalf("ApplyPulledMutation: %v", err)
 	}
@@ -11382,7 +11382,7 @@ func TestApplyPulledSessionMutationDoesNotNormalizeOpaqueIdentity(t *testing.T) 
 		Entity:    SyncEntitySession,
 		EntityKey: " session ",
 		Op:        SyncOpUpsert,
-		Payload:   `{"id":"session","project":"engram","directory":"/tmp/engram"}`,
+		Payload:   `{"id":"session","project":"yiz-brain","directory":"/tmp/yiz-brain"}`,
 	})
 	if err != nil {
 		t.Fatalf("ApplyPulledMutation: %v", err)
@@ -11394,14 +11394,14 @@ func TestApplyPulledSessionMutationDoesNotNormalizeOpaqueIdentity(t *testing.T) 
 
 func TestBackfillSkipsInvalidSourceAndBackfillsValidSession(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('', 'engram', '/tmp/engram')`); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('', 'yiz-brain', '/tmp/yiz-brain')`); err != nil {
 		t.Fatalf("seed invalid session: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'engram', '/tmp/engram')`); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'yiz-brain', '/tmp/yiz-brain')`); err != nil {
 		t.Fatalf("seed valid session: %v", err)
 	}
-	err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "engram") })
+	err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "yiz-brain") })
 	if err != nil {
 		t.Fatalf("backfill: %v", err)
 	}
@@ -11491,17 +11491,17 @@ func TestProjectNeedsBackfillIgnoresBlankSessions(t *testing.T) {
 	for _, tc := range blankSessionIDCases {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, 'engram', '/tmp')`, tc.id); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, 'yiz-brain', '/tmp')`, tc.id); err != nil {
 				t.Fatalf("seed blank session: %v", err)
 			}
-			if err := s.EnrollProject("engram"); err != nil {
+			if err := s.EnrollProject("yiz-brain"); err != nil {
 				t.Fatalf("EnrollProject: %v", err)
 			}
-			needs, err := s.projectNeedsBackfill("engram")
+			needs, err := s.projectNeedsBackfill("yiz-brain")
 			if err != nil || needs {
 				t.Fatalf("blank-only projectNeedsBackfill = %v, %v", needs, err)
 			}
-			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid', 'engram', '/tmp')`); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid', 'yiz-brain', '/tmp')`); err != nil {
 				t.Fatalf("seed valid session: %v", err)
 			}
 			if err := s.repairEnrolledProjectSyncMutations(); err != nil {
@@ -11527,14 +11527,14 @@ func TestBackfillSessionSyncMutationsSkipsBlankSourceRows(t *testing.T) {
 	for _, tc := range blankSessionIDCases {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			enrollTestProject(t, s, "engram")
-			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, 'engram', '/tmp/blank')`, tc.id); err != nil {
+			enrollTestProject(t, s, "yiz-brain")
+			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, 'yiz-brain', '/tmp/blank')`, tc.id); err != nil {
 				t.Fatalf("seed blank session: %v", err)
 			}
-			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'engram', '/tmp/valid')`); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'yiz-brain', '/tmp/valid')`); err != nil {
 				t.Fatalf("seed valid session: %v", err)
 			}
-			if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "engram") }); err != nil {
+			if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "yiz-brain") }); err != nil {
 				t.Fatalf("backfill: %v", err)
 			}
 			var valid, blank int
@@ -11558,13 +11558,13 @@ func TestListInvalidSessionIdentityEvidenceDetectsEveryBlankSourceRow(t *testing
 	for _, tc := range blankSessionIDCases {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, 'engram', '/tmp/blank')`, tc.id); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, 'yiz-brain', '/tmp/blank')`, tc.id); err != nil {
 				t.Fatalf("seed blank session: %v", err)
 			}
-			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'engram', '/tmp/valid')`); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'yiz-brain', '/tmp/valid')`); err != nil {
 				t.Fatalf("seed valid session: %v", err)
 			}
-			evidence, err := s.ListInvalidSessionIdentityEvidence("engram")
+			evidence, err := s.ListInvalidSessionIdentityEvidence("yiz-brain")
 			if err != nil {
 				t.Fatalf("ListInvalidSessionIdentityEvidence: %v", err)
 			}
@@ -11577,19 +11577,19 @@ func TestListInvalidSessionIdentityEvidenceDetectsEveryBlankSourceRow(t *testing
 
 func TestBackfillSessionSyncMutationsBackfillsProjectOwnedBlankDirectory(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
+	enrollTestProject(t, s, "yiz-brain")
 
 	// 1. Shared session with blank directory - should NOT be backfilled.
-	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, ownership_mode) VALUES ('shared-blank', 'engram', '', 'shared')`); err != nil {
+	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, ownership_mode) VALUES ('shared-blank', 'yiz-brain', '', 'shared')`); err != nil {
 		t.Fatalf("seed shared blank session: %v", err)
 	}
 
 	// 2. Project-owned session with blank directory - SHOULD be backfilled.
-	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, ownership_mode) VALUES ('po-blank', 'engram', '', 'project_owned')`); err != nil {
+	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, ownership_mode) VALUES ('po-blank', 'yiz-brain', '', 'project_owned')`); err != nil {
 		t.Fatalf("seed po blank session: %v", err)
 	}
 
-	needs, err := s.projectNeedsBackfill("engram")
+	needs, err := s.projectNeedsBackfill("yiz-brain")
 	if err != nil {
 		t.Fatalf("projectNeedsBackfill: %v", err)
 	}
@@ -11603,21 +11603,21 @@ func TestBackfillSessionSyncMutationsBackfillsProjectOwnedBlankDirectory(t *test
 	}
 	found := false
 	for _, p := range projects {
-		if p == "engram" {
+		if p == "yiz-brain" {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Fatalf("enrolledProjectsNeedingBackfill didn't include engram: %v", projects)
+		t.Fatalf("enrolledProjectsNeedingBackfill didn't include yiz-brain: %v", projects)
 	}
 	// A concrete session must not mask exclusion of the blank-directory row
 	// from discovery. Add it only after checking discovery with po-blank alone.
-	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, ownership_mode) VALUES ('po-dir', 'engram', '/tmp/dir', 'project_owned')`); err != nil {
+	if _, err := s.DB().Exec(`INSERT INTO sessions (id, project, directory, ownership_mode) VALUES ('po-dir', 'yiz-brain', '/tmp/dir', 'project_owned')`); err != nil {
 		t.Fatalf("seed po dir session: %v", err)
 	}
 
-	if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "engram") }); err != nil {
+	if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "yiz-brain") }); err != nil {
 		t.Fatalf("backfill: %v", err)
 	}
 
@@ -11648,12 +11648,12 @@ func TestBackfillSessionSyncMutationsBackfillsProjectOwnedBlankDirectory(t *test
 		if key == "po-dir" {
 			wantDirectory = "/tmp/dir"
 		}
-		if op != SyncOpUpsert || source != SyncSourceLocal || payload.ID != key || payload.Project != "engram" || payload.OwnershipMode != SessionOwnershipProjectOwned || payload.Directory != wantDirectory {
+		if op != SyncOpUpsert || source != SyncSourceLocal || payload.ID != key || payload.Project != "yiz-brain" || payload.OwnershipMode != SessionOwnershipProjectOwned || payload.Directory != wantDirectory {
 			t.Fatalf("backfill mutation %s/%s = %+v", op, source, payload)
 		}
 	}
 	before := isolatedSnapshot(t, s)
-	if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "engram") }); err != nil {
+	if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "yiz-brain") }); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(before, isolatedSnapshot(t, s)) {
@@ -11671,12 +11671,12 @@ func TestBackfillSessionSyncMutationsBackfillsProjectOwnedBlankDirectory(t *test
 		}
 		return originalExec(db, query, args...)
 	}
-	err = s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "engram") })
+	err = s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "yiz-brain") })
 	s.hooks.exec = originalExec
 	if !errors.Is(err, injected) || !reflect.DeepEqual(before, isolatedSnapshot(t, s)) {
 		t.Fatalf("failed backfill did not roll back: %v", err)
 	}
-	if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "engram") }); err != nil {
+	if err := s.withTx(func(tx *sql.Tx) error { return s.backfillSessionSyncMutationsTx(tx, "yiz-brain") }); err != nil {
 		t.Fatalf("retry backfill: %v", err)
 	}
 	var retried int
@@ -11692,11 +11692,11 @@ func TestSessionIdentityPreservesWhitespacePaddedIdentities(t *testing.T) {
 	for _, id := range []string{"\tsession", "session\n", " \r session \v ", " session "} {
 		t.Run(fmt.Sprintf("%q", id), func(t *testing.T) {
 			s := newTestStore(t)
-			enrollTestProject(t, s, "engram")
-			if err := s.CreateSession(id, "engram", "/tmp"); err != nil {
+			enrollTestProject(t, s, "yiz-brain")
+			if err := s.CreateSession(id, "yiz-brain", "/tmp"); err != nil {
 				t.Fatalf("CreateSession: %v", err)
 			}
-			evidence, err := s.ListInvalidSessionIdentityEvidence("engram")
+			evidence, err := s.ListInvalidSessionIdentityEvidence("yiz-brain")
 			if err != nil || len(evidence) != 0 {
 				t.Fatalf("evidence=%+v, err=%v; want no invalid identity", evidence, err)
 			}
@@ -11722,13 +11722,13 @@ func TestNewAllowsEnrolledInvalidSessionIdentityForDiagnostics(t *testing.T) {
 		t.Fatalf("close initialized store: %v", err)
 	}
 
-	db, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	db, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open raw database: %v", err)
 	}
-	if _, err := db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('', 'engram', '/tmp/engram');
-		INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'engram', '/tmp/engram');
-		INSERT INTO sync_enrolled_projects (project) VALUES ('engram');`); err != nil {
+	if _, err := db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('', 'yiz-brain', '/tmp/yiz-brain');
+		INSERT INTO sessions (id, project, directory) VALUES ('valid-session', 'yiz-brain', '/tmp/yiz-brain');
+		INSERT INTO sync_enrolled_projects (project) VALUES ('yiz-brain');`); err != nil {
 		_ = db.Close()
 		t.Fatalf("seed enrolled corrupt store: %v", err)
 	}
@@ -11741,7 +11741,7 @@ func TestNewAllowsEnrolledInvalidSessionIdentityForDiagnostics(t *testing.T) {
 		t.Fatalf("Store.New must allow diagnostics for corrupt enrolled store: %v", err)
 	}
 	t.Cleanup(func() { _ = s.Close() })
-	evidence, err := s.ListInvalidSessionIdentityEvidence("engram")
+	evidence, err := s.ListInvalidSessionIdentityEvidence("yiz-brain")
 	if err != nil || len(evidence) != 1 {
 		t.Fatalf("ListInvalidSessionIdentityEvidence = %+v, %v", evidence, err)
 	}
@@ -11872,7 +11872,7 @@ func TestEnrollProjectBasic(t *testing.T) {
 	s := newTestStore(t)
 
 	// Enroll a project.
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 
@@ -11884,15 +11884,15 @@ func TestEnrollProjectBasic(t *testing.T) {
 	if len(projects) != 1 {
 		t.Fatalf("expected 1 enrolled project, got %d", len(projects))
 	}
-	if projects[0].Project != "engram" {
-		t.Fatalf("expected project 'engram', got %q", projects[0].Project)
+	if projects[0].Project != "yiz-brain" {
+		t.Fatalf("expected project 'yiz-brain', got %q", projects[0].Project)
 	}
 	if projects[0].EnrolledAt == "" {
 		t.Fatal("expected enrolled_at to be set")
 	}
 
 	// Verify IsProjectEnrolled returns true.
-	enrolled, err := s.IsProjectEnrolled("engram")
+	enrolled, err := s.IsProjectEnrolled("yiz-brain")
 	if err != nil {
 		t.Fatalf("is project enrolled: %v", err)
 	}
@@ -11905,10 +11905,10 @@ func TestEnrollProjectIdempotent(t *testing.T) {
 	s := newTestStore(t)
 
 	// Enroll twice — should not error.
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("first enroll: %v", err)
 	}
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("second enroll (idempotent): %v", err)
 	}
 
@@ -11925,7 +11925,7 @@ func TestEnrollProjectIdempotent(t *testing.T) {
 func TestEnrollAndLookupProjectNormalization(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.EnrollProject("  ENGRAM__CORE  "); err != nil {
+	if err := s.EnrollProject("  YIZ_BRAIN__CORE  "); err != nil {
 		t.Fatalf("enroll normalized project: %v", err)
 	}
 
@@ -11933,11 +11933,11 @@ func TestEnrollAndLookupProjectNormalization(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list enrolled: %v", err)
 	}
-	if len(projects) != 1 || projects[0].Project != "engram_core" {
-		t.Fatalf("expected canonical enrolled project engram_core, got %+v", projects)
+	if len(projects) != 1 || projects[0].Project != "yiz_brain_core" {
+		t.Fatalf("expected canonical enrolled project yiz_brain_core, got %+v", projects)
 	}
 
-	enrolled, err := s.IsProjectEnrolled("engram__core")
+	enrolled, err := s.IsProjectEnrolled("yiz_brain__core")
 	if err != nil {
 		t.Fatalf("is enrolled: %v", err)
 	}
@@ -11945,10 +11945,10 @@ func TestEnrollAndLookupProjectNormalization(t *testing.T) {
 		t.Fatal("expected normalized enrollment lookup to succeed")
 	}
 
-	if err := s.UnenrollProject("ENGRAM__CORE"); err != nil {
+	if err := s.UnenrollProject("YIZ_BRAIN__CORE"); err != nil {
 		t.Fatalf("unenroll normalized project: %v", err)
 	}
-	enrolled, err = s.IsProjectEnrolled("engram_core")
+	enrolled, err = s.IsProjectEnrolled("yiz_brain_core")
 	if err != nil {
 		t.Fatalf("is enrolled after unenroll: %v", err)
 	}
@@ -12399,7 +12399,7 @@ func TestEnrollProjectBackfillsPromptDeleteTombstonesWithDerivedProject(t *testi
 
 func TestEnsureRepairsSoftDeletedObservationDeleteMutationsForEnrolledProjects(t *testing.T) {
 	dataDir := t.TempDir()
-	dbPath := filepath.Join(dataDir, "engram.db")
+	dbPath := filepath.Join(dataDir, "yiz-brain.db")
 
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -12515,7 +12515,7 @@ func TestEnsureRepairsSoftDeletedObservationDeleteMutationsForEnrolledProjects(t
 
 func TestStoreNewDefersRepairUntilSynchronization(t *testing.T) {
 	dataDir := t.TempDir()
-	dbPath := filepath.Join(dataDir, "engram.db")
+	dbPath := filepath.Join(dataDir, "yiz-brain.db")
 
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -12678,17 +12678,17 @@ func TestEnrollProjectEmptyNameReturnsError(t *testing.T) {
 func TestUnenrollProjectBasic(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll: %v", err)
 	}
 
 	// Unenroll.
-	if err := s.UnenrollProject("engram"); err != nil {
+	if err := s.UnenrollProject("yiz-brain"); err != nil {
 		t.Fatalf("unenroll: %v", err)
 	}
 
 	// Should be gone.
-	enrolled, err := s.IsProjectEnrolled("engram")
+	enrolled, err := s.IsProjectEnrolled("yiz-brain")
 	if err != nil {
 		t.Fatalf("is enrolled after unenroll: %v", err)
 	}
@@ -13508,13 +13508,13 @@ func TestNormalizeProjectFunction(t *testing.T) {
 		wantName    string
 		wantWarning bool
 	}{
-		{"engram", "engram", false},
-		{"Engram", "engram", true},
-		{"ENGRAM", "engram", true},
-		{"  engram  ", "engram", true},
-		{"Engram-Memory", "engram-memory", true},
-		{"engram--memory", "engram-memory", true},
-		{"engram__memory", "engram_memory", true},
+		{"yiz-brain", "yiz-brain", false},
+		{"Yiz-brain", "yiz-brain", true},
+		{"YIZ-BRAIN", "yiz-brain", true},
+		{"  yiz-brain  ", "yiz-brain", true},
+		{"Yiz-brain-Memory", "yiz-brain-memory", true},
+		{"yiz-brain--memory", "yiz-brain-memory", true},
+		{"yiz_brain__memory", "yiz_brain_memory", true},
 		{"", "", false},
 		{"already-lower", "already-lower", false},
 	}
@@ -13538,7 +13538,7 @@ func TestNormalizeProjectFunction(t *testing.T) {
 func TestAddObservationNormalizesProject(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -13548,7 +13548,7 @@ func TestAddObservationNormalizesProject(t *testing.T) {
 		Type:      "decision",
 		Title:     "Normalize test",
 		Content:   "This should be stored under lowercase project",
-		Project:   "Engram",
+		Project:   "Yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -13561,18 +13561,18 @@ func TestAddObservationNormalizesProject(t *testing.T) {
 	}
 
 	// Stored project should be normalized to lowercase
-	if obs.Project == nil || *obs.Project != "engram" {
+	if obs.Project == nil || *obs.Project != "yiz-brain" {
 		got := "<nil>"
 		if obs.Project != nil {
 			got = *obs.Project
 		}
-		t.Errorf("stored project = %q, want \"engram\"", got)
+		t.Errorf("stored project = %q, want \"yiz-brain\"", got)
 	}
 }
 
 func TestMigrateCreatesLowercaseObservationProjectIndex(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-project-index", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-project-index", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -13581,13 +13581,13 @@ func TestMigrateCreatesLowercaseObservationProjectIndex(t *testing.T) {
 		Type:      "decision",
 		Title:     "Legacy project index fixture",
 		Content:   "exercise the lowercase project expression",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
-	if _, err := s.DB().Exec(`UPDATE observations SET project = 'EnGrAm' WHERE id = ?`, id); err != nil {
+	if _, err := s.DB().Exec(`UPDATE observations SET project = 'YiZ-BrAiN' WHERE id = ?`, id); err != nil {
 		t.Fatalf("seed legacy mixed-case project: %v", err)
 	}
 
@@ -13608,14 +13608,14 @@ func TestMigrateCreatesLowercaseObservationProjectIndex(t *testing.T) {
 	}
 
 	var count int
-	if err := s.DB().QueryRow(`SELECT COUNT(*) FROM observations o WHERE LOWER(o.project) = ?`, "engram").Scan(&count); err != nil {
+	if err := s.DB().QueryRow(`SELECT COUNT(*) FROM observations o WHERE LOWER(o.project) = ?`, "yiz-brain").Scan(&count); err != nil {
 		t.Fatalf("query legacy project predicate: %v", err)
 	}
 	if count != 1 {
 		t.Fatalf("legacy project predicate returned %d observations, want 1", count)
 	}
 
-	rows, err := s.DB().Query(`EXPLAIN QUERY PLAN SELECT o.id FROM observations o WHERE LOWER(o.project) = ?`, "engram")
+	rows, err := s.DB().Query(`EXPLAIN QUERY PLAN SELECT o.id FROM observations o WHERE LOWER(o.project) = ?`, "yiz-brain")
 	if err != nil {
 		t.Fatalf("explain lowercase project predicate: %v", err)
 	}
@@ -13646,7 +13646,7 @@ func TestMigrateCreatesLowercaseObservationProjectIndex(t *testing.T) {
 func TestSearchNormalizesProjectFilter(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -13656,7 +13656,7 @@ func TestSearchNormalizesProjectFilter(t *testing.T) {
 		Type:      "decision",
 		Title:     "Search normalize test",
 		Content:   "content for project filter normalization",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -13665,7 +13665,7 @@ func TestSearchNormalizesProjectFilter(t *testing.T) {
 
 	// Search with UPPERCASE project filter — should still find the record
 	results, err := s.Search("normalize test", SearchOptions{
-		Project: "Engram", // intentionally mixed-case
+		Project: "Yiz-brain", // intentionally mixed-case
 		Limit:   10,
 	})
 	if err != nil {
@@ -13680,7 +13680,7 @@ func TestSearchNormalizesProjectFilter(t *testing.T) {
 func TestRecentObservationsNormalizesProjectFilter(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -13689,7 +13689,7 @@ func TestRecentObservationsNormalizesProjectFilter(t *testing.T) {
 		Type:      "decision",
 		Title:     "Recent obs test",
 		Content:   "some content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -13697,7 +13697,7 @@ func TestRecentObservationsNormalizesProjectFilter(t *testing.T) {
 	}
 
 	// Query with uppercase project name
-	obs, err := s.RecentObservations("ENGRAM", "", 10)
+	obs, err := s.RecentObservations("YIZ-BRAIN", "", 10)
 	if err != nil {
 		t.Fatalf("RecentObservations: %v", err)
 	}
@@ -13880,15 +13880,15 @@ func TestMergeProjects(t *testing.T) {
 	s := newTestStore(t)
 
 	// Set up normalization-equivalent source projects.
-	sources := []string{"engram", "Engram"}
-	canonical := "engram"
+	sources := []string{"yiz-brain", "Yiz-brain"}
+	canonical := "yiz-brain"
 
-	if err := s.CreateSession("s1", "engram", "/work"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/work"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
 	// Add observations to each source
-	for _, src := range []string{"engram"} {
+	for _, src := range []string{"yiz-brain"} {
 		for i := 0; i < 2; i++ {
 			_, err := s.AddObservation(AddObservationParams{
 				SessionID: "s1",
@@ -13909,33 +13909,33 @@ func TestMergeProjects(t *testing.T) {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
-	if result.Canonical != "engram" {
-		t.Errorf("canonical = %q, want \"engram\"", result.Canonical)
+	if result.Canonical != "yiz-brain" {
+		t.Errorf("canonical = %q, want \"yiz-brain\"", result.Canonical)
 	}
 
 	// Equivalent sources are allowed, while the exact canonical source is skipped.
 	for _, merged := range result.SourcesMerged {
-		if merged == "engram" {
-			t.Error("canonical 'engram' should not appear in SourcesMerged")
+		if merged == "yiz-brain" {
+			t.Error("canonical 'yiz-brain' should not appear in SourcesMerged")
 		}
 	}
 
-	// All records remain under "engram".
-	obs, err := s.RecentObservations("engram", "", 20)
+	// All records remain under "yiz-brain".
+	obs, err := s.RecentObservations("yiz-brain", "", 20)
 	if err != nil {
 		t.Fatalf("RecentObservations: %v", err)
 	}
 	if len(obs) != 2 {
-		t.Errorf("expected 2 observations under 'engram', got %d", len(obs))
+		t.Errorf("expected 2 observations under 'yiz-brain', got %d", len(obs))
 	}
 
 	// An unrelated project name is untouched.
-	obsMerged, err := s.RecentObservations("engram-memory", "", 10)
+	obsMerged, err := s.RecentObservations("yiz-brain-memory", "", 10)
 	if err != nil {
-		t.Fatalf("RecentObservations engram-memory: %v", err)
+		t.Fatalf("RecentObservations yiz-brain-memory: %v", err)
 	}
 	if len(obsMerged) != 0 {
-		t.Errorf("expected 0 observations under 'engram-memory' after merge, got %d", len(obsMerged))
+		t.Errorf("expected 0 observations under 'yiz-brain-memory' after merge, got %d", len(obsMerged))
 	}
 }
 
@@ -13943,7 +13943,7 @@ func TestMergeProjectsIdempotent(t *testing.T) {
 	s := newTestStore(t)
 
 	// Merge an equivalent nonexistent source — should not error.
-	result, err := s.MergeProjects([]string{"Engram"}, "engram")
+	result, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain")
 	if err != nil {
 		t.Fatalf("MergeProjects with nonexistent source: %v", err)
 	}
@@ -13955,17 +13955,17 @@ func TestMergeProjectsIdempotent(t *testing.T) {
 func TestMergeProjectsCanonicalInSources(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/work"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/work"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
-	// Put some obs under "engram"
+	// Put some obs under "yiz-brain"
 	_, err := s.AddObservation(AddObservationParams{
 		SessionID: "s1",
 		Type:      "decision",
 		Title:     "existing",
 		Content:   "existing observation",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -13973,12 +13973,12 @@ func TestMergeProjectsCanonicalInSources(t *testing.T) {
 	}
 
 	// Sources include the canonical itself — should be silently skipped
-	result, err := s.MergeProjects([]string{"engram", "Engram"}, "engram")
+	result, err := s.MergeProjects([]string{"yiz-brain", "Yiz-brain"}, "yiz-brain")
 	if err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
-	// Nothing should have been changed (engram and Engram both normalize to "engram" = canonical)
+	// Nothing should have been changed (yiz-brain and yiz-brain both normalize to "yiz-brain" = canonical)
 	if result.ObservationsUpdated != 0 {
 		t.Errorf("expected 0 observations updated when sources equal canonical, got %d", result.ObservationsUpdated)
 	}
@@ -13990,30 +13990,30 @@ func TestMergeProjectsCanonicalInSources(t *testing.T) {
 func TestMergeProjectsReportsTrimmedLegacySourceWithoutLosingRows(t *testing.T) {
 	s := newTestStore(t)
 
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "legacy-session", "Engram Memory", "/work/engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "legacy-session", "yiz-brain Memory", "/work/yiz-brain"); err != nil {
 		t.Fatalf("seed legacy session: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, "legacy-obs", "legacy-session", "decision", "legacy", "legacy content", "Engram Memory", "project", "legacy-hash"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, "legacy-obs", "legacy-session", "decision", "legacy", "legacy content", "yiz-brain Memory", "project", "legacy-hash"); err != nil {
 		t.Fatalf("seed legacy observation: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES (?, ?, ?, ?)`, "legacy-prompt", "legacy-session", "legacy prompt", "Engram Memory"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES (?, ?, ?, ?)`, "legacy-prompt", "legacy-session", "legacy prompt", "yiz-brain Memory"); err != nil {
 		t.Fatalf("seed legacy prompt: %v", err)
 	}
 
-	result, err := s.MergeProjects([]string{" Engram Memory "}, "engram memory")
+	result, err := s.MergeProjects([]string{" yiz-brain Memory "}, "yiz-brain memory")
 	if err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 	if result.ObservationsUpdated != 1 || result.SessionsUpdated != 1 || result.PromptsUpdated != 1 {
 		t.Fatalf("unexpected merge result: %+v", result)
 	}
-	if len(result.SourcesMerged) != 1 || result.SourcesMerged[0] != "Engram Memory" {
-		t.Fatalf("SourcesMerged = %v, want [Engram Memory]", result.SourcesMerged)
+	if len(result.SourcesMerged) != 1 || result.SourcesMerged[0] != "yiz-brain Memory" {
+		t.Fatalf("SourcesMerged = %v, want [yiz-brain Memory]", result.SourcesMerged)
 	}
 
 	for _, table := range []string{"sessions", "observations", "user_prompts"} {
 		var count int
-		if err := s.db.QueryRow(`SELECT COUNT(*) FROM `+table+` WHERE project = ?`, "Engram Memory").Scan(&count); err != nil {
+		if err := s.db.QueryRow(`SELECT COUNT(*) FROM `+table+` WHERE project = ?`, "yiz-brain Memory").Scan(&count); err != nil {
 			t.Fatalf("count legacy rows in %s: %v", table, err)
 		}
 		if count != 0 {
@@ -14025,9 +14025,9 @@ func TestMergeProjectsReportsTrimmedLegacySourceWithoutLosingRows(t *testing.T) 
 func TestMergeProjectsConsolidatesDeterministicAliasSpellings(t *testing.T) {
 	s := newTestStore(t)
 
-	for i, project := range []string{"Engram Memory", "engram memory"} {
+	for i, project := range []string{"yiz-brain Memory", "yiz-brain memory"} {
 		sessionID := fmt.Sprintf("alias-session-%d", i)
-		if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, sessionID, project, "/work/engram"); err != nil {
+		if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, sessionID, project, "/work/yiz-brain"); err != nil {
 			t.Fatalf("seed alias session %q: %v", project, err)
 		}
 		if _, err := s.db.Exec(`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, fmt.Sprintf("alias-obs-%d", i), sessionID, "decision", "alias", "alias content", project, "project", fmt.Sprintf("alias-hash-%d", i)); err != nil {
@@ -14038,7 +14038,7 @@ func TestMergeProjectsConsolidatesDeterministicAliasSpellings(t *testing.T) {
 		}
 	}
 
-	result, err := s.MergeProjects([]string{"Engram Memory"}, "engram memory")
+	result, err := s.MergeProjects([]string{"yiz-brain Memory"}, "yiz-brain memory")
 	if err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
@@ -14050,14 +14050,14 @@ func TestMergeProjectsConsolidatesDeterministicAliasSpellings(t *testing.T) {
 func TestMergeProjectsAliasVariantsDoNotRewriteCanonicalProject(t *testing.T) {
 	s := newTestStore(t)
 
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "canonical-session", "engram memory", "/work/engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "canonical-session", "yiz-brain memory", "/work/yiz-brain"); err != nil {
 		t.Fatalf("seed canonical session: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "source-session", "Engram Memory", "/work/engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "source-session", "yiz-brain Memory", "/work/yiz-brain"); err != nil {
 		t.Fatalf("seed source session: %v", err)
 	}
 
-	result, err := s.MergeProjects([]string{"Engram Memory"}, "engram memory")
+	result, err := s.MergeProjects([]string{"yiz-brain Memory"}, "yiz-brain memory")
 	if err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
@@ -14065,7 +14065,7 @@ func TestMergeProjectsAliasVariantsDoNotRewriteCanonicalProject(t *testing.T) {
 		t.Fatalf("SessionsUpdated = %d, want 1", result.SessionsUpdated)
 	}
 	var canonicalRows int
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sessions WHERE project = ?`, "engram memory").Scan(&canonicalRows); err != nil {
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sessions WHERE project = ?`, "yiz-brain memory").Scan(&canonicalRows); err != nil {
 		t.Fatalf("count canonical rows: %v", err)
 	}
 	if canonicalRows != 2 {
@@ -14080,8 +14080,8 @@ func TestMergeProjectsRejectsNonEquivalentSources(t *testing.T) {
 		errorPart string
 	}{
 		{name: "empty", source: "", errorPart: "must not be empty"},
-		{name: "substring", source: "engram-memory", errorPart: "must normalize"},
-		{name: "levenshtein", source: "engramm", errorPart: "must normalize"},
+		{name: "substring", source: "yiz-brain-memory", errorPart: "must normalize"},
+		{name: "levenshtein", source: "yiz-brainm", errorPart: "must normalize"},
 		{name: "shared directory", source: "other-project", errorPart: "must normalize"},
 	}
 	for _, tt := range tests {
@@ -14092,7 +14092,7 @@ func TestMergeProjectsRejectsNonEquivalentSources(t *testing.T) {
 					t.Fatalf("create source session: %v", err)
 				}
 			}
-			if _, err := s.MergeProjects([]string{tt.source}, "engram"); err == nil || !strings.Contains(err.Error(), tt.errorPart) {
+			if _, err := s.MergeProjects([]string{tt.source}, "yiz-brain"); err == nil || !strings.Contains(err.Error(), tt.errorPart) {
 				t.Fatalf("MergeProjects error = %v, want normalization rejection", err)
 			}
 		})
@@ -14437,9 +14437,9 @@ func TestMergeProjectsRejectsSeparatorVariants(t *testing.T) {
 func TestMergeProjectsRejectsMixedSourcesWithoutMutation(t *testing.T) {
 	s := newTestStore(t)
 	for _, statement := range []string{
-		`INSERT INTO sessions (id, project, directory) VALUES ('legacy-session', 'Engram', '/work/engram')`,
-		`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES ('legacy-obs', 'legacy-session', 'decision', 'legacy', 'content', 'Engram', 'project', 'legacy-hash')`,
-		`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES ('legacy-prompt', 'legacy-session', 'prompt', 'Engram')`,
+		`INSERT INTO sessions (id, project, directory) VALUES ('legacy-session', 'Yiz-brain', '/work/yiz-brain')`,
+		`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES ('legacy-obs', 'legacy-session', 'decision', 'legacy', 'content', 'Yiz-brain', 'project', 'legacy-hash')`,
+		`INSERT INTO user_prompts (sync_id, session_id, content, project) VALUES ('legacy-prompt', 'legacy-session', 'prompt', 'Yiz-brain')`,
 	} {
 		if _, err := s.db.Exec(statement); err != nil {
 			t.Fatalf("seed legacy record: %v", err)
@@ -14450,14 +14450,14 @@ func TestMergeProjectsRejectsMixedSourcesWithoutMutation(t *testing.T) {
 	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_mutations`).Scan(&beforeMutations); err != nil {
 		t.Fatalf("count sync mutations before merge: %v", err)
 	}
-	_, err := s.MergeProjects([]string{"Engram", "engram-memory"}, "engram")
+	_, err := s.MergeProjects([]string{"Yiz-brain", "yiz-brain-memory"}, "yiz-brain")
 	if err == nil || !strings.Contains(err.Error(), "must normalize") {
 		t.Fatalf("MergeProjects error = %v, want normalization rejection", err)
 	}
 
 	for _, table := range []string{"sessions", "observations", "user_prompts"} {
 		var count int
-		if err := s.db.QueryRow(`SELECT COUNT(*) FROM ` + table + ` WHERE project = 'Engram'`).Scan(&count); err != nil {
+		if err := s.db.QueryRow(`SELECT COUNT(*) FROM ` + table + ` WHERE project = 'Yiz-brain'`).Scan(&count); err != nil {
 			t.Fatalf("count %s legacy records: %v", table, err)
 		}
 		if count != 1 {
@@ -14481,9 +14481,9 @@ func TestProjectMergeSourceVariantsStayNormalizationEquivalent(t *testing.T) {
 		canonical        string
 		want             []string
 	}{
-		{name: "legacy case spelling", rawSource: "Engram", normalizedSource: "engram", canonical: "engram", want: []string{"Engram"}},
-		{name: "whitespace input uses trimmed SQL target", rawSource: " ENGRAM ", normalizedSource: "engram", canonical: "engram", want: []string{"ENGRAM"}},
-		{name: "canonical is excluded", rawSource: "engram", normalizedSource: "engram", canonical: "engram", want: nil},
+		{name: "legacy case spelling", rawSource: "Yiz-brain", normalizedSource: "yiz-brain", canonical: "yiz-brain", want: []string{"Yiz-brain"}},
+		{name: "whitespace input uses trimmed SQL target", rawSource: " YIZ-BRAIN ", normalizedSource: "yiz-brain", canonical: "yiz-brain", want: []string{"YIZ-BRAIN"}},
+		{name: "canonical is excluded", rawSource: "yiz-brain", normalizedSource: "yiz-brain", canonical: "yiz-brain", want: nil},
 		{name: "non-equivalent source is excluded", rawSource: "foo-bar", normalizedSource: "foo-bar", canonical: "foo_bar", want: nil},
 	}
 	for _, tt := range tests {
@@ -14507,7 +14507,7 @@ func seedLegacyMergeRecords(t *testing.T, s *Store, project string) {
 		query string
 		args  []any
 	}{
-		{`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, []any{"legacy-session", project, "/work/engram"}},
+		{`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, []any{"legacy-session", project, "/work/yiz-brain"}},
 		{`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, []any{"legacy-obs", "legacy-session", "decision", "legacy", "content", project, "project", "legacy-hash"}},
 	} {
 		if _, err := s.db.Exec(statement.query, statement.args...); err != nil {
@@ -14518,7 +14518,7 @@ func seedLegacyMergeRecords(t *testing.T, s *Store, project string) {
 
 func seedPendingLegacyMutations(t *testing.T, s *Store, project string) {
 	t.Helper()
-	sessionPayload := fmt.Sprintf(`{"id":"legacy-session","project":%q,"directory":"/work/engram"}`, project)
+	sessionPayload := fmt.Sprintf(`{"id":"legacy-session","project":%q,"directory":"/work/yiz-brain"}`, project)
 	obsPayload := fmt.Sprintf(`{"sync_id":"legacy-obs","session_id":"legacy-session","type":"decision","title":"legacy","content":"content","project":%q,"scope":"project"}`, project)
 	for _, row := range []struct {
 		entity, entityKey, payload string
@@ -14561,18 +14561,18 @@ func payloadProject(t *testing.T, payload string) string {
 
 func TestMergeProjectsMigratesPendingSyncMutationsToCanonicalIdentity(t *testing.T) {
 	s := newTestStore(t)
-	seedLegacyMergeRecords(t, s, "Engram")
-	seedPendingLegacyMutations(t, s, "Engram")
-	if err := s.EnrollProject("engram"); err != nil {
+	seedLegacyMergeRecords(t, s, "Yiz-brain")
+	seedPendingLegacyMutations(t, s, "Yiz-brain")
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll canonical: %v", err)
 	}
 
-	if _, err := s.MergeProjects([]string{"Engram"}, "engram"); err != nil {
+	if _, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain"); err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
 	var legacyPending int
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_mutations WHERE project = 'Engram' AND acked_at IS NULL`).Scan(&legacyPending); err != nil {
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_mutations WHERE project = 'Yiz-brain' AND acked_at IS NULL`).Scan(&legacyPending); err != nil {
 		t.Fatalf("count legacy pending mutations: %v", err)
 	}
 	if legacyPending != 0 {
@@ -14585,11 +14585,11 @@ func TestMergeProjectsMigratesPendingSyncMutationsToCanonicalIdentity(t *testing
 		if !ok {
 			t.Fatalf("pending mutation for %q not deliverable after merge; got %v", entityKey, pending)
 		}
-		if mutation.Project != "engram" {
-			t.Fatalf("mutation %q project = %q, want %q", entityKey, mutation.Project, "engram")
+		if mutation.Project != "yiz-brain" {
+			t.Fatalf("mutation %q project = %q, want %q", entityKey, mutation.Project, "yiz-brain")
 		}
-		if got := payloadProject(t, mutation.Payload); got != "engram" {
-			t.Fatalf("mutation %q payload project = %q, want %q", entityKey, got, "engram")
+		if got := payloadProject(t, mutation.Payload); got != "yiz-brain" {
+			t.Fatalf("mutation %q payload project = %q, want %q", entityKey, got, "yiz-brain")
 		}
 	}
 
@@ -14604,17 +14604,17 @@ func TestMergeProjectsMigratesPendingSyncMutationsToCanonicalIdentity(t *testing
 
 func TestMergeProjectsDoesNotLetLegacyMutationsSuppressCanonicalBackfill(t *testing.T) {
 	s := newTestStore(t)
-	seedLegacyMergeRecords(t, s, "Engram")
-	seedPendingLegacyMutations(t, s, "Engram")
+	seedLegacyMergeRecords(t, s, "Yiz-brain")
+	seedPendingLegacyMutations(t, s, "Yiz-brain")
 	// A second legacy record with no journal coverage at all.
-	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "legacy-session-2", "Engram", "/work/engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "legacy-session-2", "Yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("seed uncovered legacy session: %v", err)
 	}
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll canonical: %v", err)
 	}
 
-	if _, err := s.MergeProjects([]string{"Engram"}, "engram"); err != nil {
+	if _, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain"); err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
@@ -14624,12 +14624,12 @@ func TestMergeProjectsDoesNotLetLegacyMutationsSuppressCanonicalBackfill(t *test
 		if !ok {
 			t.Fatalf("no deliverable canonical mutation for %q after merge", entityKey)
 		}
-		if mutation.Project != "engram" {
-			t.Fatalf("mutation %q project = %q, want %q", entityKey, mutation.Project, "engram")
+		if mutation.Project != "yiz-brain" {
+			t.Fatalf("mutation %q project = %q, want %q", entityKey, mutation.Project, "yiz-brain")
 		}
 	}
 
-	needs, err := s.projectNeedsBackfill("engram")
+	needs, err := s.projectNeedsBackfill("yiz-brain")
 	if err != nil {
 		t.Fatalf("projectNeedsBackfill: %v", err)
 	}
@@ -14640,17 +14640,17 @@ func TestMergeProjectsDoesNotLetLegacyMutationsSuppressCanonicalBackfill(t *test
 
 func TestMergeProjectsCarriesLegacyEnrollmentToCanonical(t *testing.T) {
 	s := newTestStore(t)
-	seedLegacyMergeRecords(t, s, "Engram")
+	seedLegacyMergeRecords(t, s, "Yiz-brain")
 	// Legacy enrollment row under the raw spelling, before normalization existed.
-	if _, err := s.db.Exec(`INSERT INTO sync_enrolled_projects (project) VALUES ('Engram')`); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sync_enrolled_projects (project) VALUES ('Yiz-brain')`); err != nil {
 		t.Fatalf("seed legacy enrollment: %v", err)
 	}
 
-	if _, err := s.MergeProjects([]string{"Engram"}, "engram"); err != nil {
+	if _, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain"); err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
-	enrolled, err := s.IsProjectEnrolled("engram")
+	enrolled, err := s.IsProjectEnrolled("yiz-brain")
 	if err != nil {
 		t.Fatalf("IsProjectEnrolled: %v", err)
 	}
@@ -14658,7 +14658,7 @@ func TestMergeProjectsCarriesLegacyEnrollmentToCanonical(t *testing.T) {
 		t.Fatal("canonical project not enrolled after merge carried legacy enrollment")
 	}
 	var legacyEnrollment int
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_enrolled_projects WHERE project = 'Engram'`).Scan(&legacyEnrollment); err != nil {
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_enrolled_projects WHERE project = 'Yiz-brain'`).Scan(&legacyEnrollment); err != nil {
 		t.Fatalf("count legacy enrollment: %v", err)
 	}
 	if legacyEnrollment != 0 {
@@ -14668,15 +14668,15 @@ func TestMergeProjectsCarriesLegacyEnrollmentToCanonical(t *testing.T) {
 
 func TestMergeProjectsSupersedesLegacyEnrollmentWhenCanonicalEnrolled(t *testing.T) {
 	s := newTestStore(t)
-	seedLegacyMergeRecords(t, s, "Engram")
-	if err := s.EnrollProject("engram"); err != nil {
+	seedLegacyMergeRecords(t, s, "Yiz-brain")
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll canonical: %v", err)
 	}
-	if _, err := s.db.Exec(`INSERT INTO sync_enrolled_projects (project) VALUES ('Engram')`); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sync_enrolled_projects (project) VALUES ('Yiz-brain')`); err != nil {
 		t.Fatalf("seed legacy enrollment: %v", err)
 	}
 
-	if _, err := s.MergeProjects([]string{"Engram"}, "engram"); err != nil {
+	if _, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain"); err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
@@ -14687,7 +14687,7 @@ func TestMergeProjectsSupersedesLegacyEnrollmentWhenCanonicalEnrolled(t *testing
 	if rows != 1 {
 		t.Fatalf("enrollment rows = %d, want 1 (canonical only)", rows)
 	}
-	enrolled, err := s.IsProjectEnrolled("engram")
+	enrolled, err := s.IsProjectEnrolled("yiz-brain")
 	if err != nil {
 		t.Fatalf("IsProjectEnrolled: %v", err)
 	}
@@ -14698,7 +14698,7 @@ func TestMergeProjectsSupersedesLegacyEnrollmentWhenCanonicalEnrolled(t *testing
 
 func TestMergeProjectsLeavesUnrelatedEnrollmentAndMutationsUntouched(t *testing.T) {
 	s := newTestStore(t)
-	seedLegacyMergeRecords(t, s, "Engram")
+	seedLegacyMergeRecords(t, s, "Yiz-brain")
 	if err := s.EnrollProject("other-project"); err != nil {
 		t.Fatalf("enroll unrelated project: %v", err)
 	}
@@ -14709,7 +14709,7 @@ func TestMergeProjectsLeavesUnrelatedEnrollmentAndMutationsUntouched(t *testing.
 		t.Fatalf("seed unrelated mutation: %v", err)
 	}
 
-	if _, err := s.MergeProjects([]string{"Engram"}, "engram"); err != nil {
+	if _, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain"); err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
 
@@ -14731,10 +14731,10 @@ func TestMergeProjectsLeavesUnrelatedEnrollmentAndMutationsUntouched(t *testing.
 
 func TestMigrateProjectMigratesSyncIdentityForRename(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll: %v", err)
 	}
-	if err := s.CreateSession("rename-session", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("rename-session", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(AddObservationParams{
@@ -14742,13 +14742,13 @@ func TestMigrateProjectMigratesSyncIdentityForRename(t *testing.T) {
 		Type:      "decision",
 		Title:     "Renamed identity",
 		Content:   "Rename must keep sync identity.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
 
-	result, err := s.MigrateProject("engram", "engram-v2")
+	result, err := s.MigrateProject("yiz-brain", "yiz-brain-v2")
 	if err != nil {
 		t.Fatalf("MigrateProject: %v", err)
 	}
@@ -14757,7 +14757,7 @@ func TestMigrateProjectMigratesSyncIdentityForRename(t *testing.T) {
 	}
 
 	var stalePending int
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_mutations WHERE project = 'engram' AND acked_at IS NULL`).Scan(&stalePending); err != nil {
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM sync_mutations WHERE project = 'yiz-brain' AND acked_at IS NULL`).Scan(&stalePending); err != nil {
 		t.Fatalf("count stale pending mutations: %v", err)
 	}
 	if stalePending != 0 {
@@ -14769,18 +14769,18 @@ func TestMigrateProjectMigratesSyncIdentityForRename(t *testing.T) {
 	if !ok {
 		t.Fatalf("session mutation not deliverable after rename; got %v", pending)
 	}
-	if mutation.Project != "engram-v2" {
-		t.Fatalf("session mutation project = %q, want %q", mutation.Project, "engram-v2")
+	if mutation.Project != "yiz-brain-v2" {
+		t.Fatalf("session mutation project = %q, want %q", mutation.Project, "yiz-brain-v2")
 	}
-	if got := payloadProject(t, mutation.Payload); got != "engram-v2" {
-		t.Fatalf("session mutation payload project = %q, want %q", got, "engram-v2")
+	if got := payloadProject(t, mutation.Payload); got != "yiz-brain-v2" {
+		t.Fatalf("session mutation payload project = %q, want %q", got, "yiz-brain-v2")
 	}
 
-	oldEnrolled, err := s.IsProjectEnrolled("engram")
+	oldEnrolled, err := s.IsProjectEnrolled("yiz-brain")
 	if err != nil {
 		t.Fatalf("IsProjectEnrolled old: %v", err)
 	}
-	newEnrolled, err := s.IsProjectEnrolled("engram-v2")
+	newEnrolled, err := s.IsProjectEnrolled("yiz-brain-v2")
 	if err != nil {
 		t.Fatalf("IsProjectEnrolled new: %v", err)
 	}
@@ -14803,25 +14803,25 @@ func TestMigrateProjectLeavesCoexistingNormalizedProjectUntouched(t *testing.T) 
 	// path produces. Renaming it moves only its own records, so it must not
 	// seize the sync identity of the live project stored under the normalized
 	// spelling either.
-	if err := s.CreateSession("live-session", "engram", "/work/live"); err != nil {
+	if err := s.CreateSession("live-session", "yiz-brain", "/work/live"); err != nil {
 		t.Fatalf("create live session: %v", err)
 	}
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll live: %v", err)
 	}
 	if _, err := s.db.Exec(
 		`INSERT INTO sessions (id, project, directory, started_at) VALUES (?, ?, ?, datetime('now'))`,
-		"legacy-session", "Engram", "/work/legacy",
+		"legacy-session", "Yiz-brain", "/work/legacy",
 	); err != nil {
 		t.Fatalf("seed legacy session: %v", err)
 	}
 	if _, err := s.db.Exec(
-		`INSERT INTO sync_enrolled_projects (project) VALUES (?)`, "Engram",
+		`INSERT INTO sync_enrolled_projects (project) VALUES (?)`, "Yiz-brain",
 	); err != nil {
 		t.Fatalf("seed legacy enrollment: %v", err)
 	}
 
-	if _, err := s.MigrateProject("Engram", "engram-v2"); err != nil {
+	if _, err := s.MigrateProject("Yiz-brain", "yiz-brain-v2"); err != nil {
 		t.Fatalf("MigrateProject: %v", err)
 	}
 
@@ -14830,14 +14830,14 @@ func TestMigrateProjectLeavesCoexistingNormalizedProjectUntouched(t *testing.T) 
 	if !ok {
 		t.Fatalf("coexisting project mutation missing after rename; got %v", pending)
 	}
-	if live.Project != "engram" {
-		t.Fatalf("coexisting mutation project = %q, want %q", live.Project, "engram")
+	if live.Project != "yiz-brain" {
+		t.Fatalf("coexisting mutation project = %q, want %q", live.Project, "yiz-brain")
 	}
-	if got := payloadProject(t, live.Payload); got != "engram" {
-		t.Fatalf("coexisting mutation payload project = %q, want %q", got, "engram")
+	if got := payloadProject(t, live.Payload); got != "yiz-brain" {
+		t.Fatalf("coexisting mutation payload project = %q, want %q", got, "yiz-brain")
 	}
 
-	stillEnrolled, err := s.IsProjectEnrolled("engram")
+	stillEnrolled, err := s.IsProjectEnrolled("yiz-brain")
 	if err != nil {
 		t.Fatalf("IsProjectEnrolled coexisting: %v", err)
 	}
@@ -14879,16 +14879,16 @@ func TestMigrateProjectNormalizesNewName(t *testing.T) {
 
 func TestMergeThenRenameKeepsSyncLifecycle(t *testing.T) {
 	s := newTestStore(t)
-	seedLegacyMergeRecords(t, s, "Engram")
-	seedPendingLegacyMutations(t, s, "Engram")
-	if err := s.EnrollProject("engram"); err != nil {
+	seedLegacyMergeRecords(t, s, "Yiz-brain")
+	seedPendingLegacyMutations(t, s, "Yiz-brain")
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll canonical: %v", err)
 	}
 
-	if _, err := s.MergeProjects([]string{"Engram"}, "engram"); err != nil {
+	if _, err := s.MergeProjects([]string{"Yiz-brain"}, "yiz-brain"); err != nil {
 		t.Fatalf("MergeProjects: %v", err)
 	}
-	if _, err := s.MigrateProject("engram", "engram-core"); err != nil {
+	if _, err := s.MigrateProject("yiz-brain", "yiz-brain-core"); err != nil {
 		t.Fatalf("MigrateProject after merge: %v", err)
 	}
 
@@ -14898,15 +14898,15 @@ func TestMergeThenRenameKeepsSyncLifecycle(t *testing.T) {
 		if !ok {
 			t.Fatalf("no deliverable mutation for %q after merge+rename; got %v", entityKey, pending)
 		}
-		if mutation.Project != "engram-core" {
-			t.Fatalf("mutation %q project = %q, want %q", entityKey, mutation.Project, "engram-core")
+		if mutation.Project != "yiz-brain-core" {
+			t.Fatalf("mutation %q project = %q, want %q", entityKey, mutation.Project, "yiz-brain-core")
 		}
-		if got := payloadProject(t, mutation.Payload); got != "engram-core" {
-			t.Fatalf("mutation %q payload project = %q, want %q", entityKey, got, "engram-core")
+		if got := payloadProject(t, mutation.Payload); got != "yiz-brain-core" {
+			t.Fatalf("mutation %q payload project = %q, want %q", entityKey, got, "yiz-brain-core")
 		}
 	}
 
-	enrolled, err := s.IsProjectEnrolled("engram-core")
+	enrolled, err := s.IsProjectEnrolled("yiz-brain-core")
 	if err != nil {
 		t.Fatalf("IsProjectEnrolled: %v", err)
 	}
@@ -16584,27 +16584,27 @@ func TestProjectExists_KnownViaEnrollmentOnly(t *testing.T) {
 
 func TestListDiagnosticSessionsScopesByProject(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	if err := s.CreateSession("manual-save-other", "other", "/work/other"); err != nil {
 		t.Fatalf("CreateSession other: %v", err)
 	}
-	sessions, err := s.ListDiagnosticSessions("engram")
+	sessions, err := s.ListDiagnosticSessions("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListDiagnosticSessions: %v", err)
 	}
-	if len(sessions) != 1 || sessions[0].ID != "manual-save-engram" || sessions[0].Name != "manual-save-engram" {
+	if len(sessions) != 1 || sessions[0].ID != "manual-save-yiz-brain" || sessions[0].Name != "manual-save-yiz-brain" {
 		t.Fatalf("sessions=%+v", sessions)
 	}
 }
 
 func TestListPendingProjectMutationsAndPayloadValidation(t *testing.T) {
 	s := newTestStore(t)
-	if _, err := s.db.Exec(`INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project) VALUES (?, ?, ?, ?, ?, ?, ?)`, DefaultSyncTargetKey, SyncEntityObservation, "obs-1", SyncOpUpsert, `{"sync_id":"obs-1"}`, SyncSourceLocal, "engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project) VALUES (?, ?, ?, ?, ?, ?, ?)`, DefaultSyncTargetKey, SyncEntityObservation, "obs-1", SyncOpUpsert, `{"sync_id":"obs-1"}`, SyncSourceLocal, "yiz-brain"); err != nil {
 		t.Fatalf("insert pending mutation: %v", err)
 	}
-	mutations, err := s.ListPendingProjectMutations("engram")
+	mutations, err := s.ListPendingProjectMutations("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListPendingProjectMutations: %v", err)
 	}
@@ -16831,7 +16831,7 @@ func TestRepairObservationSourceTitlesReconcilesPendingMutations(t *testing.T) {
 }
 
 func TestValidateSyncMutationPayloadRelationRequiresServerFields(t *testing.T) {
-	payload := `{"sync_id":"rel-1","source_id":"obs-a","target_id":"obs-b","relation":"conflicts_with","judgment_status":"judged","project":"engram"}`
+	payload := `{"sync_id":"rel-1","source_id":"obs-a","target_id":"obs-b","relation":"conflicts_with","judgment_status":"judged","project":"yiz-brain"}`
 	validation := ValidateSyncMutationPayload(SyncEntityRelation, SyncOpUpsert, payload, "rel-1")
 	if validation.ReasonCode != "sync_mutation_payload_missing_required_fields" {
 		t.Fatalf("validation=%+v", validation)
@@ -16881,7 +16881,7 @@ func TestValidateSyncMutationPayloadTreatsWhitespaceEntityKeysAsMissing(t *testi
 
 func TestReadSQLiteLockSnapshotDoesNotMutateApplicationRows(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	var before int
@@ -17071,12 +17071,12 @@ func TestRepairIsIdempotentOnAlreadyRepairedStore(t *testing.T) {
 	s := newTestStoreRaw(t)
 
 	// Enroll so repair considers this project.
-	if _, err := s.db.Exec(`INSERT OR IGNORE INTO sync_enrolled_projects (project) VALUES (?)`, "engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT OR IGNORE INTO sync_enrolled_projects (project) VALUES (?)`, "yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 
 	// Create a session and observation via the normal API (which also enqueues mutations).
-	if err := s.CreateSession("s-repair-1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-repair-1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(AddObservationParams{
@@ -17084,7 +17084,7 @@ func TestRepairIsIdempotentOnAlreadyRepairedStore(t *testing.T) {
 		Type:      "decision",
 		Title:     "Title",
 		Content:   "Content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
@@ -17092,13 +17092,13 @@ func TestRepairIsIdempotentOnAlreadyRepairedStore(t *testing.T) {
 	if _, err := s.AddPrompt(AddPromptParams{
 		SessionID: "s-repair-1",
 		Content:   "a prompt",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	}); err != nil {
 		t.Fatalf("add prompt: %v", err)
 	}
 
 	// At this point mutations exist for session + observation + prompt.
-	before := countSyncMutations(t, s, "engram")
+	before := countSyncMutations(t, s, "yiz-brain")
 	if before == 0 {
 		t.Fatalf("expected mutations to exist before repair; got 0")
 	}
@@ -17110,7 +17110,7 @@ func TestRepairIsIdempotentOnAlreadyRepairedStore(t *testing.T) {
 	}
 	elapsed := time.Since(start)
 
-	after := countSyncMutations(t, s, "engram")
+	after := countSyncMutations(t, s, "yiz-brain")
 	if after != before {
 		t.Fatalf("repair added mutations on an already-repaired store: before=%d after=%d", before, after)
 	}
@@ -17126,14 +17126,14 @@ func TestRepairBackfillsMissingMutations(t *testing.T) {
 	s := newTestStoreRaw(t)
 
 	// Enroll project.
-	if _, err := s.db.Exec(`INSERT OR IGNORE INTO sync_enrolled_projects (project) VALUES (?)`, "engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT OR IGNORE INTO sync_enrolled_projects (project) VALUES (?)`, "yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 
 	// Insert a session directly (bypasses mutation enqueue).
 	if _, err := s.db.Exec(
 		`INSERT INTO sessions (id, project, directory, started_at) VALUES (?, ?, ?, datetime('now'))`,
-		"s-missing", "engram", "/tmp/engram",
+		"s-missing", "yiz-brain", "/tmp/yiz-brain",
 	); err != nil {
 		t.Fatalf("insert session: %v", err)
 	}
@@ -17144,7 +17144,7 @@ func TestRepairBackfillsMissingMutations(t *testing.T) {
 		INSERT INTO observations (session_id, type, title, content, project, scope, normalized_hash,
 		                          revision_count, duplicate_count, last_seen_at, updated_at, sync_id)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, datetime('now'), datetime('now'), ?)`,
-		"s-missing", "decision", "T", "C", "engram", "project", hashNormalized("C"), obsSync,
+		"s-missing", "decision", "T", "C", "yiz-brain", "project", hashNormalized("C"), obsSync,
 	); err != nil {
 		t.Fatalf("insert observation: %v", err)
 	}
@@ -17154,13 +17154,13 @@ func TestRepairBackfillsMissingMutations(t *testing.T) {
 	if _, err := s.db.Exec(`
 		INSERT INTO user_prompts (session_id, content, project, created_at, sync_id)
 		VALUES (?, ?, ?, datetime('now'), ?)`,
-		"s-missing", "hello", "engram", promptSync,
+		"s-missing", "hello", "yiz-brain", promptSync,
 	); err != nil {
 		t.Fatalf("insert prompt: %v", err)
 	}
 
 	// Confirm no mutations exist yet.
-	before := countSyncMutations(t, s, "engram")
+	before := countSyncMutations(t, s, "yiz-brain")
 	if before != 0 {
 		t.Fatalf("expected 0 mutations before repair, got %d", before)
 	}
@@ -17171,7 +17171,7 @@ func TestRepairBackfillsMissingMutations(t *testing.T) {
 	}
 
 	// Mutations must now exist for session, observation, and prompt.
-	after := countSyncMutations(t, s, "engram")
+	after := countSyncMutations(t, s, "yiz-brain")
 	if after == 0 {
 		t.Fatalf("repair did not backfill any mutations; expected >=3, got 0")
 	}
@@ -17436,7 +17436,7 @@ func TestRepairDoesNotDeadlockWithCursorAndInsert(t *testing.T) {
 	s := newTestStoreRaw(t)
 
 	// Enroll project.
-	if _, err := s.db.Exec(`INSERT OR IGNORE INTO sync_enrolled_projects (project) VALUES (?)`, "engram"); err != nil {
+	if _, err := s.db.Exec(`INSERT OR IGNORE INTO sync_enrolled_projects (project) VALUES (?)`, "yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 
@@ -17445,13 +17445,13 @@ func TestRepairDoesNotDeadlockWithCursorAndInsert(t *testing.T) {
 		id := fmt.Sprintf("session-%03d", i)
 		if _, err := s.db.Exec(
 			`INSERT INTO sessions (id, project, directory, started_at) VALUES (?, ?, ?, datetime('now'))`,
-			id, "engram", "/tmp/engram",
+			id, "yiz-brain", "/tmp/yiz-brain",
 		); err != nil {
 			t.Fatalf("insert session %s: %v", id, err)
 		}
 	}
 
-	before := countSyncMutations(t, s, "engram")
+	before := countSyncMutations(t, s, "yiz-brain")
 	if before != 0 {
 		t.Fatalf("expected 0 mutations before repair, got %d", before)
 	}
@@ -17462,7 +17462,7 @@ func TestRepairDoesNotDeadlockWithCursorAndInsert(t *testing.T) {
 	}
 	elapsed := time.Since(start)
 
-	after := countSyncMutations(t, s, "engram")
+	after := countSyncMutations(t, s, "yiz-brain")
 	if after != 100 {
 		t.Fatalf("expected 100 session mutations after repair, got %d", after)
 	}
@@ -18575,14 +18575,14 @@ func TestActiveRuntimeSessionsReturnsUnendedSession(t *testing.T) {
 	s := newTestStore(t)
 
 	// A hook-registered UUID session, never ended.
-	if err := s.CreateSession("uuid-active-1", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-active-1", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	if err := s.CreateSession("uuid-other-directory", "engram", "/work/other"); err != nil {
+	if err := s.CreateSession("uuid-other-directory", "yiz-brain", "/work/other"); err != nil {
 		t.Fatalf("create session in other directory: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18594,14 +18594,14 @@ func TestActiveRuntimeSessionsReturnsUnendedSession(t *testing.T) {
 func TestActiveRuntimeSessionsSkipsEndedSessions(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("uuid-ended-1", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-ended-1", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if err := s.EndSession("uuid-ended-1", "done"); err != nil {
 		t.Fatalf("end session: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18613,7 +18613,7 @@ func TestActiveRuntimeSessionsSkipsEndedSessions(t *testing.T) {
 func TestActiveRuntimeSessionsNoSessionsReturnsEmpty(t *testing.T) {
 	s := newTestStore(t)
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18626,14 +18626,14 @@ func TestActiveRuntimeSessionsReturnsAllMatchingActiveSessions(t *testing.T) {
 	s := newTestStore(t)
 
 	// Two un-ended UUID sessions for the same project and directory are ambiguous.
-	if err := s.CreateSession("uuid-old", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-old", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create old session: %v", err)
 	}
-	if err := s.CreateSession("uuid-new", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-new", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create new session: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18687,13 +18687,13 @@ func TestActiveRuntimeSessionsAppliesSevenDayWindowToUnobservedSessions(t *testi
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("uuid-boundary", "engram", "/work/engram"); err != nil {
+			if err := s.CreateSession("uuid-boundary", "yiz-brain", "/work/yiz-brain"); err != nil {
 				t.Fatalf("create session: %v", err)
 			}
 			ageSession(t, s, "uuid-boundary", tt.startedAt)
 			useActiveRuntimeSessionReferenceTime(t, s, referenceTime)
 
-			ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+			ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 			if err != nil {
 				t.Fatalf("ActiveRuntimeSessions: %v", err)
 			}
@@ -18709,7 +18709,7 @@ func TestActiveRuntimeSessionsUsesLatestObservationActivity(t *testing.T) {
 
 	// The oldest observation must not make a session stale when later work is
 	// recorded. Only the latest observation is effective activity.
-	if err := s.CreateSession("uuid-long-running", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-long-running", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	ageSession(t, s, "uuid-long-running", "2025-01-01 00:00:00")
@@ -18718,7 +18718,7 @@ func TestActiveRuntimeSessionsUsesLatestObservationActivity(t *testing.T) {
 		Type:      "note",
 		Title:     "stale work",
 		Content:   "content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add stale observation: %v", err)
@@ -18729,7 +18729,7 @@ func TestActiveRuntimeSessionsUsesLatestObservationActivity(t *testing.T) {
 		Type:      "note",
 		Title:     "current work",
 		Content:   "content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add current observation: %v", err)
@@ -18737,7 +18737,7 @@ func TestActiveRuntimeSessionsUsesLatestObservationActivity(t *testing.T) {
 	ageObservation(t, s, currentObservationID, "2026-01-07 00:00:00")
 	useActiveRuntimeSessionReferenceTime(t, s, "2026-01-08 00:00:00")
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18751,7 +18751,7 @@ func TestActiveRuntimeSessionsExcludesSessionWhoseLastObservationIsStale(t *test
 
 	// Recorded activity, but not for months. Same verdict as a session that
 	// never recorded anything.
-	if err := s.CreateSession("uuid-abandoned", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-abandoned", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	ageSession(t, s, "uuid-abandoned", "2025-01-01 00:00:00")
@@ -18760,14 +18760,14 @@ func TestActiveRuntimeSessionsExcludesSessionWhoseLastObservationIsStale(t *test
 		Type:      "note",
 		Title:     "old work",
 		Content:   "content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
 	ageObservation(t, s, obsID, "2025-01-02 00:00:00")
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18784,14 +18784,14 @@ func TestActiveRuntimeSessionsExcludesSessionWhoseLastObservationIsStale(t *test
 func TestActiveRuntimeSessionsStillFailsClosedForConcurrentSessions(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("uuid-live-a", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-live-a", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session a: %v", err)
 	}
-	if err := s.CreateSession("uuid-live-b", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-live-b", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session b: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18805,15 +18805,15 @@ func TestActiveRuntimeSessionsStaleRowDoesNotBlockLiveSession(t *testing.T) {
 
 	// The reported failure: one stranded legacy row plus the session actually in
 	// use. Resolution must land on the live one instead of failing closed.
-	if err := s.CreateSession("uuid-stranded", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-stranded", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create stranded session: %v", err)
 	}
 	ageSession(t, s, "uuid-stranded", "2025-01-01 00:00:00")
-	if err := s.CreateSession("uuid-current", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("uuid-current", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create current session: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18834,9 +18834,9 @@ func TestActiveRuntimeSessionsPrefersLiveLeasesPerDirectory(t *testing.T) {
 	} {
 		var err error
 		if session.leased {
-			err = s.StartSession(session.id, "engram", session.directory)
+			err = s.StartSession(session.id, "yiz-brain", session.directory)
 		} else {
-			err = s.CreateSession(session.id, "engram", session.directory)
+			err = s.CreateSession(session.id, "yiz-brain", session.directory)
 		}
 		if err != nil {
 			t.Fatalf("create %s: %v", session.id, err)
@@ -18846,7 +18846,7 @@ func TestActiveRuntimeSessionsPrefersLiveLeasesPerDirectory(t *testing.T) {
 		t.Fatalf("backdate suppressed legacy session: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/leased", "/work/legacy")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/leased", "/work/legacy")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18865,7 +18865,7 @@ func TestActiveRuntimeSessionsPrefersLiveLeasesPerDirectory(t *testing.T) {
 func TestActiveRuntimeSessionsExcludesExpiredOrInvalidLeasesAndKeepsLiveLeaseAmbiguity(t *testing.T) {
 	s := newTestStore(t)
 	for _, id := range []string{"live-lease-a", "live-lease-b", "expired-lease", "invalid-lease"} {
-		if err := s.StartSession(id, "engram", "/work/engram"); err != nil {
+		if err := s.StartSession(id, "yiz-brain", "/work/yiz-brain"); err != nil {
 			t.Fatalf("start %s: %v", id, err)
 		}
 	}
@@ -18876,7 +18876,7 @@ func TestActiveRuntimeSessionsExcludesExpiredOrInvalidLeasesAndKeepsLiveLeaseAmb
 		t.Fatalf("invalidate lease: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18890,11 +18890,11 @@ func TestActiveRuntimeSessionsIgnoresManualSaveSessions(t *testing.T) {
 
 	// The manual-save fallback session is also un-ended, but it must NOT be
 	// resolved as "the active session" — otherwise resolution becomes circular.
-	if err := s.CreateSession("manual-save-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create manual-save session: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18910,19 +18910,19 @@ func TestActiveRuntimeSessionsScopedByProjectAndDirectory(t *testing.T) {
 		t.Fatalf("create session: %v", err)
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
 	if len(ids) != 0 {
-		t.Fatalf("expected no active session for engram in the requested directory, got %#v", ids)
+		t.Fatalf("expected no active session for yiz-brain in the requested directory, got %#v", ids)
 	}
 }
 
 func TestActiveRuntimeSessionsReturnsNoResultsForEmptyProject(t *testing.T) {
 	s := newTestStore(t)
 
-	ids, err := s.ActiveRuntimeSessions("", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("", "/work/yiz-brain")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18934,7 +18934,7 @@ func TestActiveRuntimeSessionsReturnsNoResultsForEmptyProject(t *testing.T) {
 func TestActiveRuntimeSessionsReturnsNoResultsForEmptyDirectory(t *testing.T) {
 	s := newTestStore(t)
 
-	ids, err := s.ActiveRuntimeSessions("engram", "")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "")
 	if err != nil {
 		t.Fatalf("ActiveRuntimeSessions: %v", err)
 	}
@@ -18950,7 +18950,7 @@ func TestActiveRuntimeSessionsReturnsQueryError(t *testing.T) {
 		return nil, wantErr
 	}
 
-	ids, err := s.ActiveRuntimeSessions("engram", "/work/engram")
+	ids, err := s.ActiveRuntimeSessions("yiz-brain", "/work/yiz-brain")
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("ActiveRuntimeSessions error = %v, want %v", err, wantErr)
 	}
@@ -18969,13 +18969,13 @@ func TestActiveRuntimeSessionsReturnsQueryError(t *testing.T) {
 //	obs3: title "OAuth tokens"                  content "auth and compliance"
 func seedMatchModeFixture(t *testing.T, s *Store) {
 	t.Helper()
-	if err := s.CreateSession("s-matchmode", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-matchmode", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	obs := []AddObservationParams{
-		{SessionID: "s-matchmode", Type: "decision", Title: "Auth session middleware", Content: "request routing layer", Project: "engram", Scope: "project"},
-		{SessionID: "s-matchmode", Type: "decision", Title: "Compliance audit notes", Content: "session policy", Project: "engram", Scope: "project"},
-		{SessionID: "s-matchmode", Type: "decision", Title: "OAuth tokens", Content: "auth and compliance", Project: "engram", Scope: "project"},
+		{SessionID: "s-matchmode", Type: "decision", Title: "Auth session middleware", Content: "request routing layer", Project: "yiz-brain", Scope: "project"},
+		{SessionID: "s-matchmode", Type: "decision", Title: "Compliance audit notes", Content: "session policy", Project: "yiz-brain", Scope: "project"},
+		{SessionID: "s-matchmode", Type: "decision", Title: "OAuth tokens", Content: "auth and compliance", Project: "yiz-brain", Scope: "project"},
 	}
 	for _, p := range obs {
 		if _, err := s.AddObservation(p); err != nil {
@@ -18990,7 +18990,7 @@ func TestSearchMatchMode_AllExplicit(t *testing.T) {
 	s := newTestStore(t)
 	seedMatchModeFixture(t, s)
 
-	results, err := s.Search("auth compliance session", SearchOptions{Project: "engram", Limit: 10, MatchMode: "all"})
+	results, err := s.Search("auth compliance session", SearchOptions{Project: "yiz-brain", Limit: 10, MatchMode: "all"})
 	if err != nil {
 		t.Fatalf("Search error: %v", err)
 	}
@@ -19005,7 +19005,7 @@ func TestSearchMatchMode_Any(t *testing.T) {
 	s := newTestStore(t)
 	seedMatchModeFixture(t, s)
 
-	results, err := s.Search("auth compliance session", SearchOptions{Project: "engram", Limit: 10, MatchMode: "any"})
+	results, err := s.Search("auth compliance session", SearchOptions{Project: "yiz-brain", Limit: 10, MatchMode: "any"})
 	if err != nil {
 		t.Fatalf("Search error: %v", err)
 	}
@@ -19016,7 +19016,7 @@ func TestSearchMatchMode_Any(t *testing.T) {
 
 func TestSearchMatchMode_AnyEscapesInteriorQuotes(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-matchmode-quotes", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-matchmode-quotes", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(AddObservationParams{
@@ -19024,7 +19024,7 @@ func TestSearchMatchMode_AnyEscapesInteriorQuotes(t *testing.T) {
 		Type:      "decision",
 		Title:     `hello"world`,
 		Content:   "quoted search target",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
@@ -19032,7 +19032,7 @@ func TestSearchMatchMode_AnyEscapesInteriorQuotes(t *testing.T) {
 
 	for _, query := range []string{`hello"world`, `"hello""world"`} {
 		t.Run(query, func(t *testing.T) {
-			results, err := s.SearchContext(context.Background(), query, SearchOptions{Project: "engram", Limit: 10, MatchMode: "any"})
+			results, err := s.SearchContext(context.Background(), query, SearchOptions{Project: "yiz-brain", Limit: 10, MatchMode: "any"})
 			if err != nil {
 				t.Fatalf("SearchContext(%q): %v", query, err)
 			}
@@ -19049,7 +19049,7 @@ func TestSearchMatchMode_InvalidReturnsError(t *testing.T) {
 	s := newTestStore(t)
 	seedMatchModeFixture(t, s)
 
-	_, err := s.Search("auth compliance session", SearchOptions{Project: "engram", Limit: 10, MatchMode: "or"})
+	_, err := s.Search("auth compliance session", SearchOptions{Project: "yiz-brain", Limit: 10, MatchMode: "or"})
 	if err == nil {
 		t.Fatalf("expected error for invalid match_mode, got nil")
 	}
@@ -19065,11 +19065,11 @@ func TestSearchMatchMode_SingleToken(t *testing.T) {
 	s := newTestStore(t)
 	seedMatchModeFixture(t, s)
 
-	defaultRes, err := s.Search("auth", SearchOptions{Project: "engram", Limit: 10})
+	defaultRes, err := s.Search("auth", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("default Search error: %v", err)
 	}
-	anyRes, err := s.Search("auth", SearchOptions{Project: "engram", Limit: 10, MatchMode: "any"})
+	anyRes, err := s.Search("auth", SearchOptions{Project: "yiz-brain", Limit: 10, MatchMode: "any"})
 	if err != nil {
 		t.Fatalf("any Search error: %v", err)
 	}
@@ -19085,7 +19085,7 @@ func TestSearchMatchMode_EmptyQueryAnyReturnsError(t *testing.T) {
 	s := newTestStore(t)
 	seedMatchModeFixture(t, s)
 
-	_, err := s.Search("", SearchOptions{Project: "engram", Limit: 10, MatchMode: "any"})
+	_, err := s.Search("", SearchOptions{Project: "yiz-brain", Limit: 10, MatchMode: "any"})
 	if err == nil {
 		t.Fatal("expected error for empty query with match_mode=any, got nil")
 	}
@@ -19094,7 +19094,7 @@ func TestSearchMatchMode_EmptyQueryAnyReturnsError(t *testing.T) {
 func TestSearchCompositeLexicalReranking(t *testing.T) {
 	const (
 		sessionID = "s-composite-rerank"
-		project   = "engram"
+		project   = "yiz-brain"
 		query     = "compositelexicalsignal"
 	)
 
@@ -19118,7 +19118,7 @@ func TestSearchCompositeLexicalReranking(t *testing.T) {
 	newStore := func(t *testing.T) *Store {
 		t.Helper()
 		s := newTestStore(t)
-		if err := s.CreateSession(sessionID, project, "/tmp/engram"); err != nil {
+		if err := s.CreateSession(sessionID, project, "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
 		return s
@@ -19194,7 +19194,7 @@ func TestSearchCompositeLexicalReranking(t *testing.T) {
 
 func TestSearchReleasesTopicRowsAfterScanFailure(t *testing.T) {
 	cfg := FallbackConfig(t.TempDir())
-	if err := os.WriteFile(filepath.Join(cfg.DataDir, "engram.db"), nil, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(cfg.DataDir, "yiz-brain.db"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	s, err := New(cfg)
@@ -19237,7 +19237,7 @@ func TestSearchPreviewsContextIncludesTopicKey(t *testing.T) {
 	s := newTestStore(t)
 	const (
 		sessionID = "preview-topic-key-session"
-		project   = "engram"
+		project   = "yiz-brain"
 		topicKey  = "bugfix/preview-topic-key"
 	)
 	if err := s.CreateSession(sessionID, project, "/tmp"); err != nil {
@@ -19288,7 +19288,7 @@ func TestSearchPreviewsContextIncludesTopicKey(t *testing.T) {
 func TestSearch_WeightedBM25Ranking(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s-bm25", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-bm25", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -19298,7 +19298,7 @@ func TestSearch_WeightedBM25Ranking(t *testing.T) {
 		Type:      "decision",
 		Title:     "banana apple grape",
 		Content:   "nothing here",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -19311,14 +19311,14 @@ func TestSearch_WeightedBM25Ranking(t *testing.T) {
 		Type:      "decision",
 		Title:     "nothing here",
 		Content:   "banana apple grape",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
 		t.Fatalf("AddObservation B: %v", err)
 	}
 
-	results, err := s.Search("banana", SearchOptions{Project: "engram", Limit: 10})
+	results, err := s.Search("banana", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("Search error: %v", err)
 	}
@@ -19343,7 +19343,7 @@ func TestSearchContext_AlreadyCanceled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	results, err := s.SearchContext(ctx, "unreachable", SearchOptions{Project: "engram", Limit: 10})
+	results, err := s.SearchContext(ctx, "unreachable", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("expected context cancellation, got results=%v err=%v", results, err)
 	}
@@ -19381,21 +19381,21 @@ func TestFTSQueryLengthLimit(t *testing.T) {
 		{
 			name: "search",
 			run: func(_ context.Context, query string) error {
-				_, err := s.Search(query, SearchOptions{Project: "engram", Limit: 10})
+				_, err := s.Search(query, SearchOptions{Project: "yiz-brain", Limit: 10})
 				return err
 			},
 		},
 		{
 			name: "search context",
 			run: func(ctx context.Context, query string) error {
-				_, err := s.SearchContext(ctx, query, SearchOptions{Project: "engram", Limit: 10})
+				_, err := s.SearchContext(ctx, query, SearchOptions{Project: "yiz-brain", Limit: 10})
 				return err
 			},
 		},
 		{
 			name: "prompts",
 			run: func(_ context.Context, query string) error {
-				_, err := s.SearchPrompts(query, "engram", 10)
+				_, err := s.SearchPrompts(query, "yiz-brain", 10)
 				return err
 			},
 		},
@@ -19458,14 +19458,14 @@ func TestShortTermFTSQueryTermLimit(t *testing.T) {
 		{
 			name: "observations",
 			run: func(query string) error {
-				_, err := s.SearchContext(context.Background(), query, SearchOptions{Project: "engram", Limit: 10})
+				_, err := s.SearchContext(context.Background(), query, SearchOptions{Project: "yiz-brain", Limit: 10})
 				return err
 			},
 		},
 		{
 			name: "prompts",
 			run: func(query string) error {
-				_, err := s.SearchPrompts(query, "engram", 10)
+				_, err := s.SearchPrompts(query, "yiz-brain", 10)
 				return err
 			},
 		},
@@ -19649,7 +19649,7 @@ func TestSanitizeFTS(t *testing.T) {
 func TestListQuarantinedPulledSessionEvidenceScopesByProject(t *testing.T) {
 	s := newTestStore(t)
 	mutations := []SyncMutation{
-		{Seq: 1, Entity: SyncEntitySession, EntityKey: "\t", Op: SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/a"}`},
+		{Seq: 1, Entity: SyncEntitySession, EntityKey: "\t", Op: SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/a"}`},
 		{Seq: 2, Entity: SyncEntitySession, EntityKey: "\n", Op: SyncOpUpsert, Payload: `{"id":"","project":"other","directory":"/b"}`},
 	}
 	for _, mutation := range mutations {
@@ -19658,11 +19658,11 @@ func TestListQuarantinedPulledSessionEvidenceScopesByProject(t *testing.T) {
 		}
 	}
 
-	scoped, err := s.ListQuarantinedPulledSessionEvidence("engram")
+	scoped, err := s.ListQuarantinedPulledSessionEvidence("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListQuarantinedPulledSessionEvidence: %v", err)
 	}
-	if len(scoped) != 1 || scoped[0].RemoteSeq != 1 || scoped[0].EntityKey != "\t" || scoped[0].Project != "engram" {
+	if len(scoped) != 1 || scoped[0].RemoteSeq != 1 || scoped[0].EntityKey != "\t" || scoped[0].Project != "yiz-brain" {
 		t.Fatalf("scoped evidence=%+v", scoped)
 	}
 	if scoped[0].ReasonCode != SyncSessionIdentityInvalidReasonCode || scoped[0].TargetKey != DefaultSyncTargetKey || scoped[0].Op != SyncOpUpsert {
@@ -19689,7 +19689,7 @@ func TestListQuarantinedPulledSessionEvidenceScopesByProject(t *testing.T) {
 // blocks every later mutation for the project.
 func TestAddObservationRejectsEmptyTitle(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-title-guard", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-title-guard", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -19732,7 +19732,7 @@ func TestAddObservationRejectsEmptyTitle(t *testing.T) {
 				Type:      "note",
 				Title:     tc.title,
 				Content:   "content that is perfectly valid",
-				Project:   "engram",
+				Project:   "yiz-brain",
 				Scope:     "project",
 			})
 			if !errors.Is(err, ErrObservationTitleRequired) {
@@ -19756,8 +19756,8 @@ func TestAddObservationRejectsEmptyTitle(t *testing.T) {
 // title whose private tags collapse into the redaction marker.
 func TestAddObservationAcceptsValidTitle(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if err := s.CreateSession("s-title-ok", "engram", "/tmp/engram"); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if err := s.CreateSession("s-title-ok", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -19777,7 +19777,7 @@ func TestAddObservationAcceptsValidTitle(t *testing.T) {
 				Type:      "note",
 				Title:     tc.title,
 				Content:   "content for " + tc.name,
-				Project:   "engram",
+				Project:   "yiz-brain",
 				Scope:     "project",
 			})
 			if err != nil {
@@ -19856,7 +19856,7 @@ func TestValidateObservationTitleMatchesSyncPayloadRule(t *testing.T) {
 
 func TestUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-update-title-guard", "engram", t.TempDir()); err != nil {
+	if err := s.CreateSession("s-update-title-guard", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(AddObservationParams{
@@ -19864,7 +19864,7 @@ func TestUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 		Type:      "note",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -19907,8 +19907,8 @@ func TestUpdateObservationRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 
 func TestUpdateObservationAcceptsPrivateTagOnlyTitle(t *testing.T) {
 	s := newTestStore(t)
-	enrollTestProject(t, s, "engram")
-	if err := s.CreateSession("s-update-redaction", "engram", t.TempDir()); err != nil {
+	enrollTestProject(t, s, "yiz-brain")
+	if err := s.CreateSession("s-update-redaction", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(AddObservationParams{
@@ -19916,7 +19916,7 @@ func TestUpdateObservationAcceptsPrivateTagOnlyTitle(t *testing.T) {
 		Type:      "note",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -19980,7 +19980,7 @@ func TestFormatContextWithOptionsErrorBranches(t *testing.T) {
 		if err := s.Close(); err != nil {
 			t.Fatalf("close store: %v", err)
 		}
-		if _, err := s.FormatContextWithOptions("engram", "project", ContextOptions{}); err == nil {
+		if _, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{}); err == nil {
 			t.Fatal("expected error when the Sessions fetch fails on a closed db")
 		}
 	})
@@ -19990,7 +19990,7 @@ func TestFormatContextWithOptionsErrorBranches(t *testing.T) {
 		if err := s.Close(); err != nil {
 			t.Fatalf("close store: %v", err)
 		}
-		if _, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Sessions: -1}); err == nil {
+		if _, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Sessions: -1}); err == nil {
 			t.Fatal("expected error when the Pinned fetch fails on a closed db")
 		}
 	})
@@ -20000,7 +20000,7 @@ func TestFormatContextWithOptionsErrorBranches(t *testing.T) {
 		if err := s.Close(); err != nil {
 			t.Fatalf("close store: %v", err)
 		}
-		if _, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Sessions: -1, Pinned: -1}); err == nil {
+		if _, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Sessions: -1, Pinned: -1}); err == nil {
 			t.Fatal("expected error when the Observations fetch fails on a closed db")
 		}
 	})
@@ -20010,7 +20010,7 @@ func TestFormatContextWithOptionsErrorBranches(t *testing.T) {
 		if err := s.Close(); err != nil {
 			t.Fatalf("close store: %v", err)
 		}
-		if _, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Sessions: -1, Pinned: -1, Observations: -1}); err == nil {
+		if _, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Sessions: -1, Pinned: -1, Observations: -1}); err == nil {
 			t.Fatal("expected error when the Prompts fetch fails on a closed db")
 		}
 	})
@@ -20033,7 +20033,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 
 	// 7 sessions: more than the legacy Sessions=5 default.
 	for i := 0; i < 7; i++ {
-		if err := s.CreateSession(fmt.Sprintf("ctx-sess-%d", i), "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession(fmt.Sprintf("ctx-sess-%d", i), "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session %d: %v", i, err)
 		}
 	}
@@ -20043,7 +20043,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 		if _, err := s.AddPrompt(AddPromptParams{
 			SessionID: "ctx-sess-0",
 			Content:   fmt.Sprintf("prompt body %d", i),
-			Project:   "engram",
+			Project:   "yiz-brain",
 		}); err != nil {
 			t.Fatalf("add prompt %d: %v", i, err)
 		}
@@ -20057,7 +20057,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 			Type:      "decision",
 			Title:     fmt.Sprintf("obs-%d", i),
 			Content:   fmt.Sprintf("## Goal\nLine one for obs %d\n\n## Details\nLorem ipsum dolor sit amet, a long body Compact mode should drop entirely.", i),
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 		}); err != nil {
 			t.Fatalf("add obs %d: %v", i, err)
@@ -20073,7 +20073,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 			Type:      "architecture",
 			Title:     fmt.Sprintf("pin-%d", i),
 			Content:   fmt.Sprintf("Pinned body %d with a Lorem ipsum preview Compact should drop.", i),
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 		})
 		if err != nil {
@@ -20084,7 +20084,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 		}
 	}
 
-	legacyCtx, err := s.FormatContext("engram", "project")
+	legacyCtx, err := s.FormatContext("yiz-brain", "project")
 	if err != nil {
 		t.Fatalf("format context legacy: %v", err)
 	}
@@ -20093,7 +20093,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	// zero-value ContextOptions must reproduce FormatContext byte-for-byte,
 	// since FormatContext is now defined purely as that delegation.
 	t.Run("zero value matches legacy FormatContext byte-for-byte", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{})
 		if err != nil {
 			t.Fatalf("format context zero-value: %v", err)
 		}
@@ -20106,7 +20106,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	// numbers (5/10/cfg.MaxContextResults/unlimited), not just agree with
 	// itself — guards against both defaults drifting together silently.
 	t.Run("zero value applies the documented legacy defaults", func(t *testing.T) {
-		if got := strings.Count(legacyCtx, "- **engram** ("); got != 5 {
+		if got := strings.Count(legacyCtx, "- **yiz-brain** ("); got != 5 {
 			t.Fatalf("expected legacy default of 5 sessions, got %d\n%s", got, legacyCtx)
 		}
 		if got := strings.Count(legacyCtx, "prompt body "); got != 10 {
@@ -20121,11 +20121,11 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("positive Sessions caps only sessions", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Sessions: 2})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Sessions: 2})
 		if err != nil {
 			t.Fatalf("format context Sessions=2: %v", err)
 		}
-		if n := strings.Count(got, "- **engram** ("); n != 2 {
+		if n := strings.Count(got, "- **yiz-brain** ("); n != 2 {
 			t.Fatalf("expected 2 sessions under Sessions=2, got %d\n%s", n, got)
 		}
 		if n := strings.Count(got, "prompt body "); n != 10 {
@@ -20140,14 +20140,14 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("negative Sessions omits the section and its header", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Sessions: -1})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Sessions: -1})
 		if err != nil {
 			t.Fatalf("format context Sessions=-1: %v", err)
 		}
 		if strings.Contains(got, "### Recent Sessions") {
 			t.Fatalf("expected Recent Sessions header omitted, got:\n%s", got)
 		}
-		if strings.Contains(got, "- **engram** (") {
+		if strings.Contains(got, "- **yiz-brain** (") {
 			t.Fatalf("expected no session bullets, got:\n%s", got)
 		}
 		if !strings.Contains(got, "### Recent Observations") {
@@ -20156,20 +20156,20 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("positive Prompts caps only prompts", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Prompts: 3})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Prompts: 3})
 		if err != nil {
 			t.Fatalf("format context Prompts=3: %v", err)
 		}
 		if n := strings.Count(got, "prompt body "); n != 3 {
 			t.Fatalf("expected 3 prompts under Prompts=3, got %d\n%s", n, got)
 		}
-		if n := strings.Count(got, "- **engram** ("); n != 5 {
+		if n := strings.Count(got, "- **yiz-brain** ("); n != 5 {
 			t.Fatalf("Prompts cap must not affect sessions, got %d\n%s", n, got)
 		}
 	})
 
 	t.Run("negative Prompts omits the section and its header", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Prompts: -1})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Prompts: -1})
 		if err != nil {
 			t.Fatalf("format context Prompts=-1: %v", err)
 		}
@@ -20185,7 +20185,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("positive Observations caps only observations", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Observations: 1})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Observations: 1})
 		if err != nil {
 			t.Fatalf("format context Observations=1: %v", err)
 		}
@@ -20198,7 +20198,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("negative Observations omits the section and its header", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Observations: -1})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Observations: -1})
 		if err != nil {
 			t.Fatalf("format context Observations=-1: %v", err)
 		}
@@ -20214,7 +20214,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("positive Pinned caps only pinned", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Pinned: 2})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Pinned: 2})
 		if err != nil {
 			t.Fatalf("format context Pinned=2: %v", err)
 		}
@@ -20227,7 +20227,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("negative Pinned omits the section and its header", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Pinned: -1})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Pinned: -1})
 		if err != nil {
 			t.Fatalf("format context Pinned=-1: %v", err)
 		}
@@ -20243,7 +20243,7 @@ func TestFormatContextWithOptions(t *testing.T) {
 	})
 
 	t.Run("Compact drops body previews from observation and pinned bullets only", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{Compact: true})
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{Compact: true})
 		if err != nil {
 			t.Fatalf("format context Compact: %v", err)
 		}
@@ -20267,12 +20267,12 @@ func TestFormatContextWithOptions(t *testing.T) {
 
 func TestFormatContextWithOptionsMaxBytes(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("context-budget", "engram", t.TempDir()); err != nil {
+	if err := s.CreateSession("context-budget", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(AddObservationParams{
 		SessionID: "context-budget",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Type:      "note",
 		Title:     strings.Repeat("ASCII title ", 20),
@@ -20282,13 +20282,13 @@ func TestFormatContextWithOptionsMaxBytes(t *testing.T) {
 	}
 
 	base := ContextOptions{Sessions: -1, Pinned: -1, Prompts: -1}
-	unbounded, err := s.FormatContextWithOptions("engram", "project", base)
+	unbounded, err := s.FormatContextWithOptions("yiz-brain", "project", base)
 	if err != nil {
 		t.Fatalf("format unbounded context: %v", err)
 	}
 
 	t.Run("zero preserves the unbounded output byte-for-byte", func(t *testing.T) {
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{
 			Sessions: -1, Pinned: -1, Prompts: -1, MaxBytes: 0,
 		})
 		if err != nil {
@@ -20304,7 +20304,7 @@ func TestFormatContextWithOptionsMaxBytes(t *testing.T) {
 		if len(unbounded) <= maxBytes {
 			t.Fatalf("test fixture must exceed %d bytes, got %d", maxBytes, len(unbounded))
 		}
-		got, err := s.FormatContextWithOptions("engram", "project", ContextOptions{
+		got, err := s.FormatContextWithOptions("yiz-brain", "project", ContextOptions{
 			Sessions: -1, Pinned: -1, Prompts: -1, MaxBytes: maxBytes,
 		})
 		if err != nil {
@@ -20728,7 +20728,7 @@ func TestAddObservation_TopicKeyRevisionPreservesOrg(t *testing.T) {
 
 func TestSearch_FiltersByOrg(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -20737,7 +20737,7 @@ func TestSearch_FiltersByOrg(t *testing.T) {
 		Type:      "decision",
 		Title:     "Acme rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	}); err != nil {
@@ -20749,7 +20749,7 @@ func TestSearch_FiltersByOrg(t *testing.T) {
 		Type:      "decision",
 		Title:     "Globex rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "globex-inc",
 	}); err != nil {
@@ -20761,13 +20761,13 @@ func TestSearch_FiltersByOrg(t *testing.T) {
 		Type:      "decision",
 		Title:     "Unaffiliated rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add untagged observation: %v", err)
 	}
 
-	acmeResults, err := s.Search("rollout", SearchOptions{Project: "engram", Org: "acme-corp", Limit: 10})
+	acmeResults, err := s.Search("rollout", SearchOptions{Project: "yiz-brain", Org: "acme-corp", Limit: 10})
 	if err != nil {
 		t.Fatalf("search org=acme-corp: %v", err)
 	}
@@ -20775,7 +20775,7 @@ func TestSearch_FiltersByOrg(t *testing.T) {
 		t.Fatalf("expected only the acme-corp observation, got %#v", acmeResults)
 	}
 
-	allResults, err := s.Search("rollout", SearchOptions{Project: "engram", Limit: 10})
+	allResults, err := s.Search("rollout", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("search without org filter: %v", err)
 	}
@@ -20791,7 +20791,7 @@ func TestSearch_FiltersByOrg(t *testing.T) {
 // SearchContext by TestSearch_FiltersByOrg.
 func TestSearchPreviewsContext_FiltersByOrgFTS(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -20800,7 +20800,7 @@ func TestSearchPreviewsContext_FiltersByOrgFTS(t *testing.T) {
 		Type:      "decision",
 		Title:     "Acme rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	}); err != nil {
@@ -20812,14 +20812,14 @@ func TestSearchPreviewsContext_FiltersByOrgFTS(t *testing.T) {
 		Type:      "decision",
 		Title:     "Globex rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "globex-inc",
 	}); err != nil {
 		t.Fatalf("add globex observation: %v", err)
 	}
 
-	acmePreviews, err := s.SearchPreviewsContext(context.Background(), "rollout", SearchOptions{Project: "engram", Org: "acme-corp", Limit: 10})
+	acmePreviews, err := s.SearchPreviewsContext(context.Background(), "rollout", SearchOptions{Project: "yiz-brain", Org: "acme-corp", Limit: 10})
 	if err != nil {
 		t.Fatalf("search previews org=acme-corp: %v", err)
 	}
@@ -20830,7 +20830,7 @@ func TestSearchPreviewsContext_FiltersByOrgFTS(t *testing.T) {
 		t.Fatalf("expected preview to expose org acme-corp, got %#v", acmePreviews[0].Org)
 	}
 
-	allPreviews, err := s.SearchPreviewsContext(context.Background(), "rollout", SearchOptions{Project: "engram", Limit: 10})
+	allPreviews, err := s.SearchPreviewsContext(context.Background(), "rollout", SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("search previews without org filter: %v", err)
 	}
@@ -20845,7 +20845,7 @@ func TestSearchPreviewsContext_FiltersByOrgFTS(t *testing.T) {
 // filter there too, not just on the FTS path.
 func TestSearchPreviewsContext_FiltersByOrgLIKE(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -20854,7 +20854,7 @@ func TestSearchPreviewsContext_FiltersByOrgLIKE(t *testing.T) {
 		Type:      "decision",
 		Title:     "Acme rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	}); err != nil {
@@ -20866,7 +20866,7 @@ func TestSearchPreviewsContext_FiltersByOrgLIKE(t *testing.T) {
 		Type:      "decision",
 		Title:     "Globex rollout plan",
 		Content:   "Keep the rollout gated behind a feature flag",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "globex-inc",
 	}); err != nil {
@@ -20874,7 +20874,7 @@ func TestSearchPreviewsContext_FiltersByOrgLIKE(t *testing.T) {
 	}
 
 	const shortQuery = "ro" // 2 runes: forces hasShortFTSTerm's LIKE fallback
-	acmePreviews, err := s.SearchPreviewsContext(context.Background(), shortQuery, SearchOptions{Project: "engram", Org: "acme-corp", Limit: 10})
+	acmePreviews, err := s.SearchPreviewsContext(context.Background(), shortQuery, SearchOptions{Project: "yiz-brain", Org: "acme-corp", Limit: 10})
 	if err != nil {
 		t.Fatalf("search previews org=acme-corp: %v", err)
 	}
@@ -20885,7 +20885,7 @@ func TestSearchPreviewsContext_FiltersByOrgLIKE(t *testing.T) {
 		t.Fatalf("expected preview to expose org acme-corp, got %#v", acmePreviews[0].Org)
 	}
 
-	allPreviews, err := s.SearchPreviewsContext(context.Background(), shortQuery, SearchOptions{Project: "engram", Limit: 10})
+	allPreviews, err := s.SearchPreviewsContext(context.Background(), shortQuery, SearchOptions{Project: "yiz-brain", Limit: 10})
 	if err != nil {
 		t.Fatalf("search previews without org filter: %v", err)
 	}
@@ -20896,7 +20896,7 @@ func TestSearchPreviewsContext_FiltersByOrgLIKE(t *testing.T) {
 
 func TestSearch_TopicKeyDirectMatchFiltersByOrg(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -20905,7 +20905,7 @@ func TestSearch_TopicKeyDirectMatchFiltersByOrg(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Uses JWT with refresh rotation",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 		TopicKey:  "architecture/auth-model",
@@ -20913,7 +20913,7 @@ func TestSearch_TopicKeyDirectMatchFiltersByOrg(t *testing.T) {
 		t.Fatalf("add observation: %v", err)
 	}
 
-	results, err := s.Search("architecture/auth-model", SearchOptions{Project: "engram", Org: "globex-inc", Limit: 10})
+	results, err := s.Search("architecture/auth-model", SearchOptions{Project: "yiz-brain", Org: "globex-inc", Limit: 10})
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -20921,7 +20921,7 @@ func TestSearch_TopicKeyDirectMatchFiltersByOrg(t *testing.T) {
 		t.Fatalf("expected topic_key direct match to respect org filter, got %#v", results)
 	}
 
-	results, err = s.Search("architecture/auth-model", SearchOptions{Project: "engram", Org: "acme-corp", Limit: 10})
+	results, err = s.Search("architecture/auth-model", SearchOptions{Project: "yiz-brain", Org: "acme-corp", Limit: 10})
 	if err != nil {
 		t.Fatalf("search: %v", err)
 	}

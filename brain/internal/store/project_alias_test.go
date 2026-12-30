@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
 	"path/filepath"
 	"reflect"
 	"strconv"

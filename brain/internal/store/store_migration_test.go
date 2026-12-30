@@ -32,7 +32,7 @@ func newTestStoreWithLegacySchema(t *testing.T, fixtureRows []legacyObsRow) *Sto
 	t.Helper()
 
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "engram.db")
+	dbPath := filepath.Join(dir, "yiz-brain.db")
 
 	// 1. Open raw DB and apply legacy DDL.
 	raw, err := sql.Open("sqlite", dbPath)
@@ -57,7 +57,7 @@ func newTestStoreWithLegacySchema(t *testing.T, fixtureRows []legacyObsRow) *Sto
 	// 2. Insert fixture rows.  We need a session row first because of the FK.
 	if len(fixtureRows) > 0 {
 		if _, err := raw.Exec(
-			`INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('ses-migration-test', 'engram', '/tmp')`,
+			`INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('ses-migration-test', 'yiz-brain', '/tmp')`,
 		); err != nil {
 			raw.Close()
 			t.Fatalf("newTestStoreWithLegacySchema: insert session: %v", err)
@@ -96,20 +96,20 @@ func newTestStoreWithLegacySchema(t *testing.T, fixtureRows []legacyObsRow) *Sto
 // the migration tests.
 func migrationFixtureRows() []legacyObsRow {
 	return []legacyObsRow{
-		{syncID: "obs-legacy-001", obsType: "decision", title: "Use sessions for auth", content: "We chose session-based auth", project: "engram", scope: "project"},
-		{syncID: "obs-legacy-002", obsType: "bugfix", title: "Fixed tokenizer", content: "Normalized tokenizer panic on edge case", project: "engram", scope: "project"},
-		{syncID: "obs-legacy-003", obsType: "architecture", title: "Hexagonal arch agreed", content: "We follow hexagonal architecture", project: "engram", scope: "project"},
-		{syncID: "obs-legacy-004", obsType: "pattern", title: "Container-presentational pattern", content: "Use container components for state", project: "engram", scope: "project"},
-		{syncID: "obs-legacy-005", obsType: "policy", title: "No secrets in commits", content: "Never commit .env or credentials", project: "engram", scope: "project"},
+		{syncID: "obs-legacy-001", obsType: "decision", title: "Use sessions for auth", content: "We chose session-based auth", project: "yiz-brain", scope: "project"},
+		{syncID: "obs-legacy-002", obsType: "bugfix", title: "Fixed tokenizer", content: "Normalized tokenizer panic on edge case", project: "yiz-brain", scope: "project"},
+		{syncID: "obs-legacy-003", obsType: "architecture", title: "Hexagonal arch agreed", content: "We follow hexagonal architecture", project: "yiz-brain", scope: "project"},
+		{syncID: "obs-legacy-004", obsType: "pattern", title: "Container-presentational pattern", content: "Use container components for state", project: "yiz-brain", scope: "project"},
+		{syncID: "obs-legacy-005", obsType: "policy", title: "No secrets in commits", content: "Never commit .env or credentials", project: "yiz-brain", scope: "project"},
 	}
 }
 
 func TestMigrateNormalizesBlobProjectsAndPreservesFTS(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-blob-project", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-blob-project", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	project := "engram"
+	project := "yiz-brain"
 	content := "Blob project remains searchable"
 	if _, err := s.db.Exec(`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope) VALUES (?, ?, ?, ?, ?, CAST(? AS BLOB), ?)`, "obs-blob-project", "s-blob-project", "bugfix", "Normalize blob project", content, project, "project"); err != nil {
 		t.Fatalf("insert blob observation: %v", err)
@@ -200,7 +200,7 @@ func newTestStoreWithLegacySchemaPostP1(t *testing.T, obsRows []legacyObsRow, re
 	t.Helper()
 
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "engram.db")
+	dbPath := filepath.Join(dir, "yiz-brain.db")
 
 	// 1. Open raw DB and apply post-Phase-1 DDL.
 	raw, err := sql.Open("sqlite", dbPath)
@@ -225,7 +225,7 @@ func newTestStoreWithLegacySchemaPostP1(t *testing.T, obsRows []legacyObsRow, re
 	// 2. Insert observation fixture rows. Requires a session due to the FK.
 	if len(obsRows) > 0 {
 		if _, err := raw.Exec(
-			`INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('ses-p1-migration-test', 'engram', '/tmp')`,
+			`INSERT OR IGNORE INTO sessions (id, project, directory) VALUES ('ses-p1-migration-test', 'yiz-brain', '/tmp')`,
 		); err != nil {
 			raw.Close()
 			t.Fatalf("newTestStoreWithLegacySchemaPostP1: insert session: %v", err)
@@ -276,13 +276,13 @@ func newTestStoreWithLegacySchemaPostP1(t *testing.T, obsRows []legacyObsRow, re
 // Source and target IDs correspond to the obs sync_ids inserted in these rows.
 func migrationFixtureRowsPostP1() ([]legacyObsRow, []legacyRelationRow) {
 	obs := []legacyObsRow{
-		{syncID: "obs-p1-001", obsType: "decision", title: "Use Redis for caching", content: "Decided to use Redis", project: "engram", scope: "project"},
-		{syncID: "obs-p1-002", obsType: "decision", title: "Use Memcached for caching", content: "Alternative caching approach", project: "engram", scope: "project"},
-		{syncID: "obs-p1-003", obsType: "architecture", title: "Hexagonal architecture", content: "Ports and adapters pattern", project: "engram", scope: "project"},
+		{syncID: "obs-p1-001", obsType: "decision", title: "Use Redis for caching", content: "Decided to use Redis", project: "yiz-brain", scope: "project"},
+		{syncID: "obs-p1-002", obsType: "decision", title: "Use Memcached for caching", content: "Alternative caching approach", project: "yiz-brain", scope: "project"},
+		{syncID: "obs-p1-003", obsType: "architecture", title: "Hexagonal architecture", content: "Ports and adapters pattern", project: "yiz-brain", scope: "project"},
 	}
 	rels := []legacyRelationRow{
-		{syncID: "rel-p1-001", sourceID: "obs-p1-001", targetID: "obs-p1-002", relation: "conflicts_with", judgmentStatus: "judged", project: "engram"},
-		{syncID: "rel-p1-002", sourceID: "obs-p1-003", targetID: "obs-p1-001", relation: "related", judgmentStatus: "pending", project: "engram"},
+		{syncID: "rel-p1-001", sourceID: "obs-p1-001", targetID: "obs-p1-002", relation: "conflicts_with", judgmentStatus: "judged", project: "yiz-brain"},
+		{syncID: "rel-p1-002", sourceID: "obs-p1-003", targetID: "obs-p1-001", relation: "related", judgmentStatus: "pending", project: "yiz-brain"},
 	}
 	return obs, rels
 }
@@ -824,7 +824,7 @@ func newTestStoreWithLegacySchemaPostP2(t *testing.T, relRows []legacyRelationRo
 	t.Helper()
 
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "engram.db")
+	dbPath := filepath.Join(dir, "yiz-brain.db")
 
 	// 1. Open raw DB and apply post-Phase-2 DDL.
 	raw, err := sql.Open("sqlite", dbPath)
@@ -932,7 +932,7 @@ func TestMigrateAddsSessionsProjectIndex(t *testing.T) {
 
 func TestMigrate_LegacyDeferredRowsRemainAdministrativeOnly(t *testing.T) {
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "engram.db")
+	dbPath := filepath.Join(dir, "yiz-brain.db")
 	raw, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		t.Fatalf("open legacy database: %v", err)
@@ -983,7 +983,7 @@ func TestMigrate_LegacyDeferredRowsRemainAdministrativeOnly(t *testing.T) {
 
 func TestMigrateSyncDeleteTombstonesRepeatOpenSafe(t *testing.T) {
 	dir := t.TempDir()
-	raw, err := sql.Open("sqlite", filepath.Join(dir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(dir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open legacy database: %v", err)
 	}
@@ -1037,7 +1037,7 @@ func TestMigrateSyncDeleteTombstonesRepeatOpenSafe(t *testing.T) {
 
 func TestMigrate_AddsNullableLastSuccessAtWithoutBackfill(t *testing.T) {
 	dir := t.TempDir()
-	dbPath := filepath.Join(dir, "engram.db")
+	dbPath := filepath.Join(dir, "yiz-brain.db")
 	raw, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		t.Fatalf("open legacy database: %v", err)

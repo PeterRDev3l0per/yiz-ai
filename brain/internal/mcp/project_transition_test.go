@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -35,7 +35,7 @@ func TestDoctorFirstGitInspection(t *testing.T) {
 			if err != nil || res.IsError {
 				t.Fatalf("doctor failed: %v %v", res, err)
 			}
-			if _, err := os.Stat(filepath.Join(dir, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(dir, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 				t.Fatalf("doctor published binding: %v", err)
 			}
 		})
@@ -82,10 +82,10 @@ func TestProjectTransitionFirstGitDetection(t *testing.T) {
 			case "process":
 				cfg.DefaultProject = "local-app"
 			case "config":
-				if err := os.Mkdir(".engram", 0o755); err != nil {
+				if err := os.Mkdir(".yiz-brain", 0o755); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(".engram", "config.json"), []byte(`{"project_name":"local-app"}`), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(".yiz-brain", "config.json"), []byte(`{"project_name":"local-app"}`), 0o600); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -124,7 +124,7 @@ func TestProjectTransitionFirstGitDetection(t *testing.T) {
 					t.Fatalf("explicit identity must remain usable: %v", body)
 				}
 			}
-			if _, err := os.Stat(filepath.Join(dir, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(dir, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 				t.Fatalf("must not publish implicit binding: %v", err)
 			}
 			rows, err := s.Search("historical marker", store.SearchOptions{Project: "local-app", Limit: 5, MatchMode: "all"})

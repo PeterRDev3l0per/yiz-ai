@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 )
 
-// filesystemSupport describes what Engram can establish about a filesystem.
+// filesystemSupport describes what yiz-brain can establish about a filesystem.
 // Unknown is deliberately not treated as local: it preserves compatibility
 // when an operating system cannot classify a filesystem type.
 type filesystemSupport string
@@ -31,7 +31,7 @@ type NetworkFilesystemError struct {
 }
 
 func (e *NetworkFilesystemError) Error() string {
-	return fmt.Sprintf("engram: data directory %q is on %s; persistent SQLite WAL is unsafe on network filesystems — set ENGRAM_DATA_DIR to a local directory", e.DataDir, e.Filesystem)
+	return fmt.Sprintf("yiz-brain: data directory %q is on %s; persistent SQLite WAL is unsafe on network filesystems — set YIZ_BRAIN_DATA_DIR to a local directory", e.DataDir, e.Filesystem)
 }
 
 // filesystemInspector is an OS-specific read-only adapter. Tests replace it

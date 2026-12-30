@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -39,7 +39,7 @@ func TestHistoryCursorArgInt64Boundary(t *testing.T) {
 
 func TestGetObservationWithoutIncludeHistoryIsUnchanged(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -48,7 +48,7 @@ func TestGetObservationWithoutIncludeHistoryIsUnchanged(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Use middleware for JWT validation.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -62,7 +62,7 @@ func TestGetObservationWithoutIncludeHistoryIsUnchanged(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Move auth to gateway.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	}); err != nil {
@@ -101,7 +101,7 @@ func TestGetObservationWithoutIncludeHistoryIsUnchanged(t *testing.T) {
 
 func TestGetObservationWithIncludeHistoryRendersVersions(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -110,7 +110,7 @@ func TestGetObservationWithIncludeHistoryRendersVersions(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "JWT only.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -123,7 +123,7 @@ func TestGetObservationWithIncludeHistoryRendersVersions(t *testing.T) {
 			Type:      "architecture",
 			Title:     "Auth architecture",
 			Content:   content,
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 			TopicKey:  "architecture/auth-model",
 		}); err != nil {
@@ -214,7 +214,7 @@ func TestGetObservationWithIncludeHistoryRendersVersions(t *testing.T) {
 
 func TestGetObservationIncludeHistoryEmptyHistoryStillReportsCount(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -223,7 +223,7 @@ func TestGetObservationIncludeHistoryEmptyHistoryStillReportsCount(t *testing.T)
 		Type:      "note",
 		Title:     "Touched once",
 		Content:   "No evolution yet.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -266,7 +266,7 @@ func TestGetObservationIncludeHistoryEmptyHistoryStillReportsCount(t *testing.T)
 // captured versions (contents state-00 ... state-N) and returns its id.
 func seedIncludeHistoryObservation(t *testing.T, s *store.Store, versionCount int) int64 {
 	t.Helper()
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -278,7 +278,7 @@ func seedIncludeHistoryObservation(t *testing.T, s *store.Store, versionCount in
 			Type:      "architecture",
 			Title:     "Auth architecture",
 			Content:   fmt.Sprintf("state-%02d", i),
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 			TopicKey:  "architecture/auth-model",
 		})
@@ -468,7 +468,7 @@ func TestGetObservationIncludeHistoryValidatesCursor(t *testing.T) {
 
 func TestGetObservationIncludeHistoryFailureIsDeterministic(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -477,7 +477,7 @@ func TestGetObservationIncludeHistoryFailureIsDeterministic(t *testing.T) {
 		Type:      "note",
 		Title:     "Touched once",
 		Content:   "No evolution yet.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {

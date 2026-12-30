@@ -129,7 +129,7 @@ func TestClaudeCodeSyntheticPromptCapture(t *testing.T) {
 					if route == "powershell" {
 						stdout = runClaudeCodeWindowsPromptHook(t, claudeCodePowerShell(t), filepath.Join(repoRoot(t), "plugin", "claude-code", "scripts", "user-prompt-submit.ps1"), port, newSessionID(t), cwd, test.prompt, true)
 					} else {
-						env := map[string]string{"ENGRAM_PORT": port, "TMPDIR": t.TempDir()}
+						env := map[string]string{"YIZ_BRAIN_PORT": port, "TMPDIR": t.TempDir()}
 						if route == "no-jq" {
 							bashEnv := filepath.Join(t.TempDir(), "without-jq.sh")
 							if err := os.WriteFile(bashEnv, []byte(`command() { if [[ "$1" == "-v" && "$2" == "jq" ]]; then return 1; fi; builtin command "$@"; }`), 0600); err != nil {
@@ -189,7 +189,7 @@ done`), 0600); err != nil {
 	stateDir := t.TempDir()
 	newHook := func() *exec.Cmd {
 		run := exec.Command("bash", bashScriptPath(t, filepath.Join(repoRoot(t), "plugin", "claude-code", "scripts", "user-prompt-submit.sh")))
-		run.Env = append(os.Environ(), "MSYSTEM=MINGW64", "ENGRAM_CLAUDE_WINDOWS_BASH_SAFE_MODE=auto", "ENGRAM_PORT="+port, "TMPDIR="+filepath.ToSlash(stateDir), "BASH_ENV="+bashScriptPath(t, bashEnv))
+		run.Env = append(os.Environ(), "MSYSTEM=MINGW64", "YIZ_BRAIN_CLAUDE_WINDOWS_BASH_SAFE_MODE=auto", "YIZ_BRAIN_PORT="+port, "TMPDIR="+filepath.ToSlash(stateDir), "BASH_ENV="+bashScriptPath(t, bashEnv))
 		run.Stdin = strings.NewReader(string(input))
 		return run
 	}

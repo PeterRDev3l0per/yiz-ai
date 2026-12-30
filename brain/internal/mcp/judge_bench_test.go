@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"github.com/mark3labs/mcp-go/client"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
@@ -26,14 +26,14 @@ type judgeMCPBenchmarkFixture struct {
 type judgeMCPBenchmarkCall func(string) error
 
 func TestJudgeMCPStdioBenchmarkHelper(t *testing.T) {
-	if os.Getenv("ENGRAM_JUDGE_BENCH_STDIO") != "1" {
+	if os.Getenv("YIZ_BRAIN_JUDGE_BENCH_STDIO") != "1" {
 		return
 	}
 	cfg, err := store.DefaultConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.DataDir = os.Getenv("ENGRAM_DATA_DIR")
+	cfg.DataDir = os.Getenv("YIZ_BRAIN_DATA_DIR")
 	s, err := store.New(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -131,7 +131,7 @@ func callJudgeMCPInProcess(s *server.MCPServer, id string) error {
 }
 
 func newJudgeMCPStdioCall(b *testing.B, fixture *judgeMCPBenchmarkFixture) judgeMCPBenchmarkCall {
-	c, err := client.NewStdioMCPClient(os.Args[0], append(os.Environ(), "ENGRAM_JUDGE_BENCH_STDIO=1", "ENGRAM_DATA_DIR="+fixture.store.DataDir()), "-test.run=^TestJudgeMCPStdioBenchmarkHelper$")
+	c, err := client.NewStdioMCPClient(os.Args[0], append(os.Environ(), "YIZ_BRAIN_JUDGE_BENCH_STDIO=1", "YIZ_BRAIN_DATA_DIR="+fixture.store.DataDir()), "-test.run=^TestJudgeMCPStdioBenchmarkHelper$")
 	if err != nil {
 		b.Fatalf("start stdio benchmark helper: %v", err)
 	}

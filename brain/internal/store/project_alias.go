@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
 )
 
 type ProjectAliasKind string

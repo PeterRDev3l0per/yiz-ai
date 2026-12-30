@@ -190,15 +190,15 @@ func claudeCodeWindowsPromptServer(t *testing.T, handler http.Handler) string {
 
 func runClaudeCodeWindowsPromptHook(t *testing.T, powershellPath, adapterPath, port, sessionID, cwd, prompt string, resetState bool) string {
 	t.Helper()
-	stateFile := filepath.Join(os.TempDir(), "engram-claude-"+sessionID+"-tools-loaded")
+	stateFile := filepath.Join(os.TempDir(), "yiz-brain-claude-"+sessionID+"-tools-loaded")
 	if resetState {
 		_ = os.Remove(stateFile)
 		t.Cleanup(func() { _ = os.Remove(stateFile) })
 	}
 
 	run := exec.Command(powershellPath, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", adapterPath)
-	run.Env = withoutEngramPort(os.Environ())
-	run.Env = append(run.Env, "ENGRAM_PORT="+port)
+	run.Env = withoutYizBrainPort(os.Environ())
+	run.Env = append(run.Env, "YIZ_BRAIN_PORT="+port)
 	input, err := json.Marshal(map[string]string{
 		"session_id": sessionID,
 		"cwd":        cwd,
@@ -226,10 +226,10 @@ func claudeCodePowerShell(t *testing.T) string {
 	return ""
 }
 
-func withoutEngramPort(environment []string) []string {
+func withoutYizBrainPort(environment []string) []string {
 	filtered := make([]string, 0, len(environment)+1)
 	for _, entry := range environment {
-		if !strings.HasPrefix(strings.ToUpper(entry), "ENGRAM_PORT=") {
+		if !strings.HasPrefix(strings.ToUpper(entry), "YIZ_BRAIN_PORT=") {
 			filtered = append(filtered, entry)
 		}
 	}

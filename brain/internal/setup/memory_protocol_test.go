@@ -27,7 +27,7 @@ func TestMemoryProtocolInstalledHostInstructions(t *testing.T) {
 			}
 			text := readMemoryContract(t, path)
 			assertMemoryContract(t, text)
-			for _, forbidden := range []string{"ToolSearch", "Core tools are loaded", "Deferred tools", "mcp__engram__", "permissions allowlist"} {
+			for _, forbidden := range []string{"ToolSearch", "Core tools are loaded", "Deferred tools", "mcp__yiz-brain__", "permissions allowlist"} {
 				if strings.Contains(text, forbidden) {
 					t.Errorf("generic instructions impose Claude bootstrap assumption %q", forbidden)
 				}
@@ -64,7 +64,7 @@ func TestMemoryProtocolHostAssets(t *testing.T) {
 			assertMemoryContract(t, text)
 			// Claude SKILL.md still references its own adapter names and discovery.
 			if strings.Contains(path, "claude-code") {
-				if !strings.Contains(text, "mcp__plugin_engram_engram__") {
+				if !strings.Contains(text, "mcp__plugin_yiz-brain_yiz-brain__") {
 					t.Error("Claude-specific registration guidance was lost")
 				}
 			}
@@ -108,7 +108,7 @@ func TestMemoryProtocolSessionStartSh(t *testing.T) {
 			if strings.Contains(path, "claude-code") {
 				// Claude's _helpers.sh legitimately references ToolSearch for
 				// its own adapter; we only assert the shared phrase is present.
-				if !strings.Contains(text, "## Engram Persistent Memory — ACTIVE PROTOCOL") {
+				if !strings.Contains(text, "## yiz-brain Persistent Memory — ACTIVE PROTOCOL") {
 					t.Error("Claude _helpers.sh missing protocol header")
 				}
 			}
@@ -119,8 +119,8 @@ func TestMemoryProtocolSessionStartSh(t *testing.T) {
 func assertCodexBindingContract(t *testing.T, text string) {
 	t.Helper()
 	for _, required := range []string{
-		"PreToolUse", "engram hook codex-pre-tool-use",
-		"mcp__engram__mem_*", "mcp__plugin_engram_engram__mem_*",
+		"PreToolUse", "yiz-brain hook codex-pre-tool-use",
+		"mcp__yiz-brain__mem_*", "mcp__plugin_yiz-brain_yiz-brain__mem_*",
 		"authoritative Codex host", "server-confirmed", "Read-only tools",
 		"direct/nonintercepted clients", "reuse this exact",
 		"`mem_session_end` uses `id`, not `session_id`",
@@ -150,8 +150,8 @@ func TestMemoryProtocolSourceInventory(t *testing.T) {
 		claude           bool
 	}{
 		{"internal/setup/setup.go", "const memoryProtocolMarkdown = `", "`", false},
-		{"plugin/opencode/engram.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
-		{"internal/setup/plugins/opencode/engram.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
+		{"plugin/opencode/yiz-brain.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
+		{"internal/setup/plugins/opencode/yiz-brain.ts", "const MEMORY_INSTRUCTIONS = `", "\n`", false},
 		{"plugin/claude-code/skills/memory/SKILL.md", "", "", true},
 		{"plugin/codex/skills/memory/SKILL.md", "", "", false},
 		{"plugin/claude-code/scripts/_helpers.sh", "cat <<'PROTOCOL'\n", "\nPROTOCOL", true},
@@ -164,7 +164,7 @@ func TestMemoryProtocolSourceInventory(t *testing.T) {
 			if !strings.Contains(text, "The agent MUST follow this protocol without waiting for activation") {
 				t.Error("protocol prose missing shared activation phrase")
 			}
-			for _, forbidden := range []string{"Core tools are loaded", "Deferred tools", "Engram will automatically extract and save these", "does not automatically intercept"} {
+			for _, forbidden := range []string{"Core tools are loaded", "Deferred tools", "yiz-brain will automatically extract and save these", "does not automatically intercept"} {
 				if strings.Contains(text, forbidden) {
 					t.Errorf("protocol prose contains obsolete assumption %q", forbidden)
 				}
@@ -178,11 +178,11 @@ func TestMemoryProtocolSourceInventory(t *testing.T) {
 			}
 		})
 	}
-	source, err := os.ReadFile("../../plugin/opencode/engram.ts")
+	source, err := os.ReadFile("../../plugin/opencode/yiz-brain.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
-	embedded, err := os.ReadFile("plugins/opencode/engram.ts")
+	embedded, err := os.ReadFile("plugins/opencode/yiz-brain.ts")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestMemoryProtocolClaudeVersionFixtures(t *testing.T) {
 	} {
 		t.Run(fixture.name, func(t *testing.T) {
 			plugin := []byte(fmt.Sprintf(`{"version":%q}`, fixture.plugin))
-			marketplace := []byte(fmt.Sprintf(`{"plugins":[{"name":"engram","version":%q}]}`, fixture.marketplace))
+			marketplace := []byte(fmt.Sprintf(`{"plugins":[{"name":"yiz-brain","version":%q}]}`, fixture.marketplace))
 			if err := memoryVersionsMatch(plugin, marketplace); (err != nil) != fixture.wantError {
 				t.Fatalf("synchronization error = %v, want error %v", err, fixture.wantError)
 			}
@@ -243,11 +243,11 @@ func memoryVersionsMatch(pluginData, marketplaceData []byte) error {
 		return fmt.Errorf("Claude plugin version is empty")
 	}
 	for _, entry := range marketplace.Plugins {
-		if entry.Name == "engram" && entry.Version == plugin.Version {
+		if entry.Name == "yiz-brain" && entry.Version == plugin.Version {
 			return nil
 		}
 	}
-	return fmt.Errorf("marketplace lacks matching Engram version")
+	return fmt.Errorf("marketplace lacks matching yiz-brain version")
 }
 
 func readMemoryContract(t *testing.T, path string) string {
@@ -271,7 +271,7 @@ func assertMemoryContract(t *testing.T, text string) {
 			t.Errorf("memory contract missing %q", required)
 		}
 	}
-	if strings.Contains(text, "Engram will automatically extract and save these") {
+	if strings.Contains(text, "yiz-brain will automatically extract and save these") {
 		t.Error("passive capture promises universal response extraction")
 	}
 }
@@ -328,7 +328,7 @@ func TestMemoryProtocolHookRecoveryAndLifecyclePreserved(t *testing.T) {
 		for _, hook := range []string{"session-start.sh", "post-compaction.sh"} {
 			t.Run(host+"/"+hook, func(t *testing.T) {
 				text := readMemoryContract(t, filepath.Join("../../plugin", host, "scripts", hook))
-				if !strings.Contains(text, "engram_print_memory_protocol") || !strings.Contains(text, "engram_print_core_context") {
+				if !strings.Contains(text, "yiz_brain_print_memory_protocol") || !strings.Contains(text, "yiz_brain_print_core_context") {
 					t.Fatal("hook missing shared memory instructions")
 				}
 				protocol := readMemoryContract(t, filepath.Join("../../plugin", host, "scripts", "_helpers.sh"))

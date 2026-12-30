@@ -25,7 +25,7 @@ func historicalContent(t *testing.T, s *Store, id int64, version int) string {
 func TestTopicKeyUpsertCapturesPreviousState(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -34,7 +34,7 @@ func TestTopicKeyUpsertCapturesPreviousState(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Use middleware for JWT validation.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -49,7 +49,7 @@ func TestTopicKeyUpsertCapturesPreviousState(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Move auth to gateway + middleware chain.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -90,7 +90,7 @@ func TestTopicKeyUpsertCapturesPreviousState(t *testing.T) {
 func TestRepeatedTopicKeyUpsertsIncrementVersions(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -103,7 +103,7 @@ func TestRepeatedTopicKeyUpsertsIncrementVersions(t *testing.T) {
 			Type:      "decision",
 			Title:     "Evolving decision",
 			Content:   content,
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 			TopicKey:  "architecture/auth-model",
 		})
@@ -130,7 +130,7 @@ func TestRepeatedTopicKeyUpsertsIncrementVersions(t *testing.T) {
 func TestUpdateObservationContentChangeCapturesPreviousState(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -139,7 +139,7 @@ func TestUpdateObservationContentChangeCapturesPreviousState(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Auth token handling",
 		Content:   "Tokens are validated in middleware.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -166,7 +166,7 @@ func TestUpdateObservationContentChangeCapturesPreviousState(t *testing.T) {
 func TestUpdateObservationMetadataOnlyDoesNotCapture(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -175,7 +175,7 @@ func TestUpdateObservationMetadataOnlyDoesNotCapture(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Auth token handling",
 		Content:   "Tokens are validated in middleware.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -199,7 +199,7 @@ func TestUpdateObservationMetadataOnlyDoesNotCapture(t *testing.T) {
 func TestGetObservationVersionsEmptyForUntouchedObservation(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -208,7 +208,7 @@ func TestGetObservationVersionsEmptyForUntouchedObservation(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Use middleware for JWT validation.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -227,7 +227,7 @@ func TestGetObservationVersionsEmptyForUntouchedObservation(t *testing.T) {
 func TestObservationVersionsSurviveSoftDeleteAndAreOrdered(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -236,7 +236,7 @@ func TestObservationVersionsSurviveSoftDeleteAndAreOrdered(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "JWT only.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -249,7 +249,7 @@ func TestObservationVersionsSurviveSoftDeleteAndAreOrdered(t *testing.T) {
 			Type:      "architecture",
 			Title:     "Auth architecture",
 			Content:   content,
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 			TopicKey:  "architecture/auth-model",
 		}); err != nil {
@@ -290,7 +290,7 @@ func TestObservationVersionsSurviveSoftDeleteAndAreOrdered(t *testing.T) {
 func TestHardDeleteRemovesObservationVersions(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -299,7 +299,7 @@ func TestHardDeleteRemovesObservationVersions(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "JWT only.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -311,7 +311,7 @@ func TestHardDeleteRemovesObservationVersions(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "OAuth2 via gateway.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "architecture/auth-model",
 	}); err != nil {
@@ -344,7 +344,7 @@ func TestHardDeleteRemovesObservationVersions(t *testing.T) {
 // "state-00" ... "state-N", and returns the observation id.
 func seedVersionHistory(t *testing.T, s *Store, versionCount int) int64 {
 	t.Helper()
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -356,7 +356,7 @@ func seedVersionHistory(t *testing.T, s *Store, versionCount int) int64 {
 			Type:      "architecture",
 			Title:     "Auth architecture",
 			Content:   fmt.Sprintf("state-%02d", i),
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 			TopicKey:  "architecture/auth-model",
 		})
@@ -449,7 +449,7 @@ func TestGetObservationVersionPageFitsSinglePageHasNoCursor(t *testing.T) {
 func TestGetObservationVersionPageEmptyForUntouchedObservation(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(AddObservationParams{
@@ -457,7 +457,7 @@ func TestGetObservationVersionPageEmptyForUntouchedObservation(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth architecture",
 		Content:   "Use middleware for JWT validation.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -570,7 +570,7 @@ func TestGetObservationVersionPagePropagatesPageQueryFailure(t *testing.T) {
 func TestTitleOnlyUpdateCapturesPriorTitleAndContent(t *testing.T) {
 	s := newTestStore(t)
 
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -579,7 +579,7 @@ func TestTitleOnlyUpdateCapturesPriorTitleAndContent(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Old title",
 		Content:   "Old body.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {

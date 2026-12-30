@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -19,16 +19,16 @@ import (
 func hostBindingFixture(t *testing.T) (*store.Store, string, string) {
 	t.Helper()
 	originalWorkingDirectory := currentWorkingDirectory
-	currentWorkingDirectory = func() string { return "/work/engram" }
+	currentWorkingDirectory = func() string { return "/work/yiz-brain" }
 	t.Cleanup(func() { currentWorkingDirectory = originalWorkingDirectory })
 	originalHost := hostParentPID
 	hostParentPID = os.Getpid
 	t.Cleanup(func() { hostParentPID = originalHost })
 
 	s, dataDir := newMCPTestStoreWithDataDir(t)
-	directory := runtimeSessionDirectory("/work/engram")
+	directory := runtimeSessionDirectory("/work/yiz-brain")
 	for _, id := range []string{"uuid-first", "uuid-second"} {
-		if err := s.StartSessionWithOwnershipMode(id, "engram", directory, store.SessionOwnershipProjectOwned); err != nil {
+		if err := s.StartSessionWithOwnershipMode(id, "yiz-brain", directory, store.SessionOwnershipProjectOwned); err != nil {
 			t.Fatalf("start session %q: %v", id, err)
 		}
 	}
@@ -73,11 +73,11 @@ func TestOmittedSessionIDUsesHostBoundSessionWhenAmbiguous(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res := saveWithoutSessionID(t, s, "engram")
+	res := saveWithoutSessionID(t, s, "yiz-brain")
 	if res.IsError {
 		t.Fatalf("host-bound save must succeed, got %q", callResultText(t, res))
 	}
-	if got := observationSessions(t, s, "engram"); len(got) != 1 || got[0] != "uuid-second" {
+	if got := observationSessions(t, s, "yiz-brain"); len(got) != 1 || got[0] != "uuid-second" {
 		t.Fatalf("observation sessions = %v; want [uuid-second]", got)
 	}
 }
@@ -88,11 +88,11 @@ func TestHostBindingFollowsRebindAfterClear(t *testing.T) {
 		if err := hostbind.Publish(dataDir, os.Getpid(), id); err != nil {
 			t.Fatal(err)
 		}
-		if res := saveTitledWithoutSessionID(t, s, "engram", "Bound to "+id); res.IsError {
+		if res := saveTitledWithoutSessionID(t, s, "yiz-brain", "Bound to "+id); res.IsError {
 			t.Fatalf("save bound to %s failed: %q", id, callResultText(t, res))
 		}
 	}
-	got := observationSessions(t, s, "engram")
+	got := observationSessions(t, s, "yiz-brain")
 	if len(got) != 2 || got[0] == got[1] {
 		t.Fatalf("each binding must receive its own write, got %v", got)
 	}
@@ -103,7 +103,7 @@ func TestHostBindingFollowsResumeToLiveContinuation(t *testing.T) {
 	if err := s.EndSession("uuid-first", ""); err != nil {
 		t.Fatal(err)
 	}
-	continuation, err := s.ResumeSessionWithOwnershipMode("uuid-first", "engram", directory, store.SessionOwnershipProjectOwned)
+	continuation, err := s.ResumeSessionWithOwnershipMode("uuid-first", "yiz-brain", directory, store.SessionOwnershipProjectOwned)
 	if err != nil || continuation == "uuid-first" {
 		t.Fatalf("resume continuation = %q, %v", continuation, err)
 	}
@@ -111,10 +111,10 @@ func TestHostBindingFollowsResumeToLiveContinuation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if res := saveWithoutSessionID(t, s, "engram"); res.IsError {
+	if res := saveWithoutSessionID(t, s, "yiz-brain"); res.IsError {
 		t.Fatalf("resumed host save must succeed, got %q", callResultText(t, res))
 	}
-	if got := observationSessions(t, s, "engram"); len(got) != 1 || got[0] != continuation {
+	if got := observationSessions(t, s, "yiz-brain"); len(got) != 1 || got[0] != continuation {
 		t.Fatalf("observation sessions = %v; want [%s]", got, continuation)
 	}
 }
@@ -138,7 +138,7 @@ func TestHostBindingNeverOverridesAmbiguityWhenUnusable(t *testing.T) {
 			}
 			// A third live session keeps the omitted-session write ambiguous
 			// once the bound one has ended.
-			if err := s.StartSessionWithOwnershipMode("uuid-third", "engram", runtimeSessionDirectory("/work/engram"), store.SessionOwnershipProjectOwned); err != nil {
+			if err := s.StartSessionWithOwnershipMode("uuid-third", "yiz-brain", runtimeSessionDirectory("/work/yiz-brain"), store.SessionOwnershipProjectOwned); err != nil {
 				t.Fatal(err)
 			}
 			if err := s.EndSession("uuid-second", ""); err != nil {
@@ -146,7 +146,7 @@ func TestHostBindingNeverOverridesAmbiguityWhenUnusable(t *testing.T) {
 			}
 		}},
 		{"bound session belongs to another project", func(t *testing.T, s *store.Store, dataDir string) {
-			if err := s.StartSessionWithOwnershipMode("uuid-other", "other-project", runtimeSessionDirectory("/work/engram"), store.SessionOwnershipProjectOwned); err != nil {
+			if err := s.StartSessionWithOwnershipMode("uuid-other", "other-project", runtimeSessionDirectory("/work/yiz-brain"), store.SessionOwnershipProjectOwned); err != nil {
 				t.Fatal(err)
 			}
 			if err := hostbind.Publish(dataDir, os.Getpid(), "uuid-other"); err != nil {
@@ -164,7 +164,7 @@ func TestHostBindingNeverOverridesAmbiguityWhenUnusable(t *testing.T) {
 			s, dataDir, _ := hostBindingFixture(t)
 			tt.setup(t, s, dataDir)
 
-			res := saveWithoutSessionID(t, s, "engram")
+			res := saveWithoutSessionID(t, s, "yiz-brain")
 			want := "host session binding cannot resolve a live session for the requested project; provide session_id explicitly or restart the host session to refresh its binding"
 			if tt.name == "no binding" || tt.name == "binding published for a different host process" {
 				want = "multiple active runtime sessions"
@@ -172,7 +172,7 @@ func TestHostBindingNeverOverridesAmbiguityWhenUnusable(t *testing.T) {
 			if !res.IsError || !strings.Contains(callResultText(t, res), want) {
 				t.Fatalf("want refusal containing %q, got error=%v %q", want, res.IsError, callResultText(t, res))
 			}
-			if got := observationSessions(t, s, "engram"); len(got) != 0 {
+			if got := observationSessions(t, s, "yiz-brain"); len(got) != 0 {
 				t.Fatalf("no write may be attributed, got %v", got)
 			}
 		})
@@ -191,7 +191,7 @@ func TestEndedHostBindingRejectsOmittedSessionIDWithSoleActiveSession(t *testing
 			if err := s.EndSession("uuid-first", "Original ended summary"); err != nil {
 				t.Fatal(err)
 			}
-			activeBefore, err := s.ActiveRuntimeSessions("engram", directory)
+			activeBefore, err := s.ActiveRuntimeSessions("yiz-brain", directory)
 			if err != nil || len(activeBefore) != 1 || activeBefore[0] != "uuid-second" {
 				t.Fatalf("active sessions = %v, %v; want only uuid-second", activeBefore, err)
 			}
@@ -207,16 +207,16 @@ func TestEndedHostBindingRejectsOmittedSessionIDWithSoleActiveSession(t *testing
 				}
 				sessionsBefore[id] = session
 			}
-			if got := observationSessions(t, s, "engram"); len(got) != 0 {
+			if got := observationSessions(t, s, "yiz-brain"); len(got) != 0 {
 				t.Fatalf("fixture already has observations: %v", got)
 			}
 
 			var res *mcppkg.CallToolResult
 			if tool == "mem_save" {
-				res = saveWithoutSessionID(t, s, "engram")
+				res = saveWithoutSessionID(t, s, "yiz-brain")
 			} else {
 				res, err = handleSessionSummary(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-					"project": "engram", "content": "Summary must not be attributed to the other active session",
+					"project": "yiz-brain", "content": "Summary must not be attributed to the other active session",
 				}}})
 				if err != nil {
 					t.Fatalf("handler error: %v", err)
@@ -225,7 +225,7 @@ func TestEndedHostBindingRejectsOmittedSessionIDWithSoleActiveSession(t *testing
 			if !res.IsError {
 				t.Errorf("ended host binding must reject %s, got %q", tool, callResultText(t, res))
 			}
-			if got := observationSessions(t, s, "engram"); len(got) != 0 {
+			if got := observationSessions(t, s, "yiz-brain"); len(got) != 0 {
 				t.Errorf("rejected %s must not write any observation (including session_summary), got sessions %v", tool, got)
 			}
 			statsAfter, err := s.Stats()
@@ -244,7 +244,7 @@ func TestEndedHostBindingRejectsOmittedSessionIDWithSoleActiveSession(t *testing
 					t.Errorf("session %s changed: before=%+v after=%+v", id, before, after)
 				}
 			}
-			activeAfter, err := s.ActiveRuntimeSessions("engram", directory)
+			activeAfter, err := s.ActiveRuntimeSessions("yiz-brain", directory)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -296,9 +296,9 @@ func TestHostBindingRuleAcrossOmittedSessionWriters(t *testing.T) {
 					}
 				}
 				activity := NewSessionActivity(10 * time.Minute)
-				cfg := MCPConfig{DefaultProject: "engram"}
+				cfg := MCPConfig{DefaultProject: "yiz-brain"}
 				handler := handleSave(s, cfg, activity)
-				args := map[string]any{"title": "Binding rule", "type": "bugfix", "project": "engram", "content": "## Key Learnings:\n\n1. Always validate the authoritative host binding before persisting a runtime memory."}
+				args := map[string]any{"title": "Binding rule", "type": "bugfix", "project": "yiz-brain", "content": "## Key Learnings:\n\n1. Always validate the authoritative host binding before persisting a runtime memory."}
 				switch tool {
 				case "mem_session_summary":
 					handler = handleSessionSummary(s, cfg, activity)
@@ -311,8 +311,8 @@ func TestHostBindingRuleAcrossOmittedSessionWriters(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				observations := observationSessions(t, s, "engram")
-				prompts, err := s.RecentPrompts("engram", 10)
+				observations := observationSessions(t, s, "yiz-brain")
+				prompts, err := s.RecentPrompts("yiz-brain", 10)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -364,12 +364,12 @@ func TestExplicitSessionIDIgnoresHostBinding(t *testing.T) {
 	}
 	res, err := handleSave(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title": "Explicit", "content": "**What**: explicit session wins", "type": "bugfix",
-		"project": "engram", "session_id": "uuid-first",
+		"project": "yiz-brain", "session_id": "uuid-first",
 	}}})
 	if err != nil || res.IsError {
 		t.Fatalf("explicit save failed: %v %v", err, res)
 	}
-	if got := observationSessions(t, s, "engram"); len(got) != 1 || got[0] != "uuid-first" {
+	if got := observationSessions(t, s, "yiz-brain"); len(got) != 1 || got[0] != "uuid-first" {
 		t.Fatalf("observation sessions = %v; want [uuid-first]", got)
 	}
 }

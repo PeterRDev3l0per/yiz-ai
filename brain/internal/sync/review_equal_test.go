@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestReviewRestoreAtExactWatermark(t *testing.T) {
@@ -38,7 +38,7 @@ func TestReviewRestoreAtExactWatermark(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(t.TempDir(), ".engram")
+	dir := filepath.Join(t.TempDir(), ".yiz-brain")
 	sy := New(a, dir)
 	raw, err := json.Marshal(ChunkData{Sessions: data.Sessions, Mutations: []store.SyncMutation{{Entity: store.SyncEntityObservation, EntityKey: obs.SyncID, Op: store.SyncOpUpsert, Payload: string(payload)}}})
 	if err != nil {

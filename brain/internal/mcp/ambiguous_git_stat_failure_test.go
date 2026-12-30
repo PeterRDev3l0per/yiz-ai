@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -17,7 +17,7 @@ func TestMemSave_AmbiguousSiblingStatFailureRefusesWithoutPrivatePath(t *testing
 	parent := t.TempDir()
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(parent, "unused-git-config"))
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	const selected = "selected-project"
 	for _, name := range []string{"a-control", selected, " selected-project"} {
 		if err := os.Mkdir(filepath.Join(parent, name), 0o700); err != nil {

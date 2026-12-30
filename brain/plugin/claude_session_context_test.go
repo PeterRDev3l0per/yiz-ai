@@ -11,13 +11,13 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestClaudeLifecycleConfirmedContext(t *testing.T) {
 	requireHookBinaries(t)
-	binary := bashScriptPath(t, buildEngramBinary(t))
+	binary := bashScriptPath(t, buildYizBrainBinary(t))
 	for _, script := range []string{"session-start.sh", "post-compaction.sh"} {
 		for _, mode := range []string{"full", "slim", "core"} {
 			t.Run(script+"/"+mode, func(t *testing.T) {
@@ -65,7 +65,7 @@ func TestClaudeLifecycleConfirmedContext(t *testing.T) {
 				defer endpoint.Close()
 				stubDir := t.TempDir()
 				wrapper := "#!/bin/bash\nif [ \"$*\" = \"protocol-mode claude-code\" ]; then printf '%s\\n' '" + mode + "'; exit 0; fi\nexec " + codexIntentQuote(binary) + " \"$@\"\n"
-				if err := os.WriteFile(filepath.Join(stubDir, "engram"), []byte(wrapper), 0700); err != nil {
+				if err := os.WriteFile(filepath.Join(stubDir, "yiz-brain"), []byte(wrapper), 0700); err != nil {
 					t.Fatal(err)
 				}
 				for _, name := range []string{".curlrc", "_curlrc"} {
@@ -75,26 +75,26 @@ func TestClaudeLifecycleConfirmedContext(t *testing.T) {
 				}
 				input, _ := json.Marshal(map[string]string{"session_id": host, "cwd": root, "source": "resume"})
 				output, diagnostic := runHookWithStderr(t, script, string(input), map[string]string{
-					"ENGRAM_PROFILE": mode, "ENGRAM_URL": endpoint.URL, "ENGRAM_DATA_DIR": filepath.Join(root, "data"),
+					"YIZ_BRAIN_PROFILE": mode, "YIZ_BRAIN_URL": endpoint.URL, "YIZ_BRAIN_DATA_DIR": filepath.Join(root, "data"),
 					"PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": root, "USERPROFILE": root, "CURL_HOME": root,
 				})
 				if got := registrations.Load(); got != 1 {
 					t.Fatalf("lifecycle made %d authenticated registration requests, want one: %q", got, diagnostic)
 				}
-				if !strings.Contains(output, `Confirmed Engram session ID (JSON): "context-resume-host:resume:2"`) {
+				if !strings.Contains(output, `Confirmed yiz-brain session ID (JSON): "context-resume-host:resume:2"`) {
 					t.Fatalf("missing effective continuation in %s context: %q", mode, output)
 				}
 				if !strings.Contains(output, "synthetic history") {
 					t.Fatalf("history missing: %q", output)
 				}
-				if strings.Index(output, "Confirmed Engram session ID") > strings.Index(output, "synthetic history") {
+				if strings.Index(output, "Confirmed yiz-brain session ID") > strings.Index(output, "synthetic history") {
 					t.Fatal("identity must precede optional history")
 				}
 				if strings.Contains(output, "ACTIVE PROTOCOL") != (mode == "full") {
 					t.Fatalf("protocol mode changed: %q", output)
 				}
 				if mode == "core" {
-					if !strings.Contains(output, "Engram core") || strings.Contains(output, "mem_session_") || strings.Contains(output, "mem_review") {
+					if !strings.Contains(output, "yiz-brain core") || strings.Contains(output, "mem_session_") || strings.Contains(output, "mem_review") {
 						t.Fatalf("wrong profile: %q", output)
 					}
 					if script == "post-compaction.sh" && !strings.Contains(output, "mem_save with type session_summary") {

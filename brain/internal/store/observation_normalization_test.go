@@ -180,10 +180,10 @@ func TestNormalizeLegacyObservationsInspectionError(t *testing.T) {
 
 func seedDirtyObservationForMigrationTest(t *testing.T, s *Store) {
 	t.Helper()
-	if err := s.CreateSession("normalization-error", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("normalization-error", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatal(err)
 	}
-	id, err := s.AddObservation(AddObservationParams{SessionID: "normalization-error", Type: "discovery", Title: "legacy repair", Content: "legacyrepairmarker", Project: "engram"})
+	id, err := s.AddObservation(AddObservationParams{SessionID: "normalization-error", Type: "discovery", Title: "legacy repair", Content: "legacyrepairmarker", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,10 +194,10 @@ func seedDirtyObservationForMigrationTest(t *testing.T, s *Store) {
 
 func TestMigrateSkipsHealthyObservationNormalization(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("healthy-normalization", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("healthy-normalization", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.AddObservation(AddObservationParams{SessionID: "healthy-normalization", Type: "discovery", Title: "healthy", Content: "normalizationmarker", Project: "engram"}); err != nil {
+	if _, err := s.AddObservation(AddObservationParams{SessionID: "healthy-normalization", Type: "discovery", Title: "healthy", Content: "normalizationmarker", Project: "yiz-brain"}); err != nil {
 		t.Fatal(err)
 	}
 	updates := 0
@@ -216,5 +216,5 @@ func TestMigrateSkipsHealthyObservationNormalization(t *testing.T) {
 	if updates != 0 {
 		t.Fatalf("healthy startup issued %d observation normalization UPDATEs, want zero", updates)
 	}
-	assertSearchCount(t, s, "normalizationmarker", SearchOptions{Project: "engram", Limit: 10}, 1)
+	assertSearchCount(t, s, "normalizationmarker", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
 }

@@ -35,7 +35,7 @@ func TestHTTPDoctorFirstGitInspection(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("doctor status=%d %s", rec.Code, rec.Body.String())
 			}
-			if _, err := os.Stat(filepath.Join(dir, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+			if _, err := os.Stat(filepath.Join(dir, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 				t.Fatalf("doctor published binding: %v", err)
 			}
 		})
@@ -82,7 +82,7 @@ func TestHTTPFirstBindingTransitionConflict(t *testing.T) {
 				t.Fatalf("conflict=%v", body)
 			}
 		}
-		if _, err := os.Stat(filepath.Join(dir, ".git", "engram-project-identity.json")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(dir, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 			t.Fatalf("unexpected binding: %v", err)
 		}
 	}
@@ -93,15 +93,15 @@ func TestHTTPCurrentProjectCanceledDoesNotPublishBinding(t *testing.T) {
 		t.Skip("requires Git integration")
 	}
 	dir := t.TempDir()
-	t.Setenv("ENGRAM_PROJECT", "")
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(dir, "fixture.gitconfig"))
 	httpHomeGit(t, dir, "init")
 	httpHomeGit(t, dir, "remote", "add", "origin", "https://example.test/team/remote-app.git")
 	srv := New(newServerTestStore(t), 0)
 	path := "/project/current?cwd=" + url.QueryEscape(dir)
-	binding := filepath.Join(dir, ".git", "engram-project-identity.json")
+	binding := filepath.Join(dir, ".git", "yiz-brain-project-identity.json")
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()

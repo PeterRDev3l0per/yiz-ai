@@ -65,7 +65,7 @@ func TestObservationSchemaInitialColumnBatch(t *testing.T) {
 	for _, route := range []string{"fresh", "legacy", "partial"} {
 		t.Run(route, func(t *testing.T) {
 			cfg := FallbackConfig(t.TempDir())
-			db, err := sql.Open("sqlite", storeDSN(filepath.Join(cfg.DataDir, "engram.db")))
+			db, err := sql.Open("sqlite", storeDSN(filepath.Join(cfg.DataDir, "yiz-brain.db")))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -75,7 +75,7 @@ func TestObservationSchemaInitialColumnBatch(t *testing.T) {
 				if _, err := db.Exec(legacyDDLPreMemoryConflictSurfacing); err != nil {
 					t.Fatal(err)
 				}
-				if _, err := db.Exec("INSERT INTO sessions(id,project,directory) VALUES('legacy','engram','/synthetic'); INSERT INTO observations(sync_id,session_id,type,title,content,project) VALUES('legacy-observation','legacy','decision','kept','café preserved','engram')"); err != nil {
+				if _, err := db.Exec("INSERT INTO sessions(id,project,directory) VALUES('legacy','yiz-brain','/synthetic'); INSERT INTO observations(sync_id,session_id,type,title,content,project) VALUES('legacy-observation','legacy','decision','kept','café preserved','yiz-brain')"); err != nil {
 					t.Fatal(err)
 				}
 			}

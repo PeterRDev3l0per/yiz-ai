@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 const (
@@ -182,7 +182,7 @@ func ErrorReport(project string, err error) Report {
 			Message:              err.Error(),
 			Why:                  "Doctor could not run the requested diagnostic safely.",
 			Evidence:             mustJSON(map[string]any{"error": err.Error()}),
-			SafeNextStep:         "Run `engram doctor` without --check to list registered diagnostics.",
+			SafeNextStep:         "Run `yiz-brain doctor` without --check to list registered diagnostics.",
 			RequiresConfirmation: false,
 		}},
 	}

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // TestSyncTargetClosedSpaceCheck pins the closed-set invariant: every sync_state
@@ -27,13 +27,13 @@ func TestSyncTargetClosedSpaceCheck(t *testing.T) {
 			name: "closed set is ok",
 			seed: func(t *testing.T, s *store.Store) {
 				t.Helper()
-				if err := s.CreateSession("closed-space-session", "engram", "/work/engram"); err != nil {
+				if err := s.CreateSession("closed-space-session", "yiz-brain", "/work/yiz-brain"); err != nil {
 					t.Fatalf("CreateSession: %v", err)
 				}
-				if err := s.EnrollProject("engram"); err != nil {
+				if err := s.EnrollProject("yiz-brain"); err != nil {
 					t.Fatalf("EnrollProject: %v", err)
 				}
-				if _, err := s.AddObservation(store.AddObservationParams{SessionID: "closed-space-session", Type: "decision", Title: "closed", Content: "Journals the cloud:engram target.", Project: "engram", Scope: "project"}); err != nil {
+				if _, err := s.AddObservation(store.AddObservationParams{SessionID: "closed-space-session", Type: "decision", Title: "closed", Content: "Journals the cloud:yiz-brain target.", Project: "yiz-brain", Scope: "project"}); err != nil {
 					t.Fatalf("AddObservation: %v", err)
 				}
 				// The local chunk target is a legitimate sync_state row.

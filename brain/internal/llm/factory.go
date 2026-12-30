@@ -19,12 +19,12 @@ var ErrInvalidRunnerName = errors.New("invalid runner name")
 //   - "opencode"  → *OpenCodeRunner (shells out to the opencode CLI)
 //
 // For any other value, including the empty string, a descriptive error is
-// returned that names the ENGRAM_AGENT_CLI environment variable and the
+// returned that names the YIZ_BRAIN_AGENT_CLI environment variable and the
 // supported values.
 //
 // Typical usage (reading from the environment):
 //
-//	runner, err := llm.NewRunner(os.Getenv("ENGRAM_AGENT_CLI"))
+//	runner, err := llm.NewRunner(os.Getenv("YIZ_BRAIN_AGENT_CLI"))
 func NewRunner(name string) (AgentRunner, error) {
 	switch name {
 	case "claude":
@@ -35,13 +35,13 @@ func NewRunner(name string) (AgentRunner, error) {
 
 	case "":
 		return nil, fmt.Errorf(
-			"%w: ENGRAM_AGENT_CLI is not set; supported values are: claude, opencode",
+			"%w: YIZ_BRAIN_AGENT_CLI is not set; supported values are: claude, opencode",
 			ErrInvalidRunnerName,
 		)
 
 	default:
 		return nil, fmt.Errorf(
-			"%w: %q is not a recognized runner; set ENGRAM_AGENT_CLI to one of: claude, opencode",
+			"%w: %q is not a recognized runner; set YIZ_BRAIN_AGENT_CLI to one of: claude, opencode",
 			ErrInvalidRunnerName,
 			name,
 		)

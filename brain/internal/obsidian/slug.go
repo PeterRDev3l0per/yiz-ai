@@ -1,4 +1,4 @@
-// Package obsidian implements the Engram → Obsidian vault export engine.
+// Package obsidian implements the yiz-brain → Obsidian vault export engine.
 // It reads observations from the store and writes structured markdown files
 // with YAML frontmatter, wikilinks, and hub notes.
 package obsidian

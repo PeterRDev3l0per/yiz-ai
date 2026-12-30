@@ -77,7 +77,7 @@ func TestCodexSubagentStopAlwaysEmitsHookEnvelope(t *testing.T) {
 	})}
 	go func() { _ = server.Serve(listener) }()
 	t.Cleanup(func() { _ = server.Close() })
-	port := "ENGRAM_PORT=" + strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
+	port := "YIZ_BRAIN_PORT=" + strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
 
 	missingRun := exec.Command(bash, script)
 	missingRun.Env = appendFilteredCodexPort(port)
@@ -194,7 +194,7 @@ func TestCodexSubagentStopExplicitEmptyMessageSelection(t *testing.T) {
 				t.Fatal(err)
 			}
 			cmd := exec.Command(bash, repoRoot(t)+"/plugin/codex/scripts/subagent-stop.sh")
-			cmd.Env = append(appendFilteredCodexPort("ENGRAM_PORT="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)), "PATH="+shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+			cmd.Env = append(appendFilteredCodexPort("YIZ_BRAIN_PORT="+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)), "PATH="+shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 			cmd.Stdin = bytes.NewReader(input)
 			output, err := cmd.CombinedOutput()
 			if err != nil || string(output) != "{}\n" {
@@ -220,10 +220,10 @@ func TestCodexSubagentStopExplicitEmptyMessageSelection(t *testing.T) {
 func writeCodexStopConfirmation(t *testing.T, dir string) {
 	t.Helper()
 	const script = `#!/usr/bin/env bash
-[ "$#" = 2 ] && [ "$1" = hook ] && [ "$2" = codex-resolve ] && [ "$ENGRAM_HOOK_OUTPUT" = json ] || exit 97
+[ "$#" = 2 ] && [ "$1" = hook ] && [ "$2" = codex-resolve ] && [ "$YIZ_BRAIN_HOOK_OUTPUT" = json ] || exit 97
 jq -c '{session_id: .session_id}'
 `
-	if err := os.WriteFile(filepath.Join(dir, "engram"), []byte(script), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "yiz-brain"), []byte(script), 0755); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -231,7 +231,7 @@ jq -c '{session_id: .session_id}'
 func appendFilteredCodexPort(port string) []string {
 	env := make([]string, 0, len(os.Environ())+1)
 	for _, value := range os.Environ() {
-		if strings.HasPrefix(strings.ToUpper(value), "ENGRAM_PORT=") {
+		if strings.HasPrefix(strings.ToUpper(value), "YIZ_BRAIN_PORT=") {
 			continue
 		}
 		env = append(env, value)

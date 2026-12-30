@@ -101,7 +101,7 @@ func TestScanProject_SemanticSnippetLookupFailure(t *testing.T) {
 					}
 
 					originalDB := s.db
-					fault := &snippetFaultConnector{driver: originalDB.Driver(), dsn: filepath.Join(s.DataDir(), "engram.db"), badID: snippets[badIndex].SyncID, failure: failure}
+					fault := &snippetFaultConnector{driver: originalDB.Driver(), dsn: filepath.Join(s.DataDir(), "yiz-brain.db"), badID: snippets[badIndex].SyncID, failure: failure}
 					wrapped := sql.OpenDB(fault)
 					wrapped.SetMaxOpenConns(1)
 					s.db = wrapped
@@ -185,7 +185,7 @@ func TestScanProject_SemanticSnippetLookupFailure(t *testing.T) {
 						if full.Relation != "compatible" || full.JudgmentStatus != "judged" ||
 							full.Confidence == nil || *full.Confidence != 0.9 ||
 							full.Reason == nil || *full.Reason != "synthetic healthy pair" ||
-							full.MarkedByActor == nil || *full.MarkedByActor != "engram" ||
+							full.MarkedByActor == nil || *full.MarkedByActor != "yiz-brain" ||
 							full.MarkedByModel == nil || *full.MarkedByModel != "test" {
 							t.Errorf("healthy judgment = %+v", full)
 						}

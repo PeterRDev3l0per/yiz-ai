@@ -15,8 +15,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -129,14 +129,14 @@ func TestMCPWriteToolsReportByteTruncation(t *testing.T) {
 		{
 			name: "mem_save",
 			write: func(t *testing.T, s *store.Store) (*mcppkg.CallToolResult, string) {
-				res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "UTF-8 save", "content": content, "project": "engram", "session_id": "s-truncation"}}})
+				res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "UTF-8 save", "content": content, "project": "yiz-brain", "session_id": "s-truncation"}}})
 				if err != nil {
 					t.Fatalf("mem_save: %v", err)
 				}
 				if res == nil || res.IsError {
 					t.Fatalf("mem_save tool error: %+v", res)
 				}
-				observations, err := s.RecentObservations("engram", "project", 1)
+				observations, err := s.RecentObservations("yiz-brain", "project", 1)
 				if err != nil {
 					t.Fatalf("recent observations: %v", err)
 				}
@@ -149,14 +149,14 @@ func TestMCPWriteToolsReportByteTruncation(t *testing.T) {
 		{
 			name: "mem_update",
 			write: func(t *testing.T, s *store.Store) (*mcppkg.CallToolResult, string) {
-				if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+				if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 					t.Fatalf("create session: %v", err)
 				}
-				id, err := s.AddObservation(store.AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "Before", Content: "before", Project: "engram", Scope: "project"})
+				id, err := s.AddObservation(store.AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "Before", Content: "before", Project: "yiz-brain", Scope: "project"})
 				if err != nil {
 					t.Fatalf("seed observation: %v", err)
 				}
-				res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "engram", "content": content}}})
+				res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "yiz-brain", "content": content}}})
 				if err != nil {
 					t.Fatalf("mem_update: %v", err)
 				}
@@ -173,14 +173,14 @@ func TestMCPWriteToolsReportByteTruncation(t *testing.T) {
 		{
 			name: "mem_save_prompt",
 			write: func(t *testing.T, s *store.Store) (*mcppkg.CallToolResult, string) {
-				res, err := handleSavePrompt(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"content": content, "project": "engram", "session_id": "s-truncation"}}})
+				res, err := handleSavePrompt(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"content": content, "project": "yiz-brain", "session_id": "s-truncation"}}})
 				if err != nil {
 					t.Fatalf("mem_save_prompt: %v", err)
 				}
 				if res == nil || res.IsError {
 					t.Fatalf("mem_save_prompt tool error: %+v", res)
 				}
-				prompts, err := s.RecentPrompts("engram", 1)
+				prompts, err := s.RecentPrompts("yiz-brain", 1)
 				if err != nil {
 					t.Fatalf("recent prompts: %v", err)
 				}
@@ -195,7 +195,7 @@ func TestMCPWriteToolsReportByteTruncation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newMCPTestStoreWithMaxContentLength(t, limit)
-			if err := s.CreateSession("s-truncation", "engram", t.TempDir()); err != nil {
+			if err := s.CreateSession("s-truncation", "yiz-brain", t.TempDir()); err != nil {
 				t.Fatalf("create truncation session: %v", err)
 			}
 			res, persisted := tc.write(t, s)
@@ -223,7 +223,7 @@ func TestMCPTruncationUsesRedactedByteCounts(t *testing.T) {
 		{
 			name: "mem_save",
 			write: func(t *testing.T, s *store.Store) *mcppkg.CallToolResult {
-				res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "Redacted save", "content": content, "project": "engram"}}})
+				res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "Redacted save", "content": content, "project": "yiz-brain"}}})
 				if err != nil {
 					t.Fatalf("mem_save: %v", err)
 				}
@@ -233,14 +233,14 @@ func TestMCPTruncationUsesRedactedByteCounts(t *testing.T) {
 		{
 			name: "mem_update",
 			write: func(t *testing.T, s *store.Store) *mcppkg.CallToolResult {
-				if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+				if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 					t.Fatalf("create session: %v", err)
 				}
-				id, err := s.AddObservation(store.AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "Before", Content: "before", Project: "engram", Scope: "project"})
+				id, err := s.AddObservation(store.AddObservationParams{SessionID: "s1", Type: "bugfix", Title: "Before", Content: "before", Project: "yiz-brain", Scope: "project"})
 				if err != nil {
 					t.Fatalf("seed observation: %v", err)
 				}
-				res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "engram", "content": content}}})
+				res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "yiz-brain", "content": content}}})
 				if err != nil {
 					t.Fatalf("mem_update: %v", err)
 				}
@@ -272,7 +272,7 @@ func TestMCPTruncationMetadataKeepsSchemasAndNormalResponsesCompatible(t *testin
 			t.Errorf("%s must not add truncation to its input schema", toolName)
 		}
 	}
-	res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "Normal", "content": "short", "project": "engram"}}})
+	res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "Normal", "content": "short", "project": "yiz-brain"}}})
 	if err != nil || res.IsError {
 		t.Fatalf("normal mem_save failed: err=%v result=%q", err, callResultText(t, res))
 	}
@@ -404,7 +404,7 @@ func TestHandleSaveAbsolutePathWarning(t *testing.T) {
 			res, err := handleSave(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 				"title":   "Absolute path warning",
 				"content": tt.content,
-				"project": "engram",
+				"project": "yiz-brain",
 			}}})
 			if err != nil || res.IsError {
 				t.Fatalf("mem_save failed: err=%v result=%q", err, callResultText(t, res))
@@ -419,7 +419,7 @@ func TestHandleSaveAbsolutePathWarning(t *testing.T) {
 				t.Fatalf("warning guidance = %q, want %q", result, warningText)
 			}
 
-			observations, err := s.RecentObservations("engram", "project", 1)
+			observations, err := s.RecentObservations("yiz-brain", "project", 1)
 			if err != nil {
 				t.Fatalf("recent observations: %v", err)
 			}
@@ -493,7 +493,7 @@ func TestNewServerSessionIDDescriptions(t *testing.T) {
 	if start == nil {
 		t.Fatal("mem_session_start not registered")
 	}
-	const wantStartDescription = "Register a caller-provided session ID. Engram does not generate a new ID; the result only confirms the supplied registration. Writer tools may use only a successfully registered ID or authoritative runtime binding, and unknown explicit IDs fail. When session_id is omitted, a writer uses the unique active runtime session matching current project/worktree evidence, falls back to the project's manual-save session when no candidate exists, and rejects multiple candidates instead of selecting by recency."
+	const wantStartDescription = "Register a caller-provided session ID. yiz-brain does not generate a new ID; the result only confirms the supplied registration. Writer tools may use only a successfully registered ID or authoritative runtime binding, and unknown explicit IDs fail. When session_id is omitted, a writer uses the unique active runtime session matching current project/worktree evidence, falls back to the project's manual-save session when no candidate exists, and rejects multiple candidates instead of selecting by recency."
 	if got := start.Tool.Description; got != wantStartDescription {
 		t.Errorf("mem_session_start description = %q; want %q", got, wantStartDescription)
 	}
@@ -501,7 +501,7 @@ func TestNewServerSessionIDDescriptions(t *testing.T) {
 	if !ok {
 		t.Fatalf("mem_session_start id schema = %T; want object", start.Tool.InputSchema.Properties["id"])
 	}
-	const wantIDDescription = "Caller-provided unique session ID; Engram does not generate one."
+	const wantIDDescription = "Caller-provided unique session ID; yiz-brain does not generate one."
 	if got, _ := id["description"].(string); got != wantIDDescription {
 		t.Errorf("mem_session_start id description = %q; want %q", got, wantIDDescription)
 	}
@@ -509,7 +509,7 @@ func TestNewServerSessionIDDescriptions(t *testing.T) {
 
 func TestHandleMergeProjectsRejectsNonEquivalentSourceWithoutMutation(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("merge-source", "engram-memory", "/tmp/engram-memory"); err != nil {
+	if err := s.CreateSession("merge-source", "yiz-brain-memory", "/tmp/yiz-brain-memory"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(store.AddObservationParams{
@@ -517,14 +517,14 @@ func TestHandleMergeProjectsRejectsNonEquivalentSourceWithoutMutation(t *testing
 		Type:      "decision",
 		Title:     "Unrelated project",
 		Content:   "This record must not be merged.",
-		Project:   "engram-memory",
+		Project:   "yiz-brain-memory",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
 
 	result, err := handleMergeProjects(s)(context.Background(), mcppkg.CallToolRequest{
-		Params: mcppkg.CallToolParams{Arguments: map[string]any{"from": "engram-memory", "to": "engram"}},
+		Params: mcppkg.CallToolParams{Arguments: map[string]any{"from": "yiz-brain-memory", "to": "yiz-brain"}},
 	})
 	if err != nil {
 		t.Fatalf("handle merge projects: %v", err)
@@ -532,7 +532,7 @@ func TestHandleMergeProjectsRejectsNonEquivalentSourceWithoutMutation(t *testing
 	if !result.IsError || !strings.Contains(callResultText(t, result), "must normalize") {
 		t.Fatalf("merge result = %q, want normalization rejection", callResultText(t, result))
 	}
-	observations, err := s.RecentObservations("engram-memory", "", 10)
+	observations, err := s.RecentObservations("yiz-brain-memory", "", 10)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -577,7 +577,7 @@ func TestHandleSuggestTopicKeyRequiresInput(t *testing.T) {
 
 func TestHandlePinAndUnpinObservation(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s1", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s1", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(store.AddObservationParams{
@@ -585,7 +585,7 @@ func TestHandlePinAndUnpinObservation(t *testing.T) {
 		Type:      "decision",
 		Title:     "Architecture choice",
 		Content:   "Keep critical context visible.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -638,7 +638,7 @@ func TestHandleSaveSuggestsTopicKeyWhenMissing(t *testing.T) {
 		"title":   "Auth architecture",
 		"content": "Define boundaries for auth middleware",
 		"type":    "architecture",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -654,7 +654,7 @@ func TestHandleSaveSuggestsTopicKeyWhenMissing(t *testing.T) {
 		t.Fatalf("expected suggestion in save response, got %q", text)
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -665,7 +665,7 @@ func TestHandleSaveSuggestsTopicKeyWhenMissing(t *testing.T) {
 
 func TestHandleSaveAcceptsObservationAliasForContent(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 	h := handleSave(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
@@ -674,7 +674,7 @@ func TestHandleSaveAcceptsObservationAliasForContent(t *testing.T) {
 		"title":       "Alias save",
 		"observation": "Body sent by older MCP clients",
 		"type":        "bugfix",
-		"project":     "engram",
+		"project":     "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -683,7 +683,7 @@ func TestHandleSaveAcceptsObservationAliasForContent(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -715,10 +715,10 @@ func TestHandleSaveAcceptsObservationAliasForContent(t *testing.T) {
 
 func TestHandleSave_OrgInheritsFromConfig(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, ".engram"), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0755); err != nil {
 		t.Fatalf("create config dir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), []byte(`{"project_name":"engram","org":"acme-corp"}`), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), []byte(`{"project_name":"yiz-brain","org":"acme-corp"}`), 0644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 	t.Chdir(dir)
@@ -728,7 +728,7 @@ func TestHandleSave_OrgInheritsFromConfig(t *testing.T) {
 
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "Inherited org save",
-		"content": "This should inherit org from .engram/config.json",
+		"content": "This should inherit org from .yiz-brain/config.json",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -737,7 +737,7 @@ func TestHandleSave_OrgInheritsFromConfig(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -748,10 +748,10 @@ func TestHandleSave_OrgInheritsFromConfig(t *testing.T) {
 
 func TestHandleSave_ExplicitOrgOverridesConfig(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, ".engram"), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0755); err != nil {
 		t.Fatalf("create config dir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), []byte(`{"project_name":"engram","org":"acme-corp"}`), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), []byte(`{"project_name":"yiz-brain","org":"acme-corp"}`), 0644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 	t.Chdir(dir)
@@ -771,7 +771,7 @@ func TestHandleSave_ExplicitOrgOverridesConfig(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -787,7 +787,7 @@ func TestHandleSaveRejectsMissingContent(t *testing.T) {
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "Missing body",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -799,7 +799,7 @@ func TestHandleSaveRejectsMissingContent(t *testing.T) {
 		t.Fatalf("expected content validation error, got %q", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -818,7 +818,7 @@ func TestSaveHandlersExposeStoreAdmissionErrors(t *testing.T) {
 	}{
 		{
 			name:      "observation title",
-			arguments: map[string]any{"title": " \t\n ", "content": "valid content", "project": "engram"},
+			arguments: map[string]any{"title": " \t\n ", "content": "valid content", "project": "yiz-brain"},
 			wantError: "Failed to save: observation title is required",
 			countRows: func(s *store.Store) (int, error) {
 				var count int
@@ -828,7 +828,7 @@ func TestSaveHandlersExposeStoreAdmissionErrors(t *testing.T) {
 		},
 		{
 			name:      "prompt content",
-			arguments: map[string]any{"content": " \t\n ", "project": "engram"},
+			arguments: map[string]any{"content": " \t\n ", "project": "yiz-brain"},
 			wantError: "Failed to save prompt: prompt content is required",
 			countRows: func(s *store.Store) (int, error) {
 				var count int
@@ -875,19 +875,19 @@ func TestSaveHandlersExposeStoreAdmissionErrors(t *testing.T) {
 
 func TestHandleSaveAutoCapturesCurrentPromptByDefault(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("enroll project: %v", err)
 	}
 	activity := NewSessionActivity(10 * time.Minute)
-	sessionID := defaultSessionID("engram")
-	activity.RecordPrompt(sessionID, "engram", "please persist the auth decision")
+	sessionID := defaultSessionID("yiz-brain")
+	activity.RecordPrompt(sessionID, "yiz-brain", "please persist the auth decision")
 	h := handleSave(s, MCPConfig{}, activity)
 
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "Auth decision",
 		"content": "**What**: chose auth boundary\n**Why**: user asked",
 		"type":    "decision",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -898,7 +898,7 @@ func TestHandleSaveAutoCapturesCurrentPromptByDefault(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	prompts, err := s.RecentPrompts("engram", 5)
+	prompts, err := s.RecentPrompts("yiz-brain", 5)
 	if err != nil {
 		t.Fatalf("recent prompts: %v", err)
 	}
@@ -915,7 +915,7 @@ func TestHandleSaveAutoCapturesCurrentPromptByDefault(t *testing.T) {
 	if err != nil || res.IsError {
 		t.Fatalf("second save failed: err=%v isError=%v text=%q", err, res.IsError, callResultText(t, res))
 	}
-	prompts, err = s.RecentPrompts("engram", 5)
+	prompts, err = s.RecentPrompts("yiz-brain", 5)
 	if err != nil {
 		t.Fatalf("recent prompts after second save: %v", err)
 	}
@@ -929,7 +929,7 @@ func TestHandleSaveAutoCapturesCurrentPromptByDefault(t *testing.T) {
 
 func TestHandleSaveRecordsActivityForExplicitSessionID(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("custom-session-123", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("custom-session-123", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	activity := NewSessionActivity(10 * time.Minute)
@@ -939,7 +939,7 @@ func TestHandleSaveRecordsActivityForExplicitSessionID(t *testing.T) {
 		"title":      "Explicit session save",
 		"content":    "**What**: saved with explicit session\n**Why**: regression test",
 		"type":       "bugfix",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"session_id": "custom-session-123",
 	}}})
 	if err != nil {
@@ -952,7 +952,7 @@ func TestHandleSaveRecordsActivityForExplicitSessionID(t *testing.T) {
 	if got := activity.ActivityScore("custom-session-123"); !strings.Contains(got, "1 save") {
 		t.Fatalf("expected explicit session activity to record save, got %q", got)
 	}
-	if got := activity.ActivityScore(defaultSessionID("engram")); got != "" {
+	if got := activity.ActivityScore(defaultSessionID("yiz-brain")); got != "" {
 		t.Fatalf("expected default session activity to remain untouched, got %q", got)
 	}
 }
@@ -963,7 +963,7 @@ func TestForeignSoleRuntimeCandidateFallsBackToManualMCPBinding(t *testing.T) {
 		foreignProject = "foreign-project"
 		foreignID      = "foreign-runtime-session"
 	)
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	s := newMCPTestStore(t)
 	if err := s.EnrollProject(bindingProject); err != nil {
 		t.Fatalf("enroll binding project: %v", err)
@@ -1094,14 +1094,14 @@ func TestRuntimeSessionBindingConformance(t *testing.T) {
 func TestHandleSaveResolvesActiveSessionFromStore(t *testing.T) {
 	s := newMCPTestStore(t)
 	originalWorkingDirectory := currentWorkingDirectory
-	currentWorkingDirectory = func() string { return "/work/engram" }
+	currentWorkingDirectory = func() string { return "/work/yiz-brain" }
 	t.Cleanup(func() { currentWorkingDirectory = originalWorkingDirectory })
-	runtimeDirectory := runtimeSessionDirectory("/work/engram")
+	runtimeDirectory := runtimeSessionDirectory("/work/yiz-brain")
 
 	// Simulate the SessionStart hook registering a UUID session (POST /sessions
 	// ultimately calls store.CreateSession).
 	const uuidSession = "0c8e7f2a-1b34-4d9e-9a77-aaaabbbbcccc"
-	if err := s.CreateSession(uuidSession, "engram", runtimeDirectory); err != nil {
+	if err := s.CreateSession(uuidSession, "yiz-brain", runtimeDirectory); err != nil {
 		t.Fatalf("create UUID session: %v", err)
 	}
 
@@ -1111,7 +1111,7 @@ func TestHandleSaveResolvesActiveSessionFromStore(t *testing.T) {
 		"title":   "Active session resolution",
 		"content": "**What**: saved without session_id\n**Why**: repro for #386",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -1120,7 +1120,7 @@ func TestHandleSaveResolvesActiveSessionFromStore(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -1135,17 +1135,17 @@ func TestHandleSaveResolvesActiveSessionFromStore(t *testing.T) {
 func TestHandleSavePrefersCurrentLeasedRuntimeSessionOverRecentLegacySession(t *testing.T) {
 	s := newMCPTestStore(t)
 	originalWorkingDirectory := currentWorkingDirectory
-	currentWorkingDirectory = func() string { return "/work/engram" }
+	currentWorkingDirectory = func() string { return "/work/yiz-brain" }
 	t.Cleanup(func() { currentWorkingDirectory = originalWorkingDirectory })
-	directory := runtimeSessionDirectory("/work/engram")
+	directory := runtimeSessionDirectory("/work/yiz-brain")
 
-	if err := s.CreateSession("legacy-yesterday", "engram", directory); err != nil {
+	if err := s.CreateSession("legacy-yesterday", "yiz-brain", directory); err != nil {
 		t.Fatalf("create legacy session: %v", err)
 	}
 	if _, err := s.DB().Exec(`UPDATE sessions SET started_at = datetime('now', '-1 day') WHERE id = ?`, "legacy-yesterday"); err != nil {
 		t.Fatalf("backdate legacy session: %v", err)
 	}
-	if err := s.StartSession("leased-current", "engram", directory); err != nil {
+	if err := s.StartSession("leased-current", "yiz-brain", directory); err != nil {
 		t.Fatalf("start leased session: %v", err)
 	}
 
@@ -1153,13 +1153,13 @@ func TestHandleSavePrefersCurrentLeasedRuntimeSessionOverRecentLegacySession(t *
 		"title":   "Lease-aware active session resolution",
 		"content": "The leased runtime owner supersedes the recent legacy root.",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil || res.IsError {
 		t.Fatalf("save: err=%v text=%q", err, callResultText(t, res))
 	}
 
-	observations, err := s.RecentObservations("engram", "project", 1)
+	observations, err := s.RecentObservations("yiz-brain", "project", 1)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -1314,7 +1314,7 @@ func TestHandleSaveFallsBackToManualSaveWhenNoActiveSession(t *testing.T) {
 		"title":   "No active session",
 		"content": "**What**: saved with no active session\n**Why**: fallback regression guard",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -1323,14 +1323,14 @@ func TestHandleSaveFallsBackToManualSaveWhenNoActiveSession(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
 	if len(obs) == 0 {
 		t.Fatalf("expected at least one observation, got none")
 	}
-	if want := defaultSessionID("engram"); obs[0].SessionID != want {
+	if want := defaultSessionID("yiz-brain"); obs[0].SessionID != want {
 		t.Fatalf("expected fallback to %q with no active session, got %q", want, obs[0].SessionID)
 	}
 }
@@ -1339,9 +1339,9 @@ func TestHandleSaveFallsBackToManualSaveWhenNoActiveSession(t *testing.T) {
 // session_id never select one of several active runtime sessions in the same directory.
 func TestOmittedSessionIDRejectsAmbiguousActiveSessions(t *testing.T) {
 	originalWorkingDirectory := currentWorkingDirectory
-	currentWorkingDirectory = func() string { return "/work/engram" }
+	currentWorkingDirectory = func() string { return "/work/yiz-brain" }
 	t.Cleanup(func() { currentWorkingDirectory = originalWorkingDirectory })
-	runtimeDirectory := runtimeSessionDirectory("/work/engram")
+	runtimeDirectory := runtimeSessionDirectory("/work/yiz-brain")
 
 	tests := []struct {
 		name string
@@ -1354,7 +1354,7 @@ func TestOmittedSessionIDRejectsAmbiguousActiveSessions(t *testing.T) {
 					"title":   "Ambiguous active sessions",
 					"content": "**What**: saved without session_id\n**Why**: ambiguous runtime sessions must fail",
 					"type":    "bugfix",
-					"project": "engram",
+					"project": "yiz-brain",
 				}}})
 			},
 		},
@@ -1363,7 +1363,7 @@ func TestOmittedSessionIDRejectsAmbiguousActiveSessions(t *testing.T) {
 			call: func(s *store.Store) (*mcppkg.CallToolResult, error) {
 				return handleSessionSummary(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 					"content": "## Goal\nAmbiguous runtime sessions must fail",
-					"project": "engram",
+					"project": "yiz-brain",
 				}}})
 			},
 		},
@@ -1372,7 +1372,7 @@ func TestOmittedSessionIDRejectsAmbiguousActiveSessions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newMCPTestStore(t)
 			for _, id := range []string{"uuid-first", "uuid-second"} {
-				if err := s.CreateSession(id, "engram", runtimeDirectory); err != nil {
+				if err := s.CreateSession(id, "yiz-brain", runtimeDirectory); err != nil {
 					t.Fatalf("create session %q: %v", id, err)
 				}
 			}
@@ -1385,12 +1385,12 @@ func TestOmittedSessionIDRejectsAmbiguousActiveSessions(t *testing.T) {
 				t.Fatal("expected ambiguous omitted session_id to fail")
 			}
 			got := callResultText(t, res)
-			for _, want := range []string{"multiple active runtime sessions", "provide session_id", "end other active matching sessions", "engram save", `resolved project is "engram"`, "pass that exact name as the --project value", "never invent another", "writes to an independent project manual-save session and does not bind it to this MCP session"} {
+			for _, want := range []string{"multiple active runtime sessions", "provide session_id", "end other active matching sessions", "yiz-brain save", `resolved project is "yiz-brain"`, "pass that exact name as the --project value", "never invent another", "writes to an independent project manual-save session and does not bind it to this MCP session"} {
 				if !strings.Contains(got, want) {
 					t.Fatalf("expected actionable ambiguity error containing %q, got %q", want, got)
 				}
 			}
-			for _, forbidden := range []string{"--project PROJECT", `engram save "TITLE" "CONTENT"`, `--project "engram"`} {
+			for _, forbidden := range []string{"--project PROJECT", `yiz-brain save "TITLE" "CONTENT"`, `--project "yiz-brain"`} {
 				if strings.Contains(got, forbidden) {
 					t.Fatalf("ambiguity error must not contain a copyable project command template %q: %q", forbidden, got)
 				}
@@ -1401,7 +1401,7 @@ func TestOmittedSessionIDRejectsAmbiguousActiveSessions(t *testing.T) {
 				}
 			}
 
-			obs, err := s.RecentObservations("engram", "project", 5)
+			obs, err := s.RecentObservations("yiz-brain", "project", 5)
 			if err != nil {
 				t.Fatalf("recent observations: %v", err)
 			}
@@ -1437,7 +1437,7 @@ func TestAmbiguousSessionGuidanceTreatsResolvedProjectAsData(t *testing.T) {
 			t.Fatalf("expected project data guidance containing %q, got %q", want, got)
 		}
 	}
-	for _, forbidden := range []string{`--project "$(command)"`, `engram save "TITLE" "CONTENT"`} {
+	for _, forbidden := range []string{`--project "$(command)"`, `yiz-brain save "TITLE" "CONTENT"`} {
 		if strings.Contains(got, forbidden) {
 			t.Fatalf("dangerous project value must not appear in a copyable command template %q: %q", forbidden, got)
 		}
@@ -1449,7 +1449,7 @@ func TestHandleSaveFallsBackWhenActiveSessionIsInAnotherDirectory(t *testing.T) 
 	originalWorkingDirectory := currentWorkingDirectory
 	currentWorkingDirectory = func() string { return "/work/current" }
 	t.Cleanup(func() { currentWorkingDirectory = originalWorkingDirectory })
-	if err := s.CreateSession("other-worktree-session", "engram", runtimeSessionDirectory("/work/other")); err != nil {
+	if err := s.CreateSession("other-worktree-session", "yiz-brain", runtimeSessionDirectory("/work/other")); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -1457,17 +1457,17 @@ func TestHandleSaveFallsBackWhenActiveSessionIsInAnotherDirectory(t *testing.T) 
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "Different worktree fallback",
 		"content": "**What**: saved without session_id\n**Why**: worktree regression guard",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil || res.IsError {
 		t.Fatalf("save failed: err=%v text=%q", err, callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
-	if len(obs) != 1 || obs[0].SessionID != defaultSessionID("engram") {
+	if len(obs) != 1 || obs[0].SessionID != defaultSessionID("yiz-brain") {
 		t.Fatalf("expected manual fallback, got %#v", obs)
 	}
 }
@@ -1532,7 +1532,7 @@ func TestHandleSaveWithNilActivityStillSucceeds(t *testing.T) {
 		"title":   "Nil activity save",
 		"content": "**What**: saved without activity tracker\n**Why**: regression test",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -1545,7 +1545,7 @@ func TestHandleSaveWithNilActivityStillSucceeds(t *testing.T) {
 func TestHandleSavePromptCaptureFailureIsNonFatal(t *testing.T) {
 	s := newMCPTestStore(t)
 	activity := NewSessionActivity(10 * time.Minute)
-	activity.RecordPrompt(defaultSessionID("engram"), "engram", "prompt capture should fail non-fatally")
+	activity.RecordPrompt(defaultSessionID("yiz-brain"), "yiz-brain", "prompt capture should fail non-fatally")
 	h := handleSave(s, MCPConfig{}, activity)
 
 	originalCapturePromptForSave := capturePromptForSave
@@ -1558,7 +1558,7 @@ func TestHandleSavePromptCaptureFailureIsNonFatal(t *testing.T) {
 		"title":   "Non fatal prompt capture",
 		"content": "**What**: saved despite prompt capture failure\n**Why**: regression test",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -1567,7 +1567,7 @@ func TestHandleSavePromptCaptureFailureIsNonFatal(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -1584,7 +1584,7 @@ func TestHandleSavePromptFeedsAutoCaptureContext(t *testing.T) {
 
 	promptRes, err := savePrompt(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"content": "user asked for prompt-linked bugfix memory",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("save prompt handler error: %v", err)
@@ -1597,7 +1597,7 @@ func TestHandleSavePromptFeedsAutoCaptureContext(t *testing.T) {
 		"title":   "Prompt linked bugfix",
 		"content": "**What**: linked prompt context\n**Why**: user asked",
 		"type":    "bugfix",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("save handler error: %v", err)
@@ -1606,7 +1606,7 @@ func TestHandleSavePromptFeedsAutoCaptureContext(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, saveRes))
 	}
 
-	prompts, err := s.RecentPrompts("engram", 5)
+	prompts, err := s.RecentPrompts("yiz-brain", 5)
 	if err != nil {
 		t.Fatalf("recent prompts: %v", err)
 	}
@@ -1621,14 +1621,14 @@ func TestHandleSavePromptFeedsAutoCaptureContext(t *testing.T) {
 func TestHandleSaveCapturePromptFalseSkipsCurrentPrompt(t *testing.T) {
 	s := newMCPTestStore(t)
 	activity := NewSessionActivity(10 * time.Minute)
-	activity.RecordPrompt(defaultSessionID("engram"), "engram", "do not capture this prompt")
+	activity.RecordPrompt(defaultSessionID("yiz-brain"), "yiz-brain", "do not capture this prompt")
 	h := handleSave(s, MCPConfig{}, activity)
 
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":          "Automated save",
 		"content":        "## Generated record",
 		"type":           "architecture",
-		"project":        "engram",
+		"project":        "yiz-brain",
 		"capture_prompt": false,
 	}}})
 	if err != nil {
@@ -1638,7 +1638,7 @@ func TestHandleSaveCapturePromptFalseSkipsCurrentPrompt(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	prompts, err := s.RecentPrompts("engram", 5)
+	prompts, err := s.RecentPrompts("yiz-brain", 5)
 	if err != nil {
 		t.Fatalf("recent prompts: %v", err)
 	}
@@ -1655,7 +1655,7 @@ func TestHandleSaveNoCurrentPromptStillSucceeds(t *testing.T) {
 		"title":   "No prompt available",
 		"content": "**What**: saved without prompt context",
 		"type":    "discovery",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -1663,7 +1663,7 @@ func TestHandleSaveNoCurrentPromptStillSucceeds(t *testing.T) {
 	if res.IsError {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
-	prompts, err := s.RecentPrompts("engram", 5)
+	prompts, err := s.RecentPrompts("yiz-brain", 5)
 	if err != nil {
 		t.Fatalf("recent prompts: %v", err)
 	}
@@ -1680,7 +1680,7 @@ func TestHandleSaveDoesNotSuggestWhenTopicKeyProvided(t *testing.T) {
 		"title":     "Auth architecture",
 		"content":   "Define boundaries for auth middleware",
 		"type":      "architecture",
-		"project":   "engram",
+		"project":   "yiz-brain",
 		"topic_key": "architecture/auth-model",
 	}}}
 
@@ -1704,7 +1704,7 @@ func TestHandleCapturePassiveExtractsAndSaves(t *testing.T) {
 
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"content": "## Key Learnings:\n\n1. bcrypt cost=12 is the right balance for our server\n2. JWT refresh tokens need atomic rotation to prevent races\n",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -1729,7 +1729,7 @@ func TestHandleCapturePassiveRequiresContent(t *testing.T) {
 	h := handleCapturePassive(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -1747,7 +1747,7 @@ func TestHandleCapturePassiveWithNoLearningSection(t *testing.T) {
 
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"content": "plain text without learning headers",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -1770,7 +1770,7 @@ func TestHandleCapturePassiveDefaultsSourceAndSession(t *testing.T) {
 
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"content": "## Key Learnings:\n\n1. This learning is long enough to be persisted with default source",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -1781,7 +1781,7 @@ func TestHandleCapturePassiveDefaultsSourceAndSession(t *testing.T) {
 		t.Fatalf("unexpected tool error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -1800,7 +1800,7 @@ func TestHandleCapturePassiveReturnsToolErrorOnStoreFailure(t *testing.T) {
 	// Force FK failure: explicit session_id that does not exist.
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"session_id": "missing-session",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"content":    "## Key Learnings:\n\n1. This learning is long enough to trigger insert and fail on FK",
 	}}}
 
@@ -1852,7 +1852,7 @@ func TestHelperArgsAndTruncate(t *testing.T) {
 
 func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-mcp", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-mcp", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -1861,7 +1861,7 @@ func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fix panic",
 		Content:   "Fix panic in parser branch when args are missing",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		TopicKey:  "bugfix/parser-panic",
 	})
@@ -1875,7 +1875,7 @@ func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "panic",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 		"limit":   5.0,
 	}}}
@@ -1909,13 +1909,13 @@ func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "No topic key",
 		Content:   "Normal search omits absent topic keys.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add observation without topic key: %v", err)
 	}
 	noTopicKeyRes, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"query": "absent topic keys", "project": "engram", "scope": "project",
+		"query": "absent topic keys", "project": "yiz-brain", "scope": "project",
 	}}})
 	if err != nil || noTopicKeyRes.IsError {
 		t.Fatalf("search observation without topic key: err=%v result=%s", err, callResultText(t, noTopicKeyRes))
@@ -1931,7 +1931,7 @@ func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 	update := handleUpdate(s, MCPConfig{})
 	updateReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"id":               float64(obsID),
-		"expected_project": "engram",
+		"expected_project": "yiz-brain",
 		"title":            "Fix parser panic",
 	}}}
 	updateRes, err := update(context.Background(), updateReq)
@@ -1957,7 +1957,7 @@ func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 	deleteHandler := handleDelete(s)
 	delReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"id":               float64(obsID),
-		"expected_project": "engram",
+		"expected_project": "yiz-brain",
 		"hard_delete":      true,
 	}}}
 	delRes, err := deleteHandler(context.Background(), delReq)
@@ -1974,10 +1974,10 @@ func TestHandleSearchAndCRUDHandlers(t *testing.T) {
 
 func TestHandleSearchOmitsEmptyPulledTopicKey(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("pulled-empty-topic-key-session", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("pulled-empty-topic-key-session", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	const payload = `{"sync_id":"pulled-empty-topic-key","session_id":"pulled-empty-topic-key-session","type":"bugfix","title":"Pulled empty topic key","content":"Search must omit an empty pulled topic key.","project":"engram","scope":"project","topic_key":""}`
+	const payload = `{"sync_id":"pulled-empty-topic-key","session_id":"pulled-empty-topic-key-session","type":"bugfix","title":"Pulled empty topic key","content":"Search must omit an empty pulled topic key.","project":"yiz-brain","scope":"project","topic_key":""}`
 	if err := s.ApplyPulledMutation(store.DefaultSyncTargetKey, store.SyncMutation{
 		Seq:       1,
 		Entity:    store.SyncEntityObservation,
@@ -1985,7 +1985,7 @@ func TestHandleSearchOmitsEmptyPulledTopicKey(t *testing.T) {
 		Op:        store.SyncOpUpsert,
 		Payload:   payload,
 		Source:    store.SyncSourceRemote,
-		Project:   "engram",
+		Project:   "yiz-brain",
 	}); err != nil {
 		t.Fatalf("apply pulled observation: %v", err)
 	}
@@ -1995,7 +1995,7 @@ func TestHandleSearchOmitsEmptyPulledTopicKey(t *testing.T) {
 		name, responseFormat string
 	}{{"normal", ""}, {"compact", "compact"}} {
 		t.Run(tt.name, func(t *testing.T) {
-			args := map[string]any{"query": "pulled empty", "project": "engram"}
+			args := map[string]any{"query": "pulled empty", "project": "yiz-brain"}
 			if tt.responseFormat != "" {
 				args["response_format"] = tt.responseFormat
 			}
@@ -2016,7 +2016,7 @@ func TestHandleSearchOmitsEmptyPulledTopicKey(t *testing.T) {
 
 func TestHandleSearch_FiltersByOrg(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-mcp", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-mcp", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2025,7 +2025,7 @@ func TestHandleSearch_FiltersByOrg(t *testing.T) {
 		Type:      "decision",
 		Title:     "Acme decision",
 		Content:   "acme grouping content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "acme-corp",
 	}); err != nil {
@@ -2036,7 +2036,7 @@ func TestHandleSearch_FiltersByOrg(t *testing.T) {
 		Type:      "decision",
 		Title:     "Globex decision",
 		Content:   "globex grouping content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 		Org:       "globex-inc",
 	}); err != nil {
@@ -2046,7 +2046,7 @@ func TestHandleSearch_FiltersByOrg(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	res, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "grouping",
-		"project": "engram",
+		"project": "yiz-brain",
 		"org":     "acme-corp",
 		"limit":   5.0,
 	}}})
@@ -2069,7 +2069,7 @@ func TestHandleSearch_FiltersByOrg(t *testing.T) {
 
 func TestHandleSearch_PropagatesCanceledContext(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-canceled-search", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-canceled-search", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if _, err := s.AddObservation(store.AddObservationParams{
@@ -2077,7 +2077,7 @@ func TestHandleSearch_PropagatesCanceledContext(t *testing.T) {
 		Type:      "decision",
 		Title:     "Canceled search must stop",
 		Content:   "Search cancellation is observable at the handler boundary.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	}); err != nil {
 		t.Fatalf("add observation: %v", err)
@@ -2088,7 +2088,7 @@ func TestHandleSearch_PropagatesCanceledContext(t *testing.T) {
 	result, err := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(ctx, mcppkg.CallToolRequest{
 		Params: mcppkg.CallToolParams{Arguments: map[string]any{
 			"query":   "canceled search",
-			"project": "engram",
+			"project": "yiz-brain",
 		}},
 	})
 	if err != nil {
@@ -2110,7 +2110,7 @@ func TestHandleSaveReturnsLifecycleState(t *testing.T) {
 		"title":   "Lifecycle save",
 		"content": "Save response should expose lifecycle state",
 		"type":    "decision",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -2129,10 +2129,10 @@ func TestHandleSaveReturnsLifecycleState(t *testing.T) {
 
 func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-review", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-review", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-review", Type: "decision", Title: "Review me", Content: "Needs lifecycle review", Project: "engram"})
+	id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-review", Type: "decision", Title: "Review me", Content: "Needs lifecycle review", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
@@ -2144,7 +2144,7 @@ func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 	h := handleReview(s, MCPConfig{})
 	listRes, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"action":  "list",
-		"project": "engram",
+		"project": "yiz-brain",
 		"limit":   5.0,
 	}}})
 	if err != nil {
@@ -2166,7 +2166,7 @@ func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 	markRes, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"action":         "mark_reviewed",
 		"observation_id": float64(id),
-		"project":        "engram",
+		"project":        "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("mark reviewed handler error: %v", err)
@@ -2182,10 +2182,10 @@ func TestHandleReviewListAndMarkReviewed(t *testing.T) {
 
 func TestHandleReviewMarkReviewedAcceptsIDAlias(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-review-alias", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-review-alias", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-review-alias", Type: "decision", Title: "Review alias", Content: "Needs lifecycle review", Project: "engram"})
+	id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-review-alias", Type: "decision", Title: "Review alias", Content: "Needs lifecycle review", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
@@ -2198,7 +2198,7 @@ func TestHandleReviewMarkReviewedAcceptsIDAlias(t *testing.T) {
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"action":  "mark_reviewed",
 		"id":      float64(id),
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("mark reviewed handler error: %v", err)
@@ -2249,7 +2249,7 @@ func TestHandleReviewMarkReviewedEnforcesResolvedProjectAtMutation(t *testing.T)
 
 func TestHandleReviewListUnknownProjectReturnsStructuredError(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-review-project", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-review-project", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2272,7 +2272,7 @@ func TestHandleReviewListUnknownProjectReturnsStructuredError(t *testing.T) {
 
 func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-flow", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-flow", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2281,7 +2281,7 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 		Type:      "decision",
 		Title:     "Auth decision",
 		Content:   "Keep auth in middleware",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
@@ -2290,7 +2290,7 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 	savePrompt := handleSavePrompt(s, MCPConfig{}, nil)
 	savePromptReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"content": "how do we fix auth race conditions?",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 	savePromptRes, err := savePrompt(context.Background(), savePromptReq)
 	if err != nil {
@@ -2302,7 +2302,7 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 
 	contextHandler := handleContext(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	contextReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}}
 	contextRes, err := contextHandler(context.Background(), contextReq)
@@ -2325,7 +2325,7 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 		t.Fatalf("unexpected stats error: %s", callResultText(t, statsRes))
 	}
 
-	recent, err := s.RecentObservations("engram", "project", 1)
+	recent, err := s.RecentObservations("yiz-brain", "project", 1)
 	if err != nil || len(recent) == 0 {
 		t.Fatalf("recent observations for timeline: %v len=%d", err, len(recent))
 	}
@@ -2346,7 +2346,7 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 
 	sessionSummary := handleSessionSummary(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	summaryReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"project": "engram",
+		"project": "yiz-brain",
 		"content": "## Goal\nImprove tests",
 	}}}
 	summaryRes, err := sessionSummary(context.Background(), summaryReq)
@@ -2360,8 +2360,8 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 	sessionStart := handleSessionStart(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	startReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"id":        "s-new",
-		"project":   "engram",
-		"directory": "/tmp/engram",
+		"project":   "yiz-brain",
+		"directory": "/tmp/yiz-brain",
 	}}}
 	startRes, err := sessionStart(context.Background(), startReq)
 	if err != nil {
@@ -2387,10 +2387,10 @@ func TestHandlePromptContextStatsTimelineAndSessionHandlers(t *testing.T) {
 
 func TestHandleContextPropagatesStatsError(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("context-stats", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("context-stats", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	if _, err := s.AddObservation(store.AddObservationParams{SessionID: "context-stats", Type: "decision", Title: "Fence", Content: "Restart after replacement", Project: "engram"}); err != nil {
+	if _, err := s.AddObservation(store.AddObservationParams{SessionID: "context-stats", Type: "decision", Title: "Fence", Content: "Restart after replacement", Project: "yiz-brain"}); err != nil {
 		t.Fatalf("add observation: %v", err)
 	}
 	original := loadContextStats
@@ -2399,7 +2399,7 @@ func TestHandleContextPropagatesStatsError(t *testing.T) {
 		return nil, 0, store.ErrDatabaseGenerationChanged
 	}
 
-	result, err := handleContext(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "engram"}}})
+	result, err := handleContext(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "yiz-brain"}}})
 	if err != nil {
 		t.Fatalf("context handler error: %v", err)
 	}
@@ -2411,7 +2411,7 @@ func TestHandleContextPropagatesStatsError(t *testing.T) {
 func TestMemContextRemainsProjectScopedAcrossSessions(t *testing.T) {
 	s := newMCPTestStore(t)
 	for _, sessionID := range []string{"manual-a", "manual-b"} {
-		if err := s.CreateSession(sessionID, "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession(sessionID, "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create %s: %v", sessionID, err)
 		}
 		if _, err := s.AddObservation(store.AddObservationParams{
@@ -2419,7 +2419,7 @@ func TestMemContextRemainsProjectScopedAcrossSessions(t *testing.T) {
 			Type:      "decision",
 			Title:     sessionID,
 			Content:   "content-" + sessionID,
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Scope:     "project",
 		}); err != nil {
 			t.Fatalf("add %s observation: %v", sessionID, err)
@@ -2428,7 +2428,7 @@ func TestMemContextRemainsProjectScopedAcrossSessions(t *testing.T) {
 
 	h := handleContext(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}})
 	if err != nil {
@@ -2462,7 +2462,7 @@ func TestMCPHandlersErrorBranches(t *testing.T) {
 	}
 
 	update := handleUpdate(s, MCPConfig{})
-	missingIDRes, err := update(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"expected_project": "engram"}}})
+	missingIDRes, err := update(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"expected_project": "yiz-brain"}}})
 	if err != nil {
 		t.Fatalf("update missing id error: %v", err)
 	}
@@ -2470,7 +2470,7 @@ func TestMCPHandlersErrorBranches(t *testing.T) {
 		t.Fatalf("expected update missing id to return tool error")
 	}
 
-	noFieldsReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": 1.0, "expected_project": "engram"}}}
+	noFieldsReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": 1.0, "expected_project": "yiz-brain"}}}
 	noFieldsRes, err := update(context.Background(), noFieldsReq)
 	if err != nil {
 		t.Fatalf("update no fields error: %v", err)
@@ -2480,7 +2480,7 @@ func TestMCPHandlersErrorBranches(t *testing.T) {
 	}
 
 	deleteHandler := handleDelete(s)
-	delMissingIDRes, err := deleteHandler(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"expected_project": "engram"}}})
+	delMissingIDRes, err := deleteHandler(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"expected_project": "yiz-brain"}}})
 	if err != nil {
 		t.Fatalf("delete missing id error: %v", err)
 	}
@@ -2518,7 +2518,7 @@ func TestMCPHandlersErrorBranches(t *testing.T) {
 
 func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-closed", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-closed", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -2527,7 +2527,7 @@ func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 		Type:      "decision",
 		Title:     "Title",
 		Content:   "Content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("seed observation: %v", err)
@@ -2545,7 +2545,7 @@ func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 		t.Fatalf("expected search to return tool error when store is closed")
 	}
 
-	updateRes, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": 1.0, "expected_project": "engram", "title": "new"}}})
+	updateRes, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": 1.0, "expected_project": "yiz-brain", "title": "new"}}})
 	if err != nil {
 		t.Fatalf("closed store update call: %v", err)
 	}
@@ -2553,7 +2553,7 @@ func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 		t.Fatalf("expected update to return tool error when store is closed")
 	}
 
-	deleteRes, err := handleDelete(s)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": 1.0, "expected_project": "engram"}}})
+	deleteRes, err := handleDelete(s)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": 1.0, "expected_project": "yiz-brain"}}})
 	if err != nil {
 		t.Fatalf("closed store delete call: %v", err)
 	}
@@ -2561,7 +2561,7 @@ func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 		t.Fatalf("expected delete to return tool error when store is closed")
 	}
 
-	promptRes, err := handleSavePrompt(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"content": "prompt", "project": "engram"}}})
+	promptRes, err := handleSavePrompt(s, MCPConfig{}, nil)(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"content": "prompt", "project": "yiz-brain"}}})
 	if err != nil {
 		t.Fatalf("closed store save prompt call: %v", err)
 	}
@@ -2601,7 +2601,7 @@ func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 		t.Fatalf("expected get observation to return tool error when store is closed")
 	}
 
-	sessionSummaryRes, err := handleSessionSummary(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "engram", "content": "summary"}}})
+	sessionSummaryRes, err := handleSessionSummary(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "yiz-brain", "content": "summary"}}})
 	if err != nil {
 		t.Fatalf("closed store session summary call: %v", err)
 	}
@@ -2609,7 +2609,7 @@ func TestMCPHandlersReturnErrorsWhenStoreClosed(t *testing.T) {
 		t.Fatalf("expected session summary to return tool error when store is closed")
 	}
 
-	sessionStartRes, err := handleSessionStart(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": "s1", "project": "engram"}}})
+	sessionStartRes, err := handleSessionStart(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": "s1", "project": "yiz-brain"}}})
 	if err != nil {
 		t.Fatalf("closed store session start call: %v", err)
 	}
@@ -2651,14 +2651,14 @@ func TestMCPAdditionalCoverageBranches(t *testing.T) {
 		t.Fatalf("expected none yet projects in stats output")
 	}
 
-	if err := s.CreateSession("s-extra", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-extra", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	firstID, err := s.AddObservation(store.AddObservationParams{SessionID: "s-extra", Type: "note", Title: "first", Content: "first content", Project: "engram"})
+	firstID, err := s.AddObservation(store.AddObservationParams{SessionID: "s-extra", Type: "note", Title: "first", Content: "first content", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add first: %v", err)
 	}
-	_, err = s.AddObservation(store.AddObservationParams{SessionID: "s-extra", Type: "note", Title: "second", Content: "second content", Project: "engram"})
+	_, err = s.AddObservation(store.AddObservationParams{SessionID: "s-extra", Type: "note", Title: "second", Content: "second content", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add second: %v", err)
 	}
@@ -2680,7 +2680,7 @@ func TestMCPAdditionalCoverageBranches(t *testing.T) {
 	saveReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "Default values",
 		"content": "Ensure defaults for type and session are used",
-		"project": "engram",
+		"project": "yiz-brain",
 	}}}
 	saveRes, err := save(context.Background(), saveReq)
 	if err != nil {
@@ -2737,15 +2737,15 @@ func TestHandleUpdateFindReplace(t *testing.T) {
 
 	t.Run("forwards replacements and reports invalid pairs", func(t *testing.T) {
 		s := newMCPTestStore(t)
-		if err := s.CreateSession("s-find-replace", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-find-replace", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create session: %v", err)
 		}
-		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-find-replace", Type: "note", Title: "Original", Content: "old old", Project: "engram", Scope: "project"})
+		id, err := s.AddObservation(store.AddObservationParams{SessionID: "s-find-replace", Type: "note", Title: "Original", Content: "old old", Project: "yiz-brain", Scope: "project"})
 		if err != nil {
 			t.Fatalf("add observation: %v", err)
 		}
-		h := handleUpdate(s, MCPConfig{DefaultProject: "engram"})
-		result, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "engram", "find": "old", "replace": "new"}}})
+		h := handleUpdate(s, MCPConfig{DefaultProject: "yiz-brain"})
+		result, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "yiz-brain", "find": "old", "replace": "new"}}})
 		if err != nil || result.IsError {
 			t.Fatalf("find/replace update = %#v, %v", result, err)
 		}
@@ -2753,11 +2753,11 @@ func TestHandleUpdateFindReplace(t *testing.T) {
 		if err != nil || updated.Content != "new new" {
 			t.Fatalf("forwarded content = %#v, err=%v", updated, err)
 		}
-		invalid, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "engram", "find": "new"}}})
+		invalid, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "yiz-brain", "find": "new"}}})
 		if err != nil || !invalid.IsError || !strings.Contains(callResultText(t, invalid), "find and replace") {
 			t.Fatalf("incomplete pair result = %#v, err=%v", invalid, err)
 		}
-		conflict, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "engram", "find": "new", "replace": "old", "content": "other"}}})
+		conflict, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "yiz-brain", "find": "new", "replace": "old", "content": "other"}}})
 		if err != nil || !conflict.IsError || !strings.Contains(callResultText(t, conflict), "content") {
 			t.Fatalf("content conflict result = %#v, err=%v", conflict, err)
 		}
@@ -2765,7 +2765,7 @@ func TestHandleUpdateFindReplace(t *testing.T) {
 
 	t.Run("retains ownership checks", func(t *testing.T) {
 		s := newMCPTestStore(t)
-		if err := s.CreateSession("s-current", "engram", "/tmp/engram"); err != nil {
+		if err := s.CreateSession("s-current", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 			t.Fatalf("create current-project session: %v", err)
 		}
 		if err := s.CreateSession("s-owned", "other-project", "/tmp/other-project"); err != nil {
@@ -2775,7 +2775,7 @@ func TestHandleUpdateFindReplace(t *testing.T) {
 		if err != nil {
 			t.Fatalf("add observation: %v", err)
 		}
-		result, err := handleUpdate(s, MCPConfig{DefaultProject: "engram"})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "engram", "find": "old", "replace": "new"}}})
+		result, err := handleUpdate(s, MCPConfig{DefaultProject: "yiz-brain"})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"id": float64(id), "expected_project": "yiz-brain", "find": "old", "replace": "new"}}})
 		if err != nil || !result.IsError {
 			t.Fatalf("cross-project replacement = %#v, %v", result, err)
 		}
@@ -2791,7 +2791,7 @@ func TestHandleUpdateFindReplace(t *testing.T) {
 
 func TestHandleUpdateAcceptsAllOptionalFields(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-all-fields", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-all-fields", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(store.AddObservationParams{
@@ -2799,7 +2799,7 @@ func TestHandleUpdateAcceptsAllOptionalFields(t *testing.T) {
 		Type:      "decision",
 		Title:     "Original",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -2808,7 +2808,7 @@ func TestHandleUpdateAcceptsAllOptionalFields(t *testing.T) {
 
 	res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"id":               float64(id),
-		"expected_project": "engram",
+		"expected_project": "yiz-brain",
 		"title":            "Updated",
 		"content":          "Updated content",
 		"type":             "architecture",
@@ -2851,12 +2851,12 @@ func TestHandleUpdateRejectsNullOwnedObservation(t *testing.T) {
 
 func TestHandleContextWithSessionOnlyUsesNoneProjects(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-context-none", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-context-none", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
 	res, err := handleContext(s, MCPConfig{}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"project": "engram",
+		"project": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("context handler error: %v", err)
@@ -2890,18 +2890,18 @@ func TestHandleStatsReturnsErrorWhenLoaderFails(t *testing.T) {
 
 func TestHandleTimelineBeforeSectionAndSummaryBranches(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-timeline", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-timeline", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
-	_, err := s.AddObservation(store.AddObservationParams{SessionID: "s-timeline", Type: "note", Title: "first", Content: "first", Project: "engram"})
+	_, err := s.AddObservation(store.AddObservationParams{SessionID: "s-timeline", Type: "note", Title: "first", Content: "first", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add first observation: %v", err)
 	}
-	focusID, err := s.AddObservation(store.AddObservationParams{SessionID: "s-timeline", Type: "note", Title: "second", Content: "second", Project: "engram"})
+	focusID, err := s.AddObservation(store.AddObservationParams{SessionID: "s-timeline", Type: "note", Title: "second", Content: "second", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add second observation: %v", err)
 	}
-	_, err = s.AddObservation(store.AddObservationParams{SessionID: "s-timeline", Type: "note", Title: "third", Content: "third", Project: "engram"})
+	_, err = s.AddObservation(store.AddObservationParams{SessionID: "s-timeline", Type: "note", Title: "third", Content: "third", Project: "yiz-brain"})
 	if err != nil {
 		t.Fatalf("add third observation: %v", err)
 	}
@@ -2928,7 +2928,7 @@ func TestHandleTimelineBeforeSectionAndSummaryBranches(t *testing.T) {
 
 func TestHandleGetObservationIncludesTopicAndToolMetadata(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-get-meta", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("s-get-meta", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(store.AddObservationParams{
@@ -2936,7 +2936,7 @@ func TestHandleGetObservationIncludesTopicAndToolMetadata(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Auth model",
 		Content:   "Details",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		ToolName:  "mcp-passive",
 		TopicKey:  "architecture/auth-model",
 	})
@@ -2994,7 +2994,7 @@ func TestResolveToolsAgentProfile(t *testing.T) {
 		"mem_review",        // lifecycle review list/maintenance
 		"mem_pin",           // local context priority
 		"mem_unpin",         // local context priority
-		"mem_list_projects", // engram#675: enumerate known projects for cross-project discovery
+		"mem_list_projects", // yiz-brain#675: enumerate known projects for cross-project discovery
 		"mem_consolidate",   // explicit preview/confirmation curation
 
 	}
@@ -3328,7 +3328,7 @@ func TestHandleSave_TopicKeyRevision_ReturnsCandidates(t *testing.T) {
 // REQ-002 | Design §5
 func TestHandleSearch_SupersededAnnotation(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-search-annot", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-search-annot", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3338,7 +3338,7 @@ func TestHandleSearch_SupersededAnnotation(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Old auth design",
 		Content:   "We use session-based auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3349,7 +3349,7 @@ func TestHandleSearch_SupersededAnnotation(t *testing.T) {
 		Type:      "architecture",
 		Title:     "New auth design",
 		Content:   "We switched to JWT auth",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3388,7 +3388,7 @@ func TestHandleSearch_SupersededAnnotation(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "auth design",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}}
 	searchRes, err := search(context.Background(), searchReq)
@@ -3412,7 +3412,7 @@ func TestHandleSearch_SupersededAnnotation(t *testing.T) {
 
 func TestHandleSearch_PendingAsContested(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-contested", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-contested", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3421,7 +3421,7 @@ func TestHandleSearch_PendingAsContested(t *testing.T) {
 		Type:      "decision",
 		Title:     "Keep monolith decision",
 		Content:   "We keep the monolith for now",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3432,7 +3432,7 @@ func TestHandleSearch_PendingAsContested(t *testing.T) {
 		Type:      "decision",
 		Title:     "Split into microservices decision",
 		Content:   "We should split into microservices",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3460,7 +3460,7 @@ func TestHandleSearch_PendingAsContested(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "decision",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}}
 	searchRes, err := search(context.Background(), searchReq)
@@ -3477,7 +3477,7 @@ func TestHandleSearch_PendingAsContested(t *testing.T) {
 
 func TestHandleSearch_NoRelationsUnchanged(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-no-rel", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-no-rel", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -3486,7 +3486,7 @@ func TestHandleSearch_NoRelationsUnchanged(t *testing.T) {
 		Type:      "bugfix",
 		Title:     "Fix parser panic",
 		Content:   "Fixed panic in parser when args are nil",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -3496,7 +3496,7 @@ func TestHandleSearch_NoRelationsUnchanged(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchReq := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "parser panic",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}}
 	searchRes, err := search(context.Background(), searchReq)
@@ -3661,19 +3661,19 @@ func TestNewServerWithToolsIndividualSelection(t *testing.T) {
 
 func TestMemDoctorRegisteredAndReturnsEnvelope(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	srv := NewServerWithTools(s, ResolveTools("agent"))
 	if srv.ListTools()["mem_doctor"] == nil {
 		t.Fatal("expected mem_doctor in agent profile")
 	}
-	res, err := handleDoctor(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "engram", "check": "manual_session_name_project_mismatch"}}})
+	res, err := handleDoctor(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "yiz-brain", "check": "manual_session_name_project_mismatch"}}})
 	if err != nil {
 		t.Fatalf("handleDoctor: %v", err)
 	}
 	envelope := callResultJSON(t, res)
-	if envelope["status"] != "ok" || envelope["project"] != "engram" {
+	if envelope["status"] != "ok" || envelope["project"] != "yiz-brain" {
 		t.Fatalf("envelope=%v", envelope)
 	}
 	checks := envelope["checks"].([]any)
@@ -3709,7 +3709,7 @@ func TestMemDoctorOmittedProjectUsesAutoDetectedScope(t *testing.T) {
 
 func TestMemDoctorUnknownProjectReturnsStructuredError(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	res, err := handleDoctor(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"project": "missing"}}})
@@ -3755,7 +3755,7 @@ func TestBuildServerInstructions_NilOrAll(t *testing.T) {
 	}
 
 	// Intro header
-	if !strings.Contains(instructions, "Engram provides persistent memory that survives across sessions and compactions.") {
+	if !strings.Contains(instructions, "yiz-brain provides persistent memory that survives across sessions and compactions.") {
 		t.Errorf("missing intro header in nil allowlist instructions")
 	}
 
@@ -3943,7 +3943,7 @@ func TestBuildServerInstructions_CustomAndConditional(t *testing.T) {
 
 	t.Run("empty allowlist", func(t *testing.T) {
 		instructions := buildServerInstructions(map[string]bool{})
-		expected := "Engram provides persistent memory that survives across sessions and compactions."
+		expected := "yiz-brain provides persistent memory that survives across sessions and compactions."
 		if instructions != expected {
 			t.Errorf("empty allowlist should only produce header, got %q", instructions)
 		}
@@ -4087,8 +4087,8 @@ func TestDefaultSessionIDScopedByProject(t *testing.T) {
 	if got := defaultSessionID(""); got != "manual-save" {
 		t.Fatalf("expected manual-save for empty project, got %q", got)
 	}
-	if got := defaultSessionID("engram"); got != "manual-save-engram" {
-		t.Fatalf("expected manual-save-engram, got %q", got)
+	if got := defaultSessionID("yiz-brain"); got != "manual-save-yiz-brain" {
+		t.Fatalf("expected manual-save-yiz-brain, got %q", got)
 	}
 	if got := defaultSessionID("my-app"); got != "manual-save-my-app" {
 		t.Fatalf("expected manual-save-my-app, got %q", got)
@@ -4209,16 +4209,16 @@ func TestHandleSessionSummaryCreatesProjectScopedSession(t *testing.T) {
 
 // TestHandleSessionSummary_OrgInheritsFromConfig is a regression test for
 // #776: unlike handleSave, handleSessionSummary never inherited org from
-// .engram/config.json, so session summaries saved in an org-scoped repo
+// .yiz-brain/config.json, so session summaries saved in an org-scoped repo
 // silently carried no org and vanished from org-filtered views. There is no
 // explicit "org" argument on mem_session_summary, so config inheritance is
 // the only source.
 func TestHandleSessionSummary_OrgInheritsFromConfig(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, ".engram"), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0755); err != nil {
 		t.Fatalf("create config dir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), []byte(`{"project_name":"engram","org":"acme-corp"}`), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), []byte(`{"project_name":"yiz-brain","org":"acme-corp"}`), 0644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 	t.Chdir(dir)
@@ -4233,7 +4233,7 @@ func TestHandleSessionSummary_OrgInheritsFromConfig(t *testing.T) {
 		t.Fatalf("session summary: err=%v isError=%v text=%s", err, res.IsError, callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -4243,7 +4243,7 @@ func TestHandleSessionSummary_OrgInheritsFromConfig(t *testing.T) {
 }
 
 // TestHandleSessionSummary_NoConfigLeavesOrgNil covers the counterpart: a
-// repo with no .engram/config.json (or none with an org field) must save the
+// repo with no .yiz-brain/config.json (or none with an org field) must save the
 // summary with a nil org, not an empty-string placeholder.
 func TestHandleSessionSummary_NoConfigLeavesOrgNil(t *testing.T) {
 	dir := t.TempDir()
@@ -4547,11 +4547,11 @@ func TestHandleSaveSimilarProjectWarning(t *testing.T) {
 	s := newMCPTestStore(t)
 	h := handleSave(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 
-	// Build two git repos: "engram" and "engam" (Levenshtein distance 1).
+	// Build two git repos: "widget" and "widgt" (Levenshtein distance 1).
 	parent := t.TempDir()
-	engramDir := filepath.Join(parent, "engram")
-	engamDir := filepath.Join(parent, "engam")
-	for _, d := range []string{engramDir, engamDir} {
+	widgetDir := filepath.Join(parent, "widget")
+	widgtDir := filepath.Join(parent, "widgt")
+	for _, d := range []string{widgetDir, widgtDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -4565,21 +4565,21 @@ func TestHandleSaveSimilarProjectWarning(t *testing.T) {
 	}
 	defer os.Chdir(origDir) //nolint:errcheck
 
-	// First save: cwd = engram repo.
-	if err := os.Chdir(engramDir); err != nil {
+	// First save: cwd = widget repo.
+	if err := os.Chdir(widgetDir); err != nil {
 		t.Fatal(err)
 	}
 	req1 := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "First memory",
-		"content": "Memory for engram project",
+		"content": "Memory for widget project",
 	}}}
 	res1, err := h(context.Background(), req1)
 	if err != nil || res1.IsError {
 		t.Fatalf("first save: err=%v isError=%v text=%s", err, res1.IsError, callResultText(t, res1))
 	}
 
-	// Second save: cwd = engam repo — should warn about similar "engram".
-	if err := os.Chdir(engamDir); err != nil {
+	// Second save: cwd = widgt repo — should warn about similar "widget".
+	if err := os.Chdir(widgtDir); err != nil {
 		t.Fatal(err)
 	}
 	req2 := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
@@ -4652,7 +4652,7 @@ func TestHandleSaveNoSimilarWarningWhenProjectExists(t *testing.T) {
 
 func TestHandleMergeProjectsExplicitSeparatorAndNoop(t *testing.T) {
 	s, dataDir := newMCPTestStoreWithDataDir(t)
-	db, err := sql.Open("sqlite", filepath.Join(dataDir, "engram.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -4698,23 +4698,23 @@ func TestHandleMergeProjectsExplicitSeparatorAndNoop(t *testing.T) {
 
 func TestHandleMergeProjects(t *testing.T) {
 	s, dataDir := newMCPTestStoreWithDataDir(t)
-	rawDB, err := sql.Open("sqlite", filepath.Join(dataDir, "engram.db"))
+	rawDB, err := sql.Open("sqlite", filepath.Join(dataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
 	t.Cleanup(func() { _ = rawDB.Close() })
-	if _, err := rawDB.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "s-legacy", "ENGRAM", ""); err != nil {
+	if _, err := rawDB.Exec(`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`, "s-legacy", "YIZ-BRAIN", ""); err != nil {
 		t.Fatalf("insert legacy session: %v", err)
 	}
-	if _, err := rawDB.Exec(`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, "legacy-obs", "s-legacy", "decision", "From legacy Engram", "Content from legacy Engram", "ENGRAM", "project", "legacy-hash"); err != nil {
+	if _, err := rawDB.Exec(`INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, "legacy-obs", "s-legacy", "decision", "From legacy Yiz-brain", "Content from legacy Yiz-brain", "YIZ-BRAIN", "project", "legacy-hash"); err != nil {
 		t.Fatalf("insert legacy observation: %v", err)
 	}
 
 	h := handleMergeProjects(s)
 
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"from": "ENGRAM",
-		"to":   "engram",
+		"from": "YIZ-BRAIN",
+		"to":   "yiz-brain",
 	}}}
 
 	res, err := h(context.Background(), req)
@@ -4726,14 +4726,14 @@ func TestHandleMergeProjects(t *testing.T) {
 	}
 
 	text := callResultText(t, res)
-	if !strings.Contains(text, "engram") {
+	if !strings.Contains(text, "yiz-brain") {
 		t.Fatalf("expected merge result mentioning canonical project, got %q", text)
 	}
 	if !strings.Contains(text, "Observations moved: 1") {
 		t.Fatalf("expected positive observations count in result, got %q", text)
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 10)
+	obs, err := s.RecentObservations("yiz-brain", "project", 10)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}
@@ -4741,10 +4741,10 @@ func TestHandleMergeProjects(t *testing.T) {
 		t.Fatalf("canonical observations = %d, want 1", len(obs))
 	}
 	var legacyRows, canonicalRows int
-	if err := rawDB.QueryRow(`SELECT COUNT(*) FROM observations WHERE project = ?`, "ENGRAM").Scan(&legacyRows); err != nil {
+	if err := rawDB.QueryRow(`SELECT COUNT(*) FROM observations WHERE project = ?`, "YIZ-BRAIN").Scan(&legacyRows); err != nil {
 		t.Fatalf("count legacy observations: %v", err)
 	}
-	if err := rawDB.QueryRow(`SELECT COUNT(*) FROM observations WHERE project = ?`, "engram").Scan(&canonicalRows); err != nil {
+	if err := rawDB.QueryRow(`SELECT COUNT(*) FROM observations WHERE project = ?`, "yiz-brain").Scan(&canonicalRows); err != nil {
 		t.Fatalf("count canonical observations: %v", err)
 	}
 	if legacyRows != 0 || canonicalRows != 1 {
@@ -4758,7 +4758,7 @@ func TestHandleMergeProjectsRequiresFromAndTo(t *testing.T) {
 
 	// Missing "from"
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"to": "engram",
+		"to": "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -4769,7 +4769,7 @@ func TestHandleMergeProjectsRequiresFromAndTo(t *testing.T) {
 
 	// Missing "to"
 	res, err = h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
-		"from": "engram-old",
+		"from": "yiz-brain-old",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -4781,7 +4781,7 @@ func TestHandleMergeProjectsRequiresFromAndTo(t *testing.T) {
 	// Empty from after parsing
 	res, err = h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"from": "  , , ",
-		"to":   "engram",
+		"to":   "yiz-brain",
 	}}})
 	if err != nil {
 		t.Fatalf("handler error: %v", err)
@@ -4954,9 +4954,9 @@ func TestExplicitSessionSaveSuppressesProjectNudges(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := newMCPTestStore(t)
-			const project = "engram"
+			const project = "yiz-brain"
 			const explicitSessionID = "explicit-session"
-			if err := s.CreateSession(explicitSessionID, project, "/work/engram"); err != nil {
+			if err := s.CreateSession(explicitSessionID, project, "/work/yiz-brain"); err != nil {
 				t.Fatalf("create explicit session: %v", err)
 			}
 
@@ -5058,9 +5058,9 @@ func TestSessionSummaryResponseIncludesActivityScore(t *testing.T) {
 
 func TestSessionSummaryRefreshesProjectFreshnessWithoutDefaultSaveScore(t *testing.T) {
 	s := newMCPTestStore(t)
-	const project = "engram"
+	const project = "yiz-brain"
 	const explicitSessionID = "summary-session"
-	if err := s.CreateSession(explicitSessionID, project, "/work/engram"); err != nil {
+	if err := s.CreateSession(explicitSessionID, project, "/work/yiz-brain"); err != nil {
 		t.Fatalf("create explicit session: %v", err)
 	}
 
@@ -5146,7 +5146,7 @@ func TestSessionEndFailsClosedWhenRepositoryBindingUnavailable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create repository binding: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".git", "engram-project-identity.json"), []byte("invalid binding"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".git", "yiz-brain-project-identity.json"), []byte("invalid binding"), 0o600); err != nil {
 		t.Fatalf("corrupt repository binding: %v", err)
 	}
 
@@ -5165,7 +5165,7 @@ func TestSessionEndFailsClosedWhenRepositoryBindingUnavailable(t *testing.T) {
 		t.Fatalf("expected repository binding failure, got %q", callResultText(t, res))
 	}
 	body := callResultJSON(t, res)
-	if body["error_code"] != "repository_binding_unavailable" || !strings.Contains(body["message"].(string), project.ErrRepositoryBinding.Error()) || !strings.Contains(body["message"].(string), "Configure the repository's .engram/config.json with the intended canonical project.") {
+	if body["error_code"] != "repository_binding_unavailable" || !strings.Contains(body["message"].(string), project.ErrRepositoryBinding.Error()) || !strings.Contains(body["message"].(string), "Configure the repository's .yiz-brain/config.json with the intended canonical project.") {
 		t.Fatalf("expected repository binding error response, got %v", body)
 	}
 	if _, ok := body["recovery_token"]; ok {
@@ -5182,7 +5182,7 @@ func TestSessionEndFailsClosedWhenRepositoryBindingUnavailable(t *testing.T) {
 
 func TestSessionEndRejectsBlankIDsWithoutMutation(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("valid-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("valid-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	end := handleSessionEnd(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
@@ -5303,7 +5303,7 @@ func TestSessionStartRejectsEmptyID(t *testing.T) {
 
 func TestSessionStartRejectsEndedSessionWithoutMutation(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("ended-mcp-session", "engram", "/original"); err != nil {
+	if err := s.CreateSession("ended-mcp-session", "yiz-brain", "/original"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	if err := s.EndSession("ended-mcp-session", "completed"); err != nil {
@@ -5318,7 +5318,7 @@ func TestSessionStartRejectsEndedSessionWithoutMutation(t *testing.T) {
 		t.Fatalf("count session mutations before refusal: %v", err)
 	}
 
-	res, err := handleSessionStart(s, MCPConfig{DefaultProject: "engram"}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{
+	res, err := handleSessionStart(s, MCPConfig{DefaultProject: "yiz-brain"}, NewSessionActivity(10*time.Minute))(context.Background(), mcppkg.CallToolRequest{
 		Params: mcppkg.CallToolParams{Arguments: map[string]any{
 			"id":        "ended-mcp-session",
 			"directory": "/replacement",
@@ -6392,7 +6392,7 @@ func TestMemSave_RepoConfigBeatsGitRemoteFallback(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("git remote add: %v\n%s", err, out)
 	}
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatalf("create config dir: %v", err)
 	}
@@ -7905,14 +7905,14 @@ func TestMemCurrentProject_NormalResult(t *testing.T) {
 }
 
 // TestMemCurrentProject_IncludesOrgWhenConfigured verifies the "org" field
-// (#776) surfaces in mem_current_project's response when .engram/config.json
+// (#776) surfaces in mem_current_project's response when .yiz-brain/config.json
 // sets one, and is omitted when it doesn't (single-context users see no change).
 func TestMemCurrentProject_IncludesOrgWhenConfigured(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, ".engram"), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), []byte(`{"project_name":"acme-app","org":"acme-corp"}`), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), []byte(`{"project_name":"acme-app","org":"acme-corp"}`), 0644); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)
@@ -7955,17 +7955,17 @@ func TestMemCurrentProject_OmitsOrgWhenNotConfigured(t *testing.T) {
 }
 
 // TestMemCurrentProject_PreservesOrgUnderProcessOverride is a regression test
-// for #776: a process-level override (ENGRAM_PROJECT / mcp --project) only
-// resolves Project/Source/Path and never reads .engram/config.json, so it
+// for #776: a process-level override (YIZ_BRAIN_PROJECT / mcp --project) only
+// resolves Project/Source/Path and never reads .yiz-brain/config.json, so it
 // used to fully replace the cwd-detected DetectionResult and silently drop
 // the org label. The override still wins for project identity; org must
 // survive.
 func TestMemCurrentProject_PreservesOrgUnderProcessOverride(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, ".engram"), 0755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), []byte(`{"project_name":"acme-app","org":"acme-corp"}`), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), []byte(`{"project_name":"acme-app","org":"acme-corp"}`), 0644); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)
@@ -8055,7 +8055,7 @@ func TestMemCurrentProject_WarningCase3(t *testing.T) {
 
 // TestMemCurrentProject_ExplicitWorkspace checks workspace selection and metadata.
 func TestMemCurrentProject_ExplicitWorkspace(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	newRepo := func(project string) string {
 		t.Helper()
 		dir := t.TempDir()
@@ -8143,7 +8143,7 @@ func TestMemCurrentProject_ExplicitWorkspace(t *testing.T) {
 
 // TestMemCurrentProject_NonexistentExplicitWorkspace preserves basename fallback.
 func TestMemCurrentProject_NonexistentExplicitWorkspace(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	missing := filepath.Join(t.TempDir(), "missing-workspace")
 	s := newMCPTestStore(t)
 
@@ -8247,7 +8247,7 @@ func TestResolveWriteProject_AutoDetects(t *testing.T) {
 func TestResolveWriteProject_UsesConfigFromRepoRootSubdir(t *testing.T) {
 	root := t.TempDir()
 	initTestGitRepo(t, root)
-	configDir := filepath.Join(root, ".engram")
+	configDir := filepath.Join(root, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -8271,7 +8271,7 @@ func TestResolveWriteProject_UsesConfigFromRepoRootSubdir(t *testing.T) {
 
 func TestResolveWriteProject_InvalidConfigFailsClearly(t *testing.T) {
 	dir := t.TempDir()
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -8288,7 +8288,7 @@ func TestResolveWriteProject_InvalidConfigFailsClearly(t *testing.T) {
 
 func TestHandleSaveInvalidConfigFailsClearly(t *testing.T) {
 	dir := t.TempDir()
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -8317,7 +8317,7 @@ func TestHandleSaveInvalidConfigFailsClearly(t *testing.T) {
 func TestHandleSaveAndPromptUseConfigProjectForWrites(t *testing.T) {
 	root := t.TempDir()
 	initTestGitRepo(t, root)
-	configDir := filepath.Join(root, ".engram")
+	configDir := filepath.Join(root, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -8453,7 +8453,7 @@ func TestResolveReadProject_UnknownOverrideStatsGenerationChange(t *testing.T) {
 		t.Errorf("error_code = %q; want database_generation_changed", got)
 	}
 	message, _ := envelope["message"].(string)
-	if !strings.Contains(message, "restart Engram") {
+	if !strings.Contains(message, "restart yiz-brain") {
 		t.Errorf("message = %q; want restart guidance", message)
 	}
 	if _, ok := envelope["recovery_token"]; ok {
@@ -8520,7 +8520,7 @@ func TestWriteProjectErrorResultClassifiesDetectionErrors(t *testing.T) {
 			name:     "repository binding",
 			err:      fmt.Errorf("%w: binding is invalid", project.ErrRepositoryBinding),
 			wantCode: "repository_binding_unavailable",
-			wantHint: "Configure the repository's .engram/config.json with the intended canonical project.",
+			wantHint: "Configure the repository's .yiz-brain/config.json with the intended canonical project.",
 		},
 	}
 
@@ -8671,7 +8671,7 @@ func TestHandleGetObservationProjectResolution(t *testing.T) {
 	})
 
 	t.Run("ambiguous cwd accepts explicit known project", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", "")
+		t.Setenv("YIZ_BRAIN_PROJECT", "")
 		result, err := call(MCPConfig{}, "repo-a")
 		if err != nil || result.IsError {
 			t.Fatalf("get observation: err=%v isError=%v text=%q", err, result.IsError, callResultText(t, result))
@@ -8683,7 +8683,7 @@ func TestHandleGetObservationProjectResolution(t *testing.T) {
 	})
 
 	t.Run("ambiguous cwd rejects malformed explicit project", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", "")
+		t.Setenv("YIZ_BRAIN_PROJECT", "")
 		result, err := call(MCPConfig{}, "../observation-owner")
 		if err != nil || !result.IsError {
 			t.Fatalf("get observation: err=%v result=%#v", err, result)
@@ -8694,7 +8694,7 @@ func TestHandleGetObservationProjectResolution(t *testing.T) {
 	})
 
 	t.Run("ambiguous cwd without project uses stored owner", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", "")
+		t.Setenv("YIZ_BRAIN_PROJECT", "")
 		result, err := call(MCPConfig{}, "")
 		if err != nil || result.IsError {
 			t.Fatalf("get observation: err=%v result=%#v", err, result)
@@ -8717,7 +8717,7 @@ func TestHandleGetObservationProjectResolution(t *testing.T) {
 	})
 
 	t.Run("omitted project falls back to cwd detection", func(t *testing.T) {
-		t.Setenv("ENGRAM_PROJECT", "")
+		t.Setenv("YIZ_BRAIN_PROJECT", "")
 		dir := t.TempDir()
 		initTestGitRepo(t, dir)
 		detected := project.DetectProjectFull(dir)
@@ -9560,7 +9560,7 @@ func TestHandleContext_EnvelopeProjectMatchesQueryProject(t *testing.T) {
 // parent path, a fresh store, and its data dir (for raw-DB fixtures).
 func newAmbiguousMCPSetup(t *testing.T) (string, *store.Store, string) {
 	t.Helper()
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	parent := t.TempDir()
 	for _, name := range []string{"repo-a", "repo-b"} {
 		child := filepath.Join(parent, name)
@@ -9579,7 +9579,7 @@ func newAmbiguousMCPSetup(t *testing.T) (string, *store.Store, string) {
 // rows that predate project enforcement can only be created this way.
 func addNilProjectObservation(t *testing.T, s *store.Store, dataDir, sessionID string) int64 {
 	t.Helper()
-	rawDB, err := sql.Open("sqlite", filepath.Join(dataDir, "engram.db"))
+	rawDB, err := sql.Open("sqlite", filepath.Join(dataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
@@ -10081,7 +10081,7 @@ func TestHandleSave_MCPConfig_OverridesDefaults(t *testing.T) {
 // Judged conflicts_with relation must surface as "conflicts: #<id> (<title>)".
 func TestMemSearch_AnnotatesConflictsWith_Judged(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-f1a", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-f1a", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -10090,7 +10090,7 @@ func TestMemSearch_AnnotatesConflictsWith_Judged(t *testing.T) {
 		Type:      "decision",
 		Title:     "Use in-memory cache",
 		Content:   "Cache decisions in memory for speed",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10101,7 +10101,7 @@ func TestMemSearch_AnnotatesConflictsWith_Judged(t *testing.T) {
 		Type:      "decision",
 		Title:     "Use Redis for caching",
 		Content:   "Redis is the preferred caching layer",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10138,7 +10138,7 @@ func TestMemSearch_AnnotatesConflictsWith_Judged(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchRes, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "cache",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}})
 	if err != nil {
@@ -10159,7 +10159,7 @@ func TestMemSearch_AnnotatesConflictsWith_Judged(t *testing.T) {
 // The existing "conflict: contested by #<sync_id> (pending)" annotation must stay byte-for-byte.
 func TestMemSearch_PendingConflict_KeepsPhase1Annotation(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-f1b", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-f1b", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -10168,7 +10168,7 @@ func TestMemSearch_PendingConflict_KeepsPhase1Annotation(t *testing.T) {
 		Type:      "decision",
 		Title:     "Keep Postgres decision",
 		Content:   "We keep Postgres as primary store",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10179,7 +10179,7 @@ func TestMemSearch_PendingConflict_KeepsPhase1Annotation(t *testing.T) {
 		Type:      "decision",
 		Title:     "Switch to MongoDB decision",
 		Content:   "Switch to MongoDB for flexibility",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10207,7 +10207,7 @@ func TestMemSearch_PendingConflict_KeepsPhase1Annotation(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchRes, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "decision",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}})
 	if err != nil {
@@ -10236,7 +10236,7 @@ func TestMemSearch_PendingConflict_KeepsPhase1Annotation(t *testing.T) {
 // judged supersedes/superseded_by annotations must include (#<id> <title>).
 func TestMemSearch_TitleEnrichment_SupersedesAndSupersededBy(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-f1c", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-f1c", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -10245,7 +10245,7 @@ func TestMemSearch_TitleEnrichment_SupersedesAndSupersededBy(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Old JWT approach",
 		Content:   "We used session-based auth before JWT",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10256,7 +10256,7 @@ func TestMemSearch_TitleEnrichment_SupersedesAndSupersededBy(t *testing.T) {
 		Type:      "architecture",
 		Title:     "New JWT approach",
 		Content:   "JWT is now our authentication strategy",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10293,7 +10293,7 @@ func TestMemSearch_TitleEnrichment_SupersedesAndSupersededBy(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchRes, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "JWT approach",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}})
 	if err != nil {
@@ -10319,7 +10319,7 @@ func TestMemSearch_TitleEnrichment_SupersedesAndSupersededBy(t *testing.T) {
 // When the related observation has been deleted, annotation must read "(deleted)".
 func TestMemSearch_TitleEnrichment_FallsBackToDeleted(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-f1d", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-f1d", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -10329,7 +10329,7 @@ func TestMemSearch_TitleEnrichment_FallsBackToDeleted(t *testing.T) {
 		Type:      "decision",
 		Title:     "Deleted target decision",
 		Content:   "This decision will be deleted",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10341,7 +10341,7 @@ func TestMemSearch_TitleEnrichment_FallsBackToDeleted(t *testing.T) {
 		Type:      "decision",
 		Title:     "Superseding decision",
 		Content:   "This decision supersedes the deleted one",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10383,7 +10383,7 @@ func TestMemSearch_TitleEnrichment_FallsBackToDeleted(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchRes, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "superseding decision",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}})
 	if err != nil {
@@ -10403,7 +10403,7 @@ func TestMemSearch_TitleEnrichment_FallsBackToDeleted(t *testing.T) {
 // All 3 annotation types present on one obs → format matches contract byte-for-byte.
 func TestMemSearch_AllThreeTypes_FormatExact(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-f1e", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-f1e", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 
@@ -10413,7 +10413,7 @@ func TestMemSearch_AllThreeTypes_FormatExact(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Central architecture decision",
 		Content:   "This memory has all relation types",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10425,7 +10425,7 @@ func TestMemSearch_AllThreeTypes_FormatExact(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Old architecture",
 		Content:   "The old architecture approach",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10437,7 +10437,7 @@ func TestMemSearch_AllThreeTypes_FormatExact(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Competing architecture",
 		Content:   "A competing approach that conflicts",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10499,7 +10499,7 @@ func TestMemSearch_AllThreeTypes_FormatExact(t *testing.T) {
 		Type:      "architecture",
 		Title:     "Newer architecture",
 		Content:   "The newest architecture supersedes central",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -10530,7 +10530,7 @@ func TestMemSearch_AllThreeTypes_FormatExact(t *testing.T) {
 	search := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	searchRes, err := search(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":   "central architecture decision",
-		"project": "engram",
+		"project": "yiz-brain",
 		"scope":   "project",
 	}}})
 	if err != nil {
@@ -10730,7 +10730,7 @@ func TestGetObservationAndReviewPreserveAmbiguityRecoveryMetadata(t *testing.T) 
 	t.Chdir(parent)
 
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("ambiguous-read", "engram", "/tmp/engram"); err != nil {
+	if err := s.CreateSession("ambiguous-read", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(store.AddObservationParams{
@@ -10738,7 +10738,7 @@ func TestGetObservationAndReviewPreserveAmbiguityRecoveryMetadata(t *testing.T) 
 		Type:      "decision",
 		Title:     "Ambiguous read",
 		Content:   "Must not be marked reviewed when project resolution is ambiguous.",
-		Project:   "engram",
+		Project:   "yiz-brain",
 	})
 	if err != nil {
 		t.Fatalf("add observation: %v", err)
@@ -10781,8 +10781,8 @@ func TestGetObservationAndReviewPreserveAmbiguityRecoveryMetadata(t *testing.T) 
 			t.Fatalf("result err=%v isError=%v text=%q", err, result.IsError, callResultText(t, result))
 		}
 		body := callResultJSON(t, result)
-		if got := body["project"]; got != "engram" {
-			t.Fatalf("project = %v, want engram", got)
+		if got := body["project"]; got != "yiz-brain" {
+			t.Fatalf("project = %v, want yiz-brain", got)
 		}
 		if got := body["project_source"]; got != project.SourceStoredProject {
 			t.Fatalf("project_source = %v, want %q", got, project.SourceStoredProject)
@@ -11080,7 +11080,7 @@ func TestHandleContextPersonalScopeIgnoresCWDProject(t *testing.T) {
 // ─── #403/#413: handleSessionSummary process-override tests ──────────────────
 
 // TestSessionSummary_ProcessOverrideWritesToDefaultProject verifies that when
-// cfg.DefaultProject is set (process-level override via ENGRAM_PROJECT / --project),
+// cfg.DefaultProject is set (process-level override via YIZ_BRAIN_PROJECT / --project),
 // handleSessionSummary writes under that project instead of falling back to cwd
 // detection. Mirrors TestProcessOverrideSaveHandlerWritesToDefaultProject for save.
 func TestSessionSummary_ProcessOverrideWritesToDefaultProject(t *testing.T) {
@@ -11349,7 +11349,7 @@ func TestHandleSearchLegacyMixedCaseProject(t *testing.T) {
 	s := newMCPTestStore(t)
 
 	// Insert session and observation directly with a mixed-case project name
-	// to simulate data created by a pre-normalization version of engram.
+	// to simulate data created by a pre-normalization version of yiz-brain.
 	legacyProject := "Ebook2Audio"
 	if _, err := s.DB().Exec(
 		`INSERT INTO sessions (id, project, directory) VALUES (?, ?, ?)`,
@@ -11403,13 +11403,13 @@ func TestHandleSearchLegacyMixedCaseProject(t *testing.T) {
 // token overlap — mirrors the store-level fixture.
 func seedMCPMatchModeFixture(t *testing.T, s *store.Store) {
 	t.Helper()
-	if err := s.CreateSession("s-mcp-matchmode", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-mcp-matchmode", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	obs := []store.AddObservationParams{
-		{SessionID: "s-mcp-matchmode", Type: "decision", Title: "Auth session middleware", Content: "request routing layer", Project: "engram", Scope: "project"},
-		{SessionID: "s-mcp-matchmode", Type: "decision", Title: "Compliance audit notes", Content: "session policy", Project: "engram", Scope: "project"},
-		{SessionID: "s-mcp-matchmode", Type: "decision", Title: "OAuth tokens", Content: "auth and compliance", Project: "engram", Scope: "project"},
+		{SessionID: "s-mcp-matchmode", Type: "decision", Title: "Auth session middleware", Content: "request routing layer", Project: "yiz-brain", Scope: "project"},
+		{SessionID: "s-mcp-matchmode", Type: "decision", Title: "Compliance audit notes", Content: "session policy", Project: "yiz-brain", Scope: "project"},
+		{SessionID: "s-mcp-matchmode", Type: "decision", Title: "OAuth tokens", Content: "auth and compliance", Project: "yiz-brain", Scope: "project"},
 	}
 	for _, p := range obs {
 		if _, err := s.AddObservation(p); err != nil {
@@ -11427,7 +11427,7 @@ func TestHandleSearch_MatchModeAny(t *testing.T) {
 	h := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":      "auth compliance session",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"match_mode": "any",
 		"limit":      10.0,
 	}}}
@@ -11463,7 +11463,7 @@ func TestHandleSearch_MatchModeInvalidError(t *testing.T) {
 	h := handleSearch(s, MCPConfig{}, NewSessionActivity(10*time.Minute))
 	req := mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"query":      "auth compliance session",
-		"project":    "engram",
+		"project":    "yiz-brain",
 		"match_mode": "or",
 		"limit":      10.0,
 	}}}
@@ -11503,7 +11503,7 @@ func TestHandleSaveRejectsEmptyTitle(t *testing.T) {
 			args := map[string]any{
 				"content": "Body that would otherwise be saved",
 				"type":    "note",
-				"project": "engram",
+				"project": "yiz-brain",
 			}
 			if tc.title != nil {
 				args["title"] = tc.title
@@ -11520,7 +11520,7 @@ func TestHandleSaveRejectsEmptyTitle(t *testing.T) {
 				t.Fatalf("unexpected error text: %q", callResultText(t, res))
 			}
 
-			obs, err := s.RecentObservations("engram", "project", 5)
+			obs, err := s.RecentObservations("yiz-brain", "project", 5)
 			if err != nil {
 				t.Fatalf("recent observations: %v", err)
 			}
@@ -11551,7 +11551,7 @@ func TestHandleSaveRejectsEmptyTitle(t *testing.T) {
 
 func TestHandleUpdateRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 	s := newMCPTestStore(t)
-	if err := s.CreateSession("s-update-title-guard", "engram", t.TempDir()); err != nil {
+	if err := s.CreateSession("s-update-title-guard", "yiz-brain", t.TempDir()); err != nil {
 		t.Fatalf("create session: %v", err)
 	}
 	id, err := s.AddObservation(store.AddObservationParams{
@@ -11559,7 +11559,7 @@ func TestHandleUpdateRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 		Type:      "note",
 		Title:     "Original title",
 		Content:   "Original content",
-		Project:   "engram",
+		Project:   "yiz-brain",
 		Scope:     "project",
 	})
 	if err != nil {
@@ -11590,7 +11590,7 @@ func TestHandleUpdateRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 		t.Run("blank title", func(t *testing.T) {
 			res, err := handleUpdate(s, MCPConfig{})(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 				"id":               float64(id),
-				"expected_project": "engram",
+				"expected_project": "yiz-brain",
 				"title":            title,
 			}}})
 			if err != nil {
@@ -11616,10 +11616,10 @@ func TestHandleUpdateRejectsBlankTitleWithoutSideEffects(t *testing.T) {
 	}
 }
 
-// ─── mem_list_projects (engram#675) ─────────────────────────────────────
+// ─── mem_list_projects (yiz-brain#675) ─────────────────────────────────────
 
 // TestMemListProjects_Registered: the discovery tool must be in the agent
-// profile so agent sessions can enumerate known projects (engram#675).
+// profile so agent sessions can enumerate known projects (yiz-brain#675).
 func TestMemListProjects_Registered(t *testing.T) {
 	if !ProfileAgent["mem_list_projects"] {
 		t.Fatalf("mem_list_projects must be registered in ProfileAgent")
@@ -11631,9 +11631,9 @@ func TestMemListProjects_Registered(t *testing.T) {
 }
 
 // TestMemListProjects_ReturnsProjectsWithStats: the MCP view must list every
-// known project from the same store query as `engram projects list`, with the
+// known project from the same store query as `yiz-brain projects list`, with the
 // full per-project contract — observation, session, and prompt counts plus
-// known directories — ordered by observation count descending (engram#675).
+// known directories — ordered by observation count descending (yiz-brain#675).
 func TestMemListProjects_ReturnsProjectsWithStats(t *testing.T) {
 	s := newMCPTestStore(t)
 	seed := func(sessID, project, dir string, obs, prompts int) {
@@ -11726,7 +11726,7 @@ func TestMemListProjects_ReturnsProjectsWithStats(t *testing.T) {
 			}
 		}
 	}
-	// Same ordering contract as `engram projects list`: observations desc.
+	// Same ordering contract as `yiz-brain projects list`: observations desc.
 	if envelope.Projects[0].Name != "alpha-project" {
 		t.Fatalf("expected observation-count-descending order, got %q first",
 			envelope.Projects[0].Name)
@@ -11734,9 +11734,9 @@ func TestMemListProjects_ReturnsProjectsWithStats(t *testing.T) {
 }
 
 // TestMemListProjects_FiltersByOrg: mem_list_projects must honor an optional
-// "org" argument the same way `engram projects list --org` does, scoping the
+// "org" argument the same way `yiz-brain projects list --org` does, scoping the
 // listing to projects with at least one observation tagged with that org
-// (engram#776).
+// (yiz-brain#776).
 func TestMemListProjects_FiltersByOrg(t *testing.T) {
 	s := newMCPTestStore(t)
 	if err := s.CreateSession("sess-acme", "acme-project", "/tmp/acme"); err != nil {
@@ -12123,7 +12123,7 @@ func TestHandleSave_TrimsExplicitOrgWhitespace(t *testing.T) {
 	res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{
 		"title":   "Padded org save",
 		"content": "Whitespace around org must not create a distinct organization",
-		"project": "engram",
+		"project": "yiz-brain",
 		"org":     "  globex-inc  ",
 	}}})
 	if err != nil {
@@ -12133,7 +12133,7 @@ func TestHandleSave_TrimsExplicitOrgWhitespace(t *testing.T) {
 		t.Fatalf("unexpected save error: %s", callResultText(t, res))
 	}
 
-	obs, err := s.RecentObservations("engram", "project", 5)
+	obs, err := s.RecentObservations("yiz-brain", "project", 5)
 	if err != nil {
 		t.Fatalf("recent observations: %v", err)
 	}

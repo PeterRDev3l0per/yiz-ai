@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // ─── Mock StoreReader ─────────────────────────────────────────────────────────
@@ -71,14 +71,14 @@ func TestExportConfig(t *testing.T) {
 	t.Run("config fields are set correctly", func(t *testing.T) {
 		cfg := ExportConfig{
 			VaultPath: "/my/vault",
-			Project:   "engram",
+			Project:   "yiz-brain",
 			Limit:     50,
 		}
 		if cfg.VaultPath != "/my/vault" {
 			t.Errorf("VaultPath: got %q, want %q", cfg.VaultPath, "/my/vault")
 		}
-		if cfg.Project != "engram" {
-			t.Errorf("Project: got %q, want %q", cfg.Project, "engram")
+		if cfg.Project != "yiz-brain" {
+			t.Errorf("Project: got %q, want %q", cfg.Project, "yiz-brain")
 		}
 		if cfg.Limit != 50 {
 			t.Errorf("Limit: got %d, want 50", cfg.Limit)
@@ -145,8 +145,8 @@ func TestIncrementalExport(t *testing.T) {
 			TopicHubs:    map[string]string{},
 			Version:      1,
 		}
-		stateFile := dir + "/engram/.engram-sync-state.json"
-		if err := mkdirAll(dir + "/engram"); err != nil {
+		stateFile := dir + "/yiz-brain/.yiz-brain-sync-state.json"
+		if err := mkdirAll(dir + "/yiz-brain"); err != nil {
 			t.Fatalf("setup: %v", err)
 		}
 		if err := WriteState(stateFile, existingState); err != nil {
@@ -208,8 +208,8 @@ func TestDeletedObsRemoved(t *testing.T) {
 	t.Run("obs deleted after first export is removed from vault", func(t *testing.T) {
 		dir := t.TempDir()
 
-		// Create the vault engram dir
-		engDir := dir + "/engram"
+		// Create the vault yiz-brain dir
+		engDir := dir + "/yiz-brain"
 		if err := mkdirAll(engDir); err != nil {
 			t.Fatalf("setup: %v", err)
 		}
@@ -232,7 +232,7 @@ func TestDeletedObsRemoved(t *testing.T) {
 			TopicHubs:    map[string]string{},
 			Version:      1,
 		}
-		stateFile := engDir + "/.engram-sync-state.json"
+		stateFile := engDir + "/.yiz-brain-sync-state.json"
 		if err := WriteState(stateFile, existingState); err != nil {
 			t.Fatalf("setup WriteState: %v", err)
 		}
@@ -284,7 +284,7 @@ func TestDeletedObsRemoved(t *testing.T) {
 			t.Fatalf("setup sensitive file: %v", err)
 		}
 
-		engRoot := filepath.Join(dir, "engram")
+		engRoot := filepath.Join(dir, "yiz-brain")
 		if err := os.MkdirAll(engRoot, 0755); err != nil {
 			t.Fatalf("mkdir engRoot: %v", err)
 		}
@@ -294,14 +294,14 @@ func TestDeletedObsRemoved(t *testing.T) {
 			t.Fatalf("filepath.Rel: %v", err)
 		}
 
-		// Inject path traversal into .engram-sync-state.json
+		// Inject path traversal into .yiz-brain-sync-state.json
 		state := SyncState{
 			Version: 1,
 			Files: map[int64]string{
 				99: relPathToSensitive,
 			},
 		}
-		statePath := filepath.Join(engRoot, ".engram-sync-state.json")
+		statePath := filepath.Join(engRoot, ".yiz-brain-sync-state.json")
 		if err := WriteState(statePath, state); err != nil {
 			t.Fatalf("WriteState: %v", err)
 		}
@@ -357,7 +357,7 @@ func TestDeletedObsRemoved(t *testing.T) {
 			t.Fatalf("setup sensitive file: %v", err)
 		}
 
-		engRoot := filepath.Join(vault, "engram")
+		engRoot := filepath.Join(vault, "yiz-brain")
 		if err := os.MkdirAll(engRoot, 0755); err != nil {
 			t.Fatalf("mkdir engRoot: %v", err)
 		}
@@ -371,7 +371,7 @@ func TestDeletedObsRemoved(t *testing.T) {
 				100: filepath.Join("linked", "sensitive.md"),
 			},
 		}
-		statePath := filepath.Join(engRoot, ".engram-sync-state.json")
+		statePath := filepath.Join(engRoot, ".yiz-brain-sync-state.json")
 		if err := WriteState(statePath, state); err != nil {
 			t.Fatalf("WriteState: %v", err)
 		}
@@ -462,7 +462,7 @@ func TestProjectFilter(t *testing.T) {
 			t.Errorf("Created: got %d, want 1 (only eng project)", result.Created)
 		}
 		// The gentle-ai obs must NOT have a file
-		aiFile := dir + "/engram/gentle-ai/decision/ai-decision-2.md"
+		aiFile := dir + "/yiz-brain/gentle-ai/decision/ai-decision-2.md"
 		if fileExists(aiFile) {
 			t.Errorf("unexpected file for filtered-out project: %s", aiFile)
 		}
@@ -565,7 +565,7 @@ func TestOrgFilter(t *testing.T) {
 			t.Errorf("Created: got %d, want 1 (only acme-corp org)", result.Created)
 		}
 		// The globex-inc obs must NOT have a file
-		globexFile := dir + "/engram/eng/decision/globex-decision-2.md"
+		globexFile := dir + "/yiz-brain/eng/decision/globex-decision-2.md"
 		if fileExists(globexFile) {
 			t.Errorf("unexpected file for filtered-out org: %s", globexFile)
 		}
@@ -667,12 +667,12 @@ func TestOrgFilter(t *testing.T) {
 		if first.Created != 2 {
 			t.Fatalf("first export Created: got %d, want 2", first.Created)
 		}
-		globexFile := dir + "/engram/eng/decision/globex-decision-2.md"
+		globexFile := dir + "/yiz-brain/eng/decision/globex-decision-2.md"
 		if !fileExists(globexFile) {
 			t.Fatalf("expected globex file after unfiltered export: %s", globexFile)
 		}
-		globexHub := dir + "/engram/_sessions/sess-2.md"
-		acmeHub := dir + "/engram/_sessions/sess-1.md"
+		globexHub := dir + "/yiz-brain/_sessions/sess-2.md"
+		acmeHub := dir + "/yiz-brain/_sessions/sess-1.md"
 		if !fileExists(globexHub) {
 			t.Fatalf("expected globex session hub after unfiltered export: %s", globexHub)
 		}
@@ -700,7 +700,7 @@ func TestOrgFilter(t *testing.T) {
 		if second.Deleted != 2 {
 			t.Errorf("second export Deleted: got %d, want 2 (orphaned globex file + session hub)", second.Deleted)
 		}
-		acmeFile := dir + "/engram/eng/bugfix/acme-fix-1.md"
+		acmeFile := dir + "/yiz-brain/eng/bugfix/acme-fix-1.md"
 		if !fileExists(acmeFile) {
 			t.Errorf("expected acme file to remain after re-export scoped to acme-corp: %s", acmeFile)
 		}
@@ -745,8 +745,8 @@ func TestOrgFilter(t *testing.T) {
 		if first.Created != 2 {
 			t.Fatalf("first export Created: got %d, want 2", first.Created)
 		}
-		acmeHub := dir + "/engram/_sessions/sess-1.md"
-		globexHub := dir + "/engram/_sessions/sess-2.md"
+		acmeHub := dir + "/yiz-brain/_sessions/sess-1.md"
+		globexHub := dir + "/yiz-brain/_sessions/sess-2.md"
 		if !fileExists(acmeHub) || !fileExists(globexHub) {
 			t.Fatalf("expected both session hubs after project-scoped export")
 		}
@@ -757,7 +757,7 @@ func TestOrgFilter(t *testing.T) {
 		if err != nil {
 			t.Fatalf("second Export() error: %v", err)
 		}
-		globexFile := dir + "/engram/eng/decision/globex-decision-2.md"
+		globexFile := dir + "/yiz-brain/eng/decision/globex-decision-2.md"
 		if fileExists(globexFile) {
 			t.Errorf("globex note should be retired after org narrowing: %s", globexFile)
 		}
@@ -808,12 +808,12 @@ func TestExportPreservesForeignProjectTracking(t *testing.T) {
 	if _, err := NewExporter(ms, ExportConfig{VaultPath: dir}).Export(); err != nil {
 		t.Fatalf("first Export() error: %v", err)
 	}
-	betaFile := dir + "/engram/beta/note/beta-note-2.md"
+	betaFile := dir + "/yiz-brain/beta/note/beta-note-2.md"
 	betaBefore, err := os.ReadFile(betaFile)
 	if err != nil {
 		t.Fatalf("read beta file after first export: %v", err)
 	}
-	betaHub := dir + "/engram/_sessions/sess-b.md"
+	betaHub := dir + "/yiz-brain/_sessions/sess-b.md"
 	if !fileExists(betaHub) {
 		t.Fatalf("expected beta session hub after unscoped export: %s", betaHub)
 	}
@@ -832,7 +832,7 @@ func TestExportPreservesForeignProjectTracking(t *testing.T) {
 		t.Errorf("beta file rewritten by a scoped-to-alpha export")
 	}
 	// ...and its live tracking must remain, or a later beta export rewrites it.
-	state, err := ReadState(dir + "/engram/.engram-sync-state.json")
+	state, err := ReadState(dir + "/yiz-brain/.yiz-brain-sync-state.json")
 	if err != nil {
 		t.Fatalf("ReadState: %v", err)
 	}
@@ -880,7 +880,7 @@ func TestScopedExportPreservesSharedTopicHub(t *testing.T) {
 	if _, err := NewExporter(ms, ExportConfig{VaultPath: dir}).Export(); err != nil {
 		t.Fatalf("first Export() error: %v", err)
 	}
-	state, err := ReadState(dir + "/engram/.engram-sync-state.json")
+	state, err := ReadState(dir + "/yiz-brain/.yiz-brain-sync-state.json")
 	if err != nil {
 		t.Fatalf("ReadState: %v", err)
 	}
@@ -888,7 +888,7 @@ func TestScopedExportPreservesSharedTopicHub(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected a shared topic hub for \"deploy\" after full export")
 	}
-	topicHubPath := dir + "/engram/" + topicHub
+	topicHubPath := dir + "/yiz-brain/" + topicHub
 	if !fileExists(topicHubPath) {
 		t.Fatalf("expected topic hub file after full export: %s", topicHubPath)
 	}
@@ -928,7 +928,7 @@ func TestFullExportPipeline(t *testing.T) {
 		}
 
 		// State file must exist
-		stateFile := dir + "/engram/.engram-sync-state.json"
+		stateFile := dir + "/yiz-brain/.yiz-brain-sync-state.json"
 		if !fileExists(stateFile) {
 			t.Errorf("state file not found at %s", stateFile)
 		}
@@ -946,7 +946,7 @@ func TestFullExportPipeline(t *testing.T) {
 		}
 
 		// Session hub notes: 5 sessions with obs → 5 hub files
-		sessionHubsDir := dir + "/engram/_sessions"
+		sessionHubsDir := dir + "/yiz-brain/_sessions"
 		if !dirExists(sessionHubsDir) {
 			t.Errorf("_sessions dir not found: %s", sessionHubsDir)
 		}
@@ -956,7 +956,7 @@ func TestFullExportPipeline(t *testing.T) {
 		}
 
 		// Topic hubs: only prefixes with ≥2 obs
-		topicHubsDir := dir + "/engram/_topics"
+		topicHubsDir := dir + "/yiz-brain/_topics"
 		if !dirExists(topicHubsDir) {
 			t.Errorf("_topics dir not found: %s", topicHubsDir)
 		}
@@ -1085,7 +1085,7 @@ func TestExportSessionHubsCreateNestedDirectories(t *testing.T) {
 			vault := t.TempDir()
 			ms := &mockStore{
 				exportData: &store.ExportData{
-					Sessions: []store.Session{{ID: sessionID, Project: "engram"}},
+					Sessions: []store.Session{{ID: sessionID, Project: "yiz-brain"}},
 					Observations: []store.Observation{{
 						ID:        1,
 						SessionID: sessionID,
@@ -1095,7 +1095,7 @@ func TestExportSessionHubsCreateNestedDirectories(t *testing.T) {
 						Scope:     "project",
 						CreatedAt: "2026-09-10T00:00:00Z",
 						UpdatedAt: "2026-09-10T00:00:00Z",
-						Project:   strPtr("engram"),
+						Project:   strPtr("yiz-brain"),
 					}},
 				},
 			}
@@ -1108,12 +1108,12 @@ func TestExportSessionHubsCreateNestedDirectories(t *testing.T) {
 				t.Fatalf("result = %+v, want one observation and one hub without errors", result)
 			}
 
-			hubPath := filepath.Join(vault, "engram", "_sessions", sessionID+".md")
+			hubPath := filepath.Join(vault, "yiz-brain", "_sessions", sessionID+".md")
 			if _, err := os.Stat(hubPath); err != nil {
 				t.Fatalf("nested session hub %q: %v", hubPath, err)
 			}
 
-			state, err := ReadState(filepath.Join(vault, "engram", ".engram-sync-state.json"))
+			state, err := ReadState(filepath.Join(vault, "yiz-brain", ".yiz-brain-sync-state.json"))
 			if err != nil {
 				t.Fatalf("ReadState: %v", err)
 			}
@@ -1129,7 +1129,7 @@ func TestExportRejectsSessionHubPathsOutsideSessionsDirectory(t *testing.T) {
 	sessionID := "../../outside/escape"
 	ms := &mockStore{
 		exportData: &store.ExportData{
-			Sessions: []store.Session{{ID: sessionID, Project: "engram"}},
+			Sessions: []store.Session{{ID: sessionID, Project: "yiz-brain"}},
 			Observations: []store.Observation{{
 				ID:        1,
 				SessionID: sessionID,
@@ -1139,7 +1139,7 @@ func TestExportRejectsSessionHubPathsOutsideSessionsDirectory(t *testing.T) {
 				Scope:     "project",
 				CreatedAt: "2026-09-10T00:00:00Z",
 				UpdatedAt: "2026-09-10T00:00:00Z",
-				Project:   strPtr("engram"),
+				Project:   strPtr("yiz-brain"),
 			}},
 		},
 	}
@@ -1159,7 +1159,7 @@ func TestExportRejectsSessionHubPathsOutsideSessionsDirectory(t *testing.T) {
 	if _, err := os.Stat(outsideHub); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("outside hub %q exists or could not be checked: %v", outsideHub, err)
 	}
-	state, err := ReadState(filepath.Join(vault, "engram", ".engram-sync-state.json"))
+	state, err := ReadState(filepath.Join(vault, "yiz-brain", ".yiz-brain-sync-state.json"))
 	if err != nil {
 		t.Fatalf("ReadState: %v", err)
 	}
@@ -1171,7 +1171,7 @@ func TestExportRejectsSessionHubPathsOutsideSessionsDirectory(t *testing.T) {
 func TestExportRecordsSessionHubParentCreationFailure(t *testing.T) {
 	vault := t.TempDir()
 	sessionID := "sdd/blocked/summary"
-	blockingFile := filepath.Join(vault, "engram", "_sessions", "sdd")
+	blockingFile := filepath.Join(vault, "yiz-brain", "_sessions", "sdd")
 	if err := os.MkdirAll(filepath.Dir(blockingFile), 0755); err != nil {
 		t.Fatalf("setup session hub parent: %v", err)
 	}
@@ -1181,7 +1181,7 @@ func TestExportRecordsSessionHubParentCreationFailure(t *testing.T) {
 
 	ms := &mockStore{
 		exportData: &store.ExportData{
-			Sessions: []store.Session{{ID: sessionID, Project: "engram"}},
+			Sessions: []store.Session{{ID: sessionID, Project: "yiz-brain"}},
 			Observations: []store.Observation{{
 				ID:        1,
 				SessionID: sessionID,
@@ -1191,7 +1191,7 @@ func TestExportRecordsSessionHubParentCreationFailure(t *testing.T) {
 				Scope:     "project",
 				CreatedAt: "2026-09-10T00:00:00Z",
 				UpdatedAt: "2026-09-10T00:00:00Z",
-				Project:   strPtr("engram"),
+				Project:   strPtr("yiz-brain"),
 			}},
 		},
 	}
@@ -1207,14 +1207,14 @@ func TestExportRecordsSessionHubParentCreationFailure(t *testing.T) {
 		t.Fatalf("error = %v, want session hub parent creation error", result.Errors[0])
 	}
 
-	state, err := ReadState(filepath.Join(vault, "engram", ".engram-sync-state.json"))
+	state, err := ReadState(filepath.Join(vault, "yiz-brain", ".yiz-brain-sync-state.json"))
 	if err != nil {
 		t.Fatalf("ReadState: %v", err)
 	}
 	if _, exists := state.SessionHubs[sessionID]; exists {
 		t.Fatalf("state recorded failed session hub %q", sessionID)
 	}
-	if _, err := os.Stat(filepath.Join(vault, "engram", "_sessions", "sdd", "blocked", "summary.md")); err == nil {
+	if _, err := os.Stat(filepath.Join(vault, "yiz-brain", "_sessions", "sdd", "blocked", "summary.md")); err == nil {
 		t.Fatal("session hub was written despite blocked parent")
 	}
 }
@@ -1223,7 +1223,7 @@ func TestExportRejectsSessionHubSymlinkEscape(t *testing.T) {
 	vault := t.TempDir()
 	outside := t.TempDir()
 	sessionID := "sdd/escape"
-	sessionsDir := filepath.Join(vault, "engram", "_sessions")
+	sessionsDir := filepath.Join(vault, "yiz-brain", "_sessions")
 	if err := os.MkdirAll(sessionsDir, 0755); err != nil {
 		t.Fatalf("setup sessions directory: %v", err)
 	}
@@ -1233,7 +1233,7 @@ func TestExportRejectsSessionHubSymlinkEscape(t *testing.T) {
 
 	ms := &mockStore{
 		exportData: &store.ExportData{
-			Sessions: []store.Session{{ID: sessionID, Project: "engram"}},
+			Sessions: []store.Session{{ID: sessionID, Project: "yiz-brain"}},
 			Observations: []store.Observation{{
 				ID:        1,
 				SessionID: sessionID,
@@ -1243,7 +1243,7 @@ func TestExportRejectsSessionHubSymlinkEscape(t *testing.T) {
 				Scope:     "project",
 				CreatedAt: "2026-09-10T00:00:00Z",
 				UpdatedAt: "2026-09-10T00:00:00Z",
-				Project:   strPtr("engram"),
+				Project:   strPtr("yiz-brain"),
 			}},
 		},
 	}
@@ -1259,7 +1259,7 @@ func TestExportRejectsSessionHubSymlinkEscape(t *testing.T) {
 		t.Fatalf("outside hub exists or could not be checked: %v", err)
 	}
 
-	state, err := ReadState(filepath.Join(vault, "engram", ".engram-sync-state.json"))
+	state, err := ReadState(filepath.Join(vault, "yiz-brain", ".yiz-brain-sync-state.json"))
 	if err != nil {
 		t.Fatalf("ReadState: %v", err)
 	}
@@ -1270,14 +1270,14 @@ func TestExportRejectsSessionHubSymlinkEscape(t *testing.T) {
 
 func TestExportRecordsGenuineObservationWriteFailures(t *testing.T) {
 	vault := t.TempDir()
-	blockedPath := filepath.Join(vault, "engram", "engram", "bugfix", "blocked-export-1.md")
+	blockedPath := filepath.Join(vault, "yiz-brain", "yiz-brain", "bugfix", "blocked-export-1.md")
 	if err := os.MkdirAll(blockedPath, 0755); err != nil {
 		t.Fatalf("setup blocked output directory: %v", err)
 	}
 
 	ms := &mockStore{
 		exportData: &store.ExportData{
-			Sessions: []store.Session{{ID: "session-1", Project: "engram"}},
+			Sessions: []store.Session{{ID: "session-1", Project: "yiz-brain"}},
 			Observations: []store.Observation{
 				{
 					ID:        1,
@@ -1288,7 +1288,7 @@ func TestExportRecordsGenuineObservationWriteFailures(t *testing.T) {
 					Scope:     "project",
 					CreatedAt: "2026-09-10T00:00:00Z",
 					UpdatedAt: "2026-09-10T00:00:00Z",
-					Project:   strPtr("engram"),
+					Project:   strPtr("yiz-brain"),
 				},
 				{
 					ID:        2,
@@ -1299,7 +1299,7 @@ func TestExportRecordsGenuineObservationWriteFailures(t *testing.T) {
 					Scope:     "project",
 					CreatedAt: "2026-09-10T00:00:00Z",
 					UpdatedAt: "2026-09-10T00:00:00Z",
-					Project:   strPtr("engram"),
+					Project:   strPtr("yiz-brain"),
 				},
 			},
 		},
@@ -1315,7 +1315,7 @@ func TestExportRecordsGenuineObservationWriteFailures(t *testing.T) {
 	if !strings.Contains(result.Errors[0].Error(), "write") {
 		t.Fatalf("error = %v, want write failure", result.Errors[0])
 	}
-	if !fileExists(filepath.Join(vault, "engram", "engram", "bugfix", "successful-export-2.md")) {
+	if !fileExists(filepath.Join(vault, "yiz-brain", "yiz-brain", "bugfix", "successful-export-2.md")) {
 		t.Fatal("successful observation was not exported")
 	}
 }
@@ -1324,7 +1324,7 @@ func TestExportRecordsGenuineObservationWriteFailures(t *testing.T) {
 
 // TestPathTraversalPrevention asserts that malicious Project or Type values
 // containing path traversal sequences (e.g. "../../etc") or absolute paths
-// cannot produce output files that escape the {vault}/engram/ export root.
+// cannot produce output files that escape the {vault}/yiz-brain/ export root.
 func TestPathTraversalPrevention(t *testing.T) {
 	traversalCases := []struct {
 		name    string
@@ -1399,7 +1399,7 @@ func TestPathTraversalPrevention(t *testing.T) {
 
 			// The observation must either be sanitized (created inside engRoot)
 			// or skipped due to invalid path — it must NOT escape the export root.
-			engRoot := dir + "/engram"
+			engRoot := dir + "/yiz-brain"
 
 			// Walk everything that was written and assert containment.
 			err = walkDir(dir, func(path string) {
@@ -1415,7 +1415,7 @@ func TestPathTraversalPrevention(t *testing.T) {
 			// If a file was created, verify its absolute clean path is under engRoot.
 			if result != nil && result.Created > 0 {
 				// Retrieve the state to find which relative path was recorded.
-				stateFile := engRoot + "/.engram-sync-state.json"
+				stateFile := engRoot + "/.yiz-brain-sync-state.json"
 				state, readErr := ReadState(stateFile)
 				if readErr != nil {
 					t.Fatalf("ReadState: %v", readErr)
@@ -1522,7 +1522,7 @@ func makeObs(id int64, sessionID, project, obsType, title, topicKey, ts string) 
 func newReconcileVault(t *testing.T) (dir, engRoot string) {
 	t.Helper()
 	dir = t.TempDir()
-	engRoot = filepath.Join(dir, "engram")
+	engRoot = filepath.Join(dir, "yiz-brain")
 	if err := os.MkdirAll(engRoot, 0755); err != nil {
 		t.Fatalf("mkdir engRoot: %v", err)
 	}
@@ -1531,7 +1531,7 @@ func newReconcileVault(t *testing.T) (dir, engRoot string) {
 
 func readStateFiles(t *testing.T, engRoot string) SyncState {
 	t.Helper()
-	state, err := ReadState(filepath.Join(engRoot, ".engram-sync-state.json"))
+	state, err := ReadState(filepath.Join(engRoot, ".yiz-brain-sync-state.json"))
 	if err != nil {
 		t.Fatalf("ReadState: %v", err)
 	}
@@ -1546,7 +1546,7 @@ func TestExportRemovesNoteOfHardDeletedObservation(t *testing.T) {
 		t.Fatalf("setup stale note: %v", err)
 	}
 	keep := makeObs(1, "sess-1", "demo", "manual", "keep me", "", "2026-01-01T10:00:00Z")
-	if err := WriteState(filepath.Join(engRoot, ".engram-sync-state.json"), SyncState{
+	if err := WriteState(filepath.Join(engRoot, ".yiz-brain-sync-state.json"), SyncState{
 		Files:       map[int64]string{1: "demo/manual/keep-me-1.md", 2: "demo/manual/hard-gone-2.md"},
 		SessionHubs: map[string]string{},
 		TopicHubs:   map[string]string{},
@@ -1585,7 +1585,7 @@ func TestExportRemovesPreviousNoteAfterRename(t *testing.T) {
 	if err := writeFile(oldNote, []byte("old")); err != nil {
 		t.Fatalf("setup old note: %v", err)
 	}
-	if err := WriteState(filepath.Join(engRoot, ".engram-sync-state.json"), SyncState{
+	if err := WriteState(filepath.Join(engRoot, ".yiz-brain-sync-state.json"), SyncState{
 		Files:       map[int64]string{1: "demo/manual/keep-me-1.md"},
 		SessionHubs: map[string]string{},
 		TopicHubs:   map[string]string{},
@@ -1627,7 +1627,7 @@ func TestExportDoesNotRemoveNoteThatAnotherEntryNowOwns(t *testing.T) {
 	if err := writeFile(target, []byte("live note")); err != nil {
 		t.Fatalf("setup target note: %v", err)
 	}
-	if err := WriteState(filepath.Join(engRoot, ".engram-sync-state.json"), SyncState{
+	if err := WriteState(filepath.Join(engRoot, ".yiz-brain-sync-state.json"), SyncState{
 		Files:       map[int64]string{1: "demo/manual/keep-me-1.md", 2: "demo/manual/renamed-1.md"},
 		SessionHubs: map[string]string{},
 		TopicHubs:   map[string]string{},
@@ -1659,7 +1659,7 @@ func TestExportRemovesOrphanedHubs(t *testing.T) {
 			t.Fatalf("setup %s: %v", p, err)
 		}
 	}
-	if err := WriteState(filepath.Join(engRoot, ".engram-sync-state.json"), SyncState{
+	if err := WriteState(filepath.Join(engRoot, ".yiz-brain-sync-state.json"), SyncState{
 		Files:       map[int64]string{},
 		SessionHubs: map[string]string{"sess-gone": "_sessions/sess-gone.md"},
 		TopicHubs:   map[string]string{"gone/topic": "_topics/gone--topic.md"},
@@ -1700,7 +1700,7 @@ func TestProjectScopedExportKeepsUntrackedNotesAndHubs(t *testing.T) {
 			t.Fatalf("setup %s: %v", p, err)
 		}
 	}
-	if err := WriteState(filepath.Join(engRoot, ".engram-sync-state.json"), SyncState{
+	if err := WriteState(filepath.Join(engRoot, ".yiz-brain-sync-state.json"), SyncState{
 		Files:       map[int64]string{9: "other/manual/elsewhere-9.md"},
 		SessionHubs: map[string]string{"sess-other": "_sessions/sess-other.md"},
 		TopicHubs:   map[string]string{},

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	_ "modernc.org/sqlite"
 )
 
@@ -354,7 +354,7 @@ func (f *fakeGzipWriter) Close() error {
 
 func TestNew(t *testing.T) {
 	s := newTestStore(t)
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	sy := New(s, syncDir)
 
 	if sy == nil {
@@ -451,7 +451,7 @@ func TestExportImportFlowWithProjectFilter(t *testing.T) {
 	srcStore := newTestStore(t)
 	seedStoreForSync(t, srcStore)
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	exporter := New(srcStore, syncDir)
 
 	exportResult, err := exporter.ExportWithOptions("alice", "proj-a", GitExportOptions{IncludePrompts: true})
@@ -521,7 +521,7 @@ func TestLocalChunkExportIncludesProjectRelations(t *testing.T) {
 	s := newTestStore(t)
 	seedRelationForProject(t, s, "proj-a", "sess-rel-a", "rel-proj-a")
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	result, err := New(s, syncDir).Export("alice", "proj-a")
 	if err != nil {
 		t.Fatalf("export: %v", err)
@@ -558,7 +558,7 @@ func TestLocalChunkExportIncludesRelationsForObservationsInheritingSessionProjec
 	s := newTestStore(t)
 	seedRelationWithSessionInheritedProject(t, s, "proj-a", "sess-rel-inherited", "rel-inherited-proj-a")
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	result, err := New(s, syncDir).Export("alice", "proj-a")
 	if err != nil {
 		t.Fatalf("export: %v", err)
@@ -663,7 +663,7 @@ func TestLocalChunkExportIncludesRelationWithMutationOnlyPriorEndpoint(t *testin
 		t.Fatalf("marshal target endpoint: %v", err)
 	}
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, syncDir, "previous-chunk", ChunkData{
 		Sessions:     []store.Session{{ID: sessionID, Project: project, Directory: "/tmp/proj-a", StartedAt: oldTime}},
 		Observations: []store.Observation{*source},
@@ -815,7 +815,7 @@ func TestLocalChunkExportSkipsRelationWithPersonalEndpoint(t *testing.T) {
 		t.Fatalf("judge relation: %v", err)
 	}
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, syncDir, "previous-chunk", ChunkData{})
 	writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{
 		ID: "previous-chunk", CreatedAt: "2025-06-01T00:00:00Z",
@@ -897,7 +897,7 @@ func TestLocalChunkExportIncludesRelationWithPersonalEndpointInFullExport(t *tes
 		t.Fatalf("judge relation: %v", err)
 	}
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	result, err := New(s, syncDir).Export("alice", "")
 	if err != nil {
 		t.Fatalf("full export: %v", err)
@@ -938,7 +938,7 @@ func TestLocalChunkExportRejectsMalformedRelationEndpointPayload(t *testing.T) {
 		}}, nil
 	}
 
-	_, err := New(newTestStore(t), filepath.Join(t.TempDir(), ".engram")).Export("alice", "proj-a")
+	_, err := New(newTestStore(t), filepath.Join(t.TempDir(), ".yiz-brain")).Export("alice", "proj-a")
 	if err == nil || !strings.Contains(err.Error(), "filter relation endpoints: decode relation rel-malformed") {
 		t.Fatalf("expected malformed relation payload error, got %v", err)
 	}
@@ -948,7 +948,7 @@ func TestLocalChunkImportRestoresRelationsAfterObservations(t *testing.T) {
 	src := newTestStore(t)
 	sourceSyncID, targetSyncID := seedRelationForProject(t, src, "proj-a", "sess-rel-import", "rel-import")
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	if _, err := New(src, syncDir).Export("alice", "proj-a"); err != nil {
 		t.Fatalf("export: %v", err)
 	}
@@ -986,7 +986,7 @@ func TestLocalChunkImportRestoresRelationsAfterObservations(t *testing.T) {
 }
 
 func TestLocalChunkImportOldChunkWithoutRelationsStillWorks(t *testing.T) {
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	chunkID := "oldchunk"
 	writeLocalChunkFile(t, syncDir, chunkID, ChunkData{
 		Sessions: []store.Session{{ID: "sess-old", Project: "proj-a", Directory: "/tmp/proj-a", StartedAt: "2025-01-01 00:00:00"}},
@@ -1017,7 +1017,7 @@ func TestLocalChunkExportExcludesOtherProjectRelations(t *testing.T) {
 	seedRelationForProject(t, s, "proj-a", "sess-rel-a", "rel-proj-a")
 	seedRelationForProject(t, s, "proj-b", "sess-rel-b", "rel-proj-b")
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	result, err := New(s, syncDir).Export("alice", "proj-a")
 	if err != nil {
 		t.Fatalf("export: %v", err)
@@ -1051,7 +1051,7 @@ func TestLocalChunkExportExcludesOtherProjectRelations(t *testing.T) {
 // real "now" timestamp strictly after the manifest's CreatedAt.
 func TestIncrementalRelationExport(t *testing.T) {
 	s := newTestStore(t)
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 
 	// Seed rel-inc-1 with an explicit past updated_at so the time filter places
 	// it before the simulated "last chunk" time.
@@ -1138,7 +1138,7 @@ func TestIncrementalRelationExport(t *testing.T) {
 // regardless of its timestamp. On current code this fails (zero relations).
 func TestLocalChunkExportBackfillsRelationsCreatedBeforeLastChunk(t *testing.T) {
 	s := newTestStore(t)
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 
 	// Seed a relation, then backdate it so it predates the latest chunk —
 	// exactly the state of a project that judged relations before 1.16.3.
@@ -1197,7 +1197,7 @@ func TestLocalChunkExportBackfillsRelationsCreatedBeforeLastChunk(t *testing.T) 
 // drop on a later prune — the opposite of the "no silent drops" invariant.
 func TestLocalChunkExportFailsLoudlyOnCorruptPriorChunk(t *testing.T) {
 	s := newTestStore(t)
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	seedRelationForProject(t, s, "proj-a", "sess-corrupt", "rel-corrupt")
 
 	chunksDir := filepath.Join(syncDir, "chunks")
@@ -1314,7 +1314,7 @@ func TestLocalChunkExportUsesObservationHistory(t *testing.T) {
 			if err != nil {
 				t.Fatalf("get observation: %v", err)
 			}
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, syncDir, "history", tc.history(*observation))
 			writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{
 				ID: "history", CreatedAt: "2025-06-01T00:00:00Z",
@@ -1367,7 +1367,7 @@ func TestLocalChunkExportConvergesAfterImportingHistoricalTombstone(t *testing.T
 	)
 	tombstoneDeletedAt := deletedAt
 
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, syncDir, "initial", ChunkData{
 		Sessions: []store.Session{{
 			ID:        sessionID,
@@ -1523,7 +1523,7 @@ func boolToInt(value bool) int {
 // this update while every other relation test still passes.
 func TestLocalChunkExportReexportsRelationUpdatedAfterLastChunk(t *testing.T) {
 	s := newTestStore(t)
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 
 	// rel-updated already lives in a prior chunk (already exported)...
 	seedRelationForProject(t, s, "proj-a", "sess-updated", "rel-updated")
@@ -1875,7 +1875,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 		if err := s.CreateSessionWithOwnershipMode("manual-save-project-b", "project-b", "/tmp/b", store.SessionOwnershipProjectOwned); err != nil {
 			t.Fatalf("create unrelated project-owned session: %v", err)
 		}
-		syncDir := filepath.Join(t.TempDir(), ".engram")
+		syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 		writeLocalChunkFile(t, syncDir, "legacy", ChunkData{})
 		writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "legacy", CreatedAt: "2020-01-01T00:00:00Z"}}})
 
@@ -1889,7 +1889,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 		if err := s.CreateSessionWithOwnershipMode("manual-save-project-a", "project-a", "/original", store.SessionOwnershipProjectOwned); err != nil {
 			t.Fatalf("create project-owned session: %v", err)
 		}
-		syncDir := filepath.Join(t.TempDir(), ".engram")
+		syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 		writeLocalChunkFile(t, syncDir, "delete", ChunkData{Mutations: []store.SyncMutation{{Entity: store.SyncEntitySession, EntityKey: "manual-save-project-a", Op: store.SyncOpDelete, Payload: `{"id":"manual-save-project-a","deleted":true}`}}})
 		writeLocalChunkFile(t, syncDir, "recreate", ChunkData{Sessions: []store.Session{{ID: "manual-save-project-a", Project: "project-a", OwnershipMode: store.SessionOwnershipShared, Directory: "/recreated"}}})
 		writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "delete", CreatedAt: "2020-01-01T00:00:00Z"}, {ID: "recreate", CreatedAt: "2020-01-01T00:00:01Z"}}})
@@ -1905,7 +1905,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 
 	t.Run("preflight rejects later incompatible chunk before mutation", func(t *testing.T) {
 		s := newTestStore(t)
-		syncDir := filepath.Join(t.TempDir(), ".engram")
+		syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 		writeLocalChunkFile(t, syncDir, "shared", ChunkData{Sessions: []store.Session{{ID: "shared-session", Project: "project-a", OwnershipMode: store.SessionOwnershipShared}}})
 		writeLocalChunkFile(t, syncDir, "owned", ChunkData{Sessions: []store.Session{{ID: "manual-save-project-b", Project: "project-b", OwnershipMode: store.SessionOwnershipProjectOwned}}})
 		writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "shared", CreatedAt: "2020-01-01T00:00:00Z"}, {ID: "owned", CreatedAt: "2020-01-01T00:00:01Z"}}})
@@ -1920,7 +1920,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 
 	t.Run("preflight rejects JSON-string project-owned payload", func(t *testing.T) {
 		s := newTestStore(t)
-		syncDir := filepath.Join(t.TempDir(), ".engram")
+		syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 		writeLocalChunkFile(t, syncDir, "shared", ChunkData{Sessions: []store.Session{{ID: "shared-session", Project: "project-a", OwnershipMode: store.SessionOwnershipShared}}})
 		encoded, err := json.Marshal(`{"id":"manual-save-project-b","project":"project-b","ownership_mode":"project_owned"}`)
 		if err != nil {
@@ -1966,7 +1966,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 			if err := s.CreateSessionWithOwnershipMode("manual-save-project-a", "project-a", "/tmp/a", store.SessionOwnershipProjectOwned); err != nil {
 				t.Fatalf("create project-owned session: %v", err)
 			}
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, syncDir, "safe", ChunkData{Sessions: []store.Session{{ID: "would-import", Project: "project-b", OwnershipMode: store.SessionOwnershipShared, Directory: "/tmp/b"}}})
 			writeLocalChunkFile(t, syncDir, "blocked", ChunkData{Mutations: []store.SyncMutation{tc.mutation}})
 			writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "safe", CreatedAt: "2020-01-01T00:00:00Z"}, {ID: "blocked", CreatedAt: "2020-01-01T00:00:01Z"}}})
@@ -1998,7 +1998,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 			if err := s.CreateSessionWithOwnershipMode("manual-save-project-a", "project-a", "/tmp/a", store.SessionOwnershipProjectOwned); err != nil {
 				t.Fatalf("create project-owned session: %v", err)
 			}
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, syncDir, "delete", ChunkData{Mutations: []store.SyncMutation{{Entity: tc.entity, EntityKey: tc.key, Op: store.SyncOpDelete, Payload: tc.payload}}})
 			writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "delete", CreatedAt: "2020-01-01T00:00:00Z"}}})
 
@@ -2033,7 +2033,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 			if err := s.CreateSession("shared-project-b", "project-b", "/tmp/b"); err != nil {
 				t.Fatalf("create shared session: %v", err)
 			}
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, syncDir, "accepted", ChunkData{Mutations: []store.SyncMutation{tc.mutation}})
 			writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "accepted", CreatedAt: "2020-01-01T00:00:00Z"}}})
 
@@ -2058,7 +2058,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 					t.Fatalf("create shared session: %v", err)
 				}
 			}
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, syncDir, "delete", ChunkData{Mutations: []store.SyncMutation{{Entity: store.SyncEntitySession, EntityKey: tc.id, Op: store.SyncOpDelete, Payload: `{"id":"` + tc.id + `","deleted":true}`}}})
 			writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "delete", CreatedAt: "2020-01-01T00:00:00Z"}}})
 			if _, err := New(s, syncDir).Import(); err != nil {
@@ -2097,7 +2097,7 @@ func TestOwnershipManifestCompatibilityIsScopedToSynchronizedSessions(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
 			tc.setup(t, s)
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			writeLocalChunkFile(t, syncDir, "legacy", ChunkData{Sessions: []store.Session{tc.incoming}})
 			writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "legacy", CreatedAt: "2020-01-01T00:00:00Z"}}})
 
@@ -2138,7 +2138,7 @@ func TestOwnershipManifestVersionDoesNotDowngradeFutureManifest(t *testing.T) {
 	if err := s.CreateSessionWithOwnershipMode("manual-save-project-a", "project-a", "/tmp/a", store.SessionOwnershipProjectOwned); err != nil {
 		t.Fatalf("create project-owned session: %v", err)
 	}
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, syncDir, "existing", ChunkData{})
 	writeManifestFile(t, syncDir, &Manifest{Version: 3, Chunks: []ChunkEntry{{ID: "existing", CreatedAt: "2020-01-01T00:00:00Z"}}})
 
@@ -2159,7 +2159,7 @@ func TestOwnershipManifestVersionUpgradesNonEmptyLegacyManifest(t *testing.T) {
 	if err := s.CreateSessionWithOwnershipMode("manual-save-project-a", "project-a", "/tmp/a", store.SessionOwnershipProjectOwned); err != nil {
 		t.Fatalf("create project-owned session: %v", err)
 	}
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, syncDir, "existing", ChunkData{})
 	writeManifestFile(t, syncDir, &Manifest{Version: 1, Chunks: []ChunkEntry{{ID: "existing", CreatedAt: "2020-01-01T00:00:00Z"}}})
 
@@ -2188,7 +2188,7 @@ func TestOwnershipManifestVersionUpgradesLegacyManifestOnEmptyExports(t *testing
 			if err := s.CreateSessionWithOwnershipMode("manual-save-project-a", "project-a", "/tmp/a", store.SessionOwnershipProjectOwned); err != nil {
 				t.Fatalf("create project-owned session: %v", err)
 			}
-			syncDir := filepath.Join(t.TempDir(), ".engram")
+			syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 			sy := New(s, syncDir)
 			if _, err := sy.Export("alice", "project-a"); err != nil {
 				t.Fatalf("seed export: %v", err)
@@ -2951,7 +2951,7 @@ func TestCloudImportChunkApplyIsAtomicOnFailure(t *testing.T) {
 // the shared chunk-apply machinery.
 func TestLocalImportStillAcceptsBlankDirectorySession(t *testing.T) {
 	s := newTestStore(t)
-	syncDir := filepath.Join(t.TempDir(), ".engram")
+	syncDir := filepath.Join(t.TempDir(), ".yiz-brain")
 	writeLocalChunkFile(t, syncDir, "local-blank", ChunkData{
 		Sessions: []store.Session{{
 			ID:        "local-blank-sess",

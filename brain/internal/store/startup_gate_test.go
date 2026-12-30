@@ -8,7 +8,7 @@ package store
 //     simultaneously, in-process and across child processes (#559), and
 //  3. the user_version migration gate — the migration suite runs exactly
 //     once per schema generation and is never run against a database
-//     stamped by a newer engram.
+//     stamped by a newer yiz-brain.
 
 import (
 	"context"
@@ -128,7 +128,7 @@ func TestPersistentWALSurvivesClose(t *testing.T) {
 		t.Fatalf("CreateSession: %v", err)
 	}
 
-	walPath := filepath.Join(cfg.DataDir, "engram.db-wal")
+	walPath := filepath.Join(cfg.DataDir, "yiz-brain.db-wal")
 	if _, err := os.Stat(walPath); err != nil {
 		t.Fatalf("-wal file missing while store is open: %v", err)
 	}
@@ -149,9 +149,9 @@ func TestNewRejectsRemoteFilesystemBeforeSQLiteMutation(t *testing.T) {
 	}
 
 	triplet := map[string][]byte{
-		"engram.db":     []byte("database bytes"),
-		"engram.db-wal": []byte("wal bytes"),
-		"engram.db-shm": []byte("shm bytes"),
+		"yiz-brain.db":     []byte("database bytes"),
+		"yiz-brain.db-wal": []byte("wal bytes"),
+		"yiz-brain.db-shm": []byte("shm bytes"),
 	}
 	for name, contents := range triplet {
 		if err := os.WriteFile(filepath.Join(dataDir, name), contents, 0o600); err != nil {
@@ -230,7 +230,7 @@ func TestNewWithQuestionMarkInDataDirectory(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 
-	raw, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: filepath.Join(cfg.DataDir, "engram.db")}).String())
+	raw, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: filepath.Join(cfg.DataDir, "yiz-brain.db")}).String())
 	if err != nil {
 		t.Fatalf("open configured database: %v", err)
 	}
@@ -334,11 +334,11 @@ func TestStartupMigrationBatchAvoidsRedundantGenerationProbes(t *testing.T) {
 	t.Run("rejects generation change after migration lock", func(t *testing.T) {
 		originalLock := acquireStartupMigrationLock
 		t.Cleanup(func() { acquireStartupMigrationLock = originalLock })
-		replacement := filepath.Join(t.TempDir(), "engram.db")
+		replacement := filepath.Join(t.TempDir(), "yiz-brain.db")
 		writeTestFile(t, replacement)
 		changed := false
 		statFile = func(path string) (os.FileInfo, error) {
-			if changed && path == filepath.Join(cfg.DataDir, "engram.db") {
+			if changed && path == filepath.Join(cfg.DataDir, "yiz-brain.db") {
 				return originalStatFile(replacement)
 			}
 			return originalStatFile(path)
@@ -415,9 +415,9 @@ func TestNewerSchemaVersionIsLeftUntouched(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 
-	// Simulate a database already migrated by a NEWER engram.
+	// Simulate a database already migrated by a NEWER yiz-brain.
 	future := schemaVersion + 7
-	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("raw open: %v", err)
 	}
@@ -461,7 +461,7 @@ func TestNewerSchemaVersionSkipsSchemaRepair(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 
-	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("raw open: %v", err)
 	}
@@ -569,7 +569,7 @@ func TestConcurrentColdStartGoroutines(t *testing.T) {
 
 // coldStartChildEnv points a re-executed child copy of the test binary at the
 // shared data directory used by TestConcurrentColdStartProcesses.
-const coldStartChildEnv = "ENGRAM_TEST_COLDSTART_DIR"
+const coldStartChildEnv = "YIZ_BRAIN_TEST_COLDSTART_DIR"
 
 // TestColdStartChildProcess is not a standalone test: it is re-executed as a
 // child process by TestConcurrentColdStartProcesses and skips otherwise.
@@ -780,7 +780,7 @@ func TestConnectionReplacementKeepsConfiguration(t *testing.T) {
 	if err := s.Close(); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	walPath := filepath.Join(cfg.DataDir, "engram.db-wal")
+	walPath := filepath.Join(cfg.DataDir, "yiz-brain.db-wal")
 	if _, err := os.Stat(walPath); err != nil {
 		t.Fatalf("-wal file was unlinked on close after connection replacement — persist-WAL was lost: %v", err)
 	}
@@ -810,7 +810,7 @@ func TestAcquireMigrationLockTimesOutWithDiagnostic(t *testing.T) {
 	if !strings.Contains(err.Error(), path) {
 		t.Errorf("timeout error does not name the lock file: %v", err)
 	}
-	if !strings.Contains(err.Error(), "stuck engram process") {
+	if !strings.Contains(err.Error(), "stuck yiz-brain process") {
 		t.Errorf("timeout error does not point at a stuck process: %v", err)
 	}
 }

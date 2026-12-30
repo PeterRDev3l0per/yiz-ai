@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestGitSyncMissingReviewDatePreservesReceiver(t *testing.T) {
@@ -38,7 +38,7 @@ func TestGitSyncMissingReviewDatePreservesReceiver(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			dir := filepath.Join(t.TempDir(), ".engram")
+			dir := filepath.Join(t.TempDir(), ".yiz-brain")
 			if _, err := New(a, dir).Export("a", ""); err != nil {
 				t.Fatal(err)
 			}

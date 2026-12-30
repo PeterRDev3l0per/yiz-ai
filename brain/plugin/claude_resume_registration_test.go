@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestClaudeSessionLookupFailureDoesNotGuessOwner(t *testing.T) {
@@ -69,10 +69,10 @@ func TestClaudeSessionLookupFailureDoesNotGuessOwner(t *testing.T) {
 				}))
 				defer endpoint.Close()
 				stubDir := t.TempDir()
-				if err := os.WriteFile(filepath.Join(stubDir, "engram"), []byte("#!/bin/bash\nexit 0\n"), 0755); err != nil {
+				if err := os.WriteFile(filepath.Join(stubDir, "yiz-brain"), []byte("#!/bin/bash\nexit 0\n"), 0755); err != nil {
 					t.Fatal(err)
 				}
-				_, stderr := runHookWithStderr(t, script, `{"session_id":"`+host+`","cwd":`+strconv.Quote(t.TempDir())+`}`, map[string]string{"ENGRAM_URL": endpoint.URL, "PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": t.TempDir()})
+				_, stderr := runHookWithStderr(t, script, `{"session_id":"`+host+`","cwd":`+strconv.Quote(t.TempDir())+`}`, map[string]string{"YIZ_BRAIN_URL": endpoint.URL, "PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": t.TempDir()})
 				wantLookups, wantPosts := int64(2), int64(1)
 				if failure == "missing" {
 					wantLookups = 1
@@ -130,10 +130,10 @@ func TestClaudeResumeRetainsPersistedProject(t *testing.T) {
 				}))
 				defer endpoint.Close()
 				stubDir := t.TempDir()
-				if err := os.WriteFile(filepath.Join(stubDir, "engram"), []byte("#!/bin/bash\nexit 0\n"), 0755); err != nil {
+				if err := os.WriteFile(filepath.Join(stubDir, "yiz-brain"), []byte("#!/bin/bash\nexit 0\n"), 0755); err != nil {
 					t.Fatal(err)
 				}
-				env := map[string]string{"ENGRAM_URL": endpoint.URL, "PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": t.TempDir()}
+				env := map[string]string{"YIZ_BRAIN_URL": endpoint.URL, "PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": t.TempDir()}
 				input := `{"session_id":"` + host + `","source":"resume","cwd":` + strconv.Quote(t.TempDir()) + `}`
 				for range 2 {
 					runHook(t, script, input, env)
@@ -182,11 +182,11 @@ func TestClaudeRegistrationFailureIsVisible(t *testing.T) {
 				}))
 				defer endpoint.Close()
 				stubDir := t.TempDir()
-				if err := os.WriteFile(filepath.Join(stubDir, "engram"), []byte("#!/bin/bash\nexit 0\n"), 0755); err != nil {
+				if err := os.WriteFile(filepath.Join(stubDir, "yiz-brain"), []byte("#!/bin/bash\nexit 0\n"), 0755); err != nil {
 					t.Fatal(err)
 				}
-				out, stderr := runHookWithStderr(t, script, `{"session_id":"private-host-do-not-log","cwd":`+strconv.Quote(t.TempDir())+`}`, map[string]string{"ENGRAM_URL": endpoint.URL, "PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": t.TempDir()})
-				if !strings.Contains(stderr, "Engram session registration failed") {
+				out, stderr := runHookWithStderr(t, script, `{"session_id":"private-host-do-not-log","cwd":`+strconv.Quote(t.TempDir())+`}`, map[string]string{"YIZ_BRAIN_URL": endpoint.URL, "PATH": stubDir + string(os.PathListSeparator) + os.Getenv("PATH"), "HOME": t.TempDir()})
+				if !strings.Contains(stderr, "yiz-brain session registration failed") {
 					t.Fatalf("registration failure was silent: %q", stderr)
 				}
 				for _, private := range []string{"private-response-do-not-log", "private-host-do-not-log"} {

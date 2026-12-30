@@ -63,8 +63,8 @@ func TestJudgeBySemantic_InsertsWithSystemProvenance(t *testing.T) {
 	if rel.MarkedByKind == nil || *rel.MarkedByKind != "system" {
 		t.Errorf("marked_by_kind: want %q; got %v", "system", rel.MarkedByKind)
 	}
-	if rel.MarkedByActor == nil || *rel.MarkedByActor != "engram" {
-		t.Errorf("marked_by_actor: want %q; got %v", "engram", rel.MarkedByActor)
+	if rel.MarkedByActor == nil || *rel.MarkedByActor != "yiz-brain" {
+		t.Errorf("marked_by_actor: want %q; got %v", "yiz-brain", rel.MarkedByActor)
 	}
 	if rel.MarkedByModel == nil || *rel.MarkedByModel != "claude-haiku-4-5" {
 		t.Errorf("marked_by_model: want %q; got %v", "claude-haiku-4-5", rel.MarkedByModel)

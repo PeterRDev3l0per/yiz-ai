@@ -11,12 +11,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/identityfile"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/identityfile"
 	"golang.org/x/text/unicode/norm"
 )
 
 const (
-	repositoryBindingFilename = "engram-project-identity.json"
+	repositoryBindingFilename = "yiz-brain-project-identity.json"
 	repositoryBindingVersion  = 1
 )
 
@@ -37,7 +37,7 @@ type ProjectTransitionError struct {
 }
 
 func (e *ProjectTransitionError) Error() string {
-	return fmt.Sprintf("Git would select project %q, but this directory has history under %s; choose explicitly or run engram init <project> to set future scope (existing memories are not moved)", e.Candidate, strings.Join(e.HistoricalProjects, ", "))
+	return fmt.Sprintf("Git would select project %q, but this directory has history under %s; choose explicitly or run yiz-brain init <project> to set future scope (existing memories are not moved)", e.Candidate, strings.Join(e.HistoricalProjects, ", "))
 }
 
 type repositoryBinding struct {

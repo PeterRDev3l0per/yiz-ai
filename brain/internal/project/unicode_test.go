@@ -37,12 +37,12 @@ func TestUnicodeProjectCaseComposition(t *testing.T) {
 }
 
 func TestUnicodeLegacyRepositoryBinding(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	dir := t.TempDir()
 	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v: %s", err, out)
 	}
-	bindingPath := filepath.Join(dir, ".git", "engram-project-identity.json")
+	bindingPath := filepath.Join(dir, ".git", "yiz-brain-project-identity.json")
 	legacy := []byte("{\"version\":1,\"id\":\"0123456789abcdef0123456789abcdef\",\"project\":\"cafe\u0301\"}\n")
 	if err := os.WriteFile(bindingPath, legacy, 0600); err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestUnicodeLegacyRepositoryBinding(t *testing.T) {
 }
 
 func TestUnicodeProjectDetection(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	dir := filepath.Join(t.TempDir(), "cafe\u0301")
 	if err := os.Mkdir(dir, 0700); err != nil {
 		t.Fatal(err)

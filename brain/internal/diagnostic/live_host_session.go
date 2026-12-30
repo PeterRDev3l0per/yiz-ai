@@ -3,8 +3,8 @@ package diagnostic
 import (
 	"context"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // LiveHostSessionReport observes a local host binding. Its result carries
@@ -24,9 +24,9 @@ func LiveHostSessionReport(ctx context.Context, dataDir string, pid int) Report 
 	}
 	unverified := func() Report {
 		return build("binding_unverified", StatusWarning, SeverityWarning, "Could not verify a live host binding for this PID.",
-			"Confirm the host PID and that the CLI uses the same Engram data directory.")
+			"Confirm the host PID and that the CLI uses the same yiz-brain data directory.")
 	}
-	const unavailable = "Check the configured Engram store and try the diagnostic again."
+	const unavailable = "Check the configured yiz-brain store and try the diagnostic again."
 	start, err := hostbind.ProcessStart(pid)
 	if err != nil {
 		return unverified()

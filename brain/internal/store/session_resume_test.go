@@ -23,23 +23,23 @@ func TestResumeSession(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got := register("root", "engram"); got != "root" {
+	if got := register("root", "yiz-brain"); got != "root" {
 		t.Fatal(got)
 	}
-	if got := register("root", "engram"); got != "root" {
+	if got := register("root", "yiz-brain"); got != "root" {
 		t.Fatal(got)
 	}
 	end("root")
-	if err := s.StartSession("root", "engram", "/work"); !errors.Is(err, ErrSessionAlreadyEnded) {
+	if err := s.StartSession("root", "yiz-brain", "/work"); !errors.Is(err, ErrSessionAlreadyEnded) {
 		t.Fatalf("non-resume: %v", err)
 	}
-	if got := register("root", "engram"); got != "root:resume:2" {
+	if got := register("root", "yiz-brain"); got != "root:resume:2" {
 		t.Fatal(got)
 	}
 	if _, err := s.db.Exec(`UPDATE sessions SET runtime_lease_expires_at = datetime('now', '-1 hour') WHERE id = ?`, "root:resume:2"); err != nil {
 		t.Fatal(err)
 	}
-	if got := register("root", "engram"); got != "root:resume:2" {
+	if got := register("root", "yiz-brain"); got != "root:resume:2" {
 		t.Fatal(got)
 	}
 	var renewed bool
@@ -50,7 +50,7 @@ func TestResumeSession(t *testing.T) {
 		t.Fatalf("conflict: %v", err)
 	}
 	end("root:resume:2")
-	if got := register("root", "engram"); got != "root:resume:3" {
+	if got := register("root", "yiz-brain"); got != "root:resume:3" {
 		t.Fatal(got)
 	}
 	root, err := s.GetSession("root")
@@ -65,7 +65,7 @@ func TestResumeSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = reopened.Close() }()
-	if got, err := reopened.ResumeSessionWithOwnershipMode("root", "engram", "/work", SessionOwnershipProjectOwned); err != nil || got != "root:resume:3" {
+	if got, err := reopened.ResumeSessionWithOwnershipMode("root", "yiz-brain", "/work", SessionOwnershipProjectOwned); err != nil || got != "root:resume:3" {
 		t.Fatalf("reopen: %q %v", got, err)
 	}
 }
@@ -75,7 +75,7 @@ func TestResumeSessionSuffixes(t *testing.T) {
 		t.Run(root, func(t *testing.T) {
 			s := newTestStore(t)
 			for _, id := range []string{root, root + ":resume:8", root + ":resume:invalid", "rootOTHERx:resume:99", root + ":resume:9:child"} {
-				if err := s.StartSession(id, "engram", "/work"); err != nil {
+				if err := s.StartSession(id, "yiz-brain", "/work"); err != nil {
 					t.Fatal(err)
 				}
 				if id != root+":resume:invalid" {
@@ -84,7 +84,7 @@ func TestResumeSessionSuffixes(t *testing.T) {
 					}
 				}
 			}
-			got, err := s.ResumeSessionWithOwnershipMode(root, "engram", "/work", SessionOwnershipShared)
+			got, err := s.ResumeSessionWithOwnershipMode(root, "yiz-brain", "/work", SessionOwnershipShared)
 			if err != nil || got != root+":resume:9" {
 				t.Fatalf("suffix: %q %v", got, err)
 			}
@@ -94,7 +94,7 @@ func TestResumeSessionSuffixes(t *testing.T) {
 
 func TestResumeSessionContinuationConflict(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.StartSession("root", "engram", "/work"); err != nil {
+	if err := s.StartSession("root", "yiz-brain", "/work"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.EndSession("root", ""); err != nil {
@@ -103,7 +103,7 @@ func TestResumeSessionContinuationConflict(t *testing.T) {
 	if err := s.StartSessionWithOwnershipMode("root:resume:2", "foreign", "/work", SessionOwnershipProjectOwned); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.ResumeSessionWithOwnershipMode("root", "engram", "/work", SessionOwnershipShared)
+	_, err := s.ResumeSessionWithOwnershipMode("root", "yiz-brain", "/work", SessionOwnershipShared)
 	if !errors.Is(err, ErrSessionOwnershipMismatch) {
 		t.Fatalf("conflict: %v", err)
 	}
@@ -115,9 +115,9 @@ func TestResumeSessionContinuationConflict(t *testing.T) {
 func TestResumeSessionSelection(t *testing.T) {
 	for _, tc := range []struct{ name, mode, candidateMode, candidateProject, suffix, want string }{
 		{"shared cross-project compatible", SessionOwnershipShared, SessionOwnershipShared, "foreign", "2", "2"},
-		{"strict same-project compatible", SessionOwnershipProjectOwned, SessionOwnershipShared, "engram", "2", "2"},
-		{"numeric ordering", SessionOwnershipShared, SessionOwnershipShared, "engram", "10", "3"},
-		{"no integer cap", SessionOwnershipShared, SessionOwnershipShared, "engram", "999999999999999999999999999999", "1000000000000000000000000000000"},
+		{"strict same-project compatible", SessionOwnershipProjectOwned, SessionOwnershipShared, "yiz-brain", "2", "2"},
+		{"numeric ordering", SessionOwnershipShared, SessionOwnershipShared, "yiz-brain", "10", "3"},
+		{"no integer cap", SessionOwnershipShared, SessionOwnershipShared, "yiz-brain", "999999999999999999999999999999", "1000000000000000000000000000000"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
@@ -132,11 +132,11 @@ func TestResumeSessionSelection(t *testing.T) {
 				}
 			}
 			if tc.name == "numeric ordering" {
-				if err := s.StartSession("root:resume:3", "engram", "/work"); err != nil {
+				if err := s.StartSession("root:resume:3", "yiz-brain", "/work"); err != nil {
 					t.Fatal(err)
 				}
 			}
-			got, err := s.ResumeSessionWithOwnershipMode("root", "engram", "/work", tc.mode)
+			got, err := s.ResumeSessionWithOwnershipMode("root", "yiz-brain", "/work", tc.mode)
 			if err != nil || got != "root:resume:"+tc.want {
 				t.Fatalf("selection: %q %v", got, err)
 			}
@@ -155,7 +155,7 @@ func TestResumeSessionEndedRootOwnership(t *testing.T) {
 	}{
 		{"project-owned root rejects foreign strict registration", SessionOwnershipProjectOwned, SessionOwnershipProjectOwned, "foreign", true},
 		{"project-owned root rejects foreign shared registration", SessionOwnershipProjectOwned, SessionOwnershipShared, "foreign", true},
-		{"project-owned root accepts same-project registration", SessionOwnershipProjectOwned, SessionOwnershipProjectOwned, "engram", false},
+		{"project-owned root accepts same-project registration", SessionOwnershipProjectOwned, SessionOwnershipProjectOwned, "yiz-brain", false},
 		{"shared root accepts foreign shared registration", SessionOwnershipShared, SessionOwnershipShared, "foreign", false},
 		{"shared root rejects foreign strict registration", SessionOwnershipShared, SessionOwnershipProjectOwned, "foreign", true},
 	} {
@@ -166,7 +166,7 @@ func TestResumeSessionEndedRootOwnership(t *testing.T) {
 			}
 			t.Run(tc.name+"/"+name, func(t *testing.T) {
 				s := newTestStore(t)
-				if err := s.StartSessionWithOwnershipMode("root", "engram", "/work", tc.rootMode); err != nil {
+				if err := s.StartSessionWithOwnershipMode("root", "yiz-brain", "/work", tc.rootMode); err != nil {
 					t.Fatal(err)
 				}
 				if err := s.EndSession("root", "done"); err != nil {
@@ -180,7 +180,7 @@ func TestResumeSessionEndedRootOwnership(t *testing.T) {
 				got, err := s.ResumeSessionWithOwnershipMode("root", tc.project, "/work", tc.requestMode)
 				if tc.conflict {
 					var conflict *SessionProjectConflictError
-					if got != "" || !errors.As(err, &conflict) || conflict.SessionID != "root" || conflict.OwnerProject != "engram" || conflict.RequestedProject != tc.project {
+					if got != "" || !errors.As(err, &conflict) || conflict.SessionID != "root" || conflict.OwnerProject != "yiz-brain" || conflict.RequestedProject != tc.project {
 						t.Fatalf("root conflict: id=%q err=%v", got, err)
 					}
 				} else if err != nil || got != "root:resume:2" {
@@ -198,7 +198,7 @@ func TestResumeSessionEndedRootOwnership(t *testing.T) {
 					t.Fatalf("sessions=%d, want %d", count, want)
 				}
 				root, err := s.GetSession("root")
-				if err != nil || root.EndedAt == nil || root.Project != "engram" || root.OwnershipMode != tc.rootMode {
+				if err != nil || root.EndedAt == nil || root.Project != "yiz-brain" || root.OwnershipMode != tc.rootMode {
 					t.Fatalf("root changed: %+v err=%v", root, err)
 				}
 			})
@@ -233,7 +233,7 @@ func TestResumeSessionContinuationQueryUsesPrimaryKeySearch(t *testing.T) {
 
 func TestResumeSessionConcurrent(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.StartSession("root", "engram", "/work"); err != nil {
+	if err := s.StartSession("root", "yiz-brain", "/work"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.EndSession("root", ""); err != nil {
@@ -244,7 +244,7 @@ func TestResumeSessionConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			got, err := s.ResumeSessionWithOwnershipMode("root", "engram", "/work", SessionOwnershipShared)
+			got, err := s.ResumeSessionWithOwnershipMode("root", "yiz-brain", "/work", SessionOwnershipShared)
 			if err != nil || got != "root:resume:2" {
 				t.Errorf("concurrent: %q %v", got, err)
 			}

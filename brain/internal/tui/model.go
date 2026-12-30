@@ -1,4 +1,4 @@
-// Package tui implements the Bubbletea terminal UI for Engram.
+// Package tui implements the Bubbletea terminal UI for yiz-brain.
 //
 // Following the Gentleman Bubbletea patterns:
 // - Screen constants as iota
@@ -12,8 +12,8 @@ package tui
 import (
 	"errors"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/setup"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/setup"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	_ "modernc.org/sqlite"
 )
 
@@ -40,7 +40,7 @@ func newDiagnosticTestStoreWithConfig(t *testing.T) (*store.Store, store.Config)
 
 func seedDiagnosticPendingMutation(t *testing.T, dataDir, project, entity, entityKey, op, payload string) {
 	t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(dataDir, "engram.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("sql.Open: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestSQLiteLockContentionBranches(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			report, err := NewRunner().RunOne(context.Background(), Scope{
 				Store:   s,
-				Project: "engram",
+				Project: "yiz-brain",
 				ReadSQLiteLockSnapshot: func(context.Context) (store.SQLiteLockSnapshot, error) {
 					return tc.snapshot, tc.probeErr
 				},
@@ -130,78 +130,78 @@ func TestAmbiguousActiveRuntimeSessionsCheck(t *testing.T) {
 	}{
 		{
 			name:    "reports concurrent candidates in one directory",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "runtime-a", project: "engram", directory: "/work/engram"},
-				{id: "runtime-b", project: "engram", directory: "/work/engram"},
+				{id: "runtime-a", project: "yiz-brain", directory: "/work/yiz-brain"},
+				{id: "runtime-b", project: "yiz-brain", directory: "/work/yiz-brain"},
 			},
 			wantStatus:       StatusWarning,
-			wantDirectories:  []string{"/work/engram"},
+			wantDirectories:  []string{"/work/yiz-brain"},
 			wantSessionIDs:   []string{"runtime-a", "runtime-b"},
 			wantCandidateCnt: 2,
 		},
 		{
 			name:    "ignores one candidate",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "runtime-only", project: "engram", directory: "/work/engram"},
+				{id: "runtime-only", project: "yiz-brain", directory: "/work/yiz-brain"},
 			},
 			wantStatus: StatusOK,
 		},
 		{
 			name:    "ignores candidates in distinct directories",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "runtime-one", project: "engram", directory: "/work/one"},
-				{id: "runtime-two", project: "engram", directory: "/work/two"},
+				{id: "runtime-one", project: "yiz-brain", directory: "/work/one"},
+				{id: "runtime-two", project: "yiz-brain", directory: "/work/two"},
 			},
 			wantStatus: StatusOK,
 		},
 		{
 			name:    "ignores ended sessions",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "runtime-ended-a", project: "engram", directory: "/work/engram", ended: true},
-				{id: "runtime-ended-b", project: "engram", directory: "/work/engram", ended: true},
+				{id: "runtime-ended-a", project: "yiz-brain", directory: "/work/yiz-brain", ended: true},
+				{id: "runtime-ended-b", project: "yiz-brain", directory: "/work/yiz-brain", ended: true},
 			},
 			wantStatus: StatusOK,
 		},
 		{
 			name:    "ignores manual save sessions",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "manual-save-a", project: "engram", directory: "/work/engram"},
-				{id: "manual-save-b", project: "engram", directory: "/work/engram"},
+				{id: "manual-save-a", project: "yiz-brain", directory: "/work/yiz-brain"},
+				{id: "manual-save-b", project: "yiz-brain", directory: "/work/yiz-brain"},
 			},
 			wantStatus: StatusOK,
 		},
 		{
 			name:    "ignores stale sessions",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "runtime-stale-a", project: "engram", directory: "/work/engram", startedAt: "2000-01-01 00:00:00"},
-				{id: "runtime-stale-b", project: "engram", directory: "/work/engram", startedAt: "2000-01-01 00:00:00"},
+				{id: "runtime-stale-a", project: "yiz-brain", directory: "/work/yiz-brain", startedAt: "2000-01-01 00:00:00"},
+				{id: "runtime-stale-b", project: "yiz-brain", directory: "/work/yiz-brain", startedAt: "2000-01-01 00:00:00"},
 			},
 			wantStatus: StatusOK,
 		},
 		{
 			name:    "one live lease suppresses recent legacy candidate",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "legacy-recent", project: "engram", directory: "/work/engram"},
-				{id: "leased-current", project: "engram", directory: "/work/engram", leased: true},
+				{id: "legacy-recent", project: "yiz-brain", directory: "/work/yiz-brain"},
+				{id: "leased-current", project: "yiz-brain", directory: "/work/yiz-brain", leased: true},
 			},
 			wantStatus: StatusOK,
 		},
 		{
 			name:    "two live leases remain ambiguous",
-			project: "engram",
+			project: "yiz-brain",
 			sessions: []session{
-				{id: "leased-a", project: "engram", directory: "/work/engram", leased: true},
-				{id: "leased-b", project: "engram", directory: "/work/engram", leased: true},
+				{id: "leased-a", project: "yiz-brain", directory: "/work/yiz-brain", leased: true},
+				{id: "leased-b", project: "yiz-brain", directory: "/work/yiz-brain", leased: true},
 			},
 			wantStatus:       StatusWarning,
-			wantDirectories:  []string{"/work/engram"},
+			wantDirectories:  []string{"/work/yiz-brain"},
 			wantSessionIDs:   []string{"leased-a", "leased-b"},
 			wantCandidateCnt: 2,
 		},
@@ -267,12 +267,12 @@ func TestAmbiguousActiveRuntimeSessionsCheck(t *testing.T) {
 func TestAmbiguousActiveRuntimeSessionsCheckSafeNextStepNamesSupportedRuntimeActions(t *testing.T) {
 	s := newDiagnosticTestStore(t)
 	for _, id := range []string{"leased-a", "leased-b"} {
-		if err := s.StartSession(id, "engram", "/work/engram"); err != nil {
+		if err := s.StartSession(id, "yiz-brain", "/work/yiz-brain"); err != nil {
 			t.Fatalf("start session %q: %v", id, err)
 		}
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckAmbiguousActiveRuntimeSessions)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckAmbiguousActiveRuntimeSessions)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -285,21 +285,21 @@ func TestAmbiguousActiveRuntimeSessionsCheckSafeNextStepNamesSupportedRuntimeAct
 			t.Fatalf("SafeNextStep=%q, want %q", next, want)
 		}
 	}
-	if strings.Contains(next, "engram session") {
+	if strings.Contains(next, "yiz-brain session") {
 		t.Fatalf("SafeNextStep promises an unavailable session CLI: %q", next)
 	}
 }
 
 func TestAmbiguousActiveRuntimeSessionsCheckPropagatesActiveSessionQueryFailure(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("runtime-a", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("runtime-a", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	if _, err := s.DB().Exec(`DROP TABLE observations`); err != nil {
 		t.Fatalf("drop observations: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckAmbiguousActiveRuntimeSessions)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckAmbiguousActiveRuntimeSessions)
 	if err == nil || !strings.Contains(err.Error(), "observations") {
 		t.Fatalf("RunOne report=%+v err=%v, want active-session query failure", report, err)
 	}
@@ -307,14 +307,14 @@ func TestAmbiguousActiveRuntimeSessionsCheckPropagatesActiveSessionQueryFailure(
 
 func TestOrphanedObservationSessionCheckIsOKWhenEveryObservationHasASession(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("present", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("present", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
-	if _, err := s.AddObservation(store.AddObservationParams{SessionID: "present", Type: "bugfix", Title: "valid", Content: "content", Project: "engram", Scope: "project"}); err != nil {
+	if _, err := s.AddObservation(store.AddObservationParams{SessionID: "present", Type: "bugfix", Title: "valid", Content: "content", Project: "yiz-brain", Scope: "project"}); err != nil {
 		t.Fatalf("AddObservation: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckOrphanedObservationSession)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckOrphanedObservationSession)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -325,7 +325,7 @@ func TestOrphanedObservationSessionCheckIsOKWhenEveryObservationHasASession(t *t
 
 func TestOrphanedObservationSessionCheckReportsGroupedEvidence(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	seedDiagnosticOrphanedObservation(t, s, "obs-orphan", "missing-session", "engram")
+	seedDiagnosticOrphanedObservation(t, s, "obs-orphan", "missing-session", "yiz-brain")
 	var foreignKeysEnabled int
 	if err := s.DB().QueryRow(`PRAGMA foreign_keys`).Scan(&foreignKeysEnabled); err != nil {
 		t.Fatalf("read foreign key enforcement: %v", err)
@@ -334,7 +334,7 @@ func TestOrphanedObservationSessionCheckReportsGroupedEvidence(t *testing.T) {
 		t.Fatalf("foreign key enforcement=%d, want 1", foreignKeysEnabled)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckOrphanedObservationSession)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckOrphanedObservationSession)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -353,7 +353,7 @@ func TestOrphanedObservationSessionCheckReportsGroupedEvidence(t *testing.T) {
 	if err := json.Unmarshal(finding.Evidence, &evidence); err != nil {
 		t.Fatalf("decode evidence: %v", err)
 	}
-	if evidence.Project != "engram" || evidence.SessionID != "missing-session" || evidence.ObservationCount != 1 {
+	if evidence.Project != "yiz-brain" || evidence.SessionID != "missing-session" || evidence.ObservationCount != 1 {
 		t.Fatalf("evidence=%+v", evidence)
 	}
 	if !strings.Contains(finding.Why, "missing session") || !strings.Contains(finding.SafeNextStep, "orphaned_observation_session") || !strings.Contains(finding.SafeNextStep, "local placeholder") {
@@ -367,7 +367,7 @@ func TestOrphanedObservationSessionCheckPropagatesStoreFailure(t *testing.T) {
 		t.Fatalf("close store: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckOrphanedObservationSession)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckOrphanedObservationSession)
 	if err == nil {
 		t.Fatalf("report=%+v, want store query error", report)
 	}
@@ -378,10 +378,10 @@ func TestOrphanedObservationSessionCheckPropagatesStoreFailure(t *testing.T) {
 
 func TestOrphanedPendingRelationsCheckIsOKWhenNoCandidates(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("ses-healthy", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("ses-healthy", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
-	if _, err := s.AddObservation(store.AddObservationParams{SessionID: "ses-healthy", Type: "decision", Title: "live", Content: "content", Project: "engram", Scope: "project"}); err != nil {
+	if _, err := s.AddObservation(store.AddObservationParams{SessionID: "ses-healthy", Type: "decision", Title: "live", Content: "content", Project: "yiz-brain", Scope: "project"}); err != nil {
 		t.Fatalf("AddObservation: %v", err)
 	}
 
@@ -396,12 +396,12 @@ func TestOrphanedPendingRelationsCheckIsOKWhenNoCandidates(t *testing.T) {
 
 func TestOrphanedPendingRelationsCheckWarnsWithCountsAndBoundedSample(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("ses-1455", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("ses-1455", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	obsSyncID := func(title string) string {
 		t.Helper()
-		id, err := s.AddObservation(store.AddObservationParams{SessionID: "ses-1455", Type: "decision", Title: title, Content: "content for " + title, Project: "engram", Scope: "project"})
+		id, err := s.AddObservation(store.AddObservationParams{SessionID: "ses-1455", Type: "decision", Title: title, Content: "content for " + title, Project: "yiz-brain", Scope: "project"})
 		if err != nil {
 			t.Fatalf("AddObservation %q: %v", title, err)
 		}
@@ -454,7 +454,7 @@ func TestOrphanedPendingRelationsCheckWarnsWithCountsAndBoundedSample(t *testing
 	if len(evidence.Sample) != 1 || evidence.Sample[0].SyncID != "rel-orphan" {
 		t.Fatalf("sample=%+v, want the both-endpoints-missing relation", evidence.Sample)
 	}
-	for _, want := range []string{"engram doctor repair --check orphaned_pending_relations", "--dry-run", "orphaned"} {
+	for _, want := range []string{"yiz-brain doctor repair --check orphaned_pending_relations", "--dry-run", "orphaned"} {
 		if !strings.Contains(finding.SafeNextStep, want) {
 			t.Fatalf("SafeNextStep=%q, want %q", finding.SafeNextStep, want)
 		}
@@ -545,7 +545,7 @@ func seedDiagnosticOrphanedObservation(t *testing.T, s *store.Store, syncID, ses
 func TestRunnerRollsUpBlockedFindings(t *testing.T) {
 	s := newDiagnosticTestStore(t)
 	runner := NewRunnerWithRegistry(NewRegistry(fakeBlockedCheck{}))
-	report, err := runner.RunOne(context.Background(), Scope{Store: s, Project: "engram", Now: time.Now()}, "fake_blocked")
+	report, err := runner.RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain", Now: time.Now()}, "fake_blocked")
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -595,9 +595,9 @@ func TestSessionProjectDirectoryMismatchDefersToKnownManualTarget(t *testing.T) 
 		knownTarget  bool
 		wantFindings int
 	}{
-		{name: "trusted third project directory beats known manual target", sessionID: "manual-save-engram", project: "sias-app", knownTarget: true, wantFindings: 1},
-		{name: "trusted directory mismatch beats matching manual suffix", sessionID: "manual-save-engram", project: "engram", wantFindings: 1},
-		{name: "unknown manual target retains trusted directory finding", sessionID: "manual-save-engram", project: "sias-app", wantFindings: 1},
+		{name: "trusted third project directory beats known manual target", sessionID: "manual-save-yiz-brain", project: "sias-app", knownTarget: true, wantFindings: 1},
+		{name: "trusted directory mismatch beats matching manual suffix", sessionID: "manual-save-yiz-brain", project: "yiz-brain", wantFindings: 1},
+		{name: "unknown manual target retains trusted directory finding", sessionID: "manual-save-yiz-brain", project: "sias-app", wantFindings: 1},
 		{name: "non-manual session retains trusted directory finding", sessionID: "runtime-session", project: "sias-app", wantFindings: 1},
 	}
 
@@ -608,7 +608,7 @@ func TestSessionProjectDirectoryMismatchDefersToKnownManualTarget(t *testing.T) 
 				t.Fatalf("CreateSession: %v", err)
 			}
 			if tc.knownTarget {
-				if err := s.CreateSession("known-engram", "engram", "/work/engram"); err != nil {
+				if err := s.CreateSession("known-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 					t.Fatalf("CreateSession known target: %v", err)
 				}
 			}
@@ -636,10 +636,10 @@ func TestSessionProjectDirectoryMismatchDefersToKnownManualTarget(t *testing.T) 
 // historical pending mutation directly.
 func TestSyncMutationRequiredFieldsIgnoresBacklogWithoutCloudEnrollment(t *testing.T) {
 	s, cfg := newDiagnosticTestStoreWithConfig(t)
-	if err := s.CreateSession("manual-save-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
-	seedDiagnosticPendingMutation(t, cfg.DataDir, "engram", store.SyncEntitySession, "manual-save-engram", store.SyncOpUpsert, `{"id":"manual-save-engram","project":"engram","directory":"/work/engram"}`)
+	seedDiagnosticPendingMutation(t, cfg.DataDir, "yiz-brain", store.SyncEntitySession, "manual-save-yiz-brain", store.SyncOpUpsert, `{"id":"manual-save-yiz-brain","project":"yiz-brain","directory":"/work/yiz-brain"}`)
 	pending, err := s.CountPendingNonEnrolledSyncMutations(store.DefaultSyncTargetKey)
 	if err != nil {
 		t.Fatalf("CountPendingNonEnrolledSyncMutations: %v", err)
@@ -648,7 +648,7 @@ func TestSyncMutationRequiredFieldsIgnoresBacklogWithoutCloudEnrollment(t *testi
 		t.Fatal("fixture must journal a non-enrolled pending mutation")
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckSyncMutationRequiredFields)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckSyncMutationRequiredFields)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -659,10 +659,10 @@ func TestSyncMutationRequiredFieldsIgnoresBacklogWithoutCloudEnrollment(t *testi
 
 func TestSyncMutationRequiredFieldsReportsCorruptSourceObservations(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("source-observation", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("source-observation", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
-	id, err := s.AddObservation(store.AddObservationParams{SessionID: "source-observation", Type: "decision", Title: "valid", Content: "Source evidence is retained.", Project: "engram", Scope: "project"})
+	id, err := s.AddObservation(store.AddObservationParams{SessionID: "source-observation", Type: "decision", Title: "valid", Content: "Source evidence is retained.", Project: "yiz-brain", Scope: "project"})
 	if err != nil {
 		t.Fatalf("AddObservation: %v", err)
 	}
@@ -677,7 +677,7 @@ func TestSyncMutationRequiredFieldsReportsCorruptSourceObservations(t *testing.T
 		t.Fatalf("remove pending mutation: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckSyncMutationRequiredFields)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckSyncMutationRequiredFields)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -692,7 +692,7 @@ func TestSyncMutationRequiredFieldsReportsCorruptSourceObservations(t *testing.T
 	if err := json.Unmarshal(finding.Evidence, &evidence); err != nil {
 		t.Fatalf("decode evidence: %v", err)
 	}
-	if evidence["id"] != float64(id) || evidence["sync_id"] != observation.SyncID || evidence["project"] != "engram" || !reflect.DeepEqual(evidence["missing_fields"], []any{"type", "title", "content"}) {
+	if evidence["id"] != float64(id) || evidence["sync_id"] != observation.SyncID || evidence["project"] != "yiz-brain" || !reflect.DeepEqual(evidence["missing_fields"], []any{"type", "title", "content"}) {
 		t.Fatalf("evidence=%v", evidence)
 	}
 }
@@ -703,9 +703,9 @@ func TestSyncMutationRequiredFieldsReportsCorruptSourceObservations(t *testing.T
 // with the enrollment guidance, while the enrolled project stays silent.
 func TestSyncMutationRequiredFieldsCheckSuggestsLocalRepair(t *testing.T) {
 	s, cfg := newDiagnosticTestStoreWithConfig(t)
-	seedDiagnosticPendingMutation(t, cfg.DataDir, "engram", store.SyncEntitySession, "poison", store.SyncOpUpsert, `{}`)
+	seedDiagnosticPendingMutation(t, cfg.DataDir, "yiz-brain", store.SyncEntitySession, "poison", store.SyncOpUpsert, `{}`)
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckSyncMutationRequiredFields)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckSyncMutationRequiredFields)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -713,24 +713,24 @@ func TestSyncMutationRequiredFieldsCheckSuggestsLocalRepair(t *testing.T) {
 		t.Fatalf("report=%+v", report)
 	}
 	next := report.Checks[0].Findings[0].SafeNextStep
-	if !strings.Contains(next, "engram doctor repair --project engram --check sync_mutation_required_fields --dry-run") {
+	if !strings.Contains(next, "yiz-brain doctor repair --project yiz-brain --check sync_mutation_required_fields --dry-run") {
 		t.Fatalf("local repair guidance=%q", next)
 	}
 }
 
 func TestRunnerRunAllHealthyEvaluatesEveryMVPCheck(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("manual-save-engram", "engram", "/work/engram"); err != nil {
+	if err := s.CreateSession("manual-save-yiz-brain", "yiz-brain", "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	// Session telemetry journals a cloud:<project> sync_state row, so a healthy
 	// store has the project enrolled to keep that target inside the closed set.
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("EnrollProject: %v", err)
 	}
 	report, err := NewRunner().RunAll(context.Background(), Scope{
 		Store:   s,
-		Project: "engram",
+		Project: "yiz-brain",
 		ReadSQLiteLockSnapshot: func(context.Context) (store.SQLiteLockSnapshot, error) {
 			return store.SQLiteLockSnapshot{JournalMode: "wal", BusyTimeoutMS: 5000, CheckpointBusy: 0}, nil
 		},
@@ -761,20 +761,20 @@ func TestInvalidSessionIdentityCheckReportsSourceReferencesAndJournal(t *testing
 	}
 	t.Cleanup(func() { _ = s.Close() })
 
-	db, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	db, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open raw database: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	if _, err := db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('', 'engram', '/tmp/engram');
+	if _, err := db.Exec(`INSERT INTO sessions (id, project, directory) VALUES ('', 'yiz-brain', '/tmp/yiz-brain');
 		INSERT INTO observations (sync_id, session_id, type, title, content, project, scope, normalized_hash, revision_count, duplicate_count, created_at, updated_at)
-		VALUES ('obs-empty-session', '', 'bugfix', 'title', 'content', 'engram', 'project', 'hash', 1, 1, datetime('now'), datetime('now'));
-		INSERT INTO user_prompts (sync_id, session_id, content, project, created_at) VALUES ('prompt-empty-session', '', 'prompt', 'engram', datetime('now'));
-		INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project) VALUES ('cloud', 'session', '', 'upsert', '{"id":"","project":"engram","directory":"/tmp/engram"}', 'local', 'engram');`); err != nil {
+		VALUES ('obs-empty-session', '', 'bugfix', 'title', 'content', 'yiz-brain', 'project', 'hash', 1, 1, datetime('now'), datetime('now'));
+		INSERT INTO user_prompts (sync_id, session_id, content, project, created_at) VALUES ('prompt-empty-session', '', 'prompt', 'yiz-brain', datetime('now'));
+		INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project) VALUES ('cloud', 'session', '', 'upsert', '{"id":"","project":"yiz-brain","directory":"/tmp/yiz-brain"}', 'local', 'yiz-brain');`); err != nil {
 		t.Fatalf("seed corrupt identity: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckInvalidSessionIdentity)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckInvalidSessionIdentity)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -789,7 +789,7 @@ func TestInvalidSessionIdentityCheckReportsSourceReferencesAndJournal(t *testing
 		t.Fatalf("evidence=%+v", evidence)
 	}
 
-	plan, err := BuildRepairPlan(context.Background(), Scope{Store: s, Project: "engram"}, report, CheckInvalidSessionIdentity, RepairModeApply)
+	plan, err := BuildRepairPlan(context.Background(), Scope{Store: s, Project: "yiz-brain"}, report, CheckInvalidSessionIdentity, RepairModeApply)
 	if err != nil {
 		t.Fatalf("BuildRepairPlan: %v", err)
 	}
@@ -810,21 +810,21 @@ func TestInvalidSessionIdentityReplacementBlockedGuidance(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newDiagnosticTestStore(t)
-			if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','engram','/work')`); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','yiz-brain','/work')`); err != nil {
 				t.Fatal(err)
 			}
 			if tc.multiple {
-				if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES (' ','engram','/other')`); err != nil {
+				if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES (' ','yiz-brain','/other')`); err != nil {
 					t.Fatal(err)
 				}
 			}
 			if tc.status != "" {
 				if _, err := s.DB().Exec(`INSERT INTO sync_apply_deferred(sync_id,entity,payload,project,apply_status,retry_count,first_seen_at)
-					VALUES ('identity-evidence','relation','{"session_id":"another-session"}','engram',?,5,datetime('now'))`, tc.status); err != nil {
+					VALUES ('identity-evidence','relation','{"session_id":"another-session"}','yiz-brain',?,5,datetime('now'))`, tc.status); err != nil {
 					t.Fatal(err)
 				}
 			}
-			scope := Scope{Store: s, Project: "engram"}
+			scope := Scope{Store: s, Project: "yiz-brain"}
 			report, err := NewRunner().RunOne(context.Background(), scope, CheckInvalidSessionIdentity)
 			if err != nil {
 				t.Fatal(err)
@@ -871,10 +871,10 @@ func TestInvalidSessionIdentityReplacementSelectionFailuresPreserveGuidance(t *t
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newDiagnosticTestStore(t)
-			if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','engram','/work'),(' ','engram','/other')`); err != nil {
+			if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','yiz-brain','/work'),(' ','yiz-brain','/other')`); err != nil {
 				t.Fatal(err)
 			}
-			scope := Scope{Store: s, Project: "engram"}
+			scope := Scope{Store: s, Project: "yiz-brain"}
 			report, err := NewRunner().RunOne(context.Background(), scope, CheckInvalidSessionIdentity)
 			if err != nil {
 				t.Fatal(err)
@@ -900,10 +900,10 @@ func TestInvalidSessionIdentityReplacementSelectionFailuresPreserveGuidance(t *t
 
 func TestInvalidSessionIdentityReplacementPreservesOtherFindings(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','engram','/work'),(' ','engram','/other')`); err != nil {
+	if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','yiz-brain','/work'),(' ','yiz-brain','/other')`); err != nil {
 		t.Fatal(err)
 	}
-	scope := Scope{Store: s, Project: "engram"}
+	scope := Scope{Store: s, Project: "yiz-brain"}
 	report, err := NewRunner().RunOne(context.Background(), scope, CheckInvalidSessionIdentity)
 	if err != nil {
 		t.Fatal(err)
@@ -921,10 +921,10 @@ func TestInvalidSessionIdentityReplacementPreservesOtherFindings(t *testing.T) {
 
 func TestInvalidSessionIdentityRepairPlanNoReplacementPreservesGuidance(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','engram','/work')`); err != nil {
+	if _, err := s.DB().Exec(`INSERT INTO sessions(id,project,directory) VALUES ('','yiz-brain','/work')`); err != nil {
 		t.Fatal(err)
 	}
-	scope := Scope{Store: s, Project: "engram"}
+	scope := Scope{Store: s, Project: "yiz-brain"}
 	report, err := NewRunner().RunOne(context.Background(), scope, CheckInvalidSessionIdentity)
 	if err != nil {
 		t.Fatal(err)
@@ -940,19 +940,19 @@ func TestInvalidSessionIdentityRepairPlanNoReplacementPreservesGuidance(t *testi
 func TestInvalidSessionIdentityEvidenceAttributesOnlyMatchingJournalMutations(t *testing.T) {
 	s := newDiagnosticTestStore(t)
 	if _, err := s.DB().Exec(`
-		INSERT INTO sessions (id, project, directory) VALUES ('', 'engram', '/tmp/empty');
-		INSERT INTO sessions (id, project, directory) VALUES (' ', 'engram', '/tmp/space');
+		INSERT INTO sessions (id, project, directory) VALUES ('', 'yiz-brain', '/tmp/empty');
+		INSERT INTO sessions (id, project, directory) VALUES (' ', 'yiz-brain', '/tmp/space');
 		INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project) VALUES
-			('cloud', 'session', '', 'upsert', 'not json', 'local', 'engram'),
-			('cloud', 'session', 'valid-key', 'upsert', '{"id":"","directory":"/tmp"}', 'local', 'engram'),
-			('cloud', 'session', ' ', 'upsert', '{"id":"other","directory":"/tmp"}', 'local', 'engram'),
-			('cloud', 'session', 'other', 'upsert', '{"id":" ","directory":"/tmp"}', 'local', 'engram'),
-			('cloud', 'session', 'unrelated', 'upsert', '{"id":"different","directory":"/tmp"}', 'local', 'engram');
+			('cloud', 'session', '', 'upsert', 'not json', 'local', 'yiz-brain'),
+			('cloud', 'session', 'valid-key', 'upsert', '{"id":"","directory":"/tmp"}', 'local', 'yiz-brain'),
+			('cloud', 'session', ' ', 'upsert', '{"id":"other","directory":"/tmp"}', 'local', 'yiz-brain'),
+			('cloud', 'session', 'other', 'upsert', '{"id":" ","directory":"/tmp"}', 'local', 'yiz-brain'),
+			('cloud', 'session', 'unrelated', 'upsert', '{"id":"different","directory":"/tmp"}', 'local', 'yiz-brain');
 	`); err != nil {
 		t.Fatalf("seed invalid session journal: %v", err)
 	}
 
-	evidence, err := s.ListInvalidSessionIdentityEvidence("engram")
+	evidence, err := s.ListInvalidSessionIdentityEvidence("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListInvalidSessionIdentityEvidence: %v", err)
 	}
@@ -968,14 +968,14 @@ func TestInvalidSessionIdentityEvidenceAttributesOnlyMatchingJournalMutations(t 
 func TestInvalidSessionIdentityEvidenceDoesNotAttributeUnmatchedWhitespaceIdentities(t *testing.T) {
 	s := newDiagnosticTestStore(t)
 	if _, err := s.DB().Exec(`
-		INSERT INTO sessions (id, project, directory) VALUES ('', 'engram', '/tmp/empty');
+		INSERT INTO sessions (id, project, directory) VALUES ('', 'yiz-brain', '/tmp/empty');
 		INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project)
-		VALUES ('cloud', 'session', char(9), 'upsert', '{"id":"\n","directory":"/tmp"}', 'local', 'engram');
+		VALUES ('cloud', 'session', char(9), 'upsert', '{"id":"\n","directory":"/tmp"}', 'local', 'yiz-brain');
 	`); err != nil {
 		t.Fatalf("seed unmatched whitespace journal: %v", err)
 	}
 
-	evidence, err := s.ListInvalidSessionIdentityEvidence("engram")
+	evidence, err := s.ListInvalidSessionIdentityEvidence("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListInvalidSessionIdentityEvidence: %v", err)
 	}
@@ -987,14 +987,14 @@ func TestInvalidSessionIdentityEvidenceDoesNotAttributeUnmatchedWhitespaceIdenti
 func TestInvalidSessionIdentityEvidenceDoesNotAttributeMalformedPayloadWithoutExactKey(t *testing.T) {
 	s := newDiagnosticTestStore(t)
 	if _, err := s.DB().Exec(`
-		INSERT INTO sessions (id, project, directory) VALUES ('', 'engram', '/tmp/empty');
+		INSERT INTO sessions (id, project, directory) VALUES ('', 'yiz-brain', '/tmp/empty');
 		INSERT INTO sync_mutations (target_key, entity, entity_key, op, payload, source, project)
-		VALUES ('cloud', 'session', 'nonmatching-key', 'upsert', 'not json', 'local', 'engram');
+		VALUES ('cloud', 'session', 'nonmatching-key', 'upsert', 'not json', 'local', 'yiz-brain');
 	`); err != nil {
 		t.Fatalf("seed malformed session journal: %v", err)
 	}
 
-	evidence, err := s.ListInvalidSessionIdentityEvidence("engram")
+	evidence, err := s.ListInvalidSessionIdentityEvidence("yiz-brain")
 	if err != nil {
 		t.Fatalf("ListInvalidSessionIdentityEvidence: %v", err)
 	}
@@ -1014,13 +1014,13 @@ func TestInvalidSessionIdentityCheckReportsQuarantinedPulledSessions(t *testing.
 		Entity:    store.SyncEntitySession,
 		EntityKey: "\t",
 		Op:        store.SyncOpUpsert,
-		Payload:   `{"id":"","project":"engram","directory":"/remote"}`,
+		Payload:   `{"id":"","project":"yiz-brain","directory":"/remote"}`,
 	}
 	if err := s.ApplyPulledMutation(store.DefaultSyncTargetKey, mutation); err != nil {
 		t.Fatalf("ApplyPulledMutation: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckInvalidSessionIdentity)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckInvalidSessionIdentity)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -1035,7 +1035,7 @@ func TestInvalidSessionIdentityCheckReportsQuarantinedPulledSessions(t *testing.
 	if err := json.Unmarshal(finding.Evidence, &evidence); err != nil {
 		t.Fatalf("decode evidence: %v", err)
 	}
-	if evidence.RemoteSeq != 7 || evidence.EntityKey != "\t" || evidence.TargetKey != store.DefaultSyncTargetKey || evidence.Project != "engram" {
+	if evidence.RemoteSeq != 7 || evidence.EntityKey != "\t" || evidence.TargetKey != store.DefaultSyncTargetKey || evidence.Project != "yiz-brain" {
 		t.Fatalf("evidence=%+v", evidence)
 	}
 
@@ -1056,14 +1056,14 @@ func TestInvalidSessionIdentityCheckReportsQuarantinedPulledSessions(t *testing.
 func TestInvalidSessionIdentityCheckReportsEveryQuarantinedPulledSession(t *testing.T) {
 	s := newDiagnosticTestStore(t)
 	mutations := []store.SyncMutation{
-		{Entity: store.SyncEntitySession, EntityKey: "\t", Op: store.SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/first"}`},
-		{Entity: store.SyncEntitySession, EntityKey: "\n", Op: store.SyncOpUpsert, Payload: `{"id":"","project":"engram","directory":"/second"}`},
+		{Entity: store.SyncEntitySession, EntityKey: "\t", Op: store.SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/first"}`},
+		{Entity: store.SyncEntitySession, EntityKey: "\n", Op: store.SyncOpUpsert, Payload: `{"id":"","project":"yiz-brain","directory":"/second"}`},
 	}
 	if err := s.ApplyPulledChunk(store.DefaultSyncTargetKey, "blank-identities", mutations); err != nil {
 		t.Fatalf("ApplyPulledChunk: %v", err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckInvalidSessionIdentity)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckInvalidSessionIdentity)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -1096,11 +1096,11 @@ func TestRepairPlanReportsQuarantinedPulledSessionsAsSkipped(t *testing.T) {
 		Entity:    store.SyncEntitySession,
 		EntityKey: "\n",
 		Op:        store.SyncOpUpsert,
-		Payload:   `{"id":"","project":"engram","directory":"/remote"}`,
+		Payload:   `{"id":"","project":"yiz-brain","directory":"/remote"}`,
 	}); err != nil {
 		t.Fatalf("ApplyPulledMutation: %v", err)
 	}
-	scope := Scope{Store: s, Project: "engram"}
+	scope := Scope{Store: s, Project: "yiz-brain"}
 	report, err := NewRunner().RunOne(context.Background(), scope, CheckInvalidSessionIdentity)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
@@ -1118,20 +1118,20 @@ func TestRepairPlanReportsQuarantinedPulledSessionsAsSkipped(t *testing.T) {
 }
 
 // TestSyncMutationRequiredFieldsSeparatesQuarantinedEvidenceFromBlockingWork
-// exercises the cloud-enrolled case on purpose: `engram` is enrolled so the
+// exercises the cloud-enrolled case on purpose: `yiz-brain` is enrolled so the
 // check runs past the cloud-sync gate, proving quarantined rows are reported as
 // non-blocking evidence on the very path that still evaluates delivery faults.
 func TestSyncMutationRequiredFieldsSeparatesQuarantinedEvidenceFromBlockingWork(t *testing.T) {
 	s, cfg := newDiagnosticTestStoreWithConfig(t)
 	dataDir := cfg.DataDir
-	if err := s.EnrollProject("engram"); err != nil {
+	if err := s.EnrollProject("yiz-brain"); err != nil {
 		t.Fatalf("EnrollProject: %v", err)
 	}
-	seedDiagnosticPendingMutation(t, dataDir, "engram", store.SyncEntitySession, "poison", store.SyncOpUpsert, `{"id":"poison"}`)
+	seedDiagnosticPendingMutation(t, dataDir, "yiz-brain", store.SyncEntitySession, "poison", store.SyncOpUpsert, `{"id":"poison"}`)
 
 	runCheck := func(stage string) Report {
 		t.Helper()
-		report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckSyncMutationRequiredFields)
+		report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckSyncMutationRequiredFields)
 		if err != nil {
 			t.Fatalf("RunOne %s: %v", stage, err)
 		}
@@ -1142,7 +1142,7 @@ func TestSyncMutationRequiredFieldsSeparatesQuarantinedEvidenceFromBlockingWork(
 		t.Fatalf("expected blocked report before quarantine, got %+v", report)
 	}
 
-	quarantine, err := s.QuarantineIrreparableSyncMutations(store.DefaultSyncTargetKey, "engram", true)
+	quarantine, err := s.QuarantineIrreparableSyncMutations(store.DefaultSyncTargetKey, "yiz-brain", true)
 	if err != nil || len(quarantine.Actions) != 1 {
 		t.Fatalf("quarantine report=%+v err=%v", quarantine, err)
 	}
@@ -1173,7 +1173,7 @@ func TestSyncMutationRequiredFieldsSeparatesQuarantinedEvidenceFromBlockingWork(
 		t.Fatalf("quarantined evidence lost the disposition reason: %v", evidence)
 	}
 
-	seedDiagnosticPendingMutation(t, dataDir, "engram", store.SyncEntityObservation, "obs-missing", store.SyncOpUpsert, `{"sync_id":"obs-missing"}`)
+	seedDiagnosticPendingMutation(t, dataDir, "yiz-brain", store.SyncEntityObservation, "obs-missing", store.SyncOpUpsert, `{"sync_id":"obs-missing"}`)
 	report = runCheck("with new blocking work")
 	if report.Status != StatusBlocked {
 		t.Fatalf("quarantined evidence masked genuinely blocking work: %+v", report)
@@ -1200,14 +1200,14 @@ func TestSyncMutationRequiredFieldsSeparatesQuarantinedEvidenceFromBlockingWork(
 // with whether the operator opted into cloud sync.
 func TestSyncMutationRequiredFieldsReportsQuarantinedEvidenceWithoutCloudEnrollment(t *testing.T) {
 	s, cfg := newDiagnosticTestStoreWithConfig(t)
-	seedDiagnosticPendingMutation(t, cfg.DataDir, "engram", store.SyncEntitySession, "poison", store.SyncOpUpsert, `{"id":"poison"}`)
+	seedDiagnosticPendingMutation(t, cfg.DataDir, "yiz-brain", store.SyncEntitySession, "poison", store.SyncOpUpsert, `{"id":"poison"}`)
 
-	quarantine, err := s.QuarantineIrreparableSyncMutations(store.DefaultSyncTargetKey, "engram", true)
+	quarantine, err := s.QuarantineIrreparableSyncMutations(store.DefaultSyncTargetKey, "yiz-brain", true)
 	if err != nil || len(quarantine.Actions) != 1 {
 		t.Fatalf("quarantine report=%+v err=%v", quarantine, err)
 	}
 
-	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "engram"}, CheckSyncMutationRequiredFields)
+	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s, Project: "yiz-brain"}, CheckSyncMutationRequiredFields)
 	if err != nil {
 		t.Fatalf("RunOne: %v", err)
 	}
@@ -1230,7 +1230,7 @@ func TestSyncMutationRequiredFieldsReportsQuarantinedEvidenceWithoutCloudEnrollm
 	}
 	// The local-only gate must not answer a quarantined row with cloud
 	// enrollment guidance: there is nothing to enroll for.
-	if strings.Contains(check.Findings[0].SafeNextStep, "engram cloud enroll") {
+	if strings.Contains(check.Findings[0].SafeNextStep, "yiz-brain cloud enroll") {
 		t.Fatalf("local-only quarantine must not suggest cloud enrollment: %+v", check.Findings[0])
 	}
 }
@@ -1245,7 +1245,7 @@ func newDiagnosticTestStoreWithLegacyNullableSessions(t *testing.T, sessions ...
 		t.Fatalf("DefaultConfig: %v", err)
 	}
 	cfg.DataDir = t.TempDir()
-	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "engram.db"))
+	raw, err := sql.Open("sqlite", filepath.Join(cfg.DataDir, "yiz-brain.db"))
 	if err != nil {
 		t.Fatalf("open legacy database: %v", err)
 	}
@@ -1287,7 +1287,7 @@ func TestDoctorRunsEveryCheckOnLegacyNullProjectDatabase(t *testing.T) {
 	type legacySession struct{ id, project string }
 	s := newDiagnosticTestStoreWithLegacyNullableSessions(t,
 		legacySession{"null-session", "<NULL>"},
-		legacySession{"owned-session", "engram"},
+		legacySession{"owned-session", "yiz-brain"},
 	)
 
 	report, err := NewRunner().RunAll(context.Background(), Scope{Store: s})
@@ -1306,7 +1306,7 @@ func TestUnownedSessionProjectCheckReportsLegacyOwnershipGaps(t *testing.T) {
 	s := newDiagnosticTestStoreWithLegacyNullableSessions(t,
 		legacySession{"null-session", "<NULL>"},
 		legacySession{"blank-session", "  "},
-		legacySession{"owned-session", "engram"},
+		legacySession{"owned-session", "yiz-brain"},
 	)
 
 	report, err := NewRunner().RunOne(context.Background(), Scope{Store: s}, CheckUnownedSessionProject)
@@ -1353,7 +1353,7 @@ func TestUnownedSessionProjectCheckReportsLegacyOwnershipGaps(t *testing.T) {
 // A healthy database reports nothing, so the check cannot become permanent noise.
 func TestUnownedSessionProjectCheckIsOKWhenEverySessionIsOwned(t *testing.T) {
 	s := newDiagnosticTestStore(t)
-	if err := s.CreateSession("owned-session", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("owned-session", "yiz-brain", "/tmp"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 

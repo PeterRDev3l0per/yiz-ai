@@ -32,8 +32,8 @@ func TestServerIdentityVersion(t *testing.T) {
 			if !ok {
 				t.Fatalf("expected initialize result, got %#v", result.Result)
 			}
-			if got := initialized.ServerInfo; got.Name != "engram" || got.Version != tt.version {
-				t.Fatalf("serverInfo = %+v, want engram version %q", got, tt.version)
+			if got := initialized.ServerInfo; got.Name != "yiz-brain" || got.Version != tt.version {
+				t.Fatalf("serverInfo = %+v, want yiz-brain version %q", got, tt.version)
 			}
 		})
 	}

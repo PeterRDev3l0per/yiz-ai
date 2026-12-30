@@ -29,7 +29,7 @@ func TestRoutingCandidateObserveGitRoot(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("init: %v %s", err, out)
 	}
-	configDir := filepath.Join(repo, ".engram")
+	configDir := filepath.Join(repo, ".yiz-brain")
 	if err := os.MkdirAll(configDir, 0700); err != nil {
 		t.Fatal(err)
 	}

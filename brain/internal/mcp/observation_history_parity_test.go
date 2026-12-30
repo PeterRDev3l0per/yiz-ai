@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	httpserver "github.com/Gentleman-Programming/engram/v3/internal/server"
+	httpserver "github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
 	mcpserver "github.com/mark3labs/mcp-go/server"
 )
 
@@ -171,7 +171,7 @@ func TestObservationHistoryPublicMCPValidation(t *testing.T) {
 		if status != 200 {
 			t.Fatalf("stats: %d %#v", status, stats)
 		}
-		history, message := historyRPC(t, srv, map[string]any{"id": id, "project": "engram", "include_history": true})
+		history, message := historyRPC(t, srv, map[string]any{"id": id, "project": "yiz-brain", "include_history": true})
 		if message != "" {
 			t.Fatal(message)
 		}
@@ -202,7 +202,7 @@ func TestObservationHistoryPublicMCPValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			before := snapshot()
-			_, message := historyRPC(t, srv, map[string]any{"id": tc.id, "project": "engram", "include_history": true, "history_cursor": tc.cursor})
+			_, message := historyRPC(t, srv, map[string]any{"id": tc.id, "project": "yiz-brain", "include_history": true, "history_cursor": tc.cursor})
 			assertUnchanged(before)
 			if message != tc.message {
 				t.Fatalf("error = %q want %q", message, tc.message)
@@ -215,7 +215,7 @@ func TestObservationHistoryPublicMCPValidation(t *testing.T) {
 	}{
 		{json.Number("0e0"), 3}, {json.Number("3.0"), 2}, {json.Number("3e0"), 2}, {1, 0}, {json.Number("9223372036854774784"), 3},
 	} {
-		body, message := historyRPC(t, srv, map[string]any{"id": id, "project": "engram", "include_history": true, "history_cursor": tc.cursor})
+		body, message := historyRPC(t, srv, map[string]any{"id": id, "project": "yiz-brain", "include_history": true, "history_cursor": tc.cursor})
 		entries, ok := body["history"].([]any)
 		if message != "" || !ok || len(entries) != tc.wantLen || body["version_count"] != float64(3) {
 			t.Fatalf("numeric cursor %v: %q %#v", tc.cursor, message, body)
@@ -227,7 +227,7 @@ func TestObservationHistoryPublicMCPValidation(t *testing.T) {
 		}
 	}
 	for _, include := range []any{nil, false} {
-		args := map[string]any{"id": id, "project": "engram", "history_cursor": "invalid"}
+		args := map[string]any{"id": id, "project": "yiz-brain", "history_cursor": "invalid"}
 		if include != nil {
 			args["include_history"] = include
 		}

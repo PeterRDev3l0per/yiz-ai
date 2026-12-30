@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/identityfile"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/identityfile"
 )
 
 const (
@@ -52,11 +52,11 @@ func EnsureInstanceIDContext(ctx context.Context, dataDir string) (string, error
 		return "", err
 	}
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
-		return "", fmt.Errorf("engram: create data dir: %w", err)
+		return "", fmt.Errorf("yiz-brain: create data dir: %w", err)
 	}
 	unlock, err := acquireMigrationLockContext(ctx, filepath.Join(dataDir, ".instance-id.lock"))
 	if err != nil {
-		return "", fmt.Errorf("engram: acquire instance identity lock: %w", err)
+		return "", fmt.Errorf("yiz-brain: acquire instance identity lock: %w", err)
 	}
 	defer unlock()
 	return ensureInstanceIDLocked(ctx, dataDir)
@@ -76,34 +76,34 @@ func ensureInstanceIDLocked(ctx context.Context, dataDir string) (string, error)
 				return id, nil
 			}
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-				return "", fmt.Errorf("engram: remove incomplete instance identity: %w", err)
+				return "", fmt.Errorf("yiz-brain: remove incomplete instance identity: %w", err)
 			}
 		} else if !os.IsNotExist(err) {
-			return "", fmt.Errorf("engram: read instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: read instance identity: %w", err)
 		}
 		data := make([]byte, instanceIDSize)
 		if _, err := rand.Read(data); err != nil {
-			return "", fmt.Errorf("engram: generate instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: generate instance identity: %w", err)
 		}
 		id := hex.EncodeToString(data)
 		file, err := os.CreateTemp(dataDir, ".instance-id-")
 		if err != nil {
-			return "", fmt.Errorf("engram: create temporary instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: create temporary instance identity: %w", err)
 		}
 		temporaryPath := file.Name()
 		if _, err := file.WriteString(id + "\n"); err != nil {
 			_ = file.Close()
 			_ = os.Remove(temporaryPath)
-			return "", fmt.Errorf("engram: write instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: write instance identity: %w", err)
 		}
 		if err := file.Sync(); err != nil {
 			_ = file.Close()
 			_ = os.Remove(temporaryPath)
-			return "", fmt.Errorf("engram: sync instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: sync instance identity: %w", err)
 		}
 		if err := file.Close(); err != nil {
 			_ = os.Remove(temporaryPath)
-			return "", fmt.Errorf("engram: close instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: close instance identity: %w", err)
 		}
 		err = identityfile.Publish(temporaryPath, path)
 		_ = os.Remove(temporaryPath)
@@ -111,14 +111,14 @@ func ensureInstanceIDLocked(ctx context.Context, dataDir string) (string, error)
 			return id, nil
 		}
 		if !os.IsExist(err) {
-			return "", fmt.Errorf("engram: publish instance identity: %w", err)
+			return "", fmt.Errorf("yiz-brain: publish instance identity: %w", err)
 		}
 		if winner, readErr := readInstanceID(path); readErr == nil {
 			if winner != "" {
 				return winner, nil
 			}
 		} else if !os.IsNotExist(readErr) {
-			return "", fmt.Errorf("engram: read instance identity after publication race: %w", readErr)
+			return "", fmt.Errorf("yiz-brain: read instance identity after publication race: %w", readErr)
 		}
 		timer := time.NewTimer(5 * time.Millisecond)
 		select {
@@ -128,7 +128,7 @@ func ensureInstanceIDLocked(ctx context.Context, dataDir string) (string, error)
 		case <-timer.C:
 		}
 	}
-	return "", fmt.Errorf("engram: read instance identity: concurrent initialization did not complete")
+	return "", fmt.Errorf("yiz-brain: read instance identity: concurrent initialization did not complete")
 }
 
 func readInstanceID(path string) (string, error) {

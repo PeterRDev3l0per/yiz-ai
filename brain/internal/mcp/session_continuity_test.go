@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestSessionContinuityAcrossResumeAndDelayedClose(t *testing.T) {
@@ -18,7 +18,7 @@ func TestSessionContinuityAcrossResumeAndDelayedClose(t *testing.T) {
 	if err := hostbind.Publish(dataDir, os.Getpid(), root); err != nil {
 		t.Fatal(err)
 	}
-	if result := saveTitledWithoutSessionID(t, s, "engram", "continuity-before-resume"); result.IsError {
+	if result := saveTitledWithoutSessionID(t, s, "yiz-brain", "continuity-before-resume"); result.IsError {
 		t.Fatalf("save before resume failed: %q", callResultText(t, result))
 	}
 	if err := s.EndSession(root, "first root ended"); err != nil {
@@ -28,12 +28,12 @@ func TestSessionContinuityAcrossResumeAndDelayedClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	continuation, err := s.ResumeSessionWithOwnershipMode(root, "engram", directory, store.SessionOwnershipProjectOwned)
+	continuation, err := s.ResumeSessionWithOwnershipMode(root, "yiz-brain", directory, store.SessionOwnershipProjectOwned)
 	if err != nil {
 		t.Fatalf("resume root: %v", err)
 	}
 
-	if _, err := s.EndRuntimeSessionIfCurrent(root, "engram", directory, store.SessionOwnershipProjectOwned, "delayed close", root); !errors.Is(err, store.ErrRuntimeSessionEffectiveIDMismatch) {
+	if _, err := s.EndRuntimeSessionIfCurrent(root, "yiz-brain", directory, store.SessionOwnershipProjectOwned, "delayed close", root); !errors.Is(err, store.ErrRuntimeSessionEffectiveIDMismatch) {
 		t.Fatalf("delayed close error = %v, want ErrRuntimeSessionEffectiveIDMismatch", err)
 	}
 	rootAfterClose, err := s.GetSession(root)
@@ -52,10 +52,10 @@ func TestSessionContinuityAcrossResumeAndDelayedClose(t *testing.T) {
 		t.Fatalf("delayed close changed session history or liveness: root after end=%+v root after stale close=%+v continuation=%+v peer=%+v", rootAfterEnd, rootAfterClose, continued, peerAfterClose)
 	}
 
-	if result := saveTitledWithoutSessionID(t, s, "engram", "continuity-after-resume"); result.IsError {
+	if result := saveTitledWithoutSessionID(t, s, "yiz-brain", "continuity-after-resume"); result.IsError {
 		t.Fatalf("save after resume failed: %q", callResultText(t, result))
 	}
-	observations, err := s.RecentObservations("engram", "project", 10)
+	observations, err := s.RecentObservations("yiz-brain", "project", 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestSessionContinuityAcrossResumeAndDelayedClose(t *testing.T) {
 	if err := s.EndSession(continuation, "verified continuation ended"); err != nil {
 		t.Fatal(err)
 	}
-	activeBefore, err := s.ActiveRuntimeSessions("engram", directory)
+	activeBefore, err := s.ActiveRuntimeSessions("yiz-brain", directory)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,17 +91,17 @@ func TestSessionContinuityAcrossResumeAndDelayedClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result := saveWithoutSessionID(t, s, "engram"); !result.IsError {
+	if result := saveWithoutSessionID(t, s, "yiz-brain"); !result.IsError {
 		t.Fatalf("stale host binding unexpectedly succeeded: %q", callResultText(t, result))
 	}
-	if got := observationSessions(t, s, "engram"); len(got) != 2 {
+	if got := observationSessions(t, s, "yiz-brain"); len(got) != 2 {
 		t.Fatalf("rejected stale binding wrote an observation: %v", got)
 	}
 	statsAfter, err := s.Stats()
 	if err != nil {
 		t.Fatal(err)
 	}
-	activeAfter, err := s.ActiveRuntimeSessions("engram", directory)
+	activeAfter, err := s.ActiveRuntimeSessions("yiz-brain", directory)
 	if err != nil {
 		t.Fatal(err)
 	}

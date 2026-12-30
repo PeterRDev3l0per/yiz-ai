@@ -8,7 +8,7 @@ import (
 )
 
 func TestServerDefaultsToLoopbackTCP(t *testing.T) {
-	srv := New(nil, 7437)
+	srv := New(nil, 7447)
 	var network, address string
 	srv.listen = func(gotNetwork, gotAddress string) (net.Listener, error) {
 		network, address = gotNetwork, gotAddress
@@ -18,7 +18,7 @@ func TestServerDefaultsToLoopbackTCP(t *testing.T) {
 	if err := srv.Start(); err == nil || err.Error() != "serve stopped" {
 		t.Fatalf("Start() error = %v, want serve stopped", err)
 	}
-	if network != "tcp" || address != "127.0.0.1:7437" {
-		t.Fatalf("listener = %s %s, want tcp 127.0.0.1:7437", network, address)
+	if network != "tcp" || address != "127.0.0.1:7447" {
+		t.Fatalf("listener = %s %s, want tcp 127.0.0.1:7447", network, address)
 	}
 }

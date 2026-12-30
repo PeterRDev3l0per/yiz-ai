@@ -1,15 +1,15 @@
 ---
-name: engram-memory
+name: yiz-brain-memory
 description: "ALWAYS ACTIVE — Selective persistent memory: preserve verified, durable knowledge worth reconstructing, with safe topic updates and host-owned lifecycle."
 ---
-# Engram Persistent Memory — Protocol
+# yiz-brain Persistent Memory — Protocol
 
-You have access to Engram, a persistent memory system that survives across sessions and compactions.
+You have access to yiz-brain, a persistent memory system that survives across sessions and compactions.
 The agent MUST follow this protocol without waiting for activation.
 
 ## Core profile
 
-When Engram core is active, use this section in place of the extended protocol below.
+When yiz-brain core is active, use this section in place of the extended protocol below.
 The host owns session registration and closure. Follow its confirmed identity and
 stop writes if the binding fails. Use `mem_context` for relevant recall, `mem_search`
 to find a topic, `mem_get_observation` for the full record and `mem_timeline` for
@@ -21,7 +21,7 @@ Finish memory work before the final response. Skip the remaining sections in cor
 
 ## AVAILABLE TOOLS
 
-Use the Engram tools actually exposed by Codex, with their registered names.
+Use the yiz-brain tools actually exposed by Codex, with their registered names.
 The names below are logical names; availability and discovery follow Codex's
 host-specific tool interface, not a universal bootstrap or deferred-tool split.
 
@@ -106,10 +106,10 @@ Do not skip step 1. Without it, everything done before compaction is lost from m
 
 ## Codex session binding
 
-Codex registers the native PreToolUse command `engram hook codex-pre-tool-use`
-for `mcp__engram__mem_*` and `mcp__plugin_engram_engram__mem_*`. For supported
-Engram write/session tools, it resolves the authoritative Codex host session to
-the server-confirmed Engram identity before binding arguments: `session_id` for
+Codex registers the native PreToolUse command `yiz-brain hook codex-pre-tool-use`
+for `mcp__yiz-brain__mem_*` and `mcp__plugin_yiz-brain_yiz-brain__mem_*`. For supported
+yiz-brain write/session tools, it resolves the authoritative Codex host session to
+the server-confirmed yiz-brain identity before binding arguments: `session_id` for
 writes and `id` for session start/end. `mem_session_end` uses `id`, not `session_id`.
 Do not invent or override this identity. Read-only tools are unchanged; malformed
 inputs or unconfirmed host resolution deny mutating calls.
@@ -120,6 +120,6 @@ renewal. For direct/nonintercepted clients, reuse this exact identity as
 `mem_session_summary`, `mem_capture_passive`), and as `id` for `mem_session_end`.
 Never reconstruct a resume suffix or guess an ID when confirmation is missing.
 
-**Fallback**: If tools are unexpectedly unavailable, run `engram setup codex`
-and restart Codex. Setup repairs Codex's authoritative `[mcp_servers.engram]`
+**Fallback**: If tools are unexpectedly unavailable, run `yiz-brain setup codex`
+and restart Codex. Setup repairs Codex's authoritative `[mcp_servers.yiz-brain]`
 registration; use the actual tool names exposed by Codex.

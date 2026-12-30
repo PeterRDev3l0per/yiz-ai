@@ -128,7 +128,7 @@ func TestProcessStartIsStableForCurrentProcess(t *testing.T) {
 }
 
 func TestHostbindExitFixture(t *testing.T) {
-	if os.Getenv("ENGRAM_TEST_HOSTBIND_EXIT_FIXTURE") != "1" {
+	if os.Getenv("YIZ_BRAIN_TEST_HOSTBIND_EXIT_FIXTURE") != "1" {
 		return
 	}
 	if _, err := io.Copy(io.Discard, os.Stdin); err != nil {
@@ -141,7 +141,7 @@ func startHostbindExitFixture(t *testing.T) (*exec.Cmd, io.WriteCloser) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestHostbindExitFixture$")
-	cmd.Env = append(os.Environ(), "ENGRAM_TEST_HOSTBIND_EXIT_FIXTURE=1")
+	cmd.Env = append(os.Environ(), "YIZ_BRAIN_TEST_HOSTBIND_EXIT_FIXTURE=1")
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

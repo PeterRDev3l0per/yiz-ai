@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func strPtr(s string) *string { return &s }
@@ -141,7 +141,7 @@ func TestObservationToMarkdown(t *testing.T) {
 
 	t.Run("multi-segment topic_key — prefix uses last slash part", func(t *testing.T) {
 		topicKey := "architecture/obsidian-plugin/explore"
-		project := "engram"
+		project := "yiz-brain"
 		obs := store.Observation{
 			ID:        4,
 			Type:      "architecture",

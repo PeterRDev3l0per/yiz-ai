@@ -6,8 +6,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	engramsync "github.com/Gentleman-Programming/engram/v3/internal/sync"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
+	yizBrainsync "github.com/PeterRDev3l0per/yiz-ai/brain/internal/sync"
 )
 
 func TestLocalChunkRoundTripPreservesOpaqueSessions(t *testing.T) {
@@ -35,12 +35,12 @@ func TestLocalChunkRoundTripPreservesOpaqueSessions(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	transport := engramsync.NewFileTransport(t.TempDir())
-	exporter := engramsync.NewWithTransport(source, transport)
-	if _, err := exporter.ExportWithOptions("fixture", "opaque", engramsync.GitExportOptions{IncludePrompts: true}); err != nil {
+	transport := yizBrainsync.NewFileTransport(t.TempDir())
+	exporter := yizBrainsync.NewWithTransport(source, transport)
+	if _, err := exporter.ExportWithOptions("fixture", "opaque", yizBrainsync.GitExportOptions{IncludePrompts: true}); err != nil {
 		t.Fatal(err)
 	}
-	importer := engramsync.NewWithTransport(destination, transport)
+	importer := yizBrainsync.NewWithTransport(destination, transport)
 	for iteration := 0; iteration < 2; iteration++ {
 		if _, err := importer.Import(); err != nil {
 			t.Fatal(err)

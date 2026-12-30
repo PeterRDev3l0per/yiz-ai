@@ -90,13 +90,13 @@ func TestMigrateFTSRepairsTriggerGroupsIndependently(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newTestStore(t)
-			if err := s.CreateSession("fts-snapshot", "engram", "/tmp/engram"); err != nil {
+			if err := s.CreateSession("fts-snapshot", "yiz-brain", "/tmp/yiz-brain"); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.AddObservation(AddObservationParams{SessionID: "fts-snapshot", Type: "discovery", Title: "snapshot", Content: "snapshotobservationmarker", Project: "engram"}); err != nil {
+			if _, err := s.AddObservation(AddObservationParams{SessionID: "fts-snapshot", Type: "discovery", Title: "snapshot", Content: "snapshotobservationmarker", Project: "yiz-brain"}); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.AddPrompt(AddPromptParams{SessionID: "fts-snapshot", Content: "snapshotpromptmarker", Project: "engram"}); err != nil {
+			if _, err := s.AddPrompt(AddPromptParams{SessionID: "fts-snapshot", Content: "snapshotpromptmarker", Project: "yiz-brain"}); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := s.db.Exec(tc.change); err != nil {
@@ -118,8 +118,8 @@ func TestMigrateFTSRepairsTriggerGroupsIndependently(t *testing.T) {
 			if len(rebuilt) != 1 || rebuilt[0] != tc.table {
 				t.Fatalf("rebuilt %v, want only %s", rebuilt, tc.table)
 			}
-			assertSearchCount(t, s, "snapshotobservationmarker", SearchOptions{Project: "engram", Limit: 10}, 1)
-			if prompts, err := s.SearchPrompts("snapshotpromptmarker", "engram", 10); err != nil || len(prompts) != 1 {
+			assertSearchCount(t, s, "snapshotobservationmarker", SearchOptions{Project: "yiz-brain", Limit: 10}, 1)
+			if prompts, err := s.SearchPrompts("snapshotpromptmarker", "yiz-brain", 10); err != nil || len(prompts) != 1 {
 				t.Fatalf("prompt search after repair = %v, %v", prompts, err)
 			}
 			rebuilt = nil

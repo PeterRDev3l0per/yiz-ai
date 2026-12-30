@@ -8,10 +8,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
-const httpWriteTimingEnvironment = "ENGRAM_HTTP_WRITE_TIMING"
+const httpWriteTimingEnvironment = "YIZ_BRAIN_HTTP_WRITE_TIMING"
 
 var httpWriteTimingOutput io.Writer = os.Stderr
 
@@ -79,7 +79,7 @@ func (t *httpWriteTiming) finish(writer *timedResponseWriter) {
 		milliseconds(t.timings.Commit), milliseconds(writer.writeDuration), responseWrite,
 	}
 	if data, err := json.Marshal(record); err == nil {
-		_, _ = fmt.Fprintf(httpWriteTimingOutput, "engram: http_write_timing %s\n", data)
+		_, _ = fmt.Fprintf(httpWriteTimingOutput, "yiz-brain: http_write_timing %s\n", data)
 	}
 }
 

@@ -1,4 +1,4 @@
-// Package selftest runs isolated local checks included in the Engram binary.
+// Package selftest runs isolated local checks included in the yiz-brain binary.
 package selftest
 
 import (
@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 const (
@@ -29,7 +29,7 @@ type Options struct {
 	Quick bool
 }
 
-// Report is the stable top-level JSON shape emitted by `engram test --json`.
+// Report is the stable top-level JSON shape emitted by `yiz-brain test --json`.
 type Report struct {
 	SchemaVersion string     `json:"schema_version"`
 	Suite         string     `json:"suite"`
@@ -56,19 +56,19 @@ var (
 )
 
 // Run executes the selected local-only self-test suite. Every run owns a new
-// temporary directory and never reads the configured Engram data directory.
+// temporary directory and never reads the configured yiz-brain data directory.
 func Run(options Options) Report {
 	suite := normalizeSuite(options.Suite)
 	started := time.Now()
 	report := Report{
-		SchemaVersion: "engram-self-test/v1",
+		SchemaVersion: "yiz-brain-self-test/v1",
 		Suite:         suite,
 		Quick:         options.Quick,
 		Passed:        true,
 		Scenarios:     make([]Scenario, 0, 3),
 	}
 
-	root, err := newTempDir("", "engram-self-test-*")
+	root, err := newTempDir("", "yiz-brain-self-test-*")
 	if err != nil {
 		report.Passed = false
 		report.Scenarios = append(report.Scenarios, failedScenario("setup", suite, started, fmt.Errorf("create temporary directory: %w", err)))

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/setup"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	"github.com/Gentleman-Programming/engram/v3/internal/timeutil"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/setup"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/timeutil"
 	"github.com/charmbracelet/lipgloss"
 )
 
@@ -52,7 +52,7 @@ func renderLogo(version string) string {
 	b.WriteString("\n")
 
 	// Footer inside box
-	b.WriteString(taglineStyle.Render(" > engram " + version + " — An elephant never forgets"))
+	b.WriteString(taglineStyle.Render(" > yiz-brain " + version + " — An elephant never forgets"))
 
 	return frameStyle.Render(b.String()) + "\n"
 }
@@ -405,7 +405,7 @@ func (m Model) viewSessions() string {
 		b.WriteString("\n\n")
 		b.WriteString(detailContentStyle.Render(fmt.Sprintf("  Delete session %q from project %q?", m.SessionDeleteID, m.SessionDeleteProject)))
 		b.WriteString("\n")
-		b.WriteString(timestampStyle.Render("  Sessions with observations cannot be deleted; Engram will refuse unsafe deletes."))
+		b.WriteString(timestampStyle.Render("  Sessions with observations cannot be deleted; yiz-brain will refuse unsafe deletes."))
 		b.WriteString("\n\n")
 		b.WriteString(helpStyle.Render("  [y] Delete  [n] Cancel  [esc] Cancel"))
 		return b.String()
@@ -561,7 +561,7 @@ func (m Model) viewSetup() string {
 
 		b.WriteString(sectionHeadingStyle.Render("  Permissions Allowlist"))
 		b.WriteString("\n\n")
-		b.WriteString(detailContentStyle.Render("  Add engram tools to " + setup.ClaudeCodeSettingsPath() + " allowlist?"))
+		b.WriteString(detailContentStyle.Render("  Add yiz-brain tools to " + setup.ClaudeCodeSettingsPath() + " allowlist?"))
 		b.WriteString("\n")
 		b.WriteString(timestampStyle.Render("  This prevents Claude Code from asking permission on every tool call."))
 		b.WriteString("\n\n")
@@ -595,7 +595,7 @@ func (m Model) viewSetup() string {
 				b.WriteString("\n")
 				b.WriteString(detailContentStyle.Render("2. Plugin is auto-loaded from ~/.config/opencode/plugins/"))
 				b.WriteString("\n")
-				b.WriteString(detailContentStyle.Render("3. Make sure 'engram' is in your MCP config (opencode.json)"))
+				b.WriteString(detailContentStyle.Render("3. Make sure 'yiz-brain' is in your MCP config (opencode.json)"))
 				b.WriteString("\n")
 			case "claude-code":
 				b.WriteString(sectionHeadingStyle.Render("  Next Steps"))
@@ -603,7 +603,7 @@ func (m Model) viewSetup() string {
 				if m.SetupAllowlistApplied {
 					b.WriteString(fmt.Sprintf("  %s %s\n",
 						lipgloss.NewStyle().Bold(true).Foreground(colorGreen).Render("✓"),
-						detailContentStyle.Render("Engram tools added to allowlist")))
+						detailContentStyle.Render("yiz-brain tools added to allowlist")))
 				} else if m.SetupAllowlistError != "" {
 					b.WriteString(fmt.Sprintf("  %s %s\n",
 						lipgloss.NewStyle().Bold(true).Foreground(colorRed).Render("✗"),

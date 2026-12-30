@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -16,16 +16,16 @@ func TestSaveProjectWarningMembership(t *testing.T) {
 			dir := t.TempDir()
 			t.Chdir(dir)
 			s := newMCPTestStore(t)
-			for _, project := range []string{"engram", "engam"} {
+			for _, project := range []string{"widget", "widgt"} {
 				if err := s.CreateSession(project, project, dir); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if _, err := s.AddObservation(store.AddObservationParams{SessionID: "engram", Project: "engram", Type: "decision", Title: "nearby project", Content: "synthetic nearby project"}); err != nil {
+			if _, err := s.AddObservation(store.AddObservationParams{SessionID: "widget", Project: "widget", Type: "decision", Title: "nearby project", Content: "synthetic nearby project"}); err != nil {
 				t.Fatal(err)
 			}
 			if kind == "live" || kind == "deleted-only" || kind == "probe-error" {
-				id, err := s.AddObservation(store.AddObservationParams{SessionID: "engam", Project: "engam", Type: "decision", Title: "target project", Content: "synthetic target"})
+				id, err := s.AddObservation(store.AddObservationParams{SessionID: "widgt", Project: "widgt", Type: "decision", Title: "target project", Content: "synthetic target"})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -36,17 +36,17 @@ func TestSaveProjectWarningMembership(t *testing.T) {
 				}
 			}
 			if kind == "prompt-only" {
-				if _, err := s.DB().Exec(`INSERT INTO user_prompts(session_id,project,content) VALUES('engam','engam','synthetic prompt')`); err != nil {
+				if _, err := s.DB().Exec(`INSERT INTO user_prompts(session_id,project,content) VALUES('widgt','widgt','synthetic prompt')`); err != nil {
 					t.Fatal(err)
 				}
 			}
 			if kind == "enrolled-only" {
-				if err := s.EnrollProject("engam"); err != nil {
+				if err := s.EnrollProject("widgt"); err != nil {
 					t.Fatal(err)
 				}
 			}
 			if kind == "legacy-case" {
-				if _, err := s.DB().Exec(`INSERT INTO observations(session_id,project,type,title,content) VALUES('engam','Engam','decision','legacy','synthetic legacy')`); err != nil {
+				if _, err := s.DB().Exec(`INSERT INTO observations(session_id,project,type,title,content) VALUES('widgt','Widgt','decision','legacy','synthetic legacy')`); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -66,8 +66,8 @@ func TestSaveProjectWarningMembership(t *testing.T) {
 				return original(st)
 			}
 			t.Cleanup(func() { listSaveProjectNames, hasSaveProjectObservations = original, originalProbe })
-			h := handleSave(s, MCPConfig{DefaultProject: "engam"}, NewSessionActivity(0))
-			res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "membership save", "content": "synthetic saved content", "session_id": "engam", "capture_prompt": false}}})
+			h := handleSave(s, MCPConfig{DefaultProject: "widgt"}, NewSessionActivity(0))
+			res, err := h(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"title": "membership save", "content": "synthetic saved content", "session_id": "widgt", "capture_prompt": false}}})
 			if err != nil || res == nil || res.IsError {
 				t.Fatalf("save err=%v result=%+v", err, res)
 			}
@@ -82,7 +82,7 @@ func TestSaveProjectWarningMembership(t *testing.T) {
 			if got := strings.Contains(callResultText(t, res), "Similar project found"); got != wantWarning {
 				t.Errorf("warning=%t want%t: %s", got, wantWarning, callResultText(t, res))
 			}
-			observations, err := s.RecentObservations("engam", "project", 10)
+			observations, err := s.RecentObservations("widgt", "project", 10)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -90,7 +90,7 @@ func TestSaveProjectWarningMembership(t *testing.T) {
 			for _, obs := range observations {
 				if obs.Title == "membership save" {
 					found = true
-					if obs.Project == nil || *obs.Project != "engam" || obs.SessionID != "engam" {
+					if obs.Project == nil || *obs.Project != "widgt" || obs.SessionID != "widgt" {
 						t.Errorf("save attribution changed: %+v", obs)
 					}
 				}

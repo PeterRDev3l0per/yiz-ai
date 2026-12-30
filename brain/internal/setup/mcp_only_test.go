@@ -14,7 +14,7 @@ import (
 )
 
 func TestMCPOnlyFileRegistrations(t *testing.T) {
-	command := filepath.Join(t.TempDir(), "directory with spaces", "engram.exe")
+	command := filepath.Join(t.TempDir(), "directory with spaces", "yiz-brain.exe")
 	quoted, _ := json.Marshal(command)
 	local := func(profile string) string {
 		return `{"type":"local","enabled":true,"command":[` + string(quoted) + `,"mcp","--tools=` + profile + `"]}`
@@ -24,8 +24,8 @@ func TestMCPOnlyFileRegistrations(t *testing.T) {
 		ensure                                                              func(string, string) (string, error)
 		unrelated, agent, custom, malformed, conflict, disabled, disabledV2 string
 	}{
-		{"codex", ensureCodexMCPOnly, "\ufeff# keep\nmodel_instructions_file = 'keep.md'\n", formatCodexEngramBlock(command, "--tools=agent"), formatCodexEngramBlock(command, "--tools=mem_save,mem_search"), "bad = bare\n", "[mcp_servers.engram]\nurl = 'https://example.test'\n", formatCodexEngramBlock(command, "--tools=agent") + "\nenabled = false\n", ""},
-		{"opencode", ensureOpenCodeMCPOnly, "\ufeff{\n// keep this comment\n\"mcp\":{\"servers\":{\"other\":{\"type\":\"remote\"}}},\n\"plugin\":[\"keep\"]\n}", "{\"mcp\":{\"engram\":" + local("agent") + "}}", "{\"mcp\":{\"servers\":{\"engram\":" + local("mem_save,mem_search") + "}}}", "{\"mcp\":{", "{\"mcp\":{\"engram\":{\"type\":\"remote\"}}}", "{\"mcp\":{\"engram\":" + strings.Replace(local("agent"), "true", "false", 1) + "}}", "{\"mcp\":{\"servers\":{\"engram\":{\"type\":\"local\",\"command\":[" + string(quoted) + ",\"mcp\",\"--tools=core\"],\"disabled\":true}}}}"},
+		{"codex", ensureCodexMCPOnly, "\ufeff# keep\nmodel_instructions_file = 'keep.md'\n", formatCodexYizBrainBlock(command, "--tools=agent"), formatCodexYizBrainBlock(command, "--tools=mem_save,mem_search"), "bad = bare\n", "[mcp_servers.yiz-brain]\nurl = 'https://example.test'\n", formatCodexYizBrainBlock(command, "--tools=agent") + "\nenabled = false\n", ""},
+		{"opencode", ensureOpenCodeMCPOnly, "\ufeff{\n// keep this comment\n\"mcp\":{\"servers\":{\"other\":{\"type\":\"remote\"}}},\n\"plugin\":[\"keep\"]\n}", "{\"mcp\":{\"yiz-brain\":" + local("agent") + "}}", "{\"mcp\":{\"servers\":{\"yiz-brain\":" + local("mem_save,mem_search") + "}}}", "{\"mcp\":{", "{\"mcp\":{\"yiz-brain\":{\"type\":\"remote\"}}}", "{\"mcp\":{\"yiz-brain\":" + strings.Replace(local("agent"), "true", "false", 1) + "}}", "{\"mcp\":{\"servers\":{\"yiz-brain\":{\"type\":\"local\",\"command\":[" + string(quoted) + ",\"mcp\",\"--tools=core\"],\"disabled\":true}}}}"},
 	} {
 		for _, tc := range []struct {
 			name, input, want string
@@ -83,7 +83,7 @@ func TestMCPOnlyFileRegistrations(t *testing.T) {
 }
 
 func TestCodexMCPOnlyIgnoresNestedMCPServersAssignments(t *testing.T) {
-	command := filepath.Join(t.TempDir(), "engram")
+	command := filepath.Join(t.TempDir(), "yiz-brain")
 	for name, nestedValue := range map[string]string{
 		"scalar":       `"KEEP"`,
 		"inline table": `{ other = "KEEP" }`,
@@ -95,7 +95,7 @@ func TestCodexMCPOnlyIgnoresNestedMCPServersAssignments(t *testing.T) {
 				t.Fatal(err)
 			}
 			if _, err := ensureCodexMCPOnly(path, command); err != nil {
-				t.Fatalf("register root Engram entry: %v", err)
+				t.Fatalf("register root yiz-brain entry: %v", err)
 			}
 			data, err := os.ReadFile(path)
 			if err != nil {
@@ -107,7 +107,7 @@ func TestCodexMCPOnlyIgnoresNestedMCPServersAssignments(t *testing.T) {
 			if err := toml.Unmarshal(data, &config); err != nil {
 				t.Fatalf("updated TOML is invalid: %v\n%s", err, data)
 			}
-			if config.Servers["engram"]["command"] != command || config.Servers["other"]["command"] != "other" {
+			if config.Servers["yiz-brain"]["command"] != command || config.Servers["other"]["command"] != "other" {
 				t.Fatalf("root or unrelated MCP entry missing: %#v", config.Servers)
 			}
 		})
@@ -139,7 +139,7 @@ func TestMCPOnlyRejectsSymlinkConfig(t *testing.T) {
 	if err := os.Symlink(target, link); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	if _, err := ensureCodexMCPOnly(link, filepath.Join(dir, "engram")); err == nil || !strings.Contains(err.Error(), "symlink") {
+	if _, err := ensureCodexMCPOnly(link, filepath.Join(dir, "yiz-brain")); err == nil || !strings.Contains(err.Error(), "symlink") {
 		t.Fatalf("expected symlink refusal, got %v", err)
 	}
 	got, err := os.ReadFile(target)
@@ -153,7 +153,7 @@ func TestMCPOnlyRejectsSymlinkConfig(t *testing.T) {
 }
 
 func TestRetainedMCPCodexInlineTable(t *testing.T) {
-	command := filepath.Join(t.TempDir(), "engram")
+	command := filepath.Join(t.TempDir(), "yiz-brain")
 	path := filepath.Join(t.TempDir(), "config.toml")
 	original := `mcp_servers = { other = { command = "other", args = [] } }` + "\nmodel = \"keep\"\n"
 	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
@@ -176,27 +176,27 @@ func TestRetainedMCPCodexInlineTable(t *testing.T) {
 	if config.Model != "keep" || config.Servers["other"]["command"] != "other" {
 		t.Fatalf("unrelated Codex config changed: %#v", config)
 	}
-	fields := config.Servers["engram"]
+	fields := config.Servers["yiz-brain"]
 	if fields["command"] != command {
-		t.Fatalf("Engram command = %#v, want %q", fields["command"], command)
+		t.Fatalf("yiz-brain command = %#v, want %q", fields["command"], command)
 	}
 	args, err := stringMCPArgs(fields["args"])
 	if err != nil || !slices.Equal(args, []string{"mcp", coreMCPFlag}) {
-		t.Fatalf("Engram args = %#v, %v", args, err)
+		t.Fatalf("yiz-brain args = %#v, %v", args, err)
 	}
 }
 
 func TestRetainedMCPRejectsUnknownTool(t *testing.T) {
 	for _, selection := range []string{"cor", "mem_save,mem_serach", "core,missing_tool", "standalone defaults"} {
 		t.Run(selection, func(t *testing.T) {
-			if message, err := retainedMCP("engram", "engram", []string{"mcp", "--tools=" + selection}); err == nil || !strings.Contains(err.Error(), "unknown") || message != "" {
+			if message, err := retainedMCP("yiz-brain", "yiz-brain", []string{"mcp", "--tools=" + selection}); err == nil || !strings.Contains(err.Error(), "unknown") || message != "" {
 				t.Fatalf("retained unknown selection: message=%q err=%v", message, err)
 			}
 		})
 	}
 	for _, selection := range []string{"all", "core", "agent", "admin", "mem_save,mem_search"} {
 		t.Run("valid/"+selection, func(t *testing.T) {
-			if message, err := retainedMCP("engram", "engram", []string{"mcp", "--tools=" + selection}); err != nil || !strings.Contains(message, selection) {
+			if message, err := retainedMCP("yiz-brain", "yiz-brain", []string{"mcp", "--tools=" + selection}); err != nil || !strings.Contains(message, selection) {
 				t.Fatalf("retained valid selection: message=%q err=%v", message, err)
 			}
 		})
@@ -207,7 +207,7 @@ func TestRetainedMCPRejectsUnknownTool(t *testing.T) {
 		"whitespace":     {"mcp", "--tools= "},
 	} {
 		t.Run("defaults/"+name, func(t *testing.T) {
-			if message, err := retainedMCP("engram", "engram", args); err != nil || !strings.Contains(message, "standalone defaults") {
+			if message, err := retainedMCP("yiz-brain", "yiz-brain", args); err != nil || !strings.Contains(message, "standalone defaults") {
 				t.Fatalf("retained defaults: message=%q err=%v", message, err)
 			}
 		})
@@ -226,7 +226,7 @@ func TestMCPOnlyFailedWritePreservesExistingConfig(t *testing.T) {
 		_, _ = file.Write(data[:len(data)/2])
 		return 0, fmt.Errorf("disk full")
 	}
-	if _, err := ensureCodexMCPOnly(path, filepath.Join(t.TempDir(), "engram")); err == nil {
+	if _, err := ensureCodexMCPOnly(path, filepath.Join(t.TempDir(), "yiz-brain")); err == nil {
 		t.Fatal("expected staged write failure")
 	}
 	after, err := os.ReadFile(path)
@@ -246,14 +246,14 @@ func TestClaudeMCPOnlyRegistration(t *testing.T) {
 			home := useTestHome(t)
 			t.Setenv("CLAUDE_CONFIG_DIR", "")
 			path := filepath.Join(home, ".claude.json")
-			command := filepath.Join(home, "bin with spaces", "engram.exe")
+			command := filepath.Join(home, "bin with spaces", "yiz-brain.exe")
 			osExecutable = func() (string, error) { return command, nil }
 			lookPathFn = func(string) (string, error) { return "claude", nil }
 			entry := func(flag string) string {
 				return fmt.Sprintf(`{"type":"stdio","command":%q,"args":["mcp",%q]}`, command, flag)
 			}
 			config := func(server string) string {
-				return `{"preserve":true,"mcpServers":{"other":{"type":"sse","url":"https://example.test"},"engram":` + server + `}}`
+				return `{"preserve":true,"mcpServers":{"other":{"type":"sse","url":"https://example.test"},"yiz-brain":` + server + `}}`
 			}
 			cases := map[string]string{
 				"unrelated": `{"preserve":true,"mcpServers":{"other":{"type":"sse","url":"https://example.test"}}}`,
@@ -261,7 +261,7 @@ func TestClaudeMCPOnlyRegistration(t *testing.T) {
 				"malformed": `{"mcpServers":`, "duplicate": `{"mcpServers":{},"mcpServers":{}}`,
 				"remote":       config(`{"type":"sse","url":"https://example.test"}`),
 				"unrecognized": config(`{"command":"unknown","args":["mcp","--tools=core"]}`),
-				"disabled":     strings.Replace(config(entry("--tools=agent")), `"preserve":true`, `"disabledMcpServers":["engram"]`, 1),
+				"disabled":     strings.Replace(config(entry("--tools=agent")), `"preserve":true`, `"disabledMcpServers":["yiz-brain"]`, 1),
 			}
 			original := cases[name]
 			if original != "" {
@@ -272,7 +272,7 @@ func TestClaudeMCPOnlyRegistration(t *testing.T) {
 			calls := 0
 			runner := func(bin string, args ...string) ([]byte, error) {
 				calls++
-				if bin != "claude" || !slices.Equal(args, []string{"mcp", "add", "--transport", "stdio", "--scope", "user", "engram", "--", command, "mcp", "--tools=core"}) {
+				if bin != "claude" || !slices.Equal(args, []string{"mcp", "add", "--transport", "stdio", "--scope", "user", "yiz-brain", "--", command, "mcp", "--tools=core"}) {
 					t.Fatalf("unexpected command: %s %v", bin, args)
 				}
 				if name == "unverified add" {

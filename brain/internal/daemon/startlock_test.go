@@ -12,12 +12,12 @@ import (
 )
 
 // TestMain doubles as the lock-holder child for the interprocess test: with
-// ENGRAM_DAEMON_STARTLOCK_CHILD=1 the test binary acquires the start lock on
-// the data dir from ENGRAM_DATA_DIR, announces itself on stdout, and holds
+// YIZ_BRAIN_DAEMON_STARTLOCK_CHILD=1 the test binary acquires the start lock on
+// the data dir from YIZ_BRAIN_DATA_DIR, announces itself on stdout, and holds
 // the lock until the parent kills it.
 func TestMain(m *testing.M) {
-	if os.Getenv("ENGRAM_DAEMON_STARTLOCK_CHILD") == "1" {
-		if _, err := AcquireStartLock(os.Getenv("ENGRAM_DATA_DIR"), 0); err != nil {
+	if os.Getenv("YIZ_BRAIN_DAEMON_STARTLOCK_CHILD") == "1" {
+		if _, err := AcquireStartLock(os.Getenv("YIZ_BRAIN_DATA_DIR"), 0); err != nil {
 			os.Exit(3)
 		}
 		fmt.Println("locked")
@@ -68,7 +68,7 @@ func TestStartLockInterprocessHold(t *testing.T) {
 		t.Fatalf("locate test binary: %v", err)
 	}
 	child := exec.Command(executable)
-	child.Env = append(os.Environ(), "ENGRAM_DAEMON_STARTLOCK_CHILD=1", "ENGRAM_DATA_DIR="+dataDir)
+	child.Env = append(os.Environ(), "YIZ_BRAIN_DAEMON_STARTLOCK_CHILD=1", "YIZ_BRAIN_DATA_DIR="+dataDir)
 	stdout, err := child.StdoutPipe()
 	if err != nil {
 		t.Fatalf("pipe child stdout: %v", err)

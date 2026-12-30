@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -43,7 +43,7 @@ func TestHandleSave_CandidatePersistenceFailure(t *testing.T) {
 				return envelope
 			}
 			first := save("Redis cache policy", "Use Redis caching for application reads")
-			db, err := sql.Open("sqlite", filepath.Join(dir, "engram.db"))
+			db, err := sql.Open("sqlite", filepath.Join(dir, "yiz-brain.db"))
 			if err != nil {
 				t.Fatal(err)
 			}

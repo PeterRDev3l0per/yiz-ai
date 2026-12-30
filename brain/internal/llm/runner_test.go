@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/llm"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/llm"
 )
 
 // fakeRunner is a compile-time check that a concrete struct satisfying

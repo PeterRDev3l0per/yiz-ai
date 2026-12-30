@@ -12,7 +12,7 @@ import (
 func init() {
 	// Register once before any store connections open. Both SQL and Go use
 	// the same deterministic rule; there is no per-store/global mutable state.
-	if err := sqlite.RegisterDeterministicScalarFunction("engram_save_candidate_relevant", 4,
+	if err := sqlite.RegisterDeterministicScalarFunction("yiz_brain_save_candidate_relevant", 4,
 		func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 			encodedTerms, _ := args[0].(string)
 			sourceTopic, _ := args[1].(string)

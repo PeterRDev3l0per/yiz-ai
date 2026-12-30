@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -14,9 +14,9 @@ func TestHandleUpdateOwnerAssertionIndependentOfProcessProject(t *testing.T) {
 	for _, processProject := range []string{"", "owner-project", "other-project", "unknown", "../invalid"} {
 		t.Run(processProject, func(t *testing.T) {
 			t.Chdir(t.TempDir())
-			t.Setenv("ENGRAM_PROJECT", "")
+			t.Setenv("YIZ_BRAIN_PROJECT", "")
 			if processProject == "" {
-				t.Setenv("ENGRAM_PROJECT", "unrelated-env-project")
+				t.Setenv("YIZ_BRAIN_PROJECT", "unrelated-env-project")
 			}
 			s := newMCPTestStore(t)
 			if err := s.CreateSession("owner-session", "owner-project", ""); err != nil {

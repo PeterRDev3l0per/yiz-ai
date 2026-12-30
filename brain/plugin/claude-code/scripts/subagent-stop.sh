@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Engram — SubagentStop/SubagentHandback capture hook for Claude Code (async)
+# yiz-brain — SubagentStop/SubagentHandback capture hook for Claude Code (async)
 #
 # Thin hook: reads the subagent output from stdin, POSTs it to
 # the passive capture endpoint. All extraction logic lives in the
@@ -30,7 +30,7 @@ BODY=$(printf '%s' "$INPUT" | jq -c --arg project "$PROJECT" '
 
 # Fire and forget — server handles extraction, dedup, and storage
 # Stream the JSON bytes: native Windows curl may transcode non-ASCII argv.
-printf '%s' "$BODY" | engram_curl -sf "${ENGRAM_URL}/observations/passive" \
+printf '%s' "$BODY" | yiz_brain_curl -sf "${YIZ_BRAIN_URL}/observations/passive" \
   -X POST \
   -H "Content-Type: application/json" \
   --data-binary @- \

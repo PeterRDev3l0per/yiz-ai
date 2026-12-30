@@ -50,7 +50,7 @@ func buildSearchBenchCorpus() {
 		searchBenchErr = err
 		return
 	}
-	searchBenchDir, err = os.MkdirTemp("", "engram-search-bench-")
+	searchBenchDir, err = os.MkdirTemp("", "yiz-brain-search-bench-")
 	if err != nil {
 		searchBenchErr = err
 		return

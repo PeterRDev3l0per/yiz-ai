@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
 func TestMemSave_AmbiguousRecoveryIgnoresExcludedGitSiblings(t *testing.T) {
 	parent := t.TempDir()
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	const wanted = "node_modules"
 	for _, name := range []string{"active-repo", " " + wanted, wanted} {
 		// Child discovery and recovery both identify repositories by this marker.

@@ -2,7 +2,7 @@
   "base": "c6ba9e3c0e98ffa0d5591481d8670a575e7b70b0",
   "historical_tag": "v3.1.0",
   "historical_commit": "e5c2277f856a5ee8739f297a006cabf6432ba77d",
-  "historical_tag_verified_against": "https://github.com/Gentleman-Programming/engram.git refs/tags/v3.1.0",
+  "historical_tag_verified_against": "https://github.com/PeterRDev3l0per/yiz-ai.git refs/tags/v3.1.0",
   "source_hash_format": "SHA256 of raw files in unchanged Windows Git worktree; checkout line endings may differ from Git blobs",
   "store_go_sha256": "1964aec23aac478896e7621acb925ef939025b8cc8d690116767b5bdff271b75",
   "go_mod_sha256": "7ac194ec9dd670cfd89fd8875d9dc42e630d11032082edeb50b78de25f86a076",

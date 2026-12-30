@@ -64,8 +64,8 @@ func TestListOrphanedObservationSessionEvidenceGroupsScopesAndExcludesBlankIDs(t
 // placeholder set survives.
 func TestRestoreOrphanedObservationSessionsRollsBackOnFailure(t *testing.T) {
 	s := newTestStore(t)
-	seedOrphanedObservationSession(t, s, "obs-a", "missing-a", "engram", nil)
-	seedOrphanedObservationSession(t, s, "obs-b", "missing-b", "engram", nil)
+	seedOrphanedObservationSession(t, s, "obs-a", "missing-a", "yiz-brain", nil)
+	seedOrphanedObservationSession(t, s, "obs-b", "missing-b", "yiz-brain", nil)
 	original := s.hooks.exec
 	calls := 0
 	wantErr := errors.New("insert failed")
@@ -77,7 +77,7 @@ func TestRestoreOrphanedObservationSessionsRollsBackOnFailure(t *testing.T) {
 		return db.Exec(query, args...)
 	}
 	t.Cleanup(func() { s.hooks.exec = original })
-	_, err := s.RestoreOrphanedObservationSessions([]OrphanedSessionPlaceholder{{SessionID: "missing-a", Project: "engram", StartedAt: "2026-01-01 00:00:00"}, {SessionID: "missing-b", Project: "engram", StartedAt: "2026-01-01 00:00:00"}})
+	_, err := s.RestoreOrphanedObservationSessions([]OrphanedSessionPlaceholder{{SessionID: "missing-a", Project: "yiz-brain", StartedAt: "2026-01-01 00:00:00"}, {SessionID: "missing-b", Project: "yiz-brain", StartedAt: "2026-01-01 00:00:00"}})
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("error=%v, want %v", err, wantErr)
 	}
@@ -169,13 +169,13 @@ func TestRestoreOrphanedObservationSessionsTreatsMatchingExistingSessionAsNoop(t
 // evidence query.
 func TestRestoreOrphanedObservationSessionsRecomputesStaleMetadata(t *testing.T) {
 	s := newTestStore(t)
-	seedOrphanedObservationSession(t, s, "obs-stale-active", "missing-stale", "engram", nil)
-	seedOrphanedObservationSession(t, s, "obs-stale-deleted", "missing-stale", "engram", "2026-01-15 00:00:00")
+	seedOrphanedObservationSession(t, s, "obs-stale-active", "missing-stale", "yiz-brain", nil)
+	seedOrphanedObservationSession(t, s, "obs-stale-deleted", "missing-stale", "yiz-brain", "2026-01-15 00:00:00")
 	if _, err := s.DB().Exec(`UPDATE observations SET created_at = CASE sync_id WHEN 'obs-stale-active' THEN '2026-01-20 00:00:00' WHEN 'obs-stale-deleted' THEN '2026-01-10 00:00:00' ELSE created_at END`); err != nil {
 		t.Fatalf("set deterministic orphan timestamps: %v", err)
 	}
 
-	applied, err := s.RestoreOrphanedObservationSessions([]OrphanedSessionPlaceholder{{SessionID: "missing-stale", Project: "engram", ObservationCount: 99, StartedAt: "2099-01-01 00:00:00"}})
+	applied, err := s.RestoreOrphanedObservationSessions([]OrphanedSessionPlaceholder{{SessionID: "missing-stale", Project: "yiz-brain", ObservationCount: 99, StartedAt: "2099-01-01 00:00:00"}})
 	if err != nil {
 		t.Fatalf("RestoreOrphanedObservationSessions: %v", err)
 	}
@@ -207,12 +207,12 @@ func TestRestoreOrphanedObservationSessionsRecomputesStaleMetadata(t *testing.T)
 // created_at value, persisting no placeholder with fabricated metadata.
 func TestRestoreOrphanedObservationSessionsRejectsMissingObservationTimestamp(t *testing.T) {
 	s := newTestStore(t)
-	seedOrphanedObservationSession(t, s, "obs-no-time", "missing-no-time", "engram", nil)
+	seedOrphanedObservationSession(t, s, "obs-no-time", "missing-no-time", "yiz-brain", nil)
 	if _, err := s.DB().Exec(`UPDATE observations SET created_at = '   ' WHERE sync_id = 'obs-no-time'`); err != nil {
 		t.Fatalf("blank created_at: %v", err)
 	}
 
-	_, err := s.RestoreOrphanedObservationSessions([]OrphanedSessionPlaceholder{{SessionID: "missing-no-time", Project: "engram", StartedAt: "2026-01-01 00:00:00"}})
+	_, err := s.RestoreOrphanedObservationSessions([]OrphanedSessionPlaceholder{{SessionID: "missing-no-time", Project: "yiz-brain", StartedAt: "2026-01-01 00:00:00"}})
 	if err == nil || !strings.Contains(err.Error(), "first observation timestamp") {
 		t.Fatalf("error=%v, want first-observation-timestamp failure", err)
 	}
@@ -322,7 +322,7 @@ func TestEstimateSessionProjectReclassificationDoesNotMutate(t *testing.T) {
 	s := newTestStore(t)
 	seedRepairRows(t, s, "repair-s1", "sias-app")
 
-	counts, err := s.EstimateSessionProjectReclassification([]SessionProjectReclassification{{SessionID: "repair-s1", FromProject: "sias-app", ToProject: "engram"}})
+	counts, err := s.EstimateSessionProjectReclassification([]SessionProjectReclassification{{SessionID: "repair-s1", FromProject: "sias-app", ToProject: "yiz-brain"}})
 	if err != nil {
 		t.Fatalf("EstimateSessionProjectReclassification: %v", err)
 	}
@@ -339,7 +339,7 @@ func TestSessionProjectReclassificationCountsAndPreservesSoftDeletedObservations
 		t.Fatalf("soft-delete observation: %v", err)
 	}
 	beforeDeletedAt := scalarString(t, s, `SELECT deleted_at FROM observations WHERE session_id = ?`, "repair-soft-deleted")
-	actions := []SessionProjectReclassification{{SessionID: "repair-soft-deleted", FromProject: "sias-app", ToProject: "engram"}}
+	actions := []SessionProjectReclassification{{SessionID: "repair-soft-deleted", FromProject: "sias-app", ToProject: "yiz-brain"}}
 
 	estimate, err := s.EstimateSessionProjectReclassification(actions)
 	if err != nil {
@@ -356,7 +356,7 @@ func TestSessionProjectReclassificationCountsAndPreservesSoftDeletedObservations
 	if result.Counts != estimate {
 		t.Fatalf("apply counts=%+v, want estimate=%+v", result.Counts, estimate)
 	}
-	assertRepairProjects(t, s, "repair-soft-deleted", "engram", "engram", "engram")
+	assertRepairProjects(t, s, "repair-soft-deleted", "yiz-brain", "yiz-brain", "yiz-brain")
 	if got := scalarString(t, s, `SELECT deleted_at FROM observations WHERE session_id = ?`, "repair-soft-deleted"); got != beforeDeletedAt {
 		t.Fatalf("deleted_at=%q, want %q", got, beforeDeletedAt)
 	}
@@ -371,7 +371,7 @@ func TestApplySessionProjectReclassificationBacksUpAndUpdatesAllowedTables(t *te
 	beforeObservationCount := scalarInt(t, s, `SELECT count(*) FROM observations`)
 	beforePromptCount := scalarInt(t, s, `SELECT count(*) FROM user_prompts`)
 
-	result, err := s.ApplySessionProjectReclassification([]SessionProjectReclassification{{SessionID: "repair-s1", FromProject: "sias-app", ToProject: "engram"}})
+	result, err := s.ApplySessionProjectReclassification([]SessionProjectReclassification{{SessionID: "repair-s1", FromProject: "sias-app", ToProject: "yiz-brain"}})
 	if err != nil {
 		t.Fatalf("ApplySessionProjectReclassification: %v", err)
 	}
@@ -387,7 +387,7 @@ func TestApplySessionProjectReclassificationBacksUpAndUpdatesAllowedTables(t *te
 	if result.Counts.Sessions != 1 || result.Counts.Observations != 1 || result.Counts.Prompts != 1 {
 		t.Fatalf("counts=%+v", result.Counts)
 	}
-	assertRepairProjects(t, s, "repair-s1", "engram", "engram", "engram")
+	assertRepairProjects(t, s, "repair-s1", "yiz-brain", "yiz-brain", "yiz-brain")
 	if got := scalarString(t, s, `SELECT ownership_mode FROM sessions WHERE id = ?`, "repair-s1"); got != SessionOwnershipShared {
 		t.Fatalf("runtime repair ownership mode=%q, want %q", got, SessionOwnershipShared)
 	}
@@ -410,8 +410,8 @@ func TestApplySessionProjectReclassificationBacksUpAndUpdatesAllowedTables(t *te
 
 func TestApplySessionProjectReclassificationClassifiesManualSessionsAndCreatesBackup(t *testing.T) {
 	s := newTestStore(t)
-	seedRepairRows(t, s, "manual-save-engram", "sias-app")
-	result, err := s.ApplySessionProjectReclassification([]SessionProjectReclassification{{SessionID: "manual-save-engram", FromProject: "sias-app", ToProject: "engram"}})
+	seedRepairRows(t, s, "manual-save-yiz-brain", "sias-app")
+	result, err := s.ApplySessionProjectReclassification([]SessionProjectReclassification{{SessionID: "manual-save-yiz-brain", FromProject: "sias-app", ToProject: "yiz-brain"}})
 	if err != nil {
 		t.Fatalf("ApplySessionProjectReclassification: %v", err)
 	}
@@ -421,7 +421,7 @@ func TestApplySessionProjectReclassificationClassifiesManualSessionsAndCreatesBa
 	if _, err := os.Stat(result.BackupPath); err != nil {
 		t.Fatalf("backup missing: %v", err)
 	}
-	if got := scalarString(t, s, `SELECT ownership_mode FROM sessions WHERE id = ?`, "manual-save-engram"); got != SessionOwnershipProjectOwned {
+	if got := scalarString(t, s, `SELECT ownership_mode FROM sessions WHERE id = ?`, "manual-save-yiz-brain"); got != SessionOwnershipProjectOwned {
 		t.Fatalf("manual repair ownership mode=%q, want %q", got, SessionOwnershipProjectOwned)
 	}
 }
@@ -431,18 +431,18 @@ func TestApplySessionProjectReclassificationClassifiesManualSessionsAndCreatesBa
 // normalization, not byte equality.
 func TestApplySessionProjectReclassificationCanonicalizesManualSessionSuffix(t *testing.T) {
 	s := newTestStore(t)
-	seedRepairRows(t, s, "manual-save-Engram", "sias-app")
-	if _, err := s.ApplySessionProjectReclassification([]SessionProjectReclassification{{SessionID: "manual-save-Engram", FromProject: "sias-app", ToProject: "engram"}}); err != nil {
+	seedRepairRows(t, s, "manual-save-yiz-brain", "sias-app")
+	if _, err := s.ApplySessionProjectReclassification([]SessionProjectReclassification{{SessionID: "manual-save-yiz-brain", FromProject: "sias-app", ToProject: "yiz-brain"}}); err != nil {
 		t.Fatalf("ApplySessionProjectReclassification: %v", err)
 	}
-	if got := scalarString(t, s, `SELECT ownership_mode FROM sessions WHERE id = ?`, "manual-save-Engram"); got != SessionOwnershipProjectOwned {
+	if got := scalarString(t, s, `SELECT ownership_mode FROM sessions WHERE id = ?`, "manual-save-yiz-brain"); got != SessionOwnershipProjectOwned {
 		t.Fatalf("reclassified ownership mode=%q, want %q", got, SessionOwnershipProjectOwned)
 	}
 }
 
 func seedRepairRows(t *testing.T, s *Store, sessionID, project string) {
 	t.Helper()
-	if err := s.CreateSession(sessionID, project, "/work/engram"); err != nil {
+	if err := s.CreateSession(sessionID, project, "/work/yiz-brain"); err != nil {
 		t.Fatalf("CreateSession: %v", err)
 	}
 	if _, err := s.AddObservation(AddObservationParams{SessionID: sessionID, Type: "bugfix", Title: "repair", Content: "content", Project: project, Scope: "project"}); err != nil {

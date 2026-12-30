@@ -1,4 +1,4 @@
-// Package sync implements git-friendly memory synchronization for Engram.
+// Package sync implements git-friendly memory synchronization for yiz-brain.
 //
 // Instead of a single large JSON file, memories are stored as compressed
 // JSONL chunks with a manifest index. This design:
@@ -10,13 +10,13 @@
 //
 // Directory structure:
 //
-//	.engram/
+//	.yiz-brain/
 //	├── manifest.json          ← index of all chunks (small, mergeable)
 //	├── chunks/
 //	│   ├── a3f8c1d2.jsonl.gz ← chunk 1 (compressed)
 //	│   ├── b7d2e4f1.jsonl.gz ← chunk 2
 //	│   └── ...
-//	└── engram.db              ← local working DB (gitignored)
+//	└── yiz-brain.db              ← local working DB (gitignored)
 package sync
 
 import (
@@ -34,8 +34,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/chunkcodec"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/chunkcodec"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 var (
@@ -195,7 +195,7 @@ type ImportProgress struct {
 // Syncer handles exporting and importing memory chunks.
 type Syncer struct {
 	store     *store.Store
-	syncDir   string    // Path to .engram/ in the project repo (kept for backward compat)
+	syncDir   string    // Path to .yiz-brain/ in the project repo (kept for backward compat)
 	transport Transport // Pluggable I/O backend (filesystem, remote, etc.)
 	project   string
 }

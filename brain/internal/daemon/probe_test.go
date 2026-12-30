@@ -55,12 +55,12 @@ func TestProbeReadsDaemonTokenFromHealth(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = fmt.Fprint(w, `{"status":"ok","service":"engram","instance_id":"x","daemon_token":"tok-123"}`)
+		_, _ = fmt.Fprint(w, `{"status":"ok","service":"yiz-brain","instance_id":"x","daemon_token":"tok-123"}`)
 	}))
 	defer srv.Close()
 	port := srv.Listener.Addr().(*net.TCPAddr).Port
 	res := Probe(context.Background(), port, time.Second)
-	if res.Status != StatusRunning || res.Token != "tok-123" || res.Service != "engram" {
+	if res.Status != StatusRunning || res.Token != "tok-123" || res.Service != "yiz-brain" {
 		t.Fatalf("probe = status %q token %q, want running with token tok-123", res.Status, res.Token)
 	}
 }
@@ -72,7 +72,7 @@ func TestProbeTokenEmptyWithoutDaemonIdentity(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = fmt.Fprint(w, `{"status":"ok","service":"engram","instance_id":"x"}`)
+		_, _ = fmt.Fprint(w, `{"status":"ok","service":"yiz-brain","instance_id":"x"}`)
 	}))
 	defer srv.Close()
 	port := srv.Listener.Addr().(*net.TCPAddr).Port
@@ -86,7 +86,7 @@ func TestProbeDoesNotFollowRedirectedIdentity(t *testing.T) {
 	var targetCalls atomic.Int32
 	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		targetCalls.Add(1)
-		_, _ = fmt.Fprint(w, `{"service":"engram","daemon_token":"unrelated-token","version":"3.0.0"}`)
+		_, _ = fmt.Fprint(w, `{"service":"yiz-brain","daemon_token":"unrelated-token","version":"3.0.0"}`)
 	}))
 	defer target.Close()
 	for _, status := range []int{301, 302, 303, 307, 308} {

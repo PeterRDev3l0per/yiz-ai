@@ -59,10 +59,10 @@ func TestGitInspectionSeesConfigChanges(t *testing.T) {
 	if res := DetectProjectFullWithOptions(dir, opts); res.Error != nil || res.Source != SourceUnboundGit {
 		t.Fatalf("initial inspection: %+v", res)
 	}
-	if err := os.Mkdir(filepath.Join(dir, ".engram"), 0o755); err != nil {
+	if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	config := filepath.Join(dir, ".engram", "config.json")
+	config := filepath.Join(dir, ".yiz-brain", "config.json")
 	if err := os.WriteFile(config, []byte(`{"project_name":"changed-project"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestConfiguredDirectorySkipsGit(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	configDir := filepath.Join(dir, ".engram")
+	configDir := filepath.Join(dir, ".yiz-brain")
 	if err := os.Mkdir(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -189,10 +189,10 @@ func TestGitInspectionHonorsEnvironmentOverrides(t *testing.T) {
 				}
 				// An explicit cwd config still precedes the Git identity,
 				// including when Git's worktree is elsewhere.
-				if err := os.Mkdir(filepath.Join(dir, ".engram"), 0o755); err != nil {
+				if err := os.Mkdir(filepath.Join(dir, ".yiz-brain"), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), []byte(`{"project_name":"cwd-lock"}`), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), []byte(`{"project_name":"cwd-lock"}`), 0o600); err != nil {
 					t.Fatal(err)
 				}
 				res := DetectProjectFullWithOptions(dir, DetectionOptions{InspectOnly: true})

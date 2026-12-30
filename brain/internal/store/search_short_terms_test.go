@@ -17,7 +17,7 @@ func searchTitles(t *testing.T, s *Store, query, matchMode string) []string {
 
 func searchTitlesLimit(t *testing.T, s *Store, query, matchMode string, limit int) []string {
 	t.Helper()
-	opts := SearchOptions{Project: "engram", Limit: limit, MatchMode: matchMode}
+	opts := SearchOptions{Project: "yiz-brain", Limit: limit, MatchMode: matchMode}
 	full, err := s.SearchContext(context.Background(), query, opts)
 	if err != nil {
 		t.Fatalf("SearchContext(%q, %q): %v", query, matchMode, err)
@@ -42,7 +42,7 @@ func searchTitlesLimit(t *testing.T, s *Store, query, matchMode string, limit in
 
 func TestSearchShortTermsKeepRelevanceRanking(t *testing.T) {
 	s := newTestStore(t)
-	if err := s.CreateSession("s-short-rank", "engram", "/tmp"); err != nil {
+	if err := s.CreateSession("s-short-rank", "yiz-brain", "/tmp"); err != nil {
 		t.Fatal(err)
 	}
 	// Oldest first: newest-first ordering would reverse the relevance order.
@@ -54,7 +54,7 @@ func TestSearchShortTermsKeepRelevanceRanking(t *testing.T) {
 		{"Resumen de la semana", "lista de tareas"},
 		{"Avance 50% migration", "schema work"},
 	} {
-		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-short-rank", Type: "bugfix", Title: o.title, Content: o.content, Project: "engram", Scope: "project"}); err != nil {
+		if _, err := s.AddObservation(AddObservationParams{SessionID: "s-short-rank", Type: "bugfix", Title: o.title, Content: o.content, Project: "yiz-brain", Scope: "project"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -90,7 +90,7 @@ func TestSearchShortTermsKeepRelevanceRanking(t *testing.T) {
 func TestSearchMixedTermsKeepShortTermLimit(t *testing.T) {
 	s := newTestStore(t)
 	atLimit := "migration" + strings.Repeat(" x", maxFTSShortTermQueryTerms-1)
-	opts := SearchOptions{Project: "engram", Scope: "project", Type: "decision", Org: "acme", Limit: 10}
+	opts := SearchOptions{Project: "yiz-brain", Scope: "project", Type: "decision", Org: "acme", Limit: 10}
 	for _, mode := range []string{"all", "any"} {
 		opts.MatchMode = mode
 		if _, err := s.SearchContext(context.Background(), atLimit, opts); err != nil {

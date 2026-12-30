@@ -21,8 +21,8 @@ func acquireMigrationLock(path string) (func(), error) {
 // Exercise the real CLI, not a test-only constructor seam. The test owns the
 // contended lock throughout EOF and shutdown; releasing it cannot mask failure.
 func TestStartupCancellationOwnedLockEOF(t *testing.T) {
-	binary := filepath.Join(t.TempDir(), "engram.exe")
-	build := exec.Command("go", "build", "-o", binary, "../../cmd/engram")
+	binary := filepath.Join(t.TempDir(), "yiz-brain.exe")
+	build := exec.Command("go", "build", "-o", binary, "../../cmd/yiz-brain")
 	build.Env = startupCancellationEnvironment()
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build public executable: %v\n%s", err, out)
@@ -54,7 +54,7 @@ func TestStartupCancellationOwnedLockEOF(t *testing.T) {
 				}
 				defer unlock()
 				child := exec.Command(binary, "serve", "--session-owned")
-				child.Env = append(startupCancellationEnvironment(), "ENGRAM_DATA_DIR="+cfg.DataDir, "ENGRAM_TOKEN="+strings.Repeat("a", 64), "HOME="+t.TempDir(), "XDG_CONFIG_HOME="+t.TempDir())
+				child.Env = append(startupCancellationEnvironment(), "YIZ_BRAIN_DATA_DIR="+cfg.DataDir, "YIZ_BRAIN_TOKEN="+strings.Repeat("a", 64), "HOME="+t.TempDir(), "XDG_CONFIG_HOME="+t.TempDir())
 				stdin, err := child.StdinPipe()
 				if err != nil {
 					t.Fatal(err)
@@ -116,7 +116,7 @@ func startupCancellationEnvironment() []string {
 	var env []string
 	for _, entry := range os.Environ() {
 		key := strings.SplitN(entry, "=", 2)[0]
-		if !strings.HasPrefix(key, "ENGRAM_") && !strings.HasPrefix(key, "GENTLE_") {
+		if !strings.HasPrefix(key, "YIZ_BRAIN_") && !strings.HasPrefix(key, "GENTLE_") {
 			env = append(env, entry)
 		}
 	}

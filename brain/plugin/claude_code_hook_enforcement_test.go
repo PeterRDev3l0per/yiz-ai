@@ -81,7 +81,7 @@ func powerShellToolSearchFixture(lines ...string) string {
 func assertExactPowerShellToolSearchNames(t *testing.T, listed map[string]bool) {
 	t.Helper()
 	want := make(map[string]bool, len(powerShellBootstrapTools)*2)
-	for _, prefix := range []string{"mcp__engram__", "mcp__plugin_engram_engram__"} {
+	for _, prefix := range []string{"mcp__yiz-brain__", "mcp__plugin_yiz-brain_yiz-brain__"} {
 		for _, tool := range powerShellBootstrapTools {
 			want[prefix+tool] = true
 		}
@@ -99,7 +99,7 @@ func assertExactPowerShellToolSearchNames(t *testing.T, listed map[string]bool) 
 }
 
 // Defect 4: the SessionStart matcher must cover resumed and forked sessions.
-// A resumed/forked session receives no engram context injection when the
+// A resumed/forked session receives no yiz-brain context injection when the
 // matcher is only "startup|clear".
 func TestClaudePreToolUseManifestUsesPortableCoreHook(t *testing.T) {
 	root := repoRoot(t)
@@ -123,7 +123,7 @@ func TestClaudePreToolUseManifestUsesPortableCoreHook(t *testing.T) {
 
 	for _, group := range manifest.Hooks["PreToolUse"] {
 		for _, hook := range group.Hooks {
-			if hook.Command != "engram" || !slices.Equal(hook.Args, []string{"hook", "claude-pre-tool-use"}) {
+			if hook.Command != "yiz-brain" || !slices.Equal(hook.Args, []string{"hook", "claude-pre-tool-use"}) {
 				continue
 			}
 			// This matcher uses only anchors, groups and literal alternatives: Go's
@@ -136,7 +136,7 @@ func TestClaudePreToolUseManifestUsesPortableCoreHook(t *testing.T) {
 				t.Fatalf("invalid PreToolUse matcher %q: %v", group.Matcher, err)
 			}
 			tools := []string{"mem_save", "mem_update", "mem_review", "mem_delete", "mem_save_prompt", "mem_pin", "mem_unpin", "mem_session_summary", "mem_session_start", "mem_session_end", "mem_capture_passive", "mem_merge_projects", "mem_judge", "mem_compare"}
-			for _, prefix := range []string{"mcp__engram__", "mcp__plugin_engram_engram__"} {
+			for _, prefix := range []string{"mcp__yiz-brain__", "mcp__plugin_yiz-brain_yiz-brain__"} {
 				for _, tool := range tools {
 					if !matcher.MatchString(prefix + tool) {
 						t.Errorf("PreToolUse matcher %q misses %s%s", group.Matcher, prefix, tool)
@@ -153,7 +153,7 @@ func TestClaudePreToolUseManifestUsesPortableCoreHook(t *testing.T) {
 					}
 				}
 			}
-			for _, name := range []string{"mcp__other__mem_save", "mcp__engram_extra__mem_save", "other_mcp__engram__mem_save", "mem_save"} {
+			for _, name := range []string{"mcp__other__mem_save", "mcp__yiz_brain_extra__mem_save", "other_mcp__yiz-brain__mem_save", "mem_save"} {
 				if matcher.MatchString(name) {
 					t.Errorf("PreToolUse matcher %q accepts unrelated name %q", group.Matcher, name)
 				}
@@ -161,7 +161,7 @@ func TestClaudePreToolUseManifestUsesPortableCoreHook(t *testing.T) {
 			return
 		}
 	}
-	t.Fatal("no exec-form PreToolUse hook invokes engram with hook and claude-pre-tool-use arguments")
+	t.Fatal("no exec-form PreToolUse hook invokes yiz-brain with hook and claude-pre-tool-use arguments")
 }
 
 // Configuration contract only: Claude Code >= 2.1.295 owns enforcement of
@@ -187,7 +187,7 @@ func TestClaudePreToolUseMutatingHooksBlockOnFailure(t *testing.T) {
 	found := 0
 	for groupIndex, group := range manifest.Hooks["PreToolUse"] {
 		for hookIndex, hook := range group.Hooks {
-			if hook.Command != "engram" || !slices.Equal(hook.Args, []string{"hook", "claude-pre-tool-use"}) {
+			if hook.Command != "yiz-brain" || !slices.Equal(hook.Args, []string{"hook", "claude-pre-tool-use"}) {
 				continue
 			}
 			found++
@@ -287,8 +287,8 @@ func TestSessionStartBindSessionHookIsExecForm(t *testing.T) {
 			if group.Matcher != "startup|resume|clear|fork" {
 				t.Errorf("bind hook matcher = %q, want startup|resume|clear|fork", group.Matcher)
 			}
-			if hook.Type != "command" || hook.Command != "engram" || strings.Join(hook.Args, " ") != "hook claude-bind-session" {
-				t.Errorf("bind hook = %+v, want exec form command=engram args=[hook claude-bind-session]", hook)
+			if hook.Type != "command" || hook.Command != "yiz-brain" || strings.Join(hook.Args, " ") != "hook claude-bind-session" {
+				t.Errorf("bind hook = %+v, want exec form command=yiz-brain args=[hook claude-bind-session]", hook)
 			}
 			if hook.Timeout != 5 {
 				t.Errorf("bind hook timeout = %d, want 5", hook.Timeout)
@@ -306,7 +306,7 @@ func TestSessionStartBindSessionHookIsExecForm(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cannot read session-start.sh: %v", err)
 	}
-	for _, stale := range []string{"claude-bind-session", "ENGRAM_HOST_PID"} {
+	for _, stale := range []string{"claude-bind-session", "YIZ_BRAIN_HOST_PID"} {
 		if strings.Contains(string(script), stale) {
 			t.Errorf("session-start.sh still mentions %q; $PPID is not the Claude process under sh -c/Git Bash", stale)
 		}
@@ -343,25 +343,25 @@ func TestUserPromptSubmitPowerShellUsesAdditionalContext(t *testing.T) {
 // substrings. A comment that looks like an assignment must not become the list.
 func TestPowerShellToolSearchSetRejectsFalsePositives(t *testing.T) {
 	t.Run("substring", func(t *testing.T) {
-		set := powerShellToolSearchSet(t, powerShellToolSearchFixture("$message = \"select:mcp__engram__mem_save_prompt`n\""))
-		if set["mcp__engram__mem_save"] || !set["mcp__engram__mem_save_prompt"] {
+		set := powerShellToolSearchSet(t, powerShellToolSearchFixture("$message = \"select:mcp__yiz-brain__mem_save_prompt`n\""))
+		if set["mcp__yiz-brain__mem_save"] || !set["mcp__yiz-brain__mem_save_prompt"] {
 			t.Errorf("set = %v, want only mem_save_prompt", set)
 		}
 	})
 	t.Run("comment marker", func(t *testing.T) {
 		script := powerShellToolSearchFixture(
-			"# $message = \"select:mcp__engram__mem_save`n\"",
-			"$message = \"select:mcp__engram__mem_search`n\"")
+			"# $message = \"select:mcp__yiz-brain__mem_save`n\"",
+			"$message = \"select:mcp__yiz-brain__mem_search`n\"")
 		set := powerShellToolSearchSet(t, script)
-		if set["mcp__engram__mem_save"] || !set["mcp__engram__mem_search"] {
+		if set["mcp__yiz-brain__mem_save"] || !set["mcp__yiz-brain__mem_search"] {
 			t.Errorf("set = %v, want only the real mem_search assignment", set)
 		}
 	})
 	t.Run("misplaced assignment", func(t *testing.T) {
-		script := "$message = \"select:mcp__engram__mem_save`n\"\n" +
-			powerShellToolSearchFixture("$message = \"select:mcp__engram__mem_search`n\"")
+		script := "$message = \"select:mcp__yiz-brain__mem_save`n\"\n" +
+			powerShellToolSearchFixture("$message = \"select:mcp__yiz-brain__mem_search`n\"")
 		set := powerShellToolSearchSet(t, script)
-		if set["mcp__engram__mem_save"] || !set["mcp__engram__mem_search"] {
+		if set["mcp__yiz-brain__mem_save"] || !set["mcp__yiz-brain__mem_search"] {
 			t.Errorf("set = %v, want only the Write-ToolSearchMessage assignment", set)
 		}
 	})

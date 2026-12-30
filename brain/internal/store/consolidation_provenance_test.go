@@ -306,7 +306,7 @@ func TestProvenanceInvalidatesPreview(t *testing.T) {
 }
 
 func TestProvenanceMigrationDoesNotInferLinks(t *testing.T) {
-	s := newTestStoreWithLegacySchema(t, []legacyObsRow{{syncID: "obs-legacy-provenance", sessionID: "ses-migration-test", obsType: "decision", title: "Legacy", content: "source\n\n## consolidated_from\n- obs-old-survivor", project: "engram", scope: "project"}})
+	s := newTestStoreWithLegacySchema(t, []legacyObsRow{{syncID: "obs-legacy-provenance", sessionID: "ses-migration-test", obsType: "decision", title: "Legacy", content: "source\n\n## consolidated_from\n- obs-old-survivor", project: "yiz-brain", scope: "project"}})
 	data, err := s.Export()
 	if err != nil {
 		t.Fatal(err)

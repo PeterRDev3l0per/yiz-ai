@@ -2,14 +2,14 @@ package server
 
 import (
 	"encoding/json"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
 func TestCompatibilityEndpointBoundToActualStore(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	st, err := store.New(store.FallbackConfig(t.TempDir()))
 	if err != nil {
 		t.Fatal(err)
@@ -32,14 +32,14 @@ func TestCompatibilityEndpointBoundToActualStore(t *testing.T) {
 	if w.Code != 405 {
 		t.Fatalf("POST status %d", w.Code)
 	}
-	t.Setenv("ENGRAM_HTTP_TOKEN", "fixture-token")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "fixture-token")
 	w = httptest.NewRecorder()
 	s.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/compatibility", nil))
 	if w.Code != 401 {
 		t.Fatalf("auth status %d", w.Code)
 	}
 	_ = st.Close()
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	w = httptest.NewRecorder()
 	s.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/compatibility", nil))
 	if !strings.Contains(w.Body.String(), `"active_reuse_authorized":false`) {
@@ -48,7 +48,7 @@ func TestCompatibilityEndpointBoundToActualStore(t *testing.T) {
 }
 
 func TestCompatibilityUnknownHandle(t *testing.T) {
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	s := New(nil, 0)
 	w := httptest.NewRecorder()
 	s.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/compatibility", nil))

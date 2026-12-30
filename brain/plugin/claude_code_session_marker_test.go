@@ -18,8 +18,8 @@ func TestSessionMarkerCleanupKeepsOriginalDirectory(t *testing.T) {
 		t.Setenv("TMPDIR", first)
 		id := newSessionID(t)
 		for _, suffix := range []string{"-tools-loaded", "-last-nudge"} {
-			a := filepath.Join(first, "engram-claude-"+id+suffix)
-			b := filepath.Join(second, "engram-claude-"+id+suffix)
+			a := filepath.Join(first, "yiz-brain-claude-"+id+suffix)
+			b := filepath.Join(second, "yiz-brain-claude-"+id+suffix)
 			for _, path := range []string{a, b} {
 				if err := os.WriteFile(path, []byte("owned fixture"), 0600); err != nil {
 					t.Fatal(err)
@@ -46,7 +46,7 @@ func TestSessionMarkerCleanupKeepsOriginalDirectory(t *testing.T) {
 	t.Run("new owner uses new directory", func(t *testing.T) {
 		t.Setenv("TMPDIR", second)
 		id := newSessionID(t)
-		p := filepath.Join(second, "engram-claude-"+id+"-tools-loaded")
+		p := filepath.Join(second, "yiz-brain-claude-"+id+"-tools-loaded")
 		if err := os.WriteFile(p, []byte("new owner"), 0600); err != nil {
 			t.Fatal(err)
 		}

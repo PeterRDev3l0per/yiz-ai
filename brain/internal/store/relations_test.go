@@ -2270,7 +2270,7 @@ func TestExportRelationMutations_ExcludesOrphaned(t *testing.T) {
 	}
 }
 
-// ─── Orphaned pending relations (engram#1455) ────────────────────────────────
+// ─── Orphaned pending relations (yiz-brain#1455) ────────────────────────────────
 
 // TestListOrphanedPendingRelationEvidence verifies the doctor evidence reports
 // pending relations whose source AND target observations are both absent as

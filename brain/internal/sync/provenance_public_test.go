@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
-	engramsync "github.com/Gentleman-Programming/engram/v3/internal/sync"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
+	yizBrainsync "github.com/PeterRDev3l0per/yiz-ai/brain/internal/sync"
 )
 
 func openProvenanceStore(t *testing.T, dir string) *store.Store {
@@ -71,8 +71,8 @@ func TestSyncStructuredProvenanceRoundTrip(t *testing.T) {
 					t.Fatal(e)
 				}
 			}
-			transport := engramsync.NewFileTransport(t.TempDir())
-			result, e := engramsync.NewWithTransport(source, transport).Export("verifier", "")
+			transport := yizBrainsync.NewFileTransport(t.TempDir())
+			result, e := yizBrainsync.NewWithTransport(source, transport).Export("verifier", "")
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -81,7 +81,7 @@ func TestSyncStructuredProvenanceRoundTrip(t *testing.T) {
 			}
 			destination := openProvenanceStore(t, t.TempDir())
 			createProvenanceSession(t, destination)
-			imported, e := engramsync.NewWithTransport(destination, transport).Import()
+			imported, e := yizBrainsync.NewWithTransport(destination, transport).Import()
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -104,26 +104,26 @@ func TestSyncStructuredProvenanceObservationArrayImport(t *testing.T) {
 				if deleted {
 					o.DeletedAt = &when
 				}
-				body, e := json.Marshal(engramsync.ChunkData{Observations: []store.Observation{o}})
+				body, e := json.Marshal(yizBrainsync.ChunkData{Observations: []store.Observation{o}})
 				if e != nil {
 					t.Fatal(e)
 				}
-				transport := engramsync.NewFileTransport(t.TempDir())
-				entry := engramsync.ChunkEntry{ID: "abc12345", Memories: 1}
+				transport := yizBrainsync.NewFileTransport(t.TempDir())
+				entry := yizBrainsync.ChunkEntry{ID: "abc12345", Memories: 1}
 				if e := transport.WriteChunk(entry.ID, body, entry); e != nil {
 					t.Fatal(e)
 				}
-				if e := transport.WriteManifest(&engramsync.Manifest{Version: 2, Chunks: []engramsync.ChunkEntry{entry}}); e != nil {
+				if e := transport.WriteManifest(&yizBrainsync.Manifest{Version: 2, Chunks: []yizBrainsync.ChunkEntry{entry}}); e != nil {
 					t.Fatal(e)
 				}
 				destination := openProvenanceStore(t, t.TempDir())
 				createProvenanceSession(t, destination)
-				sy := engramsync.NewWithTransport(destination, transport)
+				sy := yizBrainsync.NewWithTransport(destination, transport)
 				if cloud {
 					if e := destination.EnrollProject(project); e != nil {
 						t.Fatal(e)
 					}
-					sy = engramsync.NewWithTransport(destination, transport)
+					sy = yizBrainsync.NewWithTransport(destination, transport)
 				}
 				if _, e := sy.Import(); e != nil {
 					t.Fatal(e)

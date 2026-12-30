@@ -5,14 +5,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestLegacyChunkReviewDateCompatibility(t *testing.T) {
 	for _, field := range []string{"", `,"review_after":"2019-12-01 00:00:00"`} {
 		t.Run(field, func(t *testing.T) {
 			dst := newTestStore(t)
-			dir := filepath.Join(t.TempDir(), ".engram")
+			dir := filepath.Join(t.TempDir(), ".yiz-brain")
 			raw := []byte(`{"sessions":[{"id":"legacy-review","project":"demo","directory":"/tmp/demo","started_at":"2019-01-01 00:00:00"}],"observations":[{"sync_id":"legacy-review-obs","session_id":"legacy-review","type":"decision","title":"old decision","content":"old content","project":"demo","scope":"project","created_at":"2019-01-01 00:00:00"` + field + `}]}`)
 			if err := New(dst, dir).transport.WriteChunk("legacy-review", raw, ChunkEntry{ID: "legacy-review"}); err != nil {
 				t.Fatal(err)
@@ -70,7 +70,7 @@ func TestGitSyncClearsReviewDate(t *testing.T) {
 	if err := a.ApplyPulledMutation(store.LocalChunkTargetKey, store.SyncMutation{Seq: 1, Entity: store.SyncEntityObservation, EntityKey: obs.SyncID, Op: store.SyncOpUpsert, Payload: string(payload)}); err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(t.TempDir(), ".engram")
+	dir := filepath.Join(t.TempDir(), ".yiz-brain")
 	if _, err := New(a, dir).Export("a", ""); err != nil {
 		t.Fatal(err)
 	}

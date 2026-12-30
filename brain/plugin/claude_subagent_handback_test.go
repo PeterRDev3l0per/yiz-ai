@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestClaudeSubagentHandbackHookRegistration(t *testing.T) {
@@ -55,10 +55,10 @@ func TestSubagentHandbackPersistsAndDeduplicatesThroughCore(t *testing.T) {
 		}
 	})
 	root := t.TempDir()
-	if err := os.Mkdir(filepath.Join(root, ".engram"), 0700); err != nil {
+	if err := os.Mkdir(filepath.Join(root, ".yiz-brain"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".engram", "config.json"), []byte(`{"project_name":"handback-project"}`), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".yiz-brain", "config.json"), []byte(`{"project_name":"handback-project"}`), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.CreateSession("handback-session", "handback-project", root); err != nil {
@@ -72,7 +72,7 @@ func TestSubagentHandbackPersistsAndDeduplicatesThroughCore(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
+		runHook(t, "subagent-stop.sh", string(input), map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)})
 		rows, err := db.AllObservations("handback-project", "", 10)
 		if err != nil {
 			t.Fatal(err)
@@ -112,7 +112,7 @@ func TestSubagentHandbackPayloadHandling(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			runHook(t, "subagent-stop.sh", string(input), map[string]string{"ENGRAM_PORT": serverPort(t, srv)})
+			runHook(t, "subagent-stop.sh", string(input), map[string]string{"YIZ_BRAIN_PORT": serverPort(t, srv)})
 			got := captured()
 			if tc.want == "" {
 				if len(got) != 0 {
@@ -120,7 +120,7 @@ func TestSubagentHandbackPayloadHandling(t *testing.T) {
 				}
 				return
 			}
-			want := passiveCapture{SessionID: "handback-session", Project: "engram", Source: "subagent-stop", Content: tc.want}
+			want := passiveCapture{SessionID: "handback-session", Project: "yiz-brain", Source: "subagent-stop", Content: tc.want}
 			if len(got) != 1 || got[0] != want {
 				t.Fatalf("capture=%+v want=%+v", got, want)
 			}

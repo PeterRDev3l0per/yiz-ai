@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Engram — Post-compaction hook for Claude Code
+# yiz-brain — Post-compaction hook for Claude Code
 #
 # When compaction happens, inject Memory Protocol + context and instruct
 # the agent to persist the compacted summary via mem_session_summary.
@@ -18,7 +18,7 @@ CWD=$(echo "$INPUT" | jq -r '.cwd // empty')
 # server register a live continuation instead of refusing with
 # session_already_ended, which would leave every later write denied by the
 # PreToolUse gate. Registers exactly like session-start.sh.
-engram_claude_lifecycle_context "$SESSION_ID" "$CWD" "$INPUT"
+yiz_brain_claude_lifecycle_context "$SESSION_ID" "$CWD" "$INPUT"
 PROJECT="$CLAUDE_LIFECYCLE_PROJECT"
 
 # Fetch context from previous sessions
@@ -27,19 +27,19 @@ if [ -n "$PROJECT" ]; then
   ENCODED_PROJECT=$(printf '%s' "$PROJECT" | jq -sRr @uri)
   # Same bounded request as session-start.sh: compact bullets (titles kept,
   # 300-char body previews dropped), a pinned-section ceiling, and a 16 KiB total cap.
-  CONTEXT=$(engram_curl -sf "${ENGRAM_URL}/context?project=${ENCODED_PROJECT}&compact=1&pinned=20&max_bytes=16384" --max-time 3 | jq -r '.context // empty' 2>/dev/null)
+  CONTEXT=$(yiz_brain_curl -sf "${YIZ_BRAIN_URL}/context?project=${ENCODED_PROJECT}&compact=1&pinned=20&max_bytes=16384" --max-time 3 | jq -r '.context // empty' 2>/dev/null)
 fi
 
-if [ "${ENGRAM_PROFILE:-}" = core ]; then
-  engram_print_core_context compact "$CONTEXT"
+if [ "${YIZ_BRAIN_PROFILE:-}" = core ]; then
+  yiz_brain_print_core_context compact "$CONTEXT"
   exit 0
 fi
 # Resolve protocol verbosity mode for this slug. All slim/full branching
-# (including the engram-version floor check) lives in Go — see `engram
-# protocol-mode`. A missing/old engram binary or an unrecognized subcommand
+# (including the yiz-brain-version floor check) lives in Go — see `yiz-brain
+# protocol-mode`. A missing/old yiz-brain binary or an unrecognized subcommand
 # never yields "slim" here, so this always defaults safely to full. $mode is
 # NEVER echoed/logged to this hook's own stdout.
-mode=$(engram protocol-mode claude-code 2>/dev/null)
+mode=$(yiz-brain protocol-mode claude-code 2>/dev/null)
 if [ "$mode" != "slim" ]; then
   mode="full"
 fi
@@ -49,7 +49,7 @@ fi
 # and the numbered recovery steps that follow it stay unconditional (they are
 # the compaction-recovery contract itself, not the duplicated protocol text).
 if [ "$mode" != "slim" ]; then
-  engram_print_memory_protocol
+  yiz_brain_print_memory_protocol
 cat <<'PROTOCOL'
 
 ---

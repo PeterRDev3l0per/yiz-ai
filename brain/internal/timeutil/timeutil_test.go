@@ -7,7 +7,7 @@ import (
 )
 
 func TestFormatTimeWithLayoutMatchesParsedInstant(t *testing.T) {
-	t.Setenv("ENGRAM_TIMEZONE", "America/Bogota")
+	t.Setenv("YIZ_BRAIN_TIMEZONE", "America/Bogota")
 	instant := time.Date(2026, 5, 22, 12, 0, 0, 0, time.UTC)
 	for _, input := range []string{"2026-05-22 12:00:00", "2026-05-22T14:00:00+02:00"} {
 		if got := FormatLocalWithLayout(input, defaultLayout); got != "2026-05-22 07:00:00" {
@@ -26,7 +26,7 @@ func TestFormatTimeWithLayoutFallback(t *testing.T) {
 	instant := time.Date(2026, 5, 22, 12, 0, 0, 0, time.UTC)
 	for _, zone := range []string{"", "Not/A_Zone"} {
 		t.Run(zone, func(t *testing.T) {
-			t.Setenv("ENGRAM_TIMEZONE", zone)
+			t.Setenv("YIZ_BRAIN_TIMEZONE", zone)
 			if got := FormatTimeWithLayout(instant, defaultLayout); got != "2026-05-22 14:00:00" {
 				t.Errorf("fallback = %q", got)
 			}
@@ -36,11 +36,11 @@ func TestFormatTimeWithLayoutFallback(t *testing.T) {
 
 func TestFormatLocal(t *testing.T) {
 	// Original tz
-	oldTz := os.Getenv("ENGRAM_TIMEZONE")
-	defer os.Setenv("ENGRAM_TIMEZONE", oldTz)
+	oldTz := os.Getenv("YIZ_BRAIN_TIMEZONE")
+	defer os.Setenv("YIZ_BRAIN_TIMEZONE", oldTz)
 
 	// Set to Bogota
-	os.Setenv("ENGRAM_TIMEZONE", "America/Bogota")
+	os.Setenv("YIZ_BRAIN_TIMEZONE", "America/Bogota")
 
 	// UTC time string
 	utcStr := "2026-05-04 12:00:00" // noon UTC
@@ -66,7 +66,7 @@ func TestFormatLocal(t *testing.T) {
 	}
 
 	// Test fallback when env var is empty
-	os.Setenv("ENGRAM_TIMEZONE", "")
+	os.Setenv("YIZ_BRAIN_TIMEZONE", "")
 	// When empty, it falls back to system local. It's hard to assert exactly without mocking time.Local,
 	// but we can just ensure it parses successfully and doesn't panic.
 	if FormatLocal(utcStr) == "" {
@@ -76,12 +76,12 @@ func TestFormatLocal(t *testing.T) {
 
 // TestFormatLocalWithLayoutPreservesCallerLayout covers the dashboard use case:
 // UI surfaces pass a friendly layout (e.g. "02 Jan 2006 15:04") and still get
-// ENGRAM_TIMEZONE-aware conversion. The dashboard regression test in
+// YIZ_BRAIN_TIMEZONE-aware conversion. The dashboard regression test in
 // internal/cloud/dashboard/helpers_test.go relies on this contract.
 func TestFormatLocalWithLayoutPreservesCallerLayout(t *testing.T) {
-	old := os.Getenv("ENGRAM_TIMEZONE")
-	defer os.Setenv("ENGRAM_TIMEZONE", old)
-	os.Setenv("ENGRAM_TIMEZONE", "America/Bogota") // UTC-5
+	old := os.Getenv("YIZ_BRAIN_TIMEZONE")
+	defer os.Setenv("YIZ_BRAIN_TIMEZONE", old)
+	os.Setenv("YIZ_BRAIN_TIMEZONE", "America/Bogota") // UTC-5
 
 	// SQLite-style input → friendly dashboard layout output, in Bogota time.
 	got := FormatLocalWithLayout("2026-05-22 12:00:00", "02 Jan 2006 15:04")

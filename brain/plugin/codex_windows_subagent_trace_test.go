@@ -57,27 +57,27 @@ func newTracedCodexSubagentCopy(t *testing.T, source []byte, expectCapture bool)
 	})
 	// Windows PowerShell may parse a BOM-less script as ANSI. Inject ASCII only
 	// and decode the UTF-8 trace path, keeping payload/session data out of logs.
-	prelude := "$engramTestClock = [Diagnostics.Stopwatch]::StartNew()\n" +
-		"$engramTestTracePath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + base64.StdEncoding.EncodeToString([]byte(tracePath)) + "'))\n" +
-		`$engramTestErrors = $engramTestTracePath + '.errors'
-function Write-EngramTestSubagentStage($stage) {
+	prelude := "$yizBrainTestClock = [Diagnostics.Stopwatch]::StartNew()\n" +
+		"$yizBrainTestTracePath = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + base64.StdEncoding.EncodeToString([]byte(tracePath)) + "'))\n" +
+		`$yizBrainTestErrors = $yizBrainTestTracePath + '.errors'
+function Write-YizBrainTestSubagentStage($stage) {
     try {
-        $elapsed = $engramTestClock.Elapsed.TotalMilliseconds
+        $elapsed = $yizBrainTestClock.Elapsed.TotalMilliseconds
         $extra = ''
         if ($stage -eq 'json-parse-end') {
-            $extra = ' start_write_ms=' + $engramTestStartWriteMs + ' pipeline_ms=' + $engramTestPipelineMs
+            $extra = ' start_write_ms=' + $yizBrainTestStartWriteMs + ' pipeline_ms=' + $yizBrainTestPipelineMs
         }
-        [IO.File]::AppendAllText($engramTestTracePath, ([DateTime]::UtcNow.ToString('o') + ' ' + $stage + ' elapsed_ms=' + $elapsed + $extra + [Environment]::NewLine))
+        [IO.File]::AppendAllText($yizBrainTestTracePath, ([DateTime]::UtcNow.ToString('o') + ' ' + $stage + ' elapsed_ms=' + $elapsed + $extra + [Environment]::NewLine))
         if ($stage -eq 'json-parse-start') {
-            $script:engramTestStartWriteMs = $engramTestClock.Elapsed.TotalMilliseconds - $elapsed
+            $script:yizBrainTestStartWriteMs = $yizBrainTestClock.Elapsed.TotalMilliseconds - $elapsed
         }
     } catch {
         try {
-            [IO.File]::AppendAllText($engramTestErrors, ('trace write failed: ' + $stage + ' ' + $_.Exception.GetBaseException().GetType().Name + [Environment]::NewLine))
+            [IO.File]::AppendAllText($yizBrainTestErrors, ('trace write failed: ' + $stage + ' ' + $_.Exception.GetBaseException().GetType().Name + [Environment]::NewLine))
         } catch {}
     }
 }
-Write-EngramTestSubagentStage 'entry'
+Write-YizBrainTestSubagentStage 'entry'
 `
 	const parse = "$payload = $rawInput | ConvertFrom-Json -ErrorAction Stop"
 	text := string(source)
@@ -89,16 +89,16 @@ Write-EngramTestSubagentStage 'entry'
 		{parse, "json-parse-start", true},
 		{parse, "json-parse-end", false},
 		{"$output = [string]$payload.last_assistant_message", "payload-inspection", true},
-		{"$portText = [Environment]::GetEnvironmentVariable('ENGRAM_PORT')", "port-read", true},
-		{`$engramUrl = "http://127.0.0.1:$port"`, "port-validated", true},
-		{"$project = Resolve-EngramProject", "project-call", true},
+		{"$portText = [Environment]::GetEnvironmentVariable('YIZ_BRAIN_PORT')", "port-read", true},
+		{`$yizBrainUrl = "http://127.0.0.1:$port"`, "port-validated", true},
+		{"$project = Resolve-YizBrainProject", "project-call", true},
 		{"if ([string]::IsNullOrWhiteSpace($Cwd))", "project-function-entry", true},
 		{"$encodedCwd = [System.Uri]::EscapeDataString($Cwd)", "uri-encode-start", true},
 		{"$encodedCwd = [System.Uri]::EscapeDataString($Cwd)", "uri-encode-end", false},
 		{"$resolution = Invoke-RestMethod", "project-request", true},
 		{"$projectProperty =", "project-response", true},
-		{`Invoke-WebRequest -Uri "$engramUrl/observations/passive"`, "capture-request", true},
-		{`Invoke-WebRequest -Uri "$engramUrl/observations/passive" -Method Post -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec $captureTimeoutSec -MaximumRedirection 0 -ErrorAction Stop *> $null`, "capture-response", false},
+		{`Invoke-WebRequest -Uri "$yizBrainUrl/observations/passive"`, "capture-request", true},
+		{`Invoke-WebRequest -Uri "$yizBrainUrl/observations/passive" -Method Post -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec $captureTimeoutSec -MaximumRedirection 0 -ErrorAction Stop *> $null`, "capture-response", false},
 		{"Write-HookDiagnostic 'passive capture failed; skipping'", "capture-error", true},
 		{"    Write-EmptyHookResponse", "finalization", true},
 		{"    Write-EmptyHookResponse", "completed", false},
@@ -106,9 +106,9 @@ Write-EngramTestSubagentStage 'entry'
 		if strings.Count(text, point.anchor) != 1 {
 			t.Fatalf("SubagentStop trace anchor %q must occur exactly once", point.anchor)
 		}
-		marker := "Write-EngramTestSubagentStage '" + point.stage + "'"
+		marker := "Write-YizBrainTestSubagentStage '" + point.stage + "'"
 		if point.stage == "capture-request" {
-			marker = "Write-EngramTestSubagentStage ('capture-timeout-sec-' + [int]$captureTimeoutSec)\n" + marker
+			marker = "Write-YizBrainTestSubagentStage ('capture-timeout-sec-' + [int]$captureTimeoutSec)\n" + marker
 		}
 		replacement := point.anchor + "\n" + marker
 		if point.before {
@@ -118,8 +118,8 @@ Write-EngramTestSubagentStage 'entry'
 	}
 	// Time the original first invocation, including any module autoload. Both
 	// trace writes stay outside this measurement.
-	text = strings.Replace(text, parse, "$engramTestParseStart = $engramTestClock.Elapsed.TotalMilliseconds\n"+
-		parse+"\n$engramTestPipelineMs = $engramTestClock.Elapsed.TotalMilliseconds - $engramTestParseStart", 1)
+	text = strings.Replace(text, parse, "$yizBrainTestParseStart = $yizBrainTestClock.Elapsed.TotalMilliseconds\n"+
+		parse+"\n$yizBrainTestPipelineMs = $yizBrainTestClock.Elapsed.TotalMilliseconds - $yizBrainTestParseStart", 1)
 	if err := os.WriteFile(adapterPath, []byte(prelude+text), 0o644); err != nil {
 		t.Fatal(err)
 	}

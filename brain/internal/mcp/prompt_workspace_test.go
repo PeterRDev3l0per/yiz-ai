@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/hostbind"
-	"github.com/Gentleman-Programming/engram/v3/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/hostbind"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
 	mcppkg "github.com/mark3labs/mcp-go/mcp"
 )
 
@@ -22,7 +22,7 @@ func TestSavePromptUsesPerCallWorkspaceAndRuntimeSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Chdir(neutral)
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	activity := NewSessionActivity(0)
 	handler := handleSavePrompt(s, MCPConfig{}, activity)
 	for _, tc := range []struct{ name, owner, key string }{
@@ -32,14 +32,14 @@ func TestSavePromptUsesPerCallWorkspaceAndRuntimeSession(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := filepath.Join(root, tc.name)
-			if err := os.MkdirAll(filepath.Join(dir, ".engram"), 0700); err != nil {
+			if err := os.MkdirAll(filepath.Join(dir, ".yiz-brain"), 0700); err != nil {
 				t.Fatal(err)
 			}
 			config, err := json.Marshal(map[string]string{"project_name": tc.owner})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), config, 0600); err != nil {
+			if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), config, 0600); err != nil {
 				t.Fatal(err)
 			}
 			if err := s.CreateSession(tc.name, tc.owner, project.RuntimeWorktreeDirectory(dir)); err != nil {
@@ -81,7 +81,7 @@ func TestSavePromptUsesPerCallWorkspaceAndRuntimeSession(t *testing.T) {
 func TestPromptWorkspacePreservesAmbiguityRecoveryPath(t *testing.T) {
 	s := newMCPTestStore(t)
 	t.Chdir(t.TempDir())
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	parents := []string{t.TempDir(), t.TempDir()}
 	for _, parent := range parents {
 		for _, name := range []string{"repo-a", "repo-b"} {
@@ -132,7 +132,7 @@ func TestPromptWorkspacePreservesAmbiguityRecoveryPath(t *testing.T) {
 func TestPromptWorkspaceDoesNotGuessOrReviveEndedSessions(t *testing.T) {
 	s := newMCPTestStore(t)
 	t.Chdir(t.TempDir())
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	dir := promptWorkspaceFixture(t, t.TempDir(), "workspace", "alpha")
 	for _, id := range []string{"first", "second", "ended"} {
 		if err := s.CreateSession(id, "alpha", project.RuntimeWorktreeDirectory(dir)); err != nil {
@@ -159,18 +159,18 @@ func TestPromptWorkspaceDoesNotGuessOrReviveEndedSessions(t *testing.T) {
 
 func TestPromptWorkspaceCannotReplaceHostBindingAuthority(t *testing.T) {
 	s, dataDir, _ := hostBindingFixture(t)
-	t.Setenv("ENGRAM_PROJECT", "")
+	t.Setenv("YIZ_BRAIN_PROJECT", "")
 	if err := hostbind.Publish(dataDir, os.Getpid(), "uuid-first"); err != nil {
 		t.Fatal(err)
 	}
-	for _, owner := range []string{"engram", "other"} {
+	for _, owner := range []string{"yiz-brain", "other"} {
 		dir := promptWorkspaceFixture(t, t.TempDir(), "workspace", owner)
 		res, err := handleSavePrompt(s, MCPConfig{}, NewSessionActivity(0))(context.Background(), mcppkg.CallToolRequest{Params: mcppkg.CallToolParams{Arguments: map[string]any{"directory": dir, "content": "host-bound " + owner}}})
 		if err != nil || res.IsError != (owner == "other") {
 			t.Fatalf("owner %s result=%+v error=%v", owner, res, err)
 		}
 	}
-	prompts, err := s.RecentPrompts("engram", 10)
+	prompts, err := s.RecentPrompts("yiz-brain", 10)
 	if err != nil || len(prompts) != 1 || prompts[0].SessionID != "uuid-first" {
 		t.Fatalf("host binding changed: %+v %v", prompts, err)
 	}
@@ -183,14 +183,14 @@ func TestPromptWorkspaceCannotReplaceHostBindingAuthority(t *testing.T) {
 func promptWorkspaceFixture(t *testing.T, root, name, owner string) string {
 	t.Helper()
 	dir := filepath.Join(root, name)
-	if err := os.MkdirAll(filepath.Join(dir, ".engram"), 0700); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".yiz-brain"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	config, err := json.Marshal(map[string]string{"project_name": owner})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, ".engram", "config.json"), config, 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".yiz-brain", "config.json"), config, 0600); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -207,7 +207,7 @@ func TestPromptWorkspaceValidationAuthorityAndManualEvidence(t *testing.T) {
 	alpha := promptWorkspaceFixture(t, root, "alpha", "alpha")
 	beta := promptWorkspaceFixture(t, root, "beta", "beta")
 	badConfig := promptWorkspaceFixture(t, root, "bad-config", "bad")
-	if err := os.WriteFile(filepath.Join(badConfig, ".engram", "config.json"), []byte("{"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(badConfig, ".yiz-brain", "config.json"), []byte("{"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(root, "file")
@@ -238,7 +238,7 @@ func TestPromptWorkspaceValidationAuthorityAndManualEvidence(t *testing.T) {
 		{"unknown session", "", "", "", map[string]any{"directory": alpha, "session_id": "unknown"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("ENGRAM_PROJECT", tc.env)
+			t.Setenv("YIZ_BRAIN_PROJECT", tc.env)
 			tc.args["content"] = tc.name
 			var before int
 			if err := s.DB().QueryRow(`SELECT COUNT(*) FROM user_prompts`).Scan(&before); err != nil {

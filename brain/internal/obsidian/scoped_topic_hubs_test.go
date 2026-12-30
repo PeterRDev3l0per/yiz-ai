@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/identityfile"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/identityfile"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // Shared topic paths are global even when Export selects only one project.
@@ -495,7 +495,7 @@ func scopedTopicObservations() []store.Observation {
 func assertScopedTopicExport(t *testing.T, ms *mockStore, cfg ExportConfig, created, skipped, hubs int) {
 	t.Helper()
 	result, err := NewExporter(ms, cfg).Export()
-	assertScopedTopicTempsClean(t, filepath.Join(cfg.VaultPath, "engram"))
+	assertScopedTopicTempsClean(t, filepath.Join(cfg.VaultPath, "yiz-brain"))
 	if err != nil {
 		t.Fatalf("Export(%q): %v", cfg.Project, err)
 	}

@@ -141,13 +141,13 @@ func TestScanProject_Semantic_HappyPath(t *testing.T) {
 	if err := s.db.QueryRow(
 		`SELECT count(*) FROM memory_relations
 		 WHERE (source_id = ? AND target_id = ?) OR (source_id = ? AND target_id = ?)
-		   AND marked_by_actor = 'engram'`,
+		   AND marked_by_actor = 'yiz-brain'`,
 		syncA, syncB, syncB, syncA,
 	).Scan(&count); err != nil {
 		t.Fatalf("count query: %v", err)
 	}
 	if count == 0 {
-		t.Error("expected at least 1 relation row with marked_by_actor='engram'; got 0")
+		t.Error("expected at least 1 relation row with marked_by_actor='yiz-brain'; got 0")
 	}
 }
 
@@ -300,10 +300,10 @@ func TestScanProject_Semantic_NotConflictDryRunIsSkipped(t *testing.T) {
 
 	var count int
 	_ = s.db.QueryRow(
-		`SELECT count(*) FROM memory_relations WHERE marked_by_actor = 'engram'`,
+		`SELECT count(*) FROM memory_relations WHERE marked_by_actor = 'yiz-brain'`,
 	).Scan(&count)
 	if count != 0 {
-		t.Errorf("expected no 'engram' relation rows for not_conflict; got %d", count)
+		t.Errorf("expected no 'yiz-brain' relation rows for not_conflict; got %d", count)
 	}
 }
 

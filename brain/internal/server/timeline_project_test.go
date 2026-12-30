@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestHandleTimelineProjectScopeAndExplicitAllProjects(t *testing.T) {
@@ -18,7 +18,7 @@ func TestHandleTimelineProjectScopeAndExplicitAllProjects(t *testing.T) {
 	if err := s.CreateSessionWithOwnershipMode(sessionID, "alpha", t.TempDir(), store.SessionOwnershipShared); err != nil {
 		t.Fatal(err)
 	}
-	metadataDB, err := sql.Open("sqlite", filepath.Join(s.DataDir(), "engram.db"))
+	metadataDB, err := sql.Open("sqlite", filepath.Join(s.DataDir(), "yiz-brain.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

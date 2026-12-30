@@ -10,13 +10,13 @@ import (
 	"strings"
 	"testing"
 
-	httpserver "github.com/Gentleman-Programming/engram/v3/internal/server"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	httpserver "github.com/PeterRDev3l0per/yiz-ai/brain/internal/server"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 // Exercise registered MCP dispatch and the existing HTTP read/write interface.
 func TestPromptSearchTransportParity(t *testing.T) {
-	t.Setenv("ENGRAM_PROJECT", "prompt-a")
+	t.Setenv("YIZ_BRAIN_PROJECT", "prompt-a")
 	st := newMCPTestStore(t)
 	h := httpserver.New(st, 0).Handler()
 	contents := make(map[int64]string)

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	projectpkg "github.com/Gentleman-Programming/engram/v3/internal/project"
-	"github.com/Gentleman-Programming/engram/v3/internal/store"
+	projectpkg "github.com/PeterRDev3l0per/yiz-ai/brain/internal/project"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
 func TestRuntimeResolveKeepsLinkedWorktreeScopesDistinct(t *testing.T) {
@@ -92,7 +92,7 @@ func checkRuntimeResolveGitScope(t *testing.T, endWhileChecking, failFirstScopeC
 	bin := t.TempDir()
 	installCurrentProjectGitFixture(t, bin)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("ENGRAM_HTTP_TOKEN", "")
+	t.Setenv("YIZ_BRAIN_HTTP_TOKEN", "")
 	t.Setenv(currentProjectGitEchoDirectory, "1")
 	gate, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {

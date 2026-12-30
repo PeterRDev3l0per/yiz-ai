@@ -434,7 +434,7 @@ func (s *Store) FindCandidates(savedID int64, opts CandidateOptions) ([]Candidat
 		// Filter titles/topics inside the ranked CTE before materialization.
 		// Keep original FTS scores and a positive SQL result limit: incidental
 		// content matches must not consume the cap or cross into the Go loop.
-		query = strings.Replace(query, "AND o.scope = ?", "AND o.scope = ?\n\t\t  AND engram_save_candidate_relevant(?, ?, o.title, o.topic_key) = 1", 1)
+		query = strings.Replace(query, "AND o.scope = ?", "AND o.scope = ?\n\t\t  AND yiz_brain_save_candidate_relevant(?, ?, o.title, o.topic_key) = 1", 1)
 		// Unit separator cannot occur in normalized terms. Avoid NUL, which
 		// SQLite text-function argument conversion treats as a terminator.
 		args = append(args, strings.Join(saveCandidateTerms(queryText), "\x1f"), sourceTopic)
@@ -797,7 +797,7 @@ func validateCrossProjectGuard(tx *sql.Tx, sourceID, targetID string) error {
 
 // JudgeBySemantic persists a semantic verdict produced by an AgentRunner into
 // the memory_relations table with system provenance (marked_by_kind="system",
-// marked_by_actor="engram", marked_by_model=params.Model).
+// marked_by_actor="yiz-brain", marked_by_model=params.Model).
 //
 // Idempotency: if a row already exists for (source_id, target_id) in either
 // direction, the existing row is updated (UPSERT). The returned sync_id is
@@ -844,7 +844,7 @@ func (s *Store) JudgeBySemantic(p JudgeBySemanticParams) (string, error) {
 		if p.Model != "" {
 			modelPtr = &p.Model
 		}
-		actor := "engram"
+		actor := "yiz-brain"
 		kind := "system"
 
 		if err == sql.ErrNoRows {
@@ -1253,7 +1253,7 @@ const actionableRelationsPredicate = ` AND NOT coalesce((r.judgment_status = 'pe
 // before counting or paging. SQLite's datetime and julianday lose precision,
 // and a single UnixNano value cannot cover the full historical date range.
 func init() {
-	if err := sqlite.RegisterDeterministicScalarFunction("engram_created_since", 3,
+	if err := sqlite.RegisterDeterministicScalarFunction("yiz_brain_created_since", 3,
 		func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 			raw, _ := args[0].(string)
 			seconds, _ := args[1].(int64)
@@ -1269,7 +1269,7 @@ func init() {
 }
 
 // A status-filtered count can seek into idx_memrel_status_created once per
-// disjoint range. Keep the exact engram_created_since predicate for every row
+// disjoint range. Keep the exact yiz_brain_created_since predicate for every row
 // reached. Lists instead need the index's existing order for pagination.
 func relationCountSource(opts ListRelationsOptions) (string, []any) {
 	since := opts.SinceTime.UTC()
@@ -1332,7 +1332,7 @@ func buildRelationsQuery(opts ListRelationsOptions, countOnly bool) (string, []a
 		args = append(args, opts.Status)
 	}
 	if !opts.SinceTime.IsZero() {
-		query += ` AND engram_created_since(r.created_at, ?, ?)`
+		query += ` AND yiz_brain_created_since(r.created_at, ?, ?)`
 		args = append(args, opts.SinceTime.Unix(), opts.SinceTime.Nanosecond())
 	}
 	if opts.ExcludeNotConflict {
@@ -1511,7 +1511,7 @@ func (s *Store) scanProject(opts ScanOptions, allProjects bool) (ScanResult, err
 		obsArgs = append(obsArgs, opts.Project)
 	}
 	if !opts.Since.IsZero() {
-		obsQuery += ` AND engram_created_since(created_at, ?, ?)`
+		obsQuery += ` AND yiz_brain_created_since(created_at, ?, ?)`
 		obsArgs = append(obsArgs, opts.Since.Unix(), opts.Since.Nanosecond())
 	}
 	obsQuery += ` AND id > ? ORDER BY id LIMIT ?`

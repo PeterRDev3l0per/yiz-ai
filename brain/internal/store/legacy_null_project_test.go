@@ -27,7 +27,7 @@ func newLegacyNullProjectStore(t *testing.T) *Store {
 	t.Helper()
 	return newTestStoreWithNullableLegacySessions(t,
 		legacyNullProjectSession{"null-session", "<NULL>"},
-		legacyNullProjectSession{"owned-session", "engram"},
+		legacyNullProjectSession{"owned-session", "yiz-brain"},
 	)
 }
 
@@ -83,8 +83,8 @@ func TestListDiagnosticSessionsReadsLegacyNullProject(t *testing.T) {
 	if got := byID["null-session"].Project; got != "" {
 		t.Fatalf("unowned session project = %q, want empty string for NULL ownership", got)
 	}
-	if got := byID["owned-session"].Project; got != "engram" {
-		t.Fatalf("owned session project = %q, want engram", got)
+	if got := byID["owned-session"].Project; got != "yiz-brain" {
+		t.Fatalf("owned session project = %q, want yiz-brain", got)
 	}
 }
 
@@ -106,7 +106,7 @@ func TestListInvalidSessionIdentityEvidenceReadsLegacyNullProject(t *testing.T) 
 	}
 }
 
-// RecentSessions backs `engram context` and mem_context. An unscoped call reads
+// RecentSessions backs `yiz-brain context` and mem_context. An unscoped call reads
 // every session row, so a single legacy row denied the user their whole context.
 func TestRecentSessionsReadsLegacyNullProject(t *testing.T) {
 	s := newLegacyNullProjectStore(t)
@@ -137,8 +137,8 @@ func assertLegacySessionSummaries(t *testing.T, sessions []SessionSummary) {
 	if got := byID["null-session"].Project; got != "" {
 		t.Fatalf("unowned session project = %q, want empty string for NULL ownership", got)
 	}
-	if got := byID["owned-session"].Project; got != "engram" {
-		t.Fatalf("owned session project = %q, want engram", got)
+	if got := byID["owned-session"].Project; got != "yiz-brain" {
+		t.Fatalf("owned session project = %q, want yiz-brain", got)
 	}
 }
 
@@ -198,5 +198,5 @@ func TestEndSessionReadsLegacyNullProject(t *testing.T) {
 func TestCreateSessionReadbackReadsLegacyNullProject(t *testing.T) {
 	s := newLegacyNullProjectStore(t)
 
-	assertNoNullScanError(t, "CreateSession", s.CreateSession("null-session", "engram", "/tmp"))
+	assertNoNullScanError(t, "CreateSession", s.CreateSession("null-session", "yiz-brain", "/tmp"))
 }

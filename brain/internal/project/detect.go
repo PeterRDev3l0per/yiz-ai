@@ -18,19 +18,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Gentleman-Programming/engram/v3/internal/command"
+	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/command"
 )
 
 // ErrAmbiguousProject is returned when the working directory is a parent of
 // multiple git repositories and we cannot auto-select one.
 var ErrAmbiguousProject = errors.New("ambiguous project: multiple git repos found in cwd")
 
-// ErrInvalidConfig is returned when .engram/config.json exists but cannot be
+// ErrInvalidConfig is returned when .yiz-brain/config.json exists but cannot be
 // used as a project write lock.
-var ErrInvalidConfig = errors.New("invalid .engram/config.json")
+var ErrInvalidConfig = errors.New("invalid .yiz-brain/config.json")
 
 // ErrExplicitProjectRequired reports a HOME repository descendant needing designation.
-var ErrExplicitProjectRequired = errors.New("explicit project required: use --project, ENGRAM_PROJECT, or .engram/config.json project_name")
+var ErrExplicitProjectRequired = errors.New("explicit project required: use --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name")
 
 // Source constants describe how the project name was resolved.
 const (
@@ -46,7 +46,7 @@ const (
 	// project from the ambiguity result's available_projects list.
 	SourceUserSelectedAfterAmbiguousProject = "user_selected_after_ambiguous_project"
 	SourceRequestBody                       = "request_body"     // REQ-414: project came from the request body (server-side, no filesystem path)
-	SourceConfig                            = "config"           // derived from .engram/config.json project_name
+	SourceConfig                            = "config"           // derived from .yiz-brain/config.json project_name
 	SourceAllProjects                       = "all_projects"     // caller asked for cross-project search (no single project resolved)
 	SourceProcessOverride                   = "process_override" // resolved from the process-level project override
 	// SourceStoredProject means the observation record itself carries the
@@ -59,18 +59,18 @@ const (
 
 // EnvProjectOverride names the environment variable that carries the
 // process-level project override.
-const EnvProjectOverride = "ENGRAM_PROJECT"
+const EnvProjectOverride = "YIZ_BRAIN_PROJECT"
 
 // ProcessOverride returns the single process-level project override that every
 // entry point (CLI, MCP, HTTP server) applies before working-directory
 // detection. It is the one precedence rule for process-level identity:
 //
-//  1. explicit process argument — `engram mcp --project <name>`, which the MCP
+//  1. explicit process argument — `yiz-brain mcp --project <name>`, which the MCP
 //     server carries as MCPConfig.DefaultProject;
-//  2. the ENGRAM_PROJECT environment variable;
+//  2. the YIZ_BRAIN_PROJECT environment variable;
 //  3. no override, so the caller falls back to cwd detection.
 //
-// A request-scoped project (the CLI `engram save --project` flag or an MCP tool
+// A request-scoped project (the CLI `yiz-brain save --project` flag or an MCP tool
 // argument) is resolved by the caller before this rule and always wins over it.
 // The returned name is trimmed but not normalized; callers normalize with
 // store.NormalizeProject so the operator still sees the normalization warning.
@@ -137,7 +137,7 @@ type DetectionResult struct {
 	Error error
 	// AvailableProjects is populated only when Error==ErrAmbiguousProject.
 	AvailableProjects []string
-	// Org is the optional grouping label from .engram/config.json's "org" field.
+	// Org is the optional grouping label from .yiz-brain/config.json's "org" field.
 	// Only populated when Source==SourceConfig; empty means unset (#776).
 	Org string
 
@@ -147,7 +147,7 @@ type DetectionResult struct {
 
 // DetectProjectFull resolves the project for dir using a 6-case algorithm:
 //
-//  0. config     — nearest .engram/config.json inside the enclosing repo/root
+//  0. config     — nearest .yiz-brain/config.json inside the enclosing repo/root
 //  1. git_remote — Git repo currently has origin: initialize an absent private binding from the remote name; otherwise reuse it
 //  2. git_root   — Git repo currently has no origin: initialize an absent private binding from the root basename; otherwise reuse it
 //  3. git_child  — cwd has exactly one git-repo child → resolve its canonical identity and auto-promote it
@@ -429,8 +429,8 @@ func detectFromConfigContext(ctx context.Context, dir string, inspection *gitIns
 	absDir := configDirectory(dir)
 	// Project config is a project/repo lock, not a global ancestor setting. When
 	// cwd is inside git, walk upward only within the enclosing repository so a
-	// nearest subproject .engram/config.json can override the repo root without
-	// letting ~/.engram/config.json leak into nested workspaces under $HOME.
+	// nearest subproject .yiz-brain/config.json can override the repo root without
+	// letting ~/.yiz-brain/config.json leak into nested workspaces under $HOME.
 	var worktreeRoot string
 	if inspection != nil {
 		worktreeRoot = inspection.worktreeDir
@@ -475,7 +475,7 @@ func readConfigAt(projectDir string) (DetectionResult, bool) {
 }
 
 func readConfigAtWithReader(projectDir string, readFile func(string) ([]byte, error)) (DetectionResult, bool) {
-	configPath := filepath.Join(projectDir, ".engram", "config.json")
+	configPath := filepath.Join(projectDir, ".yiz-brain", "config.json")
 	data, err := readFile(configPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -502,7 +502,7 @@ type configReadError struct {
 }
 
 func (e *configReadError) Error() string {
-	return "cannot read .engram/config.json: " + e.cause.Error()
+	return "cannot read .yiz-brain/config.json: " + e.cause.Error()
 }
 
 func (e *configReadError) Is(target error) bool { return target == ErrInvalidConfig }
