@@ -946,7 +946,7 @@ func TestPipelineDoneMsgPreservesNestedPackageProgress(t *testing.T) {
 	if !state.Progress.Done() {
 		t.Fatalf("progress = %+v, want done", state.Progress)
 	}
-	if len(state.Progress.Logs) < 2 || state.Progress.Logs[1] != "done: "+packageStep {
+	if len(state.Progress.Logs) < 2 || state.Progress.Logs[1] != "listo: "+screens.StepLabel(packageStep) {
 		t.Fatalf("logs = %v, want nested package log preserved", state.Progress.Logs)
 	}
 }
@@ -1094,10 +1094,10 @@ func TestCompletionViewShowsExecutionErrorWhenStepsSucceeded(t *testing.T) {
 	if state.Screen != ScreenComplete {
 		t.Fatalf("screen = %v, want ScreenComplete", state.Screen)
 	}
-	if strings.Contains(out, "Done! Your AI agents are ready.") || strings.Contains(out, "completed successfully") {
+	if strings.Contains(out, "Listo, ya puedes trabajar con yiz-ai.") || strings.Contains(out, "terminaron bien") {
 		t.Fatalf("completion output rendered success for execution error: %q", out)
 	}
-	if !strings.Contains(out, "Installation completed with errors.") || !strings.Contains(out, result.Err.Error()) {
+	if !strings.Contains(out, "La instalación terminó con errores.") || !strings.Contains(out, result.Err.Error()) {
 		t.Fatalf("completion output missing execution error: %q", out)
 	}
 }
@@ -1584,7 +1584,7 @@ func TestUpgradePhaseCompletedMsg_SetsErrAndKeepsRunning(t *testing.T) {
 	m.Screen = ScreenUpgradeSync
 	m.OperationRunning = true
 
-	updated, _ := m.Update(UpgradePhaseCompletedMsg{Err: fmt.Errorf("upgrade failed")})
+	updated, _ := m.Update(UpgradePhaseCompletedMsg{Err: fmt.Errorf("no se pudo actualizar")})
 	state := updated.(Model)
 
 	if state.UpgradeErr == nil {
@@ -1835,12 +1835,12 @@ func TestStandaloneCommunityToolsShowsInstallingBeforeCompletion(t *testing.T) {
 	}
 
 	out := state.View()
-	for _, want := range []string{"Installing community tools…", "1 selected.", "CodeGraph"} {
+	for _, want := range []string{"Instalando herramientas extra…", "1 elegidas.", "CodeGraph"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("installing view missing %q; output:\n%s", want, out)
 		}
 	}
-	for _, unexpected := range []string{"✓ Community tools configured", "> Return to menu"} {
+	for _, unexpected := range []string{"✓ Herramientas conectadas", "▸ Regresar al menú"} {
 		if strings.Contains(out, unexpected) {
 			t.Fatalf("installing view should not show %q before completion; output:\n%s", unexpected, out)
 		}
@@ -1867,7 +1867,7 @@ func TestStandaloneCommunityToolsLoadsStatusBeforeInstall(t *testing.T) {
 	m.Screen = ScreenCommunityTools
 
 	loading := m.View()
-	if !strings.Contains(loading, "Detecting installed tool and agent wiring") {
+	if !strings.Contains(loading, "Revisando qué ya tienes instalado") {
 		t.Fatalf("loading view missing status detection text:\n%s", loading)
 	}
 
@@ -1879,12 +1879,12 @@ func TestStandaloneCommunityToolsLoadsStatusBeforeInstall(t *testing.T) {
 		t.Fatal("status loading should be false after status message")
 	}
 	out := state.View()
-	for _, want := range []string{"CodeGraph CLI: available", "Claude Code: configured", "OpenCode: missing"} {
+	for _, want := range []string{"Programa CodeGraph: disponible", "Claude Code: conectado", "OpenCode: por conectar"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("status view missing %q; output:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "✓ Community tools configured") {
+	if strings.Contains(out, "✓ Herramientas conectadas") {
 		t.Fatalf("status view should not claim install success before install; output:\n%s", out)
 	}
 }
@@ -1900,7 +1900,7 @@ func TestStandaloneCommunityToolsShowsResultAfterCompletion(t *testing.T) {
 			msg: CommunityToolInstallationDoneMsg{Results: []communitytool.Result{{
 				Tool: model.CommunityToolCodeGraph,
 			}}},
-			wantText: "✓ Community tools configured",
+			wantText: "✓ Herramientas conectadas",
 		},
 		{
 			name: "error with partial result",
@@ -1908,7 +1908,7 @@ func TestStandaloneCommunityToolsShowsResultAfterCompletion(t *testing.T) {
 				Results: []communitytool.Result{{Tool: model.CommunityToolCodeGraph}},
 				Err:     errors.New("install failed"),
 			},
-			wantText: "Community tool setup failed",
+			wantText: "No se pudieron instalar las herramientas",
 		},
 	}
 
@@ -1932,7 +1932,7 @@ func TestStandaloneCommunityToolsShowsResultAfterCompletion(t *testing.T) {
 			if !strings.Contains(out, tt.wantText) {
 				t.Fatalf("result view missing %q; output:\n%s", tt.wantText, out)
 			}
-			if strings.Contains(out, "Installing community tools…") {
+			if strings.Contains(out, "Instalando herramientas extra…") {
 				t.Fatalf("result view should not keep loading text; output:\n%s", out)
 			}
 		})
@@ -2210,7 +2210,7 @@ func TestCompleteViewShowsPipelineManualActions(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	m.Screen = ScreenComplete
 	m.Execution.ManualActions = []string{"Pi CodeGraph child drifted; preserved: /tmp/worker.md"}
-	if out := m.View(); !strings.Contains(out, "Manual actions required") || !strings.Contains(out, "child drifted") {
+	if out := m.View(); !strings.Contains(out, "Te toca hacer esto a mano") || !strings.Contains(out, "child drifted") {
 		t.Fatalf("completion output missing Pi manual action: %q", out)
 	}
 }
@@ -3157,7 +3157,7 @@ func TestSyncDoneMsg_ClearsPendingOverrides(t *testing.T) {
 		},
 		{
 			name:     "error also clears overrides",
-			syncDone: SyncDoneMsg{Files: nil, Err: fmt.Errorf("sync failed")},
+			syncDone: SyncDoneMsg{Files: nil, Err: fmt.Errorf("no se pudo sincronizar")},
 		},
 	}
 
@@ -3198,7 +3198,7 @@ func TestSyncDoneMsg_ClearsPendingOverridesWithoutProfileRefresh(t *testing.T) {
 		},
 		{
 			name:     "error also clears overrides",
-			syncDone: SyncDoneMsg{Files: nil, Err: fmt.Errorf("sync failed")},
+			syncDone: SyncDoneMsg{Files: nil, Err: fmt.Errorf("no se pudo sincronizar")},
 		},
 	}
 
@@ -4197,22 +4197,18 @@ func TestComponentsForPreset_PersonaMatrix(t *testing.T) {
 		wantNil          bool
 	}{
 		{
-			name:             "full-gentleman + gentleman includes persona and safe agent visuals",
-			preset:           model.PresetFullGentleman,
-			persona:          model.PersonaGentleman,
-			wantPersona:      true,
-			wantTheme:        false,
-			wantClaudeTheme:  true,
-			wantOpenCodeLogo: true,
+			name:        "full-gentleman + gentleman includes persona and safe agent visuals",
+			preset:      model.PresetFullGentleman,
+			persona:     model.PersonaGentleman,
+			wantPersona: true,
+			wantTheme:   false,
 		},
 		{
-			name:             "full-gentleman + custom excludes persona but keeps safe agent visuals",
-			preset:           model.PresetFullGentleman,
-			persona:          model.PersonaCustom,
-			wantPersona:      false,
-			wantTheme:        false,
-			wantClaudeTheme:  true,
-			wantOpenCodeLogo: true,
+			name:        "full-gentleman + custom excludes persona but keeps safe agent visuals",
+			preset:      model.PresetFullGentleman,
+			persona:     model.PersonaCustom,
+			wantPersona: false,
+			wantTheme:   false,
 		},
 		{
 			name:        "minimal + gentleman includes persona",
@@ -4313,22 +4309,15 @@ func TestPersonaScreenRecomputesComponentsWhenPresetAlreadySet(t *testing.T) {
 	m.Selection.Persona = model.PersonaGentleman
 	m.Selection.Components = componentsForPreset(model.PresetFullGentleman, model.PersonaGentleman)
 
-	// Confirm that managed persona and visual polish are initially included.
+	// Confirm that the managed persona is initially included.
 	hasPersonaBefore := false
-	hasPolishBefore := false
 	for _, c := range m.Selection.Components {
 		if c == model.ComponentPersona {
 			hasPersonaBefore = true
 		}
-		if slices.Contains(model.VisualPolishComponents(), c) {
-			hasPolishBefore = true
-		}
 	}
 	if !hasPersonaBefore {
 		t.Fatal("setup: expected ComponentPersona in initial components")
-	}
-	if !hasPolishBefore {
-		t.Fatal("setup: expected managed visual polish in initial components")
 	}
 
 	// Move cursor to PersonaCustom and confirm.
@@ -4340,8 +4329,7 @@ func TestPersonaScreenRecomputesComponentsWhenPresetAlreadySet(t *testing.T) {
 		t.Fatalf("Persona = %v, want %v", state.Selection.Persona, model.PersonaCustom)
 	}
 
-	// ComponentPersona and the generic theme must be removed after recompute, while
-	// preset-owned agent-specific visual components remain.
+	// ComponentPersona must be removed after recompute; the rest stays.
 	for _, c := range state.Selection.Components {
 		if c == model.ComponentPersona {
 			t.Fatalf("ComponentPersona must not be in components after switching to PersonaCustom; got: %v", state.Selection.Components)
@@ -4350,9 +4338,9 @@ func TestPersonaScreenRecomputesComponentsWhenPresetAlreadySet(t *testing.T) {
 			t.Fatalf("ComponentTheme must not be in full preset components; got: %v", state.Selection.Components)
 		}
 	}
-	for _, want := range []model.ComponentID{model.ComponentClaudeTheme, model.ComponentOpenCodeGentleLogo} {
+	for _, want := range []model.ComponentID{model.ComponentEngram, model.ComponentPermission} {
 		if !slices.Contains(state.Selection.Components, want) {
-			t.Fatalf("agent-specific visual should remain preset-owned after switching to PersonaCustom; missing %v in %v", want, state.Selection.Components)
+			t.Fatalf("other components should remain after switching to PersonaCustom; missing %v in %v", want, state.Selection.Components)
 		}
 	}
 }
@@ -4815,8 +4803,8 @@ func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 		{name: "short viewport", width: 120, height: 19},
 		{name: "below compact height", width: 120, height: 2, minimum: true},
 		{name: "wrapped compact width", width: 18, height: 20},
-		{name: "below frame border width", width: 2, height: 20, minimum: true, wantPrimary: "Go"},
-		{name: "tiny viewport uses atomic labels", width: 2, height: 2, minimum: true, wantPrimary: "Go", wantControl: "q"},
+		{name: "below frame border width", width: 2, height: 20, minimum: true, wantPrimary: "Ir"},
+		{name: "tiny viewport uses atomic labels", width: 2, height: 2, minimum: true, wantPrimary: "Ir", wantControl: "q"},
 		{name: "single column tiny viewport uses atomic labels", width: 1, height: 2, minimum: true, wantPrimary: ">", wantControl: "q"},
 		{name: "compact viewport with optional content", width: 120, height: 17, withOptional: true},
 		{name: "wide resize", width: 160, height: 50},
@@ -4855,7 +4843,7 @@ func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 			}
 			primary := tc.wantPrimary
 			if primary == "" {
-				primary = "Start installation"
+				primary = "Instalar"
 			}
 			if !strings.Contains(content, primary) {
 				t.Fatalf("welcome lost primary action %q after resize\nview:\n%s", primary, view)
@@ -4863,7 +4851,7 @@ func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 			if tc.minimum {
 				control := tc.wantControl
 				if control == "" {
-					control = "j/k"
+					control = "↑↓"
 				}
 				for _, want := range []string{primary, control} {
 					if !strings.Contains(content, want) {
@@ -4871,7 +4859,7 @@ func TestWelcomeView_WindowResizeFitsMeasuredViewport(t *testing.T) {
 					}
 				}
 			} else {
-				for _, want := range []string{"Quit", "j/k: navigate • enter: select • q: quit"} {
+				for _, want := range []string{"Salir", "↑↓ mover enter elegir q salir"} {
 					if !strings.Contains(content, want) {
 						t.Fatalf("welcome lost %q after resize\nview:\n%s", want, view)
 					}
@@ -4907,10 +4895,10 @@ func TestWelcomeView_MinimumResizePreservesNonzeroCursor(t *testing.T) {
 	if got := lipgloss.Height(view); got > height {
 		t.Fatalf("welcome height = %d, want <= %d\nview:\n%s", got, height, view)
 	}
-	if !strings.Contains(view, styles.UnselectedStyle.Render("Start installation")) {
+	if !strings.Contains(view, styles.UnselectedStyle.Render("  Instalar")) {
 		t.Fatalf("minimum welcome state did not preserve the non-selected style\nview:\n%s", view)
 	}
-	if strings.Contains(view, styles.SelectedStyle.Render("Start installation")) {
+	if strings.Contains(view, styles.SelectedStyle.Render("Instalar")) {
 		t.Fatalf("minimum welcome state marked Start installation selected for cursor %d\nview:\n%s", cursor, view)
 	}
 }
@@ -5238,7 +5226,7 @@ func TestUpdatePromptScreen_UpdateNowTransitionsToVisibleUpgradeProgress(t *test
 		t.Fatal("OperationRunning must be true after confirming Update now")
 	}
 	view := got.View()
-	if !strings.Contains(view, "Upgrading") && !strings.Contains(view, "Running") {
+	if !strings.Contains(view, "Actualizando") && !strings.Contains(view, "Running") {
 		t.Fatalf("upgrade progress view should show an in-progress state\nview:\n%s", view)
 	}
 }
@@ -6456,14 +6444,14 @@ func TestCompletionViewOmitsGGAInstalledWhenInstallDeferred(t *testing.T) {
 	m.Screen = ScreenComplete
 	m.Selection.Components = []model.ComponentID{model.ComponentGGA}
 
-	if view := m.View(); !strings.Contains(view, "GGA was installed globally") {
+	if view := m.View(); !strings.Contains(view, "GGA quedó instalado en tu equipo") {
 		t.Fatalf("view without a deferred install should report GGA as installed:\n%s", view)
 	}
 
 	m.Execution.DeferredComponents = []model.ComponentID{model.ComponentGGA}
 	m.Execution.ManualActions = []string{cli.GGAHomebrewDeferredAction}
 	view := m.View()
-	if strings.Contains(view, "GGA was installed globally") {
+	if strings.Contains(view, "GGA quedó instalado en tu equipo") {
 		t.Fatalf("view reports GGA as installed although its install was deferred:\n%s", view)
 	}
 	if !strings.Contains(view, "Install Homebrew") {

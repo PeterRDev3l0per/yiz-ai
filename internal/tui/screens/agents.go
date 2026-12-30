@@ -10,7 +10,7 @@ import (
 )
 
 func AgentOptions() []model.AgentID {
-	agents := catalog.AllAgents()
+	agents := catalog.OfferedAgents()
 	ids := make([]model.AgentID, 0, len(agents))
 	for _, agent := range agents {
 		ids = append(ids, agent.ID)
@@ -21,9 +21,9 @@ func AgentOptions() []model.AgentID {
 func RenderAgents(selected []model.AgentID, cursor int, runtimeMajor ...opencode.RuntimeMajor) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Select AI Agents"))
+	b.WriteString(styles.TitleStyle.Render("Elige tus agentes"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.HelpStyle.Render("Use j/k to move, space to toggle, enter to continue."))
+	b.WriteString(styles.HelpStyle.Render("Muévete con ↑↓, marca con espacio y continúa con enter."))
 	b.WriteString("\n\n")
 
 	selectedSet := make(map[model.AgentID]struct{}, len(selected))
@@ -43,12 +43,14 @@ func RenderAgents(selected []model.AgentID, cursor int, runtimeMajor ...opencode
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("OpenCode V2 (beta): this integration is being tested."))
-	b.WriteString("\n")
-	actions := []string{"Continue", "Back"}
+	if catalog.IsOfferedAgent(model.AgentOpenCode) {
+		b.WriteString(styles.HelpStyle.Render("OpenCode V2 (beta): esta integración está a prueba."))
+		b.WriteString("\n")
+	}
+	actions := []string{"Continuar", "Volver"}
 	b.WriteString(renderOptions(actions, cursor-len(agents)))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("space: toggle • enter: confirm • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("espacio marcar   enter confirmar   esc volver"))
 
 	return b.String()
 }

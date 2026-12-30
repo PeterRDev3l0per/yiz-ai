@@ -17,23 +17,23 @@ func PresetOptions() []model.PresetID {
 }
 
 var presetDescriptions = map[model.PresetID]string{
-	model.PresetMinimal:       "Just Engram persistent memory across sessions",
-	model.PresetEcosystemOnly: "Memory + skills + docs + GGA",
-	model.PresetFullGentleman: "Dev Stack plus managed themes and logo polish",
-	model.PresetCustom:        "Choose each component manually: memory, persona, themes, logo, and more",
+	model.PresetMinimal:       "Recuerda decisiones y hallazgos entre sesiones",
+	model.PresetEcosystemOnly: "Memoria, skills, documentación al día y revisión de cambios",
+	model.PresetFullGentleman: "Todo lo de Desarrollo, más los permisos",
+	model.PresetCustom:        "Elige pieza por pieza",
 }
 
 var presetLabels = map[model.PresetID]string{
-	model.PresetMinimal:       "Memory Only",
-	model.PresetEcosystemOnly: "Dev Stack",
-	model.PresetFullGentleman: "Dev Stack + Polish",
-	model.PresetCustom:        "Custom",
+	model.PresetMinimal:       "Solo memoria",
+	model.PresetEcosystemOnly: "Desarrollo",
+	model.PresetFullGentleman: "Completo",
+	model.PresetCustom:        "A la medida",
 }
 
 func RenderPreset(selected model.PresetID, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Select Ecosystem Preset"))
+	b.WriteString(styles.TitleStyle.Render("Qué instalar"))
 	b.WriteString("\n\n")
 
 	for idx, preset := range PresetOptions() {
@@ -44,9 +44,9 @@ func RenderPreset(selected model.PresetID, cursor int) string {
 	}
 
 	b.WriteString("\n")
-	b.WriteString(renderOptions([]string{"Back"}, cursor-len(PresetOptions())))
+	b.WriteString(renderOptions([]string{"Volver"}, cursor-len(PresetOptions())))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }

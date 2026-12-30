@@ -213,7 +213,7 @@ func TestRenderCodexModelPicker_HasCustomRow(t *testing.T) {
 func TestRenderCodexModelPicker_ContainsBack(t *testing.T) {
 	state := screens.NewCodexModelPickerState()
 	out := screens.RenderCodexModelPicker(state, 0)
-	if !strings.Contains(out, "Back") {
+	if !strings.Contains(out, "Volver") {
 		t.Errorf("RenderCodexModelPicker missing '← Back' row: %s", out)
 	}
 }

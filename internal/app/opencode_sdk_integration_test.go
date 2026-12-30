@@ -102,7 +102,7 @@ func TestTUIOpenCodeSDKConsentProvisioningIntegration(t *testing.T) {
 			if m.Execution.Err == nil || m.Execution.Prepare.Success || len(m.Execution.Apply.Steps) != 0 {
 				t.Fatalf("expected terminal Prepare failure without Apply: %+v", m.Execution)
 			}
-			if !strings.Contains(strings.Join(m.Progress.Logs, "\n"), "pipeline completed with errors") {
+			if !strings.Contains(strings.Join(m.Progress.Logs, "\n"), "terminó con errores") {
 				t.Fatalf("terminal failure not surfaced to TUI: %v", m.Progress.Logs)
 			}
 			// Prepare gates stop at the first refusal under every failure policy
@@ -287,7 +287,7 @@ func runSDKFullApplyIntegration(t *testing.T, home, config, log string, realSDK 
 	if strings.Join(persisted.InstalledAgents, ",") != "opencode" || !persisted.SelectionConfigured || !persisted.CommunityToolsConfigured || len(persisted.Components) != 0 || len(persisted.CommunityTools) != 0 || len(persisted.Skills) != 0 || persisted.Preset != m.Selection.Preset || persisted.SDDMode != m.Selection.SDDMode {
 		t.Fatalf("installed selection was not persisted: %+v", persisted)
 	}
-	if !strings.Contains(strings.Join(m.Progress.Logs, "\n"), "pipeline completed successfully") {
+	if !strings.Contains(strings.Join(m.Progress.Logs, "\n"), "todo terminó bien") {
 		t.Fatalf("terminal success not surfaced to TUI: %v", m.Progress.Logs)
 	}
 }

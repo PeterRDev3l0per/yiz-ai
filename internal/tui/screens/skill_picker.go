@@ -12,25 +12,25 @@ import (
 // skillLabels maps each SkillID to a human-readable display label.
 var skillLabels = map[model.SkillID]string{
 	model.SkillJudgmentDay:   "Judgment Day",
-	model.SkillGoTesting:     "Go Testing",
-	model.SkillCreator:       "Skill Creator",
-	model.SkillBranchPR:      "Branch & PR",
-	model.SkillIssueCreation: "Issue Creation",
+	model.SkillGoTesting:     "Pruebas en Go",
+	model.SkillCreator:       "Crear skills",
+	model.SkillBranchPR:      "Ramas y PR",
+	model.SkillIssueCreation: "Crear issues",
 }
 
 var additionalSkillLabels = map[model.SkillID]string{
-	model.SkillImprover:            "Skill Improver",
-	model.SkillSkillRegistry:       "Skill Registry",
-	model.SkillChainedPR:           "Chained PR",
-	model.SkillCognitiveDoc:        "Cognitive Doc Design",
-	model.SkillCommentWriter:       "Comment Writer",
-	model.SkillWorkUnitCommits:     "Work Unit Commits",
-	model.SkillSystemicIssueTriage: "Systemic Issue Triage",
+	model.SkillImprover:            "Mejorar skills",
+	model.SkillSkillRegistry:       "Índice de skills",
+	model.SkillChainedPR:           "PR encadenados",
+	model.SkillCognitiveDoc:        "Documentación clara",
+	model.SkillCommentWriter:       "Redactar comentarios",
+	model.SkillWorkUnitCommits:     "Commits por unidad de trabajo",
+	model.SkillSystemicIssueTriage: "Triage de issues",
 }
 
 // SkillPickerOptions returns the action buttons shown after the skill checkboxes.
 func SkillPickerOptions() []string {
-	return []string{"Continue", "Back"}
+	return []string{"Continuar", "Volver"}
 }
 
 // AllSkillsOrdered returns all skills in display order: Review group first, then Foundation.
@@ -47,9 +47,9 @@ func SkillPickerOptionCount() int {
 func RenderSkillPicker(selectedSkills []model.SkillID, cursor, height int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Select Skills"))
+	b.WriteString(styles.TitleStyle.Render("Elige las skills"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Toggle skills with enter or space. All are pre-selected by default."))
+	b.WriteString(styles.SubtextStyle.Render("Vienen todas marcadas. Marca o desmarca con espacio o enter."))
 	b.WriteString("\n\n")
 
 	selectedSet := make(map[model.SkillID]struct{}, len(selectedSkills))
@@ -63,10 +63,10 @@ func RenderSkillPicker(selectedSkills []model.SkillID, cursor, height int) strin
 	for idx := start; idx < end; idx++ {
 		if idx < len(allSkills) {
 			if idx == start || idx == reviewCount {
-				heading := "Review Skills"
+				heading := "De revisión"
 				if idx >= reviewCount {
 					b.WriteString("\n")
-					heading = "Foundation Skills"
+					heading = "De trabajo diario"
 				}
 				b.WriteString(styles.HeadingStyle.Render(heading) + "\n")
 			}
@@ -84,10 +84,10 @@ func RenderSkillPicker(selectedSkills []model.SkillID, cursor, height int) strin
 		}
 	}
 	if start > 0 || end < total {
-		b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("Rows %d-%d of %d", start+1, end, total)) + "\n")
+		b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("Filas %d a %d de %d", start+1, end, total)) + "\n")
 	}
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • space/enter: toggle • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   espacio marcar   esc volver"))
 
 	return b.String()
 }

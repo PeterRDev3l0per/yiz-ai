@@ -14,8 +14,8 @@ func TestInstallingStatusIcons(t *testing.T) {
 		{"running", "* step"},
 		{"succeeded", "✓ step"},
 		{"failed", "✗ step"},
-		{"skipped", "− step (skipped)"},
-		{"rolled-back", "↶ step (rolled back)"},
+		{"skipped", "− step (omitido)"},
+		{"rolled-back", "↶ step (revertido)"},
 	} {
 		t.Run(tc.status, func(t *testing.T) {
 			out := RenderInstalling(InstallProgress{Items: []ProgressItem{{Label: "step", Status: tc.status}}}, "*")
@@ -28,7 +28,7 @@ func TestInstallingStatusIcons(t *testing.T) {
 
 func TestInstallingReportsSkippedNotInstalled(t *testing.T) {
 	out := RenderInstalling(InstallProgress{Percent: 100, Done: true, Items: []ProgressItem{{Label: "logo", Status: "skipped"}}}, "*")
-	if !strings.Contains(out, "logo (skipped)") || !strings.Contains(out, "1 skipped") || strings.Contains(out, "completed successfully") {
+	if !strings.Contains(out, "logo (omitido)") || !strings.Contains(out, "1 omitidos") || strings.Contains(out, "terminaron bien") {
 		t.Fatalf("misleading skip: %s", out)
 	}
 }

@@ -24,9 +24,9 @@ func RenderOpenCodeBackground(cursor int) string {
 	b.WriteString(styles.SubtextStyle.Render("Managed activation starts OpenCode with its background-subagent environment."))
 	b.WriteString("\n\n")
 	b.WriteString(renderOptions(OpenCodeBackgroundOptions(), cursor))
-	b.WriteString(renderOptions([]string{"Back"}, cursor-len(OpenCodeBackgroundOptions())))
+	b.WriteString(renderOptions([]string{"Volver"}, cursor-len(OpenCodeBackgroundOptions())))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }

@@ -13,7 +13,7 @@ func TestRenderDependencyTreeGenericEmptyPlanKeepsExistingCopy(t *testing.T) {
 
 	out := RenderDependencyTree(planner.ResolvedPlan{}, selection, 0)
 
-	if !strings.Contains(out, "No components selected yet.") {
+	if !strings.Contains(out, "Todavía no eliges nada.") {
 		t.Fatalf("RenderDependencyTree() missing generic empty copy; output:\n%s", out)
 	}
 	if strings.Contains(out, "Pi agent support will be installed.") {

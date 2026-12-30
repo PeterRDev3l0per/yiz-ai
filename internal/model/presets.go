@@ -7,15 +7,9 @@ func VisualPolishComponents() []ComponentID {
 	return []ComponentID{ComponentTheme, ComponentClaudeTheme, ComponentOpenCodeGentleLogo}
 }
 
-// installSafePresetVisualComponents returns only the agent-specific visual
-// components that presets can install without overwriting a generic theme.
-func installSafePresetVisualComponents() []ComponentID {
-	return []ComponentID{ComponentClaudeTheme, ComponentOpenCodeGentleLogo}
-}
-
 // ComponentsForPreset returns the managed components implied by a preset/persona
-// pair. PersonaCustom opts out of managed persona only; preset choice still
-// controls visual polish.
+// pair. PersonaCustom opts out of the managed persona only. No preset installs
+// themes: they are chosen one by one.
 func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 	var components []ComponentID
 	switch preset {
@@ -33,7 +27,6 @@ func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 			ComponentPermission,
 			ComponentGGA,
 		}
-		components = append(components, installSafePresetVisualComponents()...)
 	}
 	if persona != PersonaCustom {
 		components = append(components, ComponentPersona)

@@ -29,10 +29,12 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/styles"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/update/upgrade"
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 // tuiNowFn returns the current time for the update-check cooldown gate.
@@ -774,9 +776,9 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 		UninstallComponents:  defaultUninstallComponents(),
 		UninstallEngramScope: model.EngramUninstallScopeGlobal,
 		Progress: NewProgressState([]string{
-			"Install dependencies",
-			"Configure selected agents",
-			"Inject ecosystem components",
+			"Instalar dependencias",
+			"Configurar agentes",
+			"Instalar piezas",
 		}),
 	}
 }
@@ -979,7 +981,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Check for builtin conflict and set warning before showing preview.
 			if msg.Agent != nil && agentbuilder.HasConflictWithBuiltin(msg.Agent.Name) {
 				m.AgentBuilder.ConflictWarning = fmt.Sprintf(
-					"Warning: '%s' conflicts with a built-in skill. It will be installed as '%s-custom'.",
+					"Ya existe una skill llamada '%s'. La tuya se instala como '%s-custom'.",
 					msg.Agent.Name, msg.Agent.Name,
 				)
 			} else {
@@ -1169,24 +1171,24 @@ func (m Model) handleStepProgress(msg StepProgressMsg) (tea.Model, tea.Cmd) {
 	switch msg.Status {
 	case pipeline.StepStatusRunning:
 		m.Progress.Start(idx)
-		m.Progress.AppendLog("running: %s", msg.StepID)
+		m.Progress.AppendLog("empieza: %s", screens.StepLabel(msg.StepID))
 	case pipeline.StepStatusSucceeded:
 		m.Progress.Mark(idx, string(pipeline.StepStatusSucceeded))
-		m.Progress.AppendLog("done: %s", msg.StepID)
+		m.Progress.AppendLog("listo: %s", screens.StepLabel(msg.StepID))
 	case pipeline.StepStatusSkipped:
 		m.Progress.Mark(idx, string(pipeline.StepStatusSkipped))
 		reason := "unsupported"
 		if msg.Err != nil {
 			reason = msg.Err.Error()
 		}
-		m.Progress.AppendLog("skipped: %s — %s", msg.StepID, reason)
+		m.Progress.AppendLog("se omite: %s (%s)", screens.StepLabel(msg.StepID), reason)
 	case pipeline.StepStatusFailed:
 		m.Progress.Mark(idx, string(pipeline.StepStatusFailed))
-		errMsg := "unknown error"
+		errMsg := "error desconocido"
 		if msg.Err != nil {
 			errMsg = msg.Err.Error()
 		}
-		m.Progress.AppendLog("FAILED: %s — %s", msg.StepID, errMsg)
+		m.Progress.AppendLog("falló: %s. %s", screens.StepLabel(msg.StepID), errMsg)
 	}
 
 	return m, m.nextProgressCommand()
@@ -1235,7 +1237,7 @@ func (m Model) handlePipelineDone(msg PipelineDoneMsg) (tea.Model, tea.Cmd) {
 	appendStepErrors := func(steps []pipeline.StepResult) {
 		for _, step := range steps {
 			if step.Status == pipeline.StepStatusFailed && step.Err != nil {
-				m.Progress.AppendLog("FAILED: %s — %s", step.StepID, step.Err.Error())
+				m.Progress.AppendLog("falló: %s. %s", screens.StepLabel(step.StepID), step.Err.Error())
 			}
 		}
 	}
@@ -1243,10 +1245,10 @@ func (m Model) handlePipelineDone(msg PipelineDoneMsg) (tea.Model, tea.Cmd) {
 	appendStepErrors(msg.Result.Apply.Steps)
 
 	if msg.Result.Err != nil {
-		m.Progress.AppendLog("pipeline completed with errors")
+		m.Progress.AppendLog("terminó con errores")
 		return m, nil
 	}
-	m.Progress.AppendLog("pipeline completed successfully")
+	m.Progress.AppendLog("todo terminó bien")
 	return m, nil
 }
 
@@ -1269,11 +1271,27 @@ func (m Model) findProgressItem(stepID string) int {
 }
 
 func (m Model) View() string {
+	view := m.screenView()
+	if m.Screen == ScreenWelcome || m.Screen == ScreenUpdatePrompt || m.Width < minFramedWidth {
+		return view
+	}
+	framed := styles.FrameStyle.Width(m.Width - styles.FrameStyle.GetHorizontalBorderSize()).Render(strings.TrimRight(view, "\n"))
+	if lipgloss.Height(framed) > m.Height {
+		return view
+	}
+	return framed
+}
+
+// minFramedWidth is the narrowest terminal that gets the frame around every
+// screen. A frame that does not fit in height is left out too.
+const minFramedWidth = 60
+
+func (m Model) screenView() string {
 	switch m.Screen {
 	case ScreenWelcome:
 		var banner string
 		if m.UpdateCheckDone && update.HasUpdates(m.UpdateResults) {
-			banner = "Updates available: " + update.UpdateSummaryLine(m.UpdateResults)
+			banner = "Hay actualizaciones: " + update.UpdateSummaryLine(m.UpdateResults)
 		}
 		return screens.RenderWelcomeWithSize(
 			m.Cursor, m.Version, banner, m.UpdateResults, m.UpdateCheckDone && m.UpdateCheckState == update.CheckCompleted, m.hasAgentBuilderEngines(),
@@ -1363,7 +1381,7 @@ func (m Model) View() string {
 		return screens.RenderBackups(m.Backups, m.Cursor, m.BackupScroll, m.PinErr)
 	case ScreenRestoreConfirm:
 		if m.OperationRunning {
-			return screens.RenderOperationRunning("Restoring Backup", "Applying backup...", m.SpinnerFrame)
+			return screens.RenderOperationRunning("Restaurando respaldo", "Aplicando…", m.SpinnerFrame)
 		}
 		return screens.RenderRestoreConfirm(m.SelectedBackup, m.Cursor)
 	case ScreenRestoreResult:
@@ -1761,7 +1779,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		options := screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, m.hasAgentBuilderEngines())
 		if m.Cursor >= 0 && m.Cursor < len(options) {
 			switch options[m.Cursor] {
-			case "Quit":
+			case "Salir":
 				return m, tea.Quit
 			}
 		}
@@ -1795,6 +1813,10 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 				return m, tickCmd()
 			}
 		case 4:
+			if singleAgentOffered() {
+				m.enterClaudeModelConfig()
+				return m, nil
+			}
 			m.setScreen(ScreenModelConfig)
 		case 5:
 			m.CustomAgentsErr = nil
@@ -1840,6 +1862,11 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.UninstallMode = options[m.Cursor].Mode
 			switch m.UninstallMode {
 			case model.UninstallModePartial:
+				if singleAgentOffered() {
+					m.UninstallAgents = screens.AgentOptions()
+					m.setScreen(ScreenUninstallComponents)
+					return m, nil
+				}
 				m.setScreen(ScreenUninstall)
 			case model.UninstallModeFull, model.UninstallModeFullRemove, model.UninstallModeCleanInstall:
 				// Populate all agents and all components for full uninstall
@@ -1884,7 +1911,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 				m.setScreen(ScreenUninstallConfirm)
 			}
 		case m.Cursor == componentCount+1:
-			m.setScreen(ScreenUninstall)
+			m.setScreen(m.screenBeforeUninstallComponents())
 		}
 		return m, nil
 	case ScreenUninstallEngramScope:
@@ -1993,9 +2020,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 	case ScreenModelConfig:
 		switch m.Cursor {
 		case 0: // Configure Claude models
-			m.ModelConfigMode = true
-			m.ClaudeModelPicker = screens.NewClaudeModelPickerStateFromPhaseAssignments(claudePickerAssignments(m.Selection.ClaudeModelAssignments, m.Selection.ClaudePhaseAssignments))
-			m.setScreen(ScreenClaudeModelPicker)
+			m.enterClaudeModelConfig()
 		case 1: // Configure OpenCode models
 			m.ModelConfigMode = true
 			discoveryCmd := m.initializeModelPicker()
@@ -2041,7 +2066,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.AgentBuilder = AgentBuilderState{}
 			m.AgentBuilder.AvailableEngines = m.agentBuilderEngines
 			ta := textarea.New()
-			ta.Placeholder = "Describe what you want your agent to do..."
+			ta.Placeholder = "Describe qué quieres que haga…"
 			ta.Focus()
 			ta.SetWidth(60)
 			ta.SetHeight(5)
@@ -2082,7 +2107,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		return m, nil
 	case ScreenDetection:
 		if m.Cursor == 0 {
-			m.setScreen(ScreenAgents)
+			m.setScreen(m.screenAfterDetection())
 			return m, nil
 		}
 		m.setScreen(ScreenWelcome)
@@ -2107,7 +2132,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.setScreen(ScreenPreset)
 			return m, nil
 		}
-		m.setScreen(ScreenAgents)
+		m.setScreen(m.screenBeforePersona())
 	case ScreenPreset:
 		options := screens.PresetOptions()
 		if m.Cursor < len(options) {
@@ -2512,15 +2537,15 @@ func (m Model) startInstalling() (tea.Model, tea.Cmd) {
 	if len(labels) == 0 {
 		// Fallback labels when the plan is empty (dev/test).
 		labels = []string{
-			"Install dependencies",
-			"Configure selected agents",
-			"Inject ecosystem components",
+			"Instalar dependencias",
+			"Configurar agentes",
+			"Instalar piezas",
 		}
 	}
 
 	m.Progress = NewProgressState(labels)
 	m.Progress.Start(0)
-	m.Progress.AppendLog("starting installation")
+	m.Progress.AppendLog("empieza la instalación")
 
 	if m.ExecuteFn == nil && m.ExecuteSDKFn == nil {
 		// No real executor; fall back to manual step-through.
@@ -2596,7 +2621,7 @@ func (m Model) withResetOperationState() Model {
 
 func (m Model) withResetUninstallState() Model {
 	m.UninstallMode = model.UninstallModePartial
-	m.UninstallAgents = detectedAgentIDs(m.Detection)
+	m.UninstallAgents = offeredOnly(detectedAgentIDs(m.Detection))
 	m.UninstallComponents = defaultUninstallComponents()
 	m.UninstallEngramScopeSelected = false
 	m.UninstallEngramProjectScopeAvailable = false
@@ -3027,6 +3052,14 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 		m.setScreen(ScreenReview)
 		return m
 	}
+	if m.Screen == ScreenPersona {
+		m.setScreen(m.screenBeforePersona())
+		return m
+	}
+	if m.Screen == ScreenUninstallComponents {
+		m.setScreen(m.screenBeforeUninstallComponents())
+		return m
+	}
 	if m.Screen == ScreenRestoreResult || m.Screen == ScreenDeleteResult {
 		return m.finishBackupResult(m.Screen == ScreenDeleteResult)
 	}
@@ -3191,7 +3224,43 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 	return m
 }
 
+// singleAgentOffered reports that there is nothing to choose between agents,
+// so the screens that only choose one are skipped.
+func singleAgentOffered() bool {
+	return len(screens.AgentOptions()) == 1
+}
+
+func (m Model) screenAfterDetection() Screen {
+	if singleAgentOffered() {
+		return ScreenPersona
+	}
+	return ScreenAgents
+}
+
+func (m Model) screenBeforePersona() Screen {
+	if singleAgentOffered() {
+		return ScreenDetection
+	}
+	return ScreenAgents
+}
+
+func (m Model) screenBeforeUninstallComponents() Screen {
+	if singleAgentOffered() {
+		return ScreenUninstallMode
+	}
+	return ScreenUninstall
+}
+
+func (m *Model) enterClaudeModelConfig() {
+	m.ModelConfigMode = true
+	m.ClaudeModelPicker = screens.NewClaudeModelPickerStateFromPhaseAssignments(claudePickerAssignments(m.Selection.ClaudeModelAssignments, m.Selection.ClaudePhaseAssignments))
+	m.setScreen(ScreenClaudeModelPicker)
+}
+
 func (m *Model) setScreen(next Screen) {
+	if next == ScreenModelConfig && singleAgentOffered() {
+		next = ScreenWelcome
+	}
 	m.PreviousScreen = m.Screen
 	m.Screen = next
 	m.Cursor = 0
@@ -3654,6 +3723,22 @@ func (m *Model) buildDependencyPlan() {
 // empty selection. Only state without an install selection falls back to detected
 // agents, then to the first-install catalog default.
 func agentsToManage(installState state.InstallState, detectedIDs []model.AgentID) []model.AgentID {
+	return offeredOnly(allAgentsToManage(installState, detectedIDs))
+}
+
+// offeredOnly keeps the offered agents and falls back to all of them.
+func offeredOnly(ids []model.AgentID) []model.AgentID {
+	if len(ids) == 0 && !singleAgentOffered() {
+		return ids
+	}
+	kept := slices.DeleteFunc(slices.Clone(ids), func(id model.AgentID) bool { return !catalog.IsOfferedAgent(id) })
+	if len(kept) == 0 {
+		return screens.AgentOptions()
+	}
+	return kept
+}
+
+func allAgentsToManage(installState state.InstallState, detectedIDs []model.AgentID) []model.AgentID {
 	scope := agents.SelectionScopeFromInstallState(installState)
 	if scope.Mode == agents.SelectionScopeConfigured {
 		return scope.AgentIDs
@@ -3724,7 +3809,7 @@ func extractFailedSteps(result pipeline.ExecutionResult) []screens.FailedStep {
 	collect := func(steps []pipeline.StepResult) {
 		for _, step := range steps {
 			if step.Status == pipeline.StepStatusFailed {
-				errMsg := "unknown error"
+				errMsg := "error desconocido"
 				if step.Err != nil {
 					errMsg = step.Err.Error()
 				}
@@ -3933,7 +4018,7 @@ func detectAgentBuilderEngines() []model.AgentID {
 	}
 	var available []model.AgentID
 	for _, id := range candidateIDs {
-		if agentBuilderEngineAvailableFn(id) {
+		if catalog.IsOfferedAgent(id) && agentBuilderEngineAvailableFn(id) {
 			available = append(available, id)
 		}
 	}

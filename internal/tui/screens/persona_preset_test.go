@@ -10,10 +10,10 @@ import (
 func TestRenderPersonaClarifiesCustomKeepsExistingPersona(t *testing.T) {
 	out := RenderPersona(model.PersonaCustom, 2)
 
-	if !strings.Contains(out, "custom") {
+	if !strings.Contains(out, "La que ya tengo") {
 		t.Fatalf("RenderPersona missing custom option; output:\n%s", out)
 	}
-	if !strings.Contains(out, "Do not install a managed persona; choose themes/logo on the next screens") {
+	if !strings.Contains(out, "No instala persona y respeta la tuya") {
 		t.Fatalf("RenderPersona missing custom persona clarification; output:\n%s", out)
 	}
 	if strings.Contains(out, "Bring your own persona instructions") {
@@ -24,7 +24,7 @@ func TestRenderPersonaClarifiesCustomKeepsExistingPersona(t *testing.T) {
 func TestRenderPresetClarifiesCustomManualSelection(t *testing.T) {
 	out := RenderPreset(model.PresetCustom, 3)
 
-	if !strings.Contains(out, "Choose each component manually") {
+	if !strings.Contains(out, "Elige pieza por pieza") {
 		t.Fatalf("RenderPreset missing custom preset clarification; output:\n%s", out)
 	}
 	if strings.Contains(out, "Pick individual components yourself") {

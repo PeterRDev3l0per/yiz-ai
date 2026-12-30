@@ -12,6 +12,8 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/gemini"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	runtimeopencode "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/testenv"
 )
@@ -58,6 +60,9 @@ func TestMain(m *testing.M) {
 	// (Gentle Shell does) would otherwise redirect these tests into the real
 	// ~/.pi regardless of the sandboxed HOME set up below.
 	testenv.Isolate()
+	// The suite covers every agent; offered_agents_test.go covers what is
+	// offered today.
+	catalog.OfferAgentsForTest(model.AgentClaudeCode, model.AgentOpenCode, model.AgentGeminiCLI, model.AgentCodex)
 	runtimeopencode.VersionRunnerOverride = func(context.Context, runtimeopencode.Command) (runtimeopencode.CommandOutput, error) {
 		return runtimeopencode.CommandOutput{Stdout: []byte("1.18.30")}, nil
 	}

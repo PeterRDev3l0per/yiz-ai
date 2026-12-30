@@ -59,7 +59,7 @@ func TestRenderABPreview_InstallTargetsShown(t *testing.T) {
 	}
 	targets := []string{"/home/user/.config/Claude/skills", "/home/user/.config/opencode/skills"}
 	out := RenderABPreview(agent, targets, 0, 40, 0, nil, "")
-	if !strings.Contains(out, "Will be installed to") {
+	if !strings.Contains(out, "Se instala en") {
 		t.Errorf("install targets section not found; output:\n%s", out)
 	}
 	if !strings.Contains(out, "Claude/skills") {
@@ -74,20 +74,20 @@ func TestRenderABPreview_ActionBarPresent(t *testing.T) {
 		Content: "# My Agent\n",
 	}
 	out := RenderABPreview(agent, nil, 0, 40, 0, nil, "")
-	if !strings.Contains(out, "Install") {
+	if !strings.Contains(out, "Instalar") {
 		t.Errorf("Install action not found; output:\n%s", out)
 	}
-	if !strings.Contains(out, "Regenerate") {
+	if !strings.Contains(out, "Escribirlo otra vez") {
 		t.Errorf("Regenerate action not found; output:\n%s", out)
 	}
-	if !strings.Contains(out, "Back") {
+	if !strings.Contains(out, "Volver") {
 		t.Errorf("Back action not found; output:\n%s", out)
 	}
 }
 
 func TestRenderABPreview_NilAgent_ShowsErrorMessage(t *testing.T) {
 	out := RenderABPreview(nil, nil, 0, 40, 0, nil, "")
-	if !strings.Contains(out, "No agent generated") {
+	if !strings.Contains(out, "Todavía no hay un agente") {
 		t.Errorf("expected 'No agent generated' for nil agent; output:\n%s", out)
 	}
 }
@@ -100,7 +100,7 @@ func TestRenderABPreview_InstallError_ShowsError(t *testing.T) {
 	}
 	installErr := errors.New("permission denied: /home/user/.claude/skills")
 	out := RenderABPreview(agent, nil, 0, 40, 0, installErr, "")
-	if !strings.Contains(out, "Installation failed") {
+	if !strings.Contains(out, "No se pudo instalar") {
 		t.Errorf("install error banner not found; output:\n%s", out)
 	}
 	if !strings.Contains(out, "permission denied") {
@@ -125,7 +125,7 @@ func TestABPreviewActions_HasThreeItems(t *testing.T) {
 	if len(actions) != 3 {
 		t.Errorf("ABPreviewActions() len = %d, want 3", len(actions))
 	}
-	expected := []string{"Install", "Regenerate", "Back"}
+	expected := []string{"Instalar", "Escribirlo otra vez", "Volver"}
 	for i, action := range expected {
 		if actions[i] != action {
 			t.Errorf("actions[%d] = %q, want %q", i, actions[i], action)

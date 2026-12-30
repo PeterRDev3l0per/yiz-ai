@@ -9,32 +9,32 @@ import (
 	"github.com/rivo/uniseg"
 )
 
-const welcomeHelpText = "j/k: navigate • enter: select • q: quit"
+const welcomeHelpText = "↑↓ mover   enter elegir   q salir"
 
 // WelcomeOptions returns the welcome menu options.
 func WelcomeOptions(updateResults []update.UpdateResult, updateCheckDone bool, hasEngines bool) []string {
-	upgradeLabel := "Upgrade tools"
+	upgradeLabel := "Actualizar herramientas"
 	if updateCheckDone && update.HasUpdates(updateResults) {
-		upgradeLabel = "Upgrade tools ★"
+		upgradeLabel = "Actualizar herramientas ★"
 	} else if updateCheckDone && !update.HasUpdates(updateResults) {
-		upgradeLabel = "Upgrade tools (up to date)"
+		upgradeLabel = "Actualizar herramientas (al día)"
 	}
 
 	_ = hasEngines
 
 	opts := []string{
-		"Start installation",
+		"Instalar",
 		upgradeLabel,
-		"Sync configs",
-		"Upgrade + Sync",
-		"Configure models",
-		"Manage Custom Agents",
+		"Sincronizar",
+		"Actualizar y sincronizar",
+		"Modelos",
+		"Agentes propios",
 	}
 
-	opts = append(opts, "Manage backups")
-	opts = append(opts, "Managed uninstall")
-	opts = append(opts, "Community Tools")
-	opts = append(opts, "Quit")
+	opts = append(opts, "Respaldos")
+	opts = append(opts, "Desinstalar")
+	opts = append(opts, "Herramientas extra")
+	opts = append(opts, "Salir")
 	return opts
 }
 
@@ -54,7 +54,7 @@ func RenderWelcomeWithSize(cursor int, version string, updateBanner string, upda
 		var b strings.Builder
 
 		if includeLogo {
-			b.WriteString(styles.RenderLogo())
+			b.WriteString(styles.RenderLogo(welcomeContentWidth(width)))
 			b.WriteString("\n\n")
 		}
 		if !compact {
@@ -73,9 +73,9 @@ func RenderWelcomeWithSize(cursor int, version string, updateBanner string, upda
 			b.WriteString("\n")
 		}
 		if compact {
-			b.WriteString(renderWelcomeText(styles.HeadingStyle, "Menu", width))
+			b.WriteString(renderWelcomeText(styles.HeadingStyle, "Menú", width))
 		} else {
-			b.WriteString(styles.HeadingStyle.Render("Menu"))
+			b.WriteString(styles.HeadingStyle.Render("Menú"))
 		}
 		if compact || !includeLogo {
 			b.WriteString("\n")
@@ -157,13 +157,13 @@ func renderWelcomeOptions(options []string, cursor int, width int) string {
 }
 
 func renderWelcomeMinimum(width int, height int, cursor int) string {
-	return renderWelcomeMinimumLabel(width, height, "Start installation", cursor == 0)
+	return renderWelcomeMinimumLabel(width, height, "Instalar", cursor == 0)
 }
 
 func renderWelcomeMinimumLabel(width int, height int, primaryAction string, selected bool) string {
-	const compactPrimaryAction = "Go"
+	const compactPrimaryAction = "Ir"
 	const narrowPrimaryAction = ">"
-	const compactHelp = "j/k, enter, q"
+	const compactHelp = "↑↓, enter, q"
 	const narrowHelp = "q"
 
 	primaryLabel := primaryAction

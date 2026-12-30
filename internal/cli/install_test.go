@@ -99,8 +99,6 @@ func TestNormalizeInstallFlagsDefaults(t *testing.T) {
 			model.ComponentContext7,
 			model.ComponentPermission,
 			model.ComponentGGA,
-			model.ComponentClaudeTheme,
-			model.ComponentOpenCodeGentleLogo,
 			model.ComponentPersona,
 		},
 	}
@@ -152,7 +150,7 @@ func TestNormalizeInstallFlagsChannelBeta(t *testing.T) {
 	}
 }
 
-func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsPresetPolish(t *testing.T) {
+func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsTheRest(t *testing.T) {
 	input, err := NormalizeInstallFlags(InstallFlags{
 		Preset:  string(model.PresetFullGentleman),
 		Persona: string(model.PersonaCustom),
@@ -170,7 +168,7 @@ func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsPresetPolish(t *testin
 		}
 	}
 
-	for _, want := range []model.ComponentID{model.ComponentClaudeTheme, model.ComponentOpenCodeGentleLogo} {
+	for _, want := range []model.ComponentID{model.ComponentEngram, model.ComponentPermission} {
 		found := false
 		for _, got := range input.Selection.Components {
 			if got == want {
@@ -179,7 +177,7 @@ func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsPresetPolish(t *testin
 			}
 		}
 		if !found {
-			t.Fatalf("components should include preset polish %q; got %#v", want, input.Selection.Components)
+			t.Fatalf("components should include %q; got %#v", want, input.Selection.Components)
 		}
 	}
 }

@@ -155,7 +155,7 @@ func TestAgentBuilder_GeneratedMsgWithError_StaysOnGenerating(t *testing.T) {
 	m.Screen = ScreenAgentBuilderGenerating
 	m.AgentBuilder.Generating = true
 
-	updated, _ := m.Update(AgentBuilderGeneratedMsg{Err: errors.New("generation failed")})
+	updated, _ := m.Update(AgentBuilderGeneratedMsg{Err: errors.New("no se pudo escribir")})
 	state := updated.(Model)
 
 	if state.Screen != ScreenAgentBuilderGenerating {

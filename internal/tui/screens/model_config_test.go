@@ -22,7 +22,7 @@ func TestModelConfigOptions_Order(t *testing.T) {
 	opts := ModelConfigOptions()
 
 	// wantKeywords defines the expected order by a unique keyword per option.
-	wantKeywords := []string{"Claude", "OpenCode", "Codex", "Back"}
+	wantKeywords := []string{"Claude", "OpenCode", "Codex", "Volver"}
 
 	if len(opts) != len(wantKeywords) {
 		t.Fatalf("ModelConfigOptions() len = %d, want %d; got %v", len(opts), len(wantKeywords), opts)
@@ -50,7 +50,7 @@ func TestModelConfigOptions_ContainsCodex(t *testing.T) {
 func TestModelConfigOptions_BackIsLast(t *testing.T) {
 	opts := ModelConfigOptions()
 	last := opts[len(opts)-1]
-	if !strings.Contains(last, "Back") {
+	if !strings.Contains(last, "Volver") {
 		t.Errorf("ModelConfigOptions() last item = %q, want 'Back'", last)
 	}
 }
@@ -62,7 +62,7 @@ func TestModelConfigOptions_BackIsLast(t *testing.T) {
 func TestRenderModelConfig_RendersAllOptions(t *testing.T) {
 	out := RenderModelConfig(0)
 
-	if !strings.Contains(out, "Model Configuration") {
+	if !strings.Contains(out, "Modelos") {
 		t.Errorf("RenderModelConfig should show 'Model Configuration'; got:\n%s", out)
 	}
 
@@ -92,7 +92,7 @@ func TestRenderModelConfig_ContainsNavigationHint(t *testing.T) {
 	out := RenderModelConfig(0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "navigate") && !strings.Contains(lower, "j/k") {
+	if !strings.Contains(lower, "↑↓ mover") {
 		t.Errorf("RenderModelConfig should contain navigation hint; got:\n%s", out)
 	}
 }

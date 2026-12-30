@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
@@ -251,11 +252,12 @@ func defaultAgentsFromDetection(detection system.DetectionResult) []model.AgentI
 		}
 	}
 
+	agents = slices.DeleteFunc(agents, func(id model.AgentID) bool { return !catalog.IsOfferedAgent(id) })
 	if len(agents) > 0 {
 		return agents
 	}
 
-	catalogAgents := catalog.AllAgents()
+	catalogAgents := catalog.OfferedAgents()
 	agents = make([]model.AgentID, 0, len(catalogAgents))
 	for _, agent := range catalogAgents {
 		agents = append(agents, agent.ID)

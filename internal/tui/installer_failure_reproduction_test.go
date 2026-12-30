@@ -10,6 +10,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/tui/screens"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -123,7 +124,7 @@ func TestInstallerFailureRollbackReturnsControl(t *testing.T) {
 	if !errors.Is(m.Execution.Err, failure) {
 		t.Fatal("TUI discarded the execution error")
 	}
-	if !strings.Contains(strings.Join(m.Progress.Logs, "\n"), "pipeline completed with errors") {
+	if !strings.Contains(strings.Join(m.Progress.Logs, "\n"), "terminó con errores") {
 		t.Fatalf("missing terminal error log: %v", m.Progress.Logs)
 	}
 	if len(m.Progress.Items) != len(labels)+len(rollbackIDs) {
@@ -135,11 +136,11 @@ func TestInstallerFailureRollbackReturnsControl(t *testing.T) {
 	}
 	output := m.View()
 	for _, id := range rollbackIDs {
-		if !strings.Contains(output, "↶ "+id+" (rolled back)") || strings.Contains(output, "· "+id) {
+		if !strings.Contains(output, "↶ "+screens.StepLabel(id)+" (revertido)") || strings.Contains(output, "· "+screens.StepLabel(id)) {
 			t.Errorf("completed rollback %q not rendered as reverted: %q", id, output)
 		}
 	}
-	if !strings.Contains(output, "Completed with errors:") || !strings.Contains(output, "Press Enter to continue.") || strings.Contains(output, "completed successfully") {
+	if !strings.Contains(output, "Terminó con errores:") || !strings.Contains(output, "Presiona enter para continuar.") || strings.Contains(output, "terminaron bien") {
 		t.Errorf("terminal view missing error or continuation: %q", output)
 	}
 	next, enterCmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
@@ -153,7 +154,7 @@ func TestInstallerFailureRollbackReturnsControl(t *testing.T) {
 	if m.Screen != ScreenComplete {
 		t.Errorf("screen after Enter = %v, want ScreenComplete", m.Screen)
 	}
-	if output := m.View(); !strings.Contains(output, "Installation completed with errors.") || !strings.Contains(output, failure.Error()) {
+	if output := m.View(); !strings.Contains(output, "La instalación terminó con errores.") || !strings.Contains(output, failure.Error()) {
 		t.Errorf("completion view missing failure: %q", output)
 	}
 }

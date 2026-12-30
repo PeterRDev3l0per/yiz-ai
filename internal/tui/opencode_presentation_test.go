@@ -37,7 +37,7 @@ func TestOpenCodeInstallerBetaPresentation(t *testing.T) {
 			if tt.count == 1 && !strings.Contains(view, "opencode") {
 				t.Fatal("V1 or unknown canonical label changed")
 			}
-			if !strings.Contains(view, "integration is being tested") {
+			if !strings.Contains(view, "esta integración está a prueba") {
 				t.Fatal("missing fresh-install integration note")
 			}
 			if calls != 1 {

@@ -44,9 +44,9 @@ func RenderUpdatePrompt(results []update.UpdateResult, cursor int, spinnerFrame 
 	b.WriteString("\n\n")
 
 	if !updateCheckDone {
-		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Checking for updates..."))
+		b.WriteString(styles.WarningStyle.Render(SpinnerChar(spinnerFrame) + "  Buscando actualizaciones…"))
 		b.WriteString("\n\n")
-		b.WriteString(styles.HelpStyle.Render("Please wait..."))
+		b.WriteString(styles.HelpStyle.Render("Un momento…"))
 		return b.String()
 	}
 
@@ -69,7 +69,7 @@ func RenderUpdatePrompt(results []update.UpdateResult, cursor int, spinnerFrame 
 
 	if len(updateLines) == 0 {
 		// No updates to display — this screen should not normally appear in this state.
-		b.WriteString(styles.SuccessStyle.Render("✓ All tools are up to date"))
+		b.WriteString(styles.SuccessStyle.Render("✓ Todo está al día"))
 		b.WriteString("\n\n")
 		b.WriteString(styles.HelpStyle.Render("c / enter: continue • q: quit"))
 		return b.String()

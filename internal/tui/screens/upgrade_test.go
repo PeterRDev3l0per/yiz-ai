@@ -17,7 +17,7 @@ import (
 func TestRenderUpgrade_CheckingState(t *testing.T) {
 	out := RenderUpgrade(nil, nil, nil, false, false /*updateCheckDone=false*/, 0, 0)
 
-	if !strings.Contains(strings.ToLower(out), "check") {
+	if !strings.Contains(strings.ToLower(out), "buscando actualizaciones") {
 		t.Errorf("RenderUpgrade(!updateCheckDone) should contain 'check'; got:\n%s", out)
 	}
 }
@@ -37,7 +37,7 @@ func TestRenderUpgrade_AllUpToDate(t *testing.T) {
 	out := RenderUpgrade(results, nil, nil, false, true /*updateCheckDone*/, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "up to date") {
+	if !strings.Contains(lower, "al día") {
 		t.Errorf("RenderUpgrade(all up to date) should contain 'up to date'; got:\n%s", out)
 	}
 }
@@ -81,7 +81,7 @@ func TestRenderUpgrade_ResultState(t *testing.T) {
 	out := RenderUpgrade(nil, report, nil, false, true, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "upgraded") && !strings.Contains(lower, "summary") &&
+	if !strings.Contains(lower, "actualizadas") && !strings.Contains(lower, "summary") &&
 		!strings.Contains(out, "yiz-ai") {
 		t.Errorf("RenderUpgrade(report) should show upgrade results; got:\n%s", out)
 	}
@@ -95,10 +95,10 @@ func TestRenderUpgrade_ResultStateEmptyReport(t *testing.T) {
 	out := RenderUpgrade(nil, report, nil, false, true, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "up to date") {
+	if !strings.Contains(lower, "al día") {
 		t.Errorf("RenderUpgrade(empty report) should contain 'up to date'; got:\n%s", out)
 	}
-	if !strings.Contains(lower, "return") {
+	if !strings.Contains(lower, "regresar") {
 		t.Errorf("RenderUpgrade(empty report) should contain return hint; got:\n%s", out)
 	}
 }
@@ -109,7 +109,7 @@ func TestRenderUpgrade_RunningState(t *testing.T) {
 	out := RenderUpgrade(nil, nil, nil, true /*operationRunning*/, true, 0, 0)
 
 	lower := strings.ToLower(out)
-	if !strings.Contains(lower, "upgrading") && !strings.Contains(lower, "please wait") {
+	if !strings.Contains(lower, "actualizando") && !strings.Contains(lower, "un momento") {
 		t.Errorf("RenderUpgrade(running) should show 'upgrading' or 'please wait'; got:\n%s", out)
 	}
 }
@@ -123,7 +123,7 @@ func TestRenderUpgrade_ErrorState(t *testing.T) {
 	if !strings.Contains(out, "upgrade failed: connection timeout") {
 		t.Errorf("RenderUpgrade(upgradeErr) should contain error text; got:\n%s", out)
 	}
-	if !strings.Contains(strings.ToLower(out), "return") {
+	if !strings.Contains(strings.ToLower(out), "regresar") {
 		t.Errorf("RenderUpgrade(upgradeErr) should contain 'return' hint; got:\n%s", out)
 	}
 }
@@ -187,14 +187,14 @@ func TestRenderUpgrade_TitleAlwaysPresent(t *testing.T) {
 		updateCheckDone  bool
 	}{
 		{"checking", nil, nil, false, false},
-		{"up to date", nil, nil, false, true},
+		{"al día", nil, nil, false, true},
 		{"running", nil, nil, true, true},
 	}
 
 	for _, s := range states {
 		t.Run(s.name, func(t *testing.T) {
 			out := RenderUpgrade(s.results, s.report, nil, s.operationRunning, s.updateCheckDone, 0, 0)
-			if !strings.Contains(out, "Upgrade Tools") {
+			if !strings.Contains(out, "Actualizar herramientas") {
 				t.Errorf("RenderUpgrade state=%q should contain 'Upgrade Tools'; got:\n%s", s.name, out)
 			}
 		})

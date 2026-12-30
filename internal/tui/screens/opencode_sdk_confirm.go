@@ -20,6 +20,6 @@ func RenderOpenCodeSDKConfirm(dependency, manager, configDir string, cursor int)
 	b.WriteString("Package-manager changes are NOT covered by yiz-ai rollback.\n\n")
 	b.WriteString(renderOptions([]string{"Install SDK for this invocation", "No / Back"}, cursor))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 	return b.String()
 }

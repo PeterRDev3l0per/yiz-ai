@@ -2,6 +2,7 @@ package screens
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
@@ -11,12 +12,18 @@ import (
 )
 
 func DependencyTreeOptions() []string {
-	return []string{"Continue", "Back"}
+	return []string{"Continuar", "Volver"}
 }
 
 // AllComponents returns the full list of available components for the custom picker.
 func AllComponents() []catalog.Component {
-	return catalog.MVPComponents()
+	components := catalog.MVPComponents()
+	if catalog.IsOfferedAgent(model.AgentOpenCode) {
+		return components
+	}
+	return slices.DeleteFunc(components, func(component catalog.Component) bool {
+		return component.ID == model.ComponentTheme || component.ID == model.ComponentOpenCodeGentleLogo
+	})
 }
 
 // RenderDependencyTree shows the install plan. For custom presets, it shows
@@ -32,15 +39,15 @@ func RenderDependencyTree(plan planner.ResolvedPlan, selection model.Selection, 
 func renderPresetPlan(plan planner.ResolvedPlan, selection model.Selection, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Install Plan"))
+	b.WriteString(styles.TitleStyle.Render("Plan de instalación"))
 	b.WriteString("\n\n")
 
 	if len(plan.OrderedComponents) == 0 {
-		b.WriteString(styles.WarningStyle.Render("No components selected yet."))
+		b.WriteString(styles.WarningStyle.Render("Todavía no eliges nada."))
 		b.WriteString("\n")
 		b.WriteString("\n\n")
 	} else {
-		b.WriteString(styles.HeadingStyle.Render("Components to install"))
+		b.WriteString(styles.HeadingStyle.Render("Se va a instalar"))
 		b.WriteString("\n")
 
 		autoSet := make(map[model.ComponentID]struct{}, len(plan.AddedDependencies))
@@ -52,12 +59,12 @@ func renderPresetPlan(plan planner.ResolvedPlan, selection model.Selection, curs
 
 		for idx, component := range plan.OrderedComponents {
 			num := styles.SubtextStyle.Render(fmt.Sprintf("%d.", idx+1))
-			name := styles.UnselectedStyle.Render(string(component))
-			note := styles.SuccessStyle.Render("included")
+			name := styles.UnselectedStyle.Render(componentLabel(component))
+			note := ""
 			if _, isAuto := autoSet[component]; isAuto {
-				note = styles.WarningStyle.Render("auto-dependency")
+				note = styles.SubtextStyle.Render(" (la necesita otra pieza)")
 			}
-			b.WriteString(fmt.Sprintf("  %s %s %s\n", num, name, note))
+			b.WriteString(fmt.Sprintf("  %s %s%s\n", num, name, note))
 			if desc, ok := descMap[component]; ok {
 				b.WriteString(styles.SubtextStyle.Render(fmt.Sprintf("     %s", desc)) + "\n")
 			}
@@ -67,7 +74,7 @@ func renderPresetPlan(plan planner.ResolvedPlan, selection model.Selection, curs
 
 	b.WriteString(renderOptions(DependencyTreeOptions(), cursor))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • enter: select • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   enter elegir   esc volver"))
 
 	return b.String()
 }
@@ -75,9 +82,9 @@ func renderPresetPlan(plan planner.ResolvedPlan, selection model.Selection, curs
 func renderCustomPicker(selection model.Selection, cursor int) string {
 	var b strings.Builder
 
-	b.WriteString(styles.TitleStyle.Render("Select Components"))
+	b.WriteString(styles.TitleStyle.Render("Elige las piezas"))
 	b.WriteString("\n\n")
-	b.WriteString(styles.SubtextStyle.Render("Toggle components with enter or space."))
+	b.WriteString(styles.SubtextStyle.Render("Marca o desmarca con espacio o enter."))
 	b.WriteString("\n\n")
 
 	allComps := AllComponents()
@@ -89,7 +96,7 @@ func renderCustomPicker(selection model.Selection, cursor int) string {
 	for idx, comp := range allComps {
 		_, checked := selectedSet[comp.ID]
 		focused := idx == cursor
-		b.WriteString(renderCheckbox(string(comp.ID), checked, focused))
+		b.WriteString(renderCheckbox(comp.Name, checked, focused))
 		b.WriteString(styles.SubtextStyle.Render("    "+comp.Description) + "\n")
 	}
 
@@ -97,7 +104,7 @@ func renderCustomPicker(selection model.Selection, cursor int) string {
 	actionOffset := cursor - len(allComps)
 	b.WriteString(renderOptions(DependencyTreeOptions(), actionOffset))
 	b.WriteString("\n")
-	b.WriteString(styles.HelpStyle.Render("j/k: navigate • space/enter: toggle • esc: back"))
+	b.WriteString(styles.HelpStyle.Render("↑↓ mover   espacio marcar   esc volver"))
 
 	return b.String()
 }
