@@ -22,8 +22,8 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/catalog"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
@@ -257,7 +257,7 @@ OPENCODE REFERENCES
 
 // BuildSyncSelection builds a model.Selection for the sync command.
 //
-// Default sync scope: Engram, Context7, GGA, Skills, Persona.
+// Default sync scope: yiz-brain, Context7, GGA, Skills, Persona.
 // Excluded by default: Permissions, Theme (no markers; managed via JSON
 // overlays where user customization cannot be safely diff-merged).
 // Permissions and Theme can be opted-in via flags.
@@ -270,10 +270,10 @@ OPENCODE REFERENCES
 // This is the reusable managed-asset sync contract. A future `upgrade --sync`
 // flow can call this function to get the same managed-only selection semantics.
 func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selection {
-	// Persona runs before Engram and MCP, matching the install order.
+	// Persona runs before yiz-brain and MCP, matching the install order.
 	components := []model.ComponentID{
 		model.ComponentPersona,
-		model.ComponentEngram,
+		model.ComponentBrain,
 		model.ComponentContext7,
 		model.ComponentGGA,
 		model.ComponentSkills,
@@ -312,7 +312,7 @@ func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selecti
 // install planner applies them. Persisted state records components in
 // selection order (persona last for full-gentleman), and components write the
 // same files: persona replaces the whole prompt for FileReplace agents, and
-// Engram re-appends its MCP block after Context7. Applying them in a different
+// yiz-brain re-appends its MCP block after Context7. Applying them in a different
 // order than install makes the first sync rewrite what install just wrote.
 // Components the planner does not know keep their relative order at the end.
 func installOrderedComponents(components []model.ComponentID) []model.ComponentID {
@@ -455,7 +455,7 @@ func workspaceOpenCodeSettingsPath(workspaceDir string) string {
 
 // syncRuntime mirrors installRuntime but builds a sync-scoped StagePlan.
 // It reuses backup/rollback infrastructure but only calls inject functions —
-// no agentInstallStep, no engram setup, no persona.
+// no agentInstallStep, no yiz-brain setup, no persona.
 type syncRuntime struct {
 	homeDir              string
 	workspaceDir         string
@@ -541,7 +541,7 @@ func (r *syncRuntime) stagePlan() pipeline.StagePlan {
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
 	// fail before the SDK dependency install, plugin, Persona,
-	// Engram, or guidance steps can mutate any managed file.
+	// yiz-brain, or guidance steps can mutate any managed file.
 	if containsAgent(r.agentIDs, model.AgentOpenCode) {
 		prepare = append([]pipeline.Step{openCodeSettingsValidationStep{
 			id:           "prepare:opencode-settings-validation",
@@ -705,15 +705,15 @@ func syncBackupTargetsScoped(homeDir, workspaceDir string, scope InstallScope, s
 				paths[path] = struct{}{}
 			}
 		}
-		if component == model.ComponentEngram {
+		if component == model.ComponentBrain {
 			for _, adapter := range componentAdapters {
 				if adapter.Agent() == model.AgentClaudeCode {
-					// Scope the declared engram MCP target like the sync step
+					// Scope the declared yiz-brain MCP target like the sync step
 					// writes it: workspace scope uses the workspace MCP config
-					// (<workspace>/.claude/mcp/engram.json); global scope keeps
+					// (<workspace>/.claude/mcp/yiz-brain.json); global scope keeps
 					// the user registry migration source.
 					mcpRoot := componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter)
-					paths[adapter.MCPConfigPath(mcpRoot, "engram")] = struct{}{}
+					paths[adapter.MCPConfigPath(mcpRoot, "yiz-brain")] = struct{}{}
 				}
 			}
 		}
@@ -1015,7 +1015,7 @@ func syncPersonaPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Ins
 
 // componentSyncStep is the sync-specific apply step.
 // Unlike componentApplyStep, it ONLY calls inject functions —
-// no binary install, no engram setup, no persona injection.
+// no binary install, no yiz-brain setup, no persona injection.
 //
 // changedFiles is a shared slice pointer. Each step appends candidate paths
 // from its aggregate InjectionResult when any file changed. RunSync compares
@@ -1313,43 +1313,33 @@ func (s componentSyncStep) Run() error {
 	}
 
 	switch s.component {
-	case model.ComponentEngram:
+	case model.ComponentBrain:
 		// Sync: inject MCP config + system prompt protocol only.
-		// NO binary install. NO engram setup.
-		//
-		// Resolve the installed engram version exactly like the install path
-		// (internal/cli/run.go) so InjectOptions.Version feeds the same
-		// Decision 1 slim/full gate (bug #1824): without it every sync
-		// silently re-inflated the slim Claude Code engram-protocol section
-		// back to the full one. Errors are intentionally ignored — an empty
-		// version safely falls back to the full section.
-		engramVersion, _ := resolveEngramVersion("engram")
-		engramOpts := engram.InjectOptions{
+		brainOpts := brain.InjectOptions{
 			CodexOrchestratorAssignment: s.selection.CodexOrchestratorAssignment,
 			CodexServiceTier:            s.selection.CodexServiceTier,
 			CodexManagedServiceTier:     s.selection.CodexManagedServiceTier,
 			CodexCarrilModelAssignments: s.selection.CodexCarrilModelAssignments,
 			CodexModelAssignments:       s.selection.CodexModelAssignments,
-			Version:                     engramVersion,
 		}
 		for _, adapter := range adapters {
-			engramOpts.OpenCodeSettingsPath = syncOpenCodeSettingsPath(s.homeDir, s.workspaceDir, s.scope, adapter)
-			var res engram.InjectionResult
+			brainOpts.OpenCodeSettingsPath = syncOpenCodeSettingsPath(s.homeDir, s.workspaceDir, s.scope, adapter)
+			var res brain.InjectionResult
 			var err error
 			targetDir := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
 			if s.scope == ScopeWorkspace {
 				// The workspace delivery is the purpose-built scoped API
 				// (userScope=false): it writes the adapter's workspace MCP
-				// config — Claude Code: <workspace>/.claude/mcp/engram.json —
+				// config — Claude Code: <workspace>/.claude/mcp/yiz-brain.json —
 				// while the user-scope API would write the user registry
 				// (<workspace>/.claude.json). Mirrors install (issue #1074).
-				res, err = engram.InjectWorkspaceWithOptions(targetDir, adapter, engramOpts)
+				res, err = brain.InjectWorkspaceWithOptions(targetDir, adapter, brainOpts)
 			} else {
-				res, err = engram.InjectWithOptions(targetDir, adapter, engramOpts)
+				res, err = brain.InjectWithOptions(targetDir, adapter, brainOpts)
 				s.state.noteCodexServiceTier(res)
 			}
 			if err != nil {
-				return fmt.Errorf("sync engram for %q: %w", adapter.Agent(), err)
+				return fmt.Errorf("sync yiz-brain for %q: %w", adapter.Agent(), err)
 			}
 			s.countChanged(boolToInt(res.Changed), res.Files...)
 		}
@@ -1922,6 +1912,9 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 		return result, err
 	}
 
+	if err := requireBrainForPlan(selection.Components); err != nil {
+		return result, err
+	}
 	rt, err := newSyncRuntimeWithScope(homeDir, selection, scope)
 	if err != nil {
 		return result, err
@@ -1956,7 +1949,7 @@ func runSyncWithSelectionScope(homeDir string, selection model.Selection, scope 
 	result.SkippedAgents = append(result.SkippedAgents, rt.skippedParts...)
 	// Capture how many managed assets were actually changed.
 	// Deduplicate paths — multiple components may touch the same file
-	// (e.g. Engram and Context7 both merge into settings.json).
+	// (e.g. yiz-brain and Context7 both merge into settings.json).
 	result.ChangedFiles, err = compareChangedSyncFiles(rt.changedFiles, before)
 	if err != nil {
 		return result, rollbackPostApplyError(orchestrator, result.Execution, err)
@@ -2503,7 +2496,7 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 			componentAdapters = workspaceScopedAdapters(component, adapters)
 		}
 		paths := syncComponentPathsWithWorkspaceScoped(homeDir, workspaceDir, scope, selection, componentAdapters, component)
-		if component == model.ComponentEngram {
+		if component == model.ComponentBrain {
 			paths = verificationComponentPaths(homeDir, workspaceDir, scope, selection, componentAdapters, component)
 		}
 		for _, path := range paths {
@@ -2530,14 +2523,14 @@ func runPostSyncVerificationWithState(homeDir, workspaceDir string, scope Instal
 	// resolve OpenCode's settings authority through the project-over-global
 	// resolver, which a workspace sync never writes; pathUnderHomeOnly drops
 	// them. The sync steps instead write the workspace-managed settings
-	// authority, so verify that file when Engram, Context7, or Permission is
+	// authority, so verify that file when yiz-brain, Context7, or Permission is
 	// selected (issue #1074). One check covers all three: they merge into the
 	// same settings document.
 	if workspace && containsAgent(selection.Agents, model.AgentOpenCode) {
 		needsSettingsCheck := false
 		for _, component := range selection.Components {
 			switch component {
-			case model.ComponentEngram, model.ComponentContext7, model.ComponentPermission:
+			case model.ComponentBrain, model.ComponentContext7, model.ComponentPermission:
 				needsSettingsCheck = true
 			}
 			if needsSettingsCheck {

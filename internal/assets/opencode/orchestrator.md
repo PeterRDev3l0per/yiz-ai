@@ -116,7 +116,7 @@ The orchestrator resolves skills from the registry ONCE (at session start or fir
 Orchestrator skill resolution (do once per session):
 
 1. `mem_search(query: "skill-registry", project: "{project}")` -> `mem_get_observation(id)` for full registry content
-2. Fallback: read `.atl/skill-registry.md` if engram is not available
+2. Fallback: read `.atl/skill-registry.md` if yiz-brain is not available
 3. Cache the skill index: skill name, trigger/description, scope, and exact path
 4. If no registry exists, warn the user and proceed without project-specific standards
 
@@ -139,8 +139,8 @@ Sub-agents get a fresh context with NO memory. The orchestrator controls context
 
 #### Delegated tasks
 
-- Read context: orchestrator searches engram (`mem_search`) for relevant prior context and passes it in the sub-agent prompt. Sub-agent does NOT search engram itself.
-- Write context: sub-agent MUST save significant discoveries, decisions, or bug fixes to engram via `mem_save` before returning.
-- Always add to the sub-agent prompt: `"If you make important discoveries, decisions, or fix bugs, save them to engram via mem_save with project: '{project}'."`
+- Read context: orchestrator searches yiz-brain (`mem_search`) for relevant prior context and passes it in the sub-agent prompt. Sub-agent does NOT search yiz-brain itself.
+- Write context: sub-agent MUST save significant discoveries, decisions, or bug fixes to yiz-brain via `mem_save` before returning.
+- Always add to the sub-agent prompt: `"If you make important discoveries, decisions, or fix bugs, save them to yiz-brain via mem_save with project: '{project}'."`
 
 Forward the applicable test-first policy and runner from `## Implementation Routing` to every implementation delegate. When that policy applies, require observed RED → GREEN → REFACTOR; do not infer applicability from test presence alone.

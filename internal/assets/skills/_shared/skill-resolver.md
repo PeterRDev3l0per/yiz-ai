@@ -19,7 +19,7 @@ The registry is an **index** of skill names, triggers, scopes, and exact `SKILL.
 Resolution order:
 
 1. In Pi, use the current effective session view, which combines disk entries with that session's runtime-resolved skills. The shared file alone omits session-only entries.
-2. For other delegators, read the current `.atl/skill-registry.md` disk index. Do not substitute a stale Engram or session copy.
+2. For other delegators, read the current `.atl/skill-registry.md` disk index. Do not substitute a stale yiz-brain or session copy.
 3. No effective view or disk index found → proceed without project skills and warn the user to run `yiz-ai skill-registry refresh`.
 
 ### Step 2: Match Relevant Skills
@@ -61,7 +61,7 @@ If a sub-agent reports anything other than `paths-injected`, the orchestrator MU
 
 ## Compaction Safety
 
-- The shared disk index persists in `.atl/skill-registry.md`; Pi's effective view is session-local and must not be written to the file or Engram.
+- The shared disk index persists in `.atl/skill-registry.md`; Pi's effective view is session-local and must not be written to the file or yiz-brain.
 - After compaction, select paths again from the current effective view or disk index.
 - Sub-agents receive exact files to read, so skill meaning is not degraded by generated summaries.
 

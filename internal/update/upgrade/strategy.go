@@ -13,25 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/update"
 )
-
-// engramDownloadFn is the function used to download the engram binary on the stable channel.
-// Package-level var for testability — swapped in tests to avoid real network calls.
-var engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-	return engram.DownloadLatestBinary(profile, false)
-}
-
-// engramBetaInstallFn installs engram from HEAD via `go install @main` (beta channel).
-// It delegates to engram.DownloadLatestBinary(profile, true), which is the single
-// canonical beta path shared with the install-time flow. Package-level var for
-// testability — swapped in tests to avoid real go install/network calls.
-var engramBetaInstallFn = func(profile system.PlatformProfile) (string, error) {
-	return engram.DownloadLatestBinary(profile, true)
-}
 
 // execCommand is a package-level var declared in executor.go (same package).
 
@@ -54,7 +38,7 @@ type strategyOutcome struct {
 //
 // Strategy routing:
 //   - brew-owned package → brewUpgrade (regardless of tool's declared method)
-//   - binary method → binaryUpgrade (engram's downloader; manual otherwise)
+//   - binary method → binaryUpgrade (manual)
 //   - script method + linux/darwin + gga → ggaScriptUpgrade (git clone approach)
 //   - script method + linux/darwin + other → scriptUpgrade (curl | bash install.sh)
 //   - script method + windows → manualFallback
@@ -114,7 +98,7 @@ func brewUpgrade(ctx context.Context, r update.UpdateResult, ownership update.Ho
 	// Non-fatal: brew tap is a no-op when already present; if it fails for any other
 	// reason, the subsequent brew upgrade will surface the real error. See issue #455:
 	// without this, a lost tap (untap, machine swap, brew cleanup) makes upgrades fail
-	// with "No available formula" for engram/gga/yiz-ai.
+	// with "No available formula" for gga/yiz-ai.
 	tapCmd := execCommand("brew", "tap", "Gentleman-Programming/homebrew-tap")
 	tapCmd.Stdin = nil
 	_ = tapCmd.Run()
@@ -169,10 +153,7 @@ func gentlemanProgrammingTapRef(toolName string) string {
 	return "gentleman-programming/tap/" + strings.TrimSpace(toolName)
 }
 
-func homebrewTrustFlag(toolName string) string {
-	if strings.TrimSpace(toolName) == "engram" {
-		return "--cask"
-	}
+func homebrewTrustFlag(string) string {
 	return "--formula"
 }
 
@@ -220,18 +201,10 @@ func homebrewFailureAdvice(toolName string, output string, detected ...update.Ho
 	return ""
 }
 
-// binaryUpgrade handles binary-release upgrades.
-//
-// engram has its own cross-platform binary downloader (DownloadLatestBinary).
-// No other tool publishes a binary this program can replace safely, so they
-// return ManualFallbackError and the executor surfaces them as UpgradeSkipped.
-func binaryUpgrade(_ context.Context, r update.UpdateResult, profile system.PlatformProfile) error {
-	// engram: always use its dedicated binary downloader regardless of platform
-	// (except brew, which is handled by effectiveMethod before we get here).
-	if r.Tool.Name == "engram" {
-		return engramBinaryUpgrade(profile)
-	}
-
+// binaryUpgrade handles binary-release upgrades. No managed tool publishes a
+// binary this program can replace safely, so it returns ManualFallbackError and
+// the executor surfaces the tool as UpgradeSkipped.
+func binaryUpgrade(_ context.Context, r update.UpdateResult, _ system.PlatformProfile) error {
 	hint := r.UpdateHint
 	if hint == "" {
 		hint = fmt.Sprintf("Download manually from https://github.com/%s/%s/releases", r.Tool.Owner, r.Tool.Repo)
@@ -239,51 +212,6 @@ func binaryUpgrade(_ context.Context, r update.UpdateResult, profile system.Plat
 	return &ManualFallbackError{
 		Hint: fmt.Sprintf("upgrade %q requires manual update: %s", r.Tool.Name, hint),
 	}
-}
-
-// engramBinaryUpgrade downloads or installs the latest engram binary.
-// It honors YIZ_AI_CHANNEL: when the channel is beta, engram is installed
-// from source via `go install @main`. For stable (the default when the env var
-// is unset or unknown), the pre-built release binary is downloaded via
-// engramDownloadFn. On Windows, PATH changes are persisted to the user registry
-// via PowerShell.
-func engramBinaryUpgrade(profile system.PlatformProfile) error {
-	// Resolve the install channel from the environment. Unknown values fall back
-	// to stable (ResolveInstallChannel returns an error for truly unrecognized
-	// values; we treat those as stable and emit a warning so users are not silently
-	// misrouted).
-	channel, err := cli.ResolveInstallChannel("")
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "WARNING: unrecognized YIZ_AI_CHANNEL value (%v); defaulting to stable\n", err)
-		channel = cli.ChannelStable
-	}
-
-	var binaryPath string
-	if channel.IsBeta() {
-		// Beta channel: install engram from HEAD via engramBetaInstallFn, which
-		// delegates to engram.DownloadLatestBinary(profile, true). This is the
-		// single canonical beta path shared with the install-time flow in
-		// internal/cli/run.go (installBetaEngramFromMain). The previous inline
-		// `go install` block is removed — all beta logic lives in download.go.
-		binaryPath, err = engramBetaInstallFn(profile)
-		if err != nil {
-			return fmt.Errorf("install engram from main (beta): %w", err)
-		}
-	} else {
-		// Stable channel (default): download the latest release binary.
-		binaryPath, err = engramDownloadFn(profile)
-		if err != nil {
-			return fmt.Errorf("download engram binary: %w", err)
-		}
-	}
-
-	// Add install dir to PATH. On Windows this also persists via PowerShell (user registry).
-	binDir := filepath.Dir(binaryPath)
-	if err := system.AddToUserPath(binDir); err != nil {
-		// Non-fatal: the binary was downloaded or installed successfully. Warn and continue.
-		fmt.Fprintf(os.Stderr, "WARNING: could not add %s to PATH: %v\n", binDir, err)
-	}
-	return nil
 }
 
 // installScriptURLFn builds the raw GitHub URL for the project's install.sh,

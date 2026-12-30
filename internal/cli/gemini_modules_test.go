@@ -38,7 +38,7 @@ func stubGeminiHome(t *testing.T) string {
 		t.Fatal(err)
 	}
 	legacy := filemerge.InjectMarkdownSection(legacyGeminiUserContent, "persona", "legacy gemini persona\n")
-	legacy = filemerge.InjectMarkdownSection(legacy, "engram-protocol", "legacy engram protocol\n")
+	legacy = filemerge.InjectMarkdownSection(legacy, "brain-protocol", "legacy yiz-brain protocol\n")
 	if err := os.WriteFile(geminimodules.RootPath(home), []byte(legacy), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestGeminiRootImportLinesMatchGeminiCLIImportGrammar(t *testing.T) {
 	if err := os.WriteFile(geminimodules.RootPath(home), []byte(stray), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	installGemini(t, "--agent", "gemini-cli", "--component", "persona", "--component", "engram", "--component", "context7")
+	installGemini(t, "--agent", "gemini-cli", "--component", "persona", "--component", "brain", "--component", "context7")
 
 	targets := geminiImportTargets(t, home)
 	if len(targets) < 3 || !strings.HasSuffix(targets[0], "01-persona.md") {
@@ -165,7 +165,7 @@ func TestRunInstallGeminiRollbackLeavesNoNewModules(t *testing.T) {
 		return plan
 	}
 
-	_, err := RunInstall([]string{"--agent", "gemini-cli", "--component", "persona", "--component", "engram"}, macOSDetectionResult())
+	_, err := RunInstall([]string{"--agent", "gemini-cli", "--component", "persona", "--component", "brain"}, macOSDetectionResult())
 	if err == nil || !strings.Contains(err.Error(), "post-apply verification failed") {
 		t.Fatalf("RunInstall() error = %v, want a post-apply verification failure", err)
 	}

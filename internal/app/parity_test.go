@@ -366,19 +366,19 @@ func TestInstallPlannerParityLinuxPreservesComponentOrder(t *testing.T) {
 		},
 	}
 
-	result, err := runInstallForParity([]string{"--dry-run", "--agent", "opencode", "--component", "persona,engram,skills"}, linuxDetection)
+	result, err := runInstallForParity([]string{"--dry-run", "--agent", "opencode", "--component", "persona,brain,skills"}, linuxDetection)
 	if err != nil {
 		t.Fatalf("RunInstall() error = %v", err)
 	}
 
-	// Persona writes the base instructions; Engram appends to them. Skills
+	// Persona writes the base instructions; yiz-brain appends to them. Skills
 	// remains independently installable. ODD and RDD are retained runtime
 	// guidance, not separate selectable installer components.
-	want := []model.ComponentID{model.ComponentPersona, model.ComponentEngram, model.ComponentSkills}
+	want := []model.ComponentID{model.ComponentPersona, model.ComponentBrain, model.ComponentSkills}
 	if !reflect.DeepEqual(result.Resolved.OrderedComponents, want) {
 		t.Fatalf("ordered components = %v, want %v", result.Resolved.OrderedComponents, want)
 	}
-	if !reflect.DeepEqual(result.Selection.Components, []model.ComponentID{model.ComponentPersona, model.ComponentEngram, model.ComponentSkills}) {
+	if !reflect.DeepEqual(result.Selection.Components, []model.ComponentID{model.ComponentPersona, model.ComponentBrain, model.ComponentSkills}) {
 		t.Fatalf("selection components = %v, want %v", result.Selection.Components, want)
 	}
 	if result.Resolved.PlatformDecision.OS != "linux" || result.Resolved.PlatformDecision.PackageManager != "apt" || !result.Resolved.PlatformDecision.Supported {

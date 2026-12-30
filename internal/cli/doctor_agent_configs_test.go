@@ -101,7 +101,7 @@ func runDoctorAgentConfigFixture(t *testing.T, home, payload string) string {
 	pathDirsFn = func() []string { return []string{filepath.Join(home, "bin")} }
 	osUserHomeDirDoctor = func() (string, error) { return home, nil }
 	osExecutableDoctor = func() (string, error) { return filepath.Join(home, "bin", "yiz-ai"), nil }
-	t.Setenv(engramHealthEnvVar, "https://engram.example.test")
+	t.Setenv(brainHealthEnvVar, "https://yiz-brain.example.test")
 	httpGetFn = func(string, time.Duration) (int, error) { return 200, nil }
 	statePath := filepath.Join(home, ".yiz-ai", "state.json")
 	if err := os.MkdirAll(filepath.Dir(statePath), 0o755); err != nil {

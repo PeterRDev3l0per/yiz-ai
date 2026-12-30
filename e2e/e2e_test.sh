@@ -27,11 +27,9 @@ if [ -z "$BINARY" ]; then
 fi
 log_info "Using binary: $BINARY"
 
-# Side-effect E2E exercises install/injection behavior. Keep it deterministic by
-# satisfying the installer's "engram already exists on PATH" branch unless a
-# maintainer explicitly opts into the live GitHub release download path.
+# Side-effect E2E needs yiz-brain on PATH; a local shim stands in for it.
 if [ "${RUN_FULL_E2E:-0}" = "1" ] || [ "${RUN_BACKUP_TESTS:-0}" = "1" ]; then
-    setup_fake_engram_binary
+    setup_fake_brain_binary
 fi
 
 # ===========================================================================
@@ -187,14 +185,14 @@ test_dry_run_preset_custom() {
 # --- Category 1e: Preset component order validation ---
 
 test_preset_minimal_components() {
-    log_test "Preset minimal with persona=custom produces only engram component"
+    log_test "Preset minimal with persona=custom produces only yiz-brain component"
 
     # Use persona=custom to test the preset alone, since persona is now
     # driven by Selection.Persona (decoupled from preset).
     output=$($BINARY install --preset minimal --persona custom --agent claude-code --dry-run 2>&1) || true
 
-    # The component list should contain engram
-    assert_output_contains "$output" "engram" "Minimal preset includes engram"
+    # The component list should contain yiz-brain
+    assert_output_contains "$output" "yiz-brain" "Minimal preset includes yiz-brain"
     # Persona is excluded when the user selects custom.
     assert_output_not_contains "$output" "Components order:.*persona" "Minimal + persona=custom excludes persona"
 }
@@ -209,7 +207,7 @@ test_preset_minimal_with_default_persona_includes_persona() {
     local components_line
     components_line=$(echo "$output" | grep "Components order:")
 
-    assert_output_contains "$components_line" "engram" "Minimal includes engram"
+    assert_output_contains "$components_line" "brain" "Minimal includes yiz-brain"
     assert_output_contains "$components_line" "persona" "Minimal + default Gentleman persona includes persona"
 }
 
@@ -220,11 +218,11 @@ test_preset_ecosystem_components() {
     # driven by Selection.Persona (decoupled from preset).
     output=$($BINARY install --preset ecosystem-only --persona custom --agent claude-code --dry-run 2>&1) || true
 
-    # ecosystem-only (without persona) includes engram, skills, context7 and gga.
+    # ecosystem-only (without persona) includes yiz-brain, skills, context7 and gga.
     local components_line
     components_line=$(echo "$output" | grep "Components order:")
 
-    assert_output_contains "$components_line" "engram" "Ecosystem includes engram"
+    assert_output_contains "$components_line" "brain" "Ecosystem includes yiz-brain"
     assert_output_contains "$components_line" "skills" "Ecosystem includes skills"
     assert_output_contains "$components_line" "context7" "Ecosystem includes context7"
     assert_output_contains "$components_line" "gga" "Ecosystem includes gga"
@@ -242,7 +240,7 @@ test_preset_full_with_custom_persona_excludes_persona() {
     local components_line
     components_line=$(echo "$output" | grep "Components order:")
 
-    assert_output_contains "$components_line" "engram" "Full + persona=custom keeps engram"
+    assert_output_contains "$components_line" "brain" "Full + persona=custom keeps yiz-brain"
     assert_output_contains "$components_line" "permissions" "Full + persona=custom keeps permissions"
     assert_output_not_contains "$components_line" "persona" "Full + persona=custom excludes persona"
 }
@@ -255,7 +253,7 @@ test_preset_full_components() {
     local components_line
     components_line=$(echo "$output" | grep "Components order:")
 
-    assert_output_contains "$components_line" "engram" "Full includes engram"
+    assert_output_contains "$components_line" "brain" "Full includes yiz-brain"
     assert_output_contains "$components_line" "skills" "Full includes skills"
     assert_output_contains "$components_line" "context7" "Full includes context7"
     assert_output_contains "$components_line" "persona" "Full includes persona"
@@ -265,8 +263,8 @@ test_preset_full_components() {
     assert_output_contains "$components_line" "opencode-gentle-logo" "Full includes OpenCode Gentle logo"
 }
 
-test_dry_run_full_preset_persona_before_engram() {
-    log_test "Dry-run: persona appears before engram in component order"
+test_dry_run_full_preset_persona_before_brain() {
+    log_test "Dry-run: persona appears before yiz-brain in component order"
 
     output=$($BINARY install --preset full-gentleman --agent opencode --dry-run 2>&1) || true
 
@@ -275,21 +273,21 @@ test_dry_run_full_preset_persona_before_engram() {
 
     # Verify all are present
     assert_output_contains "$components_line" "persona" "Full preset has persona"
-    assert_output_contains "$components_line" "engram" "Full preset has engram"
+    assert_output_contains "$components_line" "brain" "Full preset has yiz-brain"
 
-    # Verify ordering: persona before engram
+    # Verify ordering: persona before yiz-brain
     # Extract the order string and check persona comes first
     local order_str
     order_str=$(echo "$components_line" | sed 's/.*Components order: *//')
 
-    local persona_idx engram_idx
+    local persona_idx brain_idx
     persona_idx=$(echo "$order_str" | tr ',' '\n' | grep -n '^persona$' | cut -d: -f1)
-    engram_idx=$(echo "$order_str" | tr ',' '\n' | grep -n '^engram$' | cut -d: -f1)
+    brain_idx=$(echo "$order_str" | tr ',' '\n' | grep -n '^brain$' | cut -d: -f1)
 
-    if [ -n "$persona_idx" ] && [ -n "$engram_idx" ] && [ "$persona_idx" -lt "$engram_idx" ]; then
-        log_pass "Persona ($persona_idx) before engram ($engram_idx)"
+    if [ -n "$persona_idx" ] && [ -n "$brain_idx" ] && [ "$persona_idx" -lt "$brain_idx" ]; then
+        log_pass "Persona ($persona_idx) before yiz-brain ($brain_idx)"
     else
-        log_fail "Persona must appear before engram in component order: $order_str"
+        log_fail "Persona must appear before yiz-brain in component order: $order_str"
     fi
 }
 
@@ -331,18 +329,18 @@ test_preset_custom_no_components() {
     # Custom preset without explicit components = empty
     local components_line
     components_line=$(echo "$output" | grep "Components order:")
-    assert_output_not_contains "$components_line" "engram" "Custom preset without components excludes engram"
+    assert_output_not_contains "$components_line" "brain" "Custom preset without components excludes yiz-brain"
     assert_output_not_contains "$components_line" "skills" "Custom preset without components excludes skills"
 }
 
 test_preset_custom_explicit_components() {
     log_test "Preset custom with explicit --component flags"
 
-    output=$($BINARY install --preset custom --persona custom --agent claude-code --component engram --component skills --dry-run 2>&1) || true
+    output=$($BINARY install --preset custom --persona custom --agent claude-code --component brain --component skills --dry-run 2>&1) || true
 
     local components_line
     components_line=$(echo "$output" | grep "Components order:")
-    assert_output_contains "$components_line" "engram" "Custom + explicit components includes engram"
+    assert_output_contains "$components_line" "brain" "Custom + explicit components includes yiz-brain"
     assert_output_contains "$components_line" "skills" "Custom + explicit components includes skills"
     assert_output_not_contains "$components_line" "persona" "Custom + explicit components excludes persona"
     assert_output_not_contains "$components_line" "context7" "Custom + explicit components excludes context7"
@@ -350,10 +348,10 @@ test_preset_custom_explicit_components() {
 
 # --- Category 1f: Individual component flags ---
 
-test_dry_run_component_engram() {
-    log_test "Dry-run with --component engram"
-    output=$($BINARY install --agent claude-code --component engram --dry-run 2>&1) || true
-    assert_output_contains "$output" "engram" "Shows engram component"
+test_dry_run_component_brain() {
+    log_test "Dry-run with --component brain"
+    output=$($BINARY install --agent claude-code --component brain --dry-run 2>&1) || true
+    assert_output_contains "$output" "yiz-brain" "Shows yiz-brain component"
 }
 
 test_dry_run_component_skills() {
@@ -440,26 +438,26 @@ test_unknown_command_rejected() {
 
 # --- Category 2: Claude Code component injection ---
 
-test_cc_engram_injection() {
-    log_test "Claude Code: engram injection (MCP + CLAUDE.md)"
+test_cc_brain_injection() {
+    log_test "Claude Code: yiz-brain injection (MCP + CLAUDE.md)"
     cleanup_test_env
 
-    if $BINARY install --agent claude-code --component engram 2>&1; then
+    if $BINARY install --agent claude-code --component brain 2>&1; then
         # User-scope MCP registry
         local registry="$HOME/.claude.json"
         assert_file_exists "$registry" "Claude user MCP registry"
         assert_file_contains "$registry" '"mcpServers"' "Registry has mcpServers"
-        assert_file_contains "$registry" '"engram"' "Registry has Engram server"
+        assert_file_contains "$registry" '"yiz-brain"' "Registry has yiz-brain server"
         assert_valid_json "$registry" "Claude user MCP registry is valid JSON"
-        assert_file_not_exists "$HOME/.claude/mcp/engram.json" "legacy Engram MCP file is not written"
+        assert_file_not_exists "$HOME/.claude/mcp/yiz-brain.json" "legacy yiz-brain MCP file is not written"
 
         # CLAUDE.md section
         assert_file_exists "$HOME/.claude/CLAUDE.md" "CLAUDE.md exists"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:engram-protocol" "CLAUDE.md has engram-protocol section marker"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "mem_save" "CLAUDE.md has real Engram content (mem_save)"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:brain-protocol" "CLAUDE.md has brain-protocol section marker"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "mem_save" "CLAUDE.md has real yiz-brain content (mem_save)"
         assert_file_size_min "$HOME/.claude/CLAUDE.md" 500 "CLAUDE.md has substantial content"
     else
-        log_fail "engram install command failed"
+        log_fail "yiz-brain install command failed"
     fi
 }
 
@@ -706,26 +704,26 @@ test_cc_theme_injection() {
 
 # --- Category 3: OpenCode component injection ---
 
-test_oc_engram_injection() {
-    log_test "OpenCode: engram injection (opencode.json)"
+test_oc_brain_injection() {
+    log_test "OpenCode: yiz-brain injection (opencode.json)"
     cleanup_test_env
 
-    if $BINARY install --agent opencode --component engram 2>&1; then
+    if $BINARY install --agent opencode --component brain 2>&1; then
         local settings="$HOME/.config/opencode/opencode.json"
         local agents_md="$HOME/.config/opencode/AGENTS.md"
         assert_file_exists "$settings" "OpenCode opencode.json"
         assert_file_contains "$settings" '"mcp"' "Has mcp key"
-        assert_file_contains "$settings" '"engram"' "Has engram MCP entry"
+        assert_file_contains "$settings" '"yiz-brain"' "Has yiz-brain MCP entry"
         assert_file_contains "$settings" '"command"' "Has command key"
-        assert_file_contains "$settings" '"type": "local"' "Engram uses local MCP type"
+        assert_file_contains "$settings" '"type": "local"' "yiz-brain uses local MCP type"
         assert_valid_json "$settings" "opencode.json is valid JSON"
 
-        # Fallback safety: AGENTS.md must include engram protocol section.
+        # Fallback safety: AGENTS.md must include yiz-brain protocol section.
         assert_file_exists "$agents_md" "OpenCode AGENTS.md"
-        assert_file_contains "$agents_md" 'yiz-ai:engram-protocol' "AGENTS.md has engram-protocol section"
+        assert_file_contains "$agents_md" 'yiz-ai:brain-protocol' "AGENTS.md has brain-protocol section"
         assert_file_contains "$agents_md" 'mem_save' "AGENTS.md has memory protocol content"
     else
-        log_fail "OpenCode engram install command failed"
+        log_fail "OpenCode yiz-brain install command failed"
     fi
 }
 
@@ -816,14 +814,14 @@ test_full_preset_claude_code() {
     cleanup_test_env
 
     # Exercise independent injection components without invoking package downloads.
-    if $BINARY install --agent claude-code --component engram --component persona --component skills --component context7 --component permissions --component theme --preset full-gentleman --persona gentleman 2>&1; then
+    if $BINARY install --agent claude-code --component brain --component persona --component skills --component context7 --component permissions --component theme --preset full-gentleman --persona gentleman 2>&1; then
         local claude_md="$HOME/.claude/CLAUDE.md"
         local settings="$HOME/.claude/settings.json"
 
         # ODD routing, memory and persona coexist without duplicate sections.
         assert_file_exists "$claude_md" "CLAUDE.md exists"
         assert_file_contains "$claude_md" "yiz-ai:agent-routing" "Has ODD routing section"
-        assert_file_contains "$claude_md" "yiz-ai:engram-protocol" "Has memory section"
+        assert_file_contains "$claude_md" "yiz-ai:brain-protocol" "Has memory section"
         assert_file_contains "$claude_md" "yiz-ai:persona" "Has persona section"
         assert_no_duplicate_section "$claude_md" "agent-routing" "No duplicate ODD routing section"
         assert_no_duplicate_section "$claude_md" "persona" "No duplicate persona section"
@@ -856,7 +854,7 @@ test_full_preset_opencode() {
     log_test "Full-gentleman preset: OpenCode (all components coexist)"
     cleanup_test_env
 
-    if $BINARY install --agent opencode --component engram --component persona --component skills --component context7 --component permissions --component theme --preset full-gentleman --persona gentleman 2>&1; then
+    if $BINARY install --agent opencode --component brain --component persona --component skills --component context7 --component permissions --component theme --preset full-gentleman --persona gentleman 2>&1; then
         local settings="$HOME/.config/opencode/opencode.json"
         local agents_md="$HOME/.config/opencode/AGENTS.md"
 
@@ -872,8 +870,8 @@ test_full_preset_opencode() {
         assert_file_exists "$agents_md" "AGENTS.md exists"
         assert_file_contains "$agents_md" "Senior Architect" "Gentleman persona"
         assert_file_contains "$settings" "yiz-ai:agent-routing" "OpenCode orchestrator has ODD routing"
-        assert_file_contains "$agents_md" "yiz-ai:engram-protocol" "AGENTS.md has engram protocol"
-        assert_no_duplicate_section "$agents_md" "engram-protocol" "No duplicate engram section in AGENTS.md"
+        assert_file_contains "$agents_md" "yiz-ai:brain-protocol" "AGENTS.md has yiz-brain protocol"
+        assert_no_duplicate_section "$agents_md" "brain-protocol" "No duplicate yiz-brain section in AGENTS.md"
         assert_file_count_min "$HOME/.config/opencode/skills" "SKILL.md" 8 "At least 8 foundation skill files"
 
         log_pass "Full preset: all OpenCode injection-only components coexist"
@@ -882,8 +880,8 @@ test_full_preset_opencode() {
     fi
 }
 
-test_minimal_preset_opencode_only_engram_no_persona() {
-    log_test "Minimal preset: OpenCode (engram only, no persona side effect)"
+test_minimal_preset_opencode_only_brain_no_persona() {
+    log_test "Minimal preset: OpenCode (yiz-brain only, no persona side effect)"
     cleanup_test_env
 
     if $BINARY install --agent opencode --preset minimal --persona custom 2>&1; then
@@ -891,7 +889,7 @@ test_minimal_preset_opencode_only_engram_no_persona() {
         local agents_md="$HOME/.config/opencode/AGENTS.md"
 
         assert_file_exists "$settings" "OpenCode opencode.json exists"
-        assert_file_contains "$settings" '"engram"' "OpenCode has engram MCP"
+        assert_file_contains "$settings" '"yiz-brain"' "OpenCode has yiz-brain MCP"
 
         # Minimal preset should NOT silently install persona.
         if [ -f "$agents_md" ]; then
@@ -905,14 +903,14 @@ test_minimal_preset_opencode_only_engram_no_persona() {
     fi
 }
 
-test_minimal_preset_claude_only_engram() {
-    log_test "Minimal preset: Claude Code (only engram, nothing else)"
+test_minimal_preset_claude_only_brain() {
+    log_test "Minimal preset: Claude Code (only yiz-brain, nothing else)"
     cleanup_test_env
 
     if $BINARY install --agent claude-code --preset minimal --persona custom 2>&1; then
-        # Engram should be installed (MCP + CLAUDE.md)
+        # yiz-brain should be installed (MCP + CLAUDE.md)
         assert_file_exists "$HOME/.claude/CLAUDE.md" "CLAUDE.md exists"
-        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:engram-protocol" "Engram protocol section"
+        assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:brain-protocol" "yiz-brain protocol section"
 
         # Persona should NOT be in CLAUDE.md
         assert_file_not_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:persona" "No persona in minimal"
@@ -937,7 +935,7 @@ test_ecosystem_both_agents() {
     log_test "Ecosystem preset: both agents"
     cleanup_test_env
 
-    if $BINARY install --agent claude-code --agent opencode --component engram --component skills --component context7 --preset ecosystem-only 2>&1; then
+    if $BINARY install --agent claude-code --agent opencode --component brain --component skills --component context7 --preset ecosystem-only 2>&1; then
         # Claude Code
         assert_file_exists "$HOME/.claude/CLAUDE.md" "Claude CLAUDE.md"
         assert_file_contains "$HOME/.claude/CLAUDE.md" "yiz-ai:agent-routing" "Claude has ODD routing"
@@ -981,9 +979,9 @@ test_content_claude_md_sections_substantial() {
     log_test "Content validation: CLAUDE.md sections are substantial"
     cleanup_test_env
 
-    # Install persona and engram alongside unconditional ODD routing guidance.
+    # Install persona and yiz-brain alongside unconditional ODD routing guidance.
     $BINARY install --agent claude-code --component persona --persona gentleman 2>&1 || true
-    $BINARY install --agent claude-code --component engram --persona gentleman 2>&1 || true
+    $BINARY install --agent claude-code --component brain --persona gentleman 2>&1 || true
 
     local claude_md="$HOME/.claude/CLAUDE.md"
     if [ -f "$claude_md" ]; then
@@ -1026,7 +1024,7 @@ test_content_mcp_json_valid() {
     cleanup_test_env
 
     $BINARY install --agent claude-code --component context7 2>&1 || true
-    $BINARY install --agent claude-code --component engram 2>&1 || true
+    $BINARY install --agent claude-code --component brain 2>&1 || true
 
     # Claude Code reads user-scoped MCP servers from ~/.claude.json. The legacy
     # ~/.claude/mcp directory is intentionally no longer created.
@@ -1034,9 +1032,9 @@ test_content_mcp_json_valid() {
     assert_file_exists "$registry" "Claude user MCP registry"
     assert_valid_json "$registry" "Claude user MCP registry is valid JSON"
     assert_file_contains "$registry" '"context7"' "Registry has Context7 server"
-    assert_file_contains "$registry" '"engram"' "Registry has Engram server"
+    assert_file_contains "$registry" '"yiz-brain"' "Registry has yiz-brain server"
     assert_file_not_exists "$HOME/.claude/mcp/context7.json" "legacy Context7 MCP file is not written"
-    assert_file_not_exists "$HOME/.claude/mcp/engram.json" "legacy Engram MCP file is not written"
+    assert_file_not_exists "$HOME/.claude/mcp/yiz-brain.json" "legacy yiz-brain MCP file is not written"
 }
 
 # --- Category 6: Idempotency ---
@@ -1075,16 +1073,16 @@ test_idempotent_persona_claude() {
     fi
 }
 
-test_idempotent_engram_claude() {
-    log_test "Idempotency: engram on Claude Code (no duplicate sections)"
+test_idempotent_brain_claude() {
+    log_test "Idempotency: yiz-brain on Claude Code (no duplicate sections)"
     cleanup_test_env
 
-    $BINARY install --agent claude-code --component engram 2>&1 || true
-    $BINARY install --agent claude-code --component engram 2>&1 || true
+    $BINARY install --agent claude-code --component brain 2>&1 || true
+    $BINARY install --agent claude-code --component brain 2>&1 || true
 
     local claude_md="$HOME/.claude/CLAUDE.md"
     if [ -f "$claude_md" ]; then
-        assert_no_duplicate_section "$claude_md" "engram-protocol" "No duplicate engram section after 2 runs"
+        assert_no_duplicate_section "$claude_md" "brain-protocol" "No duplicate yiz-brain section after 2 runs"
 
         # Also check the user registry remains valid.
         local mcp_file="$HOME/.claude.json"
@@ -1098,65 +1096,65 @@ test_idempotent_engram_claude() {
 
 # ─── Gemini parity tests ─────────────────────────────────────────────────────
 
-test_gemini_engram_tools_flag() {
-    log_test "Gemini: engram injection uses --tools=agent"
+test_gemini_brain_tools_flag() {
+    log_test "Gemini: yiz-brain injection uses --tools=agent"
     cleanup_test_env
 
-    if $BINARY install --agent gemini-cli --component engram 2>&1; then
+    if $BINARY install --agent gemini-cli --component brain 2>&1; then
         local settings="$HOME/.gemini/settings.json"
         assert_file_exists "$settings" "Gemini settings.json"
         assert_file_contains "$settings" '"mcpServers"' "Has mcpServers key"
-        assert_file_contains "$settings" '"engram"' "Has engram entry"
-        assert_file_contains "$settings" '"--tools=agent"' "Engram args include --tools=agent"
+        assert_file_contains "$settings" '"yiz-brain"' "Has yiz-brain entry"
+        assert_file_contains "$settings" '"--tools=agent"' "yiz-brain args include --tools=agent"
         assert_valid_json "$settings" "settings.json is valid JSON"
     else
-        log_fail "Gemini engram install command failed"
+        log_fail "Gemini yiz-brain install command failed"
     fi
 }
 
 # ─── Codex parity tests ───────────────────────────────────────────────────────
 
-test_codex_engram_injection() {
-    log_test "Codex: engram injection writes config.toml + instruction files"
+test_codex_brain_injection() {
+    log_test "Codex: yiz-brain injection writes config.toml + instruction files"
     cleanup_test_env
 
-    if $BINARY install --agent codex --component engram 2>&1; then
+    if $BINARY install --agent codex --component brain 2>&1; then
         local config_toml="$HOME/.codex/config.toml"
-        local instructions="$HOME/.codex/engram-instructions.md"
-        local compact="$HOME/.codex/engram-compact-prompt.md"
+        local instructions="$HOME/.codex/yiz-brain-instructions.md"
+        local compact="$HOME/.codex/yiz-brain-compact-prompt.md"
 
         assert_file_exists "$config_toml" "Codex config.toml"
-        assert_file_contains "$config_toml" '[mcp_servers.engram]' "config.toml has [mcp_servers.engram]"
-        assert_file_contains "$config_toml" 'command = ".*engram"' "config.toml has correct command"
+        assert_file_contains "$config_toml" '[mcp_servers.yiz-brain]' "config.toml has [mcp_servers.yiz-brain]"
+        assert_file_contains "$config_toml" 'command = ".*yiz-brain"' "config.toml has correct command"
         assert_file_contains "$config_toml" '"--tools=agent"' "config.toml has --tools=agent"
         assert_file_contains "$config_toml" 'model_instructions_file' "config.toml references instruction file"
         assert_file_contains "$config_toml" 'experimental_compact_prompt_file' "config.toml references compact prompt"
 
-        assert_file_exists "$instructions" "engram-instructions.md"
+        assert_file_exists "$instructions" "yiz-brain-instructions.md"
         assert_file_contains "$instructions" 'mem_save' "Instructions have memory protocol content"
 
-        assert_file_exists "$compact" "engram-compact-prompt.md"
+        assert_file_exists "$compact" "yiz-brain-compact-prompt.md"
         assert_file_contains "$compact" 'FIRST ACTION REQUIRED' "Compact prompt has required sentinel"
     else
-        log_fail "Codex engram install command failed"
+        log_fail "Codex yiz-brain install command failed"
     fi
 }
 
-test_codex_engram_idempotent() {
-    log_test "Codex: engram injection is idempotent (no duplicate blocks)"
+test_codex_brain_idempotent() {
+    log_test "Codex: yiz-brain injection is idempotent (no duplicate blocks)"
     cleanup_test_env
 
-    $BINARY install --agent codex --component engram 2>&1 || true
-    $BINARY install --agent codex --component engram 2>&1 || true
+    $BINARY install --agent codex --component brain 2>&1 || true
+    $BINARY install --agent codex --component brain 2>&1 || true
 
     local config_toml="$HOME/.codex/config.toml"
     if [ -f "$config_toml" ]; then
         local count
-        count=$(grep -c '\[mcp_servers\.engram\]' "$config_toml" || true)
+        count=$(grep -c '\[mcp_servers\.yiz-brain\]' "$config_toml" || true)
         if [ "$count" -ne 1 ]; then
-            log_fail "config.toml has $count [mcp_servers.engram] blocks after 2 runs (want exactly 1)"
+            log_fail "config.toml has $count [mcp_servers.yiz-brain] blocks after 2 runs (want exactly 1)"
         else
-            log_pass "config.toml has exactly 1 [mcp_servers.engram] block after 2 runs"
+            log_pass "config.toml has exactly 1 [mcp_servers.yiz-brain] block after 2 runs"
         fi
     else
         log_fail "config.toml not found after 2 runs"
@@ -1211,8 +1209,8 @@ test_idempotent_full_claude() {
     $BINARY install --agent claude-code --component persona --component context7 --component permissions --component theme --preset full-gentleman --persona gentleman 2>&1 || true
     local first_md_hash
     first_md_hash=$(md5sum "$HOME/.claude/CLAUDE.md" 2>/dev/null | cut -d' ' -f1)
-    # Snapshot settings.json for semantic comparison (engram setup may reorder
-    # top-level keys on re-run — see engram binary's non-deterministic map
+    # Snapshot settings.json for semantic comparison (yiz-brain setup may reorder
+    # top-level keys on re-run — see yiz-brain binary's non-deterministic map
     # serialization). Byte-exact hashing would false-fail on harmless reorder.
     cp "$HOME/.claude/settings.json" /tmp/gai_settings_run1.json 2>/dev/null || true
 
@@ -1308,11 +1306,11 @@ test_edge_persona_switch_preserves_sections_opencode() {
     cleanup_test_env
 
     # Step 1: Install persona and memory with gentleman.
-    $BINARY install --agent opencode --component persona --component engram --persona gentleman 2>&1 || true
+    $BINARY install --agent opencode --component persona --component brain --persona gentleman 2>&1 || true
 
     local agents_md="$HOME/.config/opencode/AGENTS.md"
     assert_file_exists "$agents_md" "AGENTS.md after full install"
-    assert_file_contains "$agents_md" "yiz-ai:engram-protocol" "Engram section present before switch"
+    assert_file_contains "$agents_md" "yiz-ai:brain-protocol" "yiz-brain section present before switch"
 
     # Step 2: Switch to neutral persona
     $BINARY install --agent opencode --component persona --persona neutral 2>&1 || true
@@ -1320,8 +1318,8 @@ test_edge_persona_switch_preserves_sections_opencode() {
     # Step 3: Verify sections survived
     assert_file_contains "$agents_md" "Senior Architect" "Neutral persona present after switch"
     assert_file_not_contains "$agents_md" "Rioplatense" "Regional language removed after switch"
-    assert_file_contains "$agents_md" "yiz-ai:engram-protocol" "Engram section survived persona switch"
-    assert_no_duplicate_section "$agents_md" "engram-protocol" "No duplicate engram after switch"
+    assert_file_contains "$agents_md" "yiz-ai:brain-protocol" "yiz-brain section survived persona switch"
+    assert_no_duplicate_section "$agents_md" "brain-protocol" "No duplicate yiz-brain after switch"
 }
 
 test_edge_json_merge_preserves_existing() {
@@ -1627,13 +1625,13 @@ test_preset_minimal_with_default_persona_includes_persona
 test_preset_ecosystem_components
 test_preset_full_components
 test_preset_full_with_custom_persona_excludes_persona
-test_dry_run_full_preset_persona_before_engram
+test_dry_run_full_preset_persona_before_brain
 test_preset_no_legacy_theme_in_any_preset
 test_preset_custom_no_components
 test_preset_custom_explicit_components
 
 # Category 1f: Individual component flags (all 8)
-test_dry_run_component_engram
+test_dry_run_component_brain
 test_dry_run_component_skills
 test_dry_run_component_context7
 test_dry_run_component_persona
@@ -1652,7 +1650,7 @@ if [ "${RUN_FULL_E2E:-0}" = "1" ]; then
     log_info "=== Tier 2: Component injection tests ==="
 
     # Category 2: Claude Code injection
-    test_cc_engram_injection
+    test_cc_brain_injection
     test_cc_persona_gentleman
     test_cc_persona_neutral
     test_cc_persona_custom_does_nothing
@@ -1666,7 +1664,7 @@ if [ "${RUN_FULL_E2E:-0}" = "1" ]; then
     test_cc_theme_injection
 
     # Category 3: OpenCode injection
-    test_oc_engram_injection
+    test_oc_brain_injection
     test_oc_persona_gentleman
     test_oc_persona_neutral
     test_oc_persona_custom_does_nothing
@@ -1679,8 +1677,8 @@ if [ "${RUN_FULL_E2E:-0}" = "1" ]; then
     # Category 4: Full preset integration
     test_full_preset_claude_code
     test_full_preset_opencode
-    test_minimal_preset_claude_only_engram
-    test_minimal_preset_opencode_only_engram_no_persona
+    test_minimal_preset_claude_only_brain
+    test_minimal_preset_opencode_only_brain_no_persona
     test_ecosystem_both_agents
     test_both_agents_permissions
 
@@ -1692,15 +1690,15 @@ if [ "${RUN_FULL_E2E:-0}" = "1" ]; then
     # Category 6: Idempotency
     test_idempotent_permissions_opencode
     test_idempotent_persona_claude
-    test_idempotent_engram_claude
+    test_idempotent_brain_claude
     test_idempotent_skills_claude
     test_idempotent_theme_opencode
     test_idempotent_full_claude
 
-    # Category 6b: Gemini/Codex engram parity
-    test_gemini_engram_tools_flag
-    test_codex_engram_injection
-    test_codex_engram_idempotent
+    # Category 6b: Gemini/Codex yiz-brain parity
+    test_gemini_brain_tools_flag
+    test_codex_brain_injection
+    test_codex_brain_idempotent
 
     # Category 8: Edge cases
     test_edge_theme_not_in_presets

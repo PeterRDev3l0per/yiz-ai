@@ -15,7 +15,7 @@ func TestSyncKeepsRemovedModelAssignmentKeys(t *testing.T) {
 	saved := state.InstallState{
 		InstalledAgents:     []string{"claude-code", "codex", "kiro-ide", "opencode"},
 		SelectionConfigured: true,
-		Components:          []model.ComponentID{model.ComponentEngram},
+		Components:          []model.ComponentID{model.ComponentBrain},
 		Persona:             "neutral",
 		ClaudePhaseAssignments: map[string]state.ClaudePhaseAssignmentState{
 			"review-risk": {Model: "haiku"}, "jd-judge-a": {Model: "sonnet"},

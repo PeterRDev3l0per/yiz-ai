@@ -23,7 +23,7 @@ func TestRunUpdate_ReturnsErrorWhenChecksFail(t *testing.T) {
 
 	updateCheckAll = func(context.Context, system.PlatformProfile) []update.UpdateResult {
 		return []update.UpdateResult{{
-			Tool:   update.ToolInfo{Name: "engram"},
+			Tool:   update.ToolInfo{Name: "yiz-brain"},
 			Status: update.CheckFailed,
 		}}
 	}
@@ -33,7 +33,7 @@ func TestRunUpdate_ReturnsErrorWhenChecksFail(t *testing.T) {
 	if err == nil {
 		t.Fatal("runUpdate() error = nil, want non-nil")
 	}
-	if !strings.Contains(err.Error(), "update check failed for: engram") {
+	if !strings.Contains(err.Error(), "update check failed for: yiz-brain") {
 		t.Fatalf("runUpdate() error = %v, want update check failure", err)
 	}
 
@@ -60,7 +60,7 @@ func TestRunUpgrade_ReturnsErrorBeforeExecutingWhenAllChecksFail(t *testing.T) {
 	updateCheckFiltered = func(context.Context, system.PlatformProfile, []string) []update.UpdateResult {
 		return []update.UpdateResult{
 			{
-				Tool:   update.ToolInfo{Name: "engram"},
+				Tool:   update.ToolInfo{Name: "yiz-brain"},
 				Status: update.CheckFailed,
 			},
 		}
@@ -82,7 +82,7 @@ func TestRunUpgrade_ReturnsErrorBeforeExecutingWhenAllChecksFail(t *testing.T) {
 	if err == nil {
 		t.Fatal("runUpgrade() error = nil, want non-nil")
 	}
-	if !strings.Contains(err.Error(), "update check failed for: engram") {
+	if !strings.Contains(err.Error(), "update check failed for: yiz-brain") {
 		t.Fatalf("runUpgrade() error = %v, want update check failure", err)
 	}
 	if called {
@@ -110,7 +110,7 @@ func TestPartialUpdateChecks(t *testing.T) {
 				t.Setenv("HOME", home)
 				t.Setenv("USERPROFILE", home)
 				results := []update.UpdateResult{
-					{Tool: update.ToolInfo{Name: "engram"}, Status: update.CheckFailed},
+					{Tool: update.ToolInfo{Name: "yiz-brain"}, Status: update.CheckFailed},
 					{Tool: update.ToolInfo{Name: "gga"}, InstalledVersion: "1.0.0", LatestVersion: "2.0.0", Status: healthyStatus},
 				}
 				origAll, origFiltered, origExecute := updateCheckAll, updateCheckFiltered, upgradeExecuteWithOptions
@@ -153,7 +153,7 @@ func TestPartialUpdateChecks(t *testing.T) {
 					t.Fatalf("executor calls = %d, want %d", calls, wantCalls)
 				}
 				text := out.String()
-				for _, want := range []string{"[!!] engram", "check failed", "gga"} {
+				for _, want := range []string{"[!!] yiz-brain", "check failed", "gga"} {
 					if !strings.Contains(text, want) {
 						t.Fatalf("missing %q in output:\n%s", want, text)
 					}
@@ -235,15 +235,15 @@ func TestRunUpgrade_ForwardsParsedArgsOnceWithoutReparsing(t *testing.T) {
 	setupMockHome(t, home)
 
 	var buf bytes.Buffer
-	err := runUpgrade(context.Background(), upgradeArgs{dryRun: true, noBackup: true, toolFilter: []string{"engram", "gga"}}, system.DetectionResult{System: system.SystemInfo{Profile: system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true}}}, &buf)
+	err := runUpgrade(context.Background(), upgradeArgs{dryRun: true, noBackup: true, toolFilter: []string{"yiz-brain", "gga"}}, system.DetectionResult{System: system.SystemInfo{Profile: system.PlatformProfile{OS: "darwin", PackageManager: "brew", Supported: true}}}, &buf)
 	if err != nil {
 		t.Fatalf("runUpgrade() error = %v, want nil", err)
 	}
 	if checkCalls != 1 {
 		t.Fatalf("updateCheckFiltered called %d times, want exactly 1", checkCalls)
 	}
-	if !reflect.DeepEqual(checkFilters, []string{"engram", "gga"}) {
-		t.Fatalf("updateCheckFiltered filters = %#v, want [engram gga] forwarded once", checkFilters)
+	if !reflect.DeepEqual(checkFilters, []string{"yiz-brain", "gga"}) {
+		t.Fatalf("updateCheckFiltered filters = %#v, want [yiz-brain gga] forwarded once", checkFilters)
 	}
 	if execCalls != 1 {
 		t.Fatalf("upgradeExecuteWithOptions called %d times, want exactly 1", execCalls)

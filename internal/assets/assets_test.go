@@ -788,10 +788,10 @@ func TestClaudeEmbeddedAssetLayout(t *testing.T) {
 			t.Fatalf("claude embedded assets missing %q", name)
 		}
 	}
-	// engram-protocol.md moved to the canonical engram/protocol.md asset
+	// brain-protocol.md moved to the canonical brain/protocol.md asset
 	// (design.md Decision 3) — it MUST NOT ship a stale duplicate under claude/.
-	if seen["engram-protocol.md"] {
-		t.Fatal("claude embedded assets must not ship a stale engram-protocol.md — content now lives in engram/protocol.md")
+	if seen["brain-protocol.md"] {
+		t.Fatal("claude embedded assets must not ship a stale brain-protocol.md — content now lives in brain/protocol.md")
 	}
 
 	if seen["commands"] {
@@ -807,12 +807,12 @@ func TestClaudeEmbeddedAssetLayout(t *testing.T) {
 	}
 }
 
-// TestEngramEmbeddedAssetLayout verifies the canonical protocol asset
+// TestBrainEmbeddedAssetLayout verifies the canonical protocol asset
 // directory introduced by the consolidation (design.md Decision 3).
-func TestEngramEmbeddedAssetLayout(t *testing.T) {
-	entries, err := FS.ReadDir("engram")
+func TestBrainEmbeddedAssetLayout(t *testing.T) {
+	entries, err := FS.ReadDir("brain")
 	if err != nil {
-		t.Fatalf("ReadDir(engram) error = %v", err)
+		t.Fatalf("ReadDir(brain) error = %v", err)
 	}
 
 	seen := map[string]bool{}
@@ -821,7 +821,7 @@ func TestEngramEmbeddedAssetLayout(t *testing.T) {
 	}
 
 	if !seen["protocol.md"] {
-		t.Fatal("engram embedded assets missing \"protocol.md\"")
+		t.Fatal("yiz-brain embedded assets missing \"protocol.md\"")
 	}
 }
 
@@ -986,13 +986,13 @@ func TestGentlemanLanguageInstructionsDoNotBiasEnglishSessions(t *testing.T) {
 		})
 	}
 
-	// The canonical engram protocol asset must not ship Spanish trigger
+	// The canonical yiz-brain protocol asset must not ship Spanish trigger
 	// examples that bias English sessions into Spanish replies (same
 	// mechanism as #341 / #350). Since design.md Decision 3 consolidated the
-	// former claude/engram-protocol.md and codex/engram-instructions.md into
+	// former claude/brain-protocol.md and codex/yiz-brain-instructions.md into
 	// one canonical source, a single check now covers both surfaces.
 	for _, path := range []string{
-		"engram/protocol.md",
+		"brain/protocol.md",
 	} {
 		t.Run(path, func(t *testing.T) {
 			content := MustRead(path)
@@ -1011,14 +1011,14 @@ func TestGentlemanLanguageInstructionsDoNotBiasEnglishSessions(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"engram/protocol.md",
-		"skills/_shared/engram-convention.md",
+		"brain/protocol.md",
+		"skills/_shared/brain-convention.md",
 	} {
 		t.Run(path+"/lifecycle", func(t *testing.T) {
 			content := MustRead(path)
 
 			required := []string{
-				"when Engram exposes lifecycle metadata/tooling",
+				"when yiz-brain exposes lifecycle metadata/tooling",
 				"At session start or before architecture-sensitive work",
 				"mem_review",
 				"action `list`",
@@ -1065,7 +1065,7 @@ func TestClaudeManagedOutputStylesAnchorReplyLanguageToLatestUserRequest(t *test
 
 	languageGuardrails := []string{
 		"Determine the reply language from the latest actual user request",
-		"not from Engram or memory context, repository/project language, tool output, previous assistant turns",
+		"not from yiz-brain or memory context, repository/project language, tool output, previous assistant turns",
 		"For mixed-language prompts, use the dominant language of the user's direct request.",
 		"Quoted text, filenames, project names, isolated borrowed words",
 		`phrases like "the Spanish part" do not switch the reply language by themselves.`,
@@ -1217,7 +1217,7 @@ func TestEmbeddedAssetCount(t *testing.T) {
 			continue
 		}
 		if entry.Name() == "_shared" {
-			for _, sharedFile := range []string{"README.md", "persistence-contract.md", "engram-convention.md", "odd-orchestrator-sections.md", "research-lifecycle.md", "skill-resolver.md"} {
+			for _, sharedFile := range []string{"README.md", "persistence-contract.md", "brain-convention.md", "odd-orchestrator-sections.md", "research-lifecycle.md", "skill-resolver.md"} {
 				sharedPath := "skills/_shared/" + sharedFile
 				if _, err := Read(sharedPath); err != nil {
 					t.Fatalf("shared directory missing %q: %v", sharedFile, err)
@@ -1545,7 +1545,7 @@ func TestDelegationSkillsDelegateForReasonAndForwardTestDiscipline(t *testing.T)
 				"The document is the source: a mirror that differs from the document just written is refreshed from it, never a blocker.",
 				"Refresh the mirror once per task transition (a task starts, finishes, is blocked, reopened, or dropped) or material plan change, and at close; progress notes and evidence added between those points go to the document only and reach the mirror at the next one.",
 				// Sentences the port did not replace stay.
-				"If Engram is unavailable, preserve the local document and explicitly mark the mirror pending without blocking independent safe work.",
+				"If yiz-brain is unavailable, preserve the local document and explicitly mark the mirror pending without blocking independent safe work.",
 				"On resume, retrieve the full observation (search results are truncated), read the document and reconcile them before modifying either.",
 			},
 			retired: []string{"TDD mode", "strict TDD"},

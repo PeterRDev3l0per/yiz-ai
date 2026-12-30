@@ -51,16 +51,15 @@ func TestTUIInstallGGAProviderNotices(t *testing.T) {
 			}
 			priorPlan, priorCommand := tuiInstallStagePlan, runCommand
 			priorAvailable := ggaAvailableCheck
-			priorAdd, priorFirst := addUserPath, ensureUserPathFirst
+			priorAdd := addUserPath
 			t.Cleanup(func() {
 				tuiInstallStagePlan, runCommand = priorPlan, priorCommand
 				ggaAvailableCheck = priorAvailable
-				addUserPath, ensureUserPathFirst = priorAdd, priorFirst
+				addUserPath = priorAdd
 			})
 			runCommand = func(string, ...string) error { return fmt.Errorf("unexpected external installer") }
 			ggaAvailableCheck = func(system.PlatformProfile) bool { return true }
 			addUserPath = func(string) error { return nil }
-			ensureUserPathFirst = func(string) error { return nil }
 			tuiInstallStagePlan = func(rt *installRuntime) pipeline.StagePlan {
 				return ggaNoticeSharedPlan(t, rt)
 			}
@@ -131,16 +130,15 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 				t.Fatal(err)
 			}
 			priorPlan, priorCommand, priorHome := installStagePlan, runCommand, osUserHomeDir
-			priorAvailable, priorAdd, priorFirst := ggaAvailableCheck, addUserPath, ensureUserPathFirst
+			priorAvailable, priorAdd := ggaAvailableCheck, addUserPath
 			t.Cleanup(func() {
 				installStagePlan, runCommand, osUserHomeDir = priorPlan, priorCommand, priorHome
-				ggaAvailableCheck, addUserPath, ensureUserPathFirst = priorAvailable, priorAdd, priorFirst
+				ggaAvailableCheck, addUserPath = priorAvailable, priorAdd
 			})
 			osUserHomeDir = func() (string, error) { return home, nil }
 			ggaAvailableCheck = func(system.PlatformProfile) bool { return true }
 			runCommand = func(string, ...string) error { return fmt.Errorf("unexpected external installer") }
 			addUserPath = func(string) error { return nil }
-			ensureUserPathFirst = func(string) error { return nil }
 			installStagePlan = func(rt *installRuntime) pipeline.StagePlan {
 				plan := ggaNoticeSharedPlan(t, rt)
 				if laterFailure {

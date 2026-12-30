@@ -4,7 +4,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
@@ -20,15 +20,15 @@ func restoreCodexServiceTier(selection *model.Selection, persisted state.Install
 	selection.CodexServiceTier, selection.CodexManagedServiceTier = tier, tier
 }
 
-// noteCodexServiceTier keeps the service tier a global engram injection left
+// noteCodexServiceTier keeps the service tier a global yiz-brain injection left
 // in Codex's config.toml. Results that wrote no Codex config are ignored.
-func (s *runtimeState) noteCodexServiceTier(result engram.InjectionResult) {
+func (s *runtimeState) noteCodexServiceTier(result brain.InjectionResult) {
 	if s != nil && result.CodexServiceTier != nil {
 		s.codexServiceTier = result.CodexServiceTier
 	}
 }
 
-// recordCodexServiceTier stores engram's write result as the managed tier.
+// recordCodexServiceTier stores yiz-brain's write result as the managed tier.
 // nil means Codex config.toml was not written, so the previous value stays.
 func recordCodexServiceTier(homeDir string, tier *string) error {
 	if tier == nil {

@@ -49,7 +49,7 @@ func recordProbes(t *testing.T) func() []string {
 }
 
 func TestDetectProbesToolsByDefault(t *testing.T) {
-	t.Setenv(EngramBinEnv, "")
+	t.Setenv(BrainBinEnv, "")
 	ran := recordProbes(t)
 
 	result, err := Detect(context.Background())
@@ -75,8 +75,8 @@ func TestDetectProbesToolsByDefault(t *testing.T) {
 	}
 }
 
-func TestDetectRunsNoToolWithCallerSuppliedEngram(t *testing.T) {
-	t.Setenv(EngramBinEnv, filepath.Join(t.TempDir(), "engram"))
+func TestDetectRunsNoToolWithCallerSuppliedBrain(t *testing.T) {
+	t.Setenv(BrainBinEnv, filepath.Join(t.TempDir(), "yiz-brain"))
 	ran := recordProbes(t)
 
 	result, err := Detect(context.Background())
@@ -86,7 +86,7 @@ func TestDetectRunsNoToolWithCallerSuppliedEngram(t *testing.T) {
 	report := DetectDependencies(context.Background(), result.System.Profile)
 
 	if got := ran(); len(got) != 0 {
-		t.Fatalf("detection ran %q; with %s set it must run no git, curl, node, npm, brew or go command", got, EngramBinEnv)
+		t.Fatalf("detection ran %q; with %s set it must run no git, curl, node, npm, brew or go command", got, BrainBinEnv)
 	}
 	for _, r := range []DependencyReport{result.Dependencies, report} {
 		if !r.AllPresent || len(r.Dependencies) != 0 || len(r.MissingRequired) != 0 {

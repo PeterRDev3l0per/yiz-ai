@@ -9,7 +9,7 @@ type Component struct {
 }
 
 var mvpComponents = []Component{
-	{ID: model.ComponentEngram, Name: "Memoria", Description: "Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (Engram)"},
+	{ID: model.ComponentBrain, Name: "Memoria", Description: "Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (yiz-brain)"},
 	{ID: model.ComponentSkills, Name: "Skills", Description: "Commits, revisión adversarial, documentación, issues y más"},
 	{ID: model.ComponentContext7, Name: "Documentación al día", Description: "Consulta la versión actual de cada librería (Context7)"},
 	{ID: model.ComponentPersona, Name: "Persona", Description: "El tono con el que te habla"},

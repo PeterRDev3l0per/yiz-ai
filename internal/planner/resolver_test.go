@@ -7,15 +7,15 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
-// TestResolverSkillsAloneResolvesWithoutSDDOrEngram guards #3554: selecting
+// TestResolverSkillsAloneResolvesWithoutSDDOrBrain guards #3554: selecting
 // only the Skills component must not force-install SDD (and transitively
-// Engram). Standalone skill files have no hard dependency on SDD; the
+// yiz-brain). Standalone skill files have no hard dependency on SDD; the
 // SDD-authored skills are installed by the SDD component itself.
 //
 // This test replaces the old TestResolverAddsMissingDependenciesInOrder,
 // which encoded the previous (buggy) expansion of Skills into
-// [Engram, SDD, Skills].
-func TestResolverSkillsAloneResolvesWithoutSDDOrEngram(t *testing.T) {
+// [yiz-brain, SDD, Skills].
+func TestResolverSkillsAloneResolvesWithoutSDDOrBrain(t *testing.T) {
 	resolver := NewResolver(MVPGraph())
 
 	selection := model.Selection{
@@ -41,9 +41,9 @@ func TestResolverSkillsAloneResolvesWithoutSDDOrEngram(t *testing.T) {
 	}
 }
 
-// TestResolverSDDAloneStillPullsEngram guards that removing Skills' hard
-// dependency on SDD did not weaken SDD's own dependency on Engram.
-func TestResolverSDDAloneStillPullsEngram(t *testing.T) {
+// TestResolverSDDAloneStillPullsBrain guards that removing Skills' hard
+// dependency on SDD did not weaken SDD's own dependency on yiz-brain.
+func TestResolverSDDAloneStillPullsBrain(t *testing.T) {
 	resolver := NewResolver(MVPGraph())
 
 	selection := model.Selection{
@@ -55,12 +55,12 @@ func TestResolverSDDAloneStillPullsEngram(t *testing.T) {
 		t.Fatalf("Resolve() returned error: %v", err)
 	}
 
-	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentEngram, model.ComponentSDD}) {
-		t.Fatalf("Resolve() ordered components = %v, want [engram, sdd]", plan.OrderedComponents)
+	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentBrain, model.ComponentSDD}) {
+		t.Fatalf("Resolve() ordered components = %v, want [yiz-brain, sdd]", plan.OrderedComponents)
 	}
 
-	if !reflect.DeepEqual(plan.AddedDependencies, []model.ComponentID{model.ComponentEngram}) {
-		t.Fatalf("Resolve() added dependencies = %v, want [engram]", plan.AddedDependencies)
+	if !reflect.DeepEqual(plan.AddedDependencies, []model.ComponentID{model.ComponentBrain}) {
+		t.Fatalf("Resolve() added dependencies = %v, want [yiz-brain]", plan.AddedDependencies)
 	}
 }
 
@@ -78,13 +78,13 @@ func TestResolverSkillsAndSDDBothSelectedDeterministicOrderNoDuplicates(t *testi
 		t.Fatalf("Resolve() returned error: %v", err)
 	}
 
-	want := []model.ComponentID{model.ComponentEngram, model.ComponentSDD, model.ComponentSkills}
+	want := []model.ComponentID{model.ComponentBrain, model.ComponentSDD, model.ComponentSkills}
 	if !reflect.DeepEqual(plan.OrderedComponents, want) {
 		t.Fatalf("Resolve() ordered components = %v, want %v (sdd before skills, no duplicates)", plan.OrderedComponents, want)
 	}
 }
 
-func TestResolverPersonaOrderedBeforeEngramAndSDDWhenSelected(t *testing.T) {
+func TestResolverPersonaOrderedBeforeBrainAndSDDWhenSelected(t *testing.T) {
 	resolver := NewResolver(MVPGraph())
 
 	selection := model.Selection{
@@ -96,20 +96,20 @@ func TestResolverPersonaOrderedBeforeEngramAndSDDWhenSelected(t *testing.T) {
 		t.Fatalf("Resolve() returned error: %v", err)
 	}
 
-	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentPersona, model.ComponentEngram, model.ComponentSDD}) {
+	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentPersona, model.ComponentBrain, model.ComponentSDD}) {
 		t.Fatalf("Resolve() ordered components = %v", plan.OrderedComponents)
 	}
 
-	if !reflect.DeepEqual(plan.AddedDependencies, []model.ComponentID{model.ComponentEngram}) {
+	if !reflect.DeepEqual(plan.AddedDependencies, []model.ComponentID{model.ComponentBrain}) {
 		t.Fatalf("Resolve() added dependencies = %v", plan.AddedDependencies)
 	}
 }
 
-func TestResolverEngramOnlyDoesNotForcePersona(t *testing.T) {
+func TestResolverBrainOnlyDoesNotForcePersona(t *testing.T) {
 	resolver := NewResolver(MVPGraph())
 
 	selection := model.Selection{
-		Components: []model.ComponentID{model.ComponentEngram},
+		Components: []model.ComponentID{model.ComponentBrain},
 	}
 
 	plan, err := resolver.Resolve(selection)
@@ -117,7 +117,7 @@ func TestResolverEngramOnlyDoesNotForcePersona(t *testing.T) {
 		t.Fatalf("Resolve() returned error: %v", err)
 	}
 
-	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentEngram}) {
+	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentBrain}) {
 		t.Fatalf("Resolve() ordered components = %v", plan.OrderedComponents)
 	}
 
@@ -145,11 +145,11 @@ func TestResolverSDDOnlyDoesNotForcePersona(t *testing.T) {
 	}
 }
 
-func TestResolverPersonaAndEngramWithoutSDD(t *testing.T) {
+func TestResolverPersonaAndBrainWithoutSDD(t *testing.T) {
 	resolver := NewResolver(MVPGraph())
 
 	selection := model.Selection{
-		Components: []model.ComponentID{model.ComponentPersona, model.ComponentEngram},
+		Components: []model.ComponentID{model.ComponentPersona, model.ComponentBrain},
 	}
 
 	plan, err := resolver.Resolve(selection)
@@ -157,8 +157,8 @@ func TestResolverPersonaAndEngramWithoutSDD(t *testing.T) {
 		t.Fatalf("Resolve() returned error: %v", err)
 	}
 
-	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentPersona, model.ComponentEngram}) {
-		t.Fatalf("Resolve() ordered components = %v, want [persona, engram]", plan.OrderedComponents)
+	if !reflect.DeepEqual(plan.OrderedComponents, []model.ComponentID{model.ComponentPersona, model.ComponentBrain}) {
+		t.Fatalf("Resolve() ordered components = %v, want [persona, yiz-brain]", plan.OrderedComponents)
 	}
 
 	if len(plan.AddedDependencies) != 0 {

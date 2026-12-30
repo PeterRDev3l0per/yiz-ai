@@ -24,7 +24,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/nativeagents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
@@ -525,7 +524,7 @@ func TestBuildSyncSelectionDefaultScopeIncludesManagedComponents(t *testing.T) {
 	// users who already have a persona installed. Content outside the markers
 	// is preserved by InjectMarkdownSection.
 	mandatoryComponents := []model.ComponentID{
-		model.ComponentEngram,
+		model.ComponentBrain,
 		model.ComponentContext7,
 		model.ComponentGGA,
 		model.ComponentSkills,
@@ -753,7 +752,7 @@ func TestDiscoverAgentsDelegatesCanonicalDiscovery(t *testing.T) {
 
 // ─── Phase 3: componentSyncStep ───────────────────────────────────────────
 
-func TestComponentSyncStepSkipsEngramBinaryInstall(t *testing.T) {
+func TestComponentSyncStepSkipsBrainBinaryInstall(t *testing.T) {
 	home := t.TempDir()
 	restoreCommand := runCommand
 	restoreLookPath := cmdLookPath
@@ -762,7 +761,7 @@ func TestComponentSyncStepSkipsEngramBinaryInstall(t *testing.T) {
 		cmdLookPath = restoreLookPath
 	})
 
-	// Simulate engram NOT on PATH — install logic should NOT be triggered.
+	// Simulate yiz-brain NOT on PATH — install logic should NOT be triggered.
 	cmdLookPath = func(name string) (string, error) {
 		return "", os.ErrNotExist
 	}
@@ -774,8 +773,8 @@ func TestComponentSyncStepSkipsEngramBinaryInstall(t *testing.T) {
 	}
 
 	step := componentSyncStep{
-		id:        "sync:engram",
-		component: model.ComponentEngram,
+		id:        "sync:yiz-brain",
+		component: model.ComponentBrain,
 		homeDir:   home,
 		agents:    []model.AgentID{model.AgentOpenCode},
 		selection: model.Selection{SDDMode: model.SDDModeSingle},
@@ -785,108 +784,14 @@ func TestComponentSyncStepSkipsEngramBinaryInstall(t *testing.T) {
 		t.Fatalf("componentSyncStep.Run() error = %v", err)
 	}
 
-	// No binary install or engram setup commands should have been recorded.
+	// No binary install or yiz-brain setup commands should have been recorded.
 	for _, cmd := range commandsCalled {
 		if strings.Contains(cmd, "brew install") || strings.Contains(cmd, "go install") {
 			t.Errorf("componentSyncStep must not run binary install, got command: %s", cmd)
 		}
-		if strings.Contains(cmd, "engram setup") {
-			t.Errorf("componentSyncStep must not run engram setup, got command: %s", cmd)
+		if strings.Contains(cmd, "yiz-brain setup") {
+			t.Errorf("componentSyncStep must not run yiz-brain setup, got command: %s", cmd)
 		}
-	}
-}
-
-// TestComponentSyncStepPreservesSlimEngramProtocol pins bug #1824: install
-// threads the detected engram binary version into engram.InjectOptions.Version
-// (internal/cli/run.go), so a verified Claude Code install renders the SLIM
-// engram-protocol CLAUDE.md section. The sync path built InjectOptions WITHOUT
-// Version, so every `yiz-ai sync` silently re-inflated the slim section
-// back to the full (~6.7 KB) one. Sync must detect the version identically
-// (resolveEngramVersion) and keep the installed slim section byte-identical.
-func TestComponentSyncStepPreservesSlimEngramProtocol(t *testing.T) {
-	home := t.TempDir()
-
-	const installedEngramVersion = "engram 1.18.0" // above the v1.4.0 slim floor
-	restoreVerify := verifyEngramVersion
-	t.Cleanup(func() { verifyEngramVersion = restoreVerify })
-	verifyEngramVersion = func() (string, error) { return installedEngramVersion, nil }
-
-	adapter, err := agents.NewAdapter(model.AgentClaudeCode)
-	if err != nil {
-		t.Fatalf("NewAdapter(claude-code) error = %v", err)
-	}
-
-	// Install path: Version is threaded, so the SLIM section is written.
-	if _, err := engram.InjectWithOptions(home, adapter, engram.InjectOptions{Version: installedEngramVersion}); err != nil {
-		t.Fatalf("install-path InjectWithOptions error = %v", err)
-	}
-	claudeMD := filepath.Join(home, ".claude", "CLAUDE.md")
-	registryPath := filepath.Join(home, ".claude.json")
-	installed, err := os.ReadFile(claudeMD)
-	if err != nil {
-		t.Fatalf("ReadFile(CLAUDE.md) after install error = %v", err)
-	}
-	if strings.Contains(string(installed), "needs_review") || !strings.Contains(string(installed), "SessionStart hook") {
-		t.Fatalf("precondition failed: install did not write the SLIM section:\n%s", installed)
-	}
-	installedRegistry, err := os.ReadFile(registryPath)
-	if err != nil {
-		t.Fatalf("ReadFile(user registry) after install error = %v", err)
-	}
-
-	// Sync over the installed state must preserve the slim section.
-	var changed []string
-	step := componentSyncStep{
-		id:           "sync:engram",
-		component:    model.ComponentEngram,
-		homeDir:      home,
-		agents:       []model.AgentID{model.AgentClaudeCode},
-		changedFiles: &changed,
-	}
-	if err := step.Run(); err != nil {
-		t.Fatalf("componentSyncStep.Run() error = %v", err)
-	}
-	afterSync, err := os.ReadFile(claudeMD)
-	if err != nil {
-		t.Fatalf("ReadFile(CLAUDE.md) after sync error = %v", err)
-	}
-	if strings.Contains(string(afterSync), "needs_review") {
-		t.Fatalf("sync re-inflated the SLIM engram-protocol section back to FULL (bug #1824):\n%s", afterSync)
-	}
-	if !bytes.Equal(installed, afterSync) {
-		t.Fatalf("sync must leave the installed CLAUDE.md byte-identical\ninstalled:\n%s\nafter sync:\n%s", installed, afterSync)
-	}
-	afterSyncRegistry, err := os.ReadFile(registryPath)
-	if err != nil {
-		t.Fatalf("ReadFile(user registry) after sync error = %v", err)
-	}
-	if !bytes.Equal(installedRegistry, afterSyncRegistry) {
-		t.Fatal("sync must leave Claude's user registry byte-identical")
-	}
-
-	// Idempotency guard: a second sync must not report the section changed.
-	changed = nil
-	if err := step.Run(); err != nil {
-		t.Fatalf("second componentSyncStep.Run() error = %v", err)
-	}
-	afterSecondSync, err := os.ReadFile(registryPath)
-	if err != nil {
-		t.Fatalf("ReadFile(user registry) after second sync error = %v", err)
-	}
-	if !bytes.Equal(installedRegistry, afterSecondSync) {
-		t.Fatal("repeated sync must leave Claude's user registry byte-identical")
-	}
-	for _, f := range changed {
-		if f == claudeMD {
-			t.Errorf("second sync reported CLAUDE.md as changed; want no-op on the engram-protocol section")
-		}
-	}
-	afterSecond, err := os.ReadFile(claudeMD)
-	if err != nil {
-		t.Fatalf("ReadFile(CLAUDE.md) after second sync error = %v", err)
-	}
-	if !bytes.Equal(installed, afterSecond) {
-		t.Fatalf("second sync must remain byte-identical to the installed CLAUDE.md")
 	}
 }
 
@@ -919,7 +824,7 @@ func TestComponentSyncStepCodexRuntimeGate(t *testing.T) {
 				}
 			}
 
-			step := componentSyncStep{component: model.ComponentEngram, homeDir: home, agents: []model.AgentID{model.AgentCodex}}
+			step := componentSyncStep{component: model.ComponentBrain, homeDir: home, agents: []model.AgentID{model.AgentCodex}}
 			err := step.Run()
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("componentSyncStep.Run() error = %v, wantErr %v", err, tt.wantErr)
@@ -935,7 +840,7 @@ func TestComponentSyncStepCodexRuntimeGate(t *testing.T) {
 			}
 			if !tt.wantErr {
 				config, readErr := os.ReadFile(filepath.Join(codexDir, "config.toml"))
-				if readErr != nil || !strings.Contains(string(config), "[mcp_servers.engram]") {
+				if readErr != nil || !strings.Contains(string(config), "[mcp_servers.yiz-brain]") {
 					t.Fatalf("shared Codex config was not written: got=%q error=%v", config, readErr)
 				}
 			}
@@ -1382,7 +1287,7 @@ func TestRunSyncRefreshesInstalledOpenCodePluginsWithoutSDDComponent(t *testing.
 	if err := state.Write(home, state.InstallState{
 		InstalledAgents:     []string{"opencode"},
 		SelectionConfigured: true,
-		Components:          []model.ComponentID{model.ComponentEngram},
+		Components:          []model.ComponentID{model.ComponentBrain},
 		Persona:             "neutral",
 	}); err != nil {
 		t.Fatalf("state.Write() error = %v", err)
@@ -1431,7 +1336,7 @@ func TestRunSyncRecreatesMissingManagedOpenCodePlugins(t *testing.T) {
 	if err := state.Write(home, state.InstallState{
 		InstalledAgents:     []string{"opencode", "kilocode"},
 		SelectionConfigured: true,
-		Components:          []model.ComponentID{model.ComponentEngram},
+		Components:          []model.ComponentID{model.ComponentBrain},
 		Persona:             "neutral",
 	}); err != nil {
 		t.Fatalf("state.Write() error = %v", err)
@@ -1479,7 +1384,7 @@ func TestSyncBackupTargetsIncludeManagedOpenCodePluginsWithoutSDD(t *testing.T) 
 	home := t.TempDir()
 	sel := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentEngram},
+		Components: []model.ComponentID{model.ComponentBrain},
 	}
 
 	targets, err := syncBackupTargetsScoped(home, "", ScopeGlobal, sel, resolveAdapters(sel.Agents))
@@ -1497,30 +1402,30 @@ func TestSyncBackupTargetsIncludeManagedOpenCodePluginsWithoutSDD(t *testing.T) 
 	}
 }
 
-func TestSyncBackupTargetsIncludeClaudeEngramLegacyMigrationSource(t *testing.T) {
+func TestSyncBackupTargetsIncludeClaudeBrainLegacyMigrationSource(t *testing.T) {
 	home := t.TempDir()
-	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentBrain}}
 	targets, err := syncBackupTargetsScoped(home, "", ScopeGlobal, selection, resolveAdapters(selection.Agents))
 	if err != nil {
 		t.Fatalf("syncBackupTargets() error = %v", err)
 	}
-	want := filepath.Join(home, ".claude", "mcp", "engram.json")
+	want := filepath.Join(home, ".claude", "mcp", "yiz-brain.json")
 	if !containsPath(targets, want) {
 		t.Fatalf("sync backup targets missing legacy migration source %q: %v", want, targets)
 	}
 }
 
-func TestSyncBackupTargetsIncludeCodexEngramInstructionFiles(t *testing.T) {
+func TestSyncBackupTargetsIncludeCodexBrainInstructionFiles(t *testing.T) {
 	home := t.TempDir()
-	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentBrain}}
 	targets, err := syncBackupTargetsScoped(home, "", ScopeGlobal, selection, resolveAdapters(selection.Agents))
 	if err != nil {
 		t.Fatalf("syncBackupTargets() error = %v", err)
 	}
-	for _, name := range []string{"engram-instructions.md", "engram-compact-prompt.md"} {
+	for _, name := range []string{"yiz-brain-instructions.md", "yiz-brain-compact-prompt.md"} {
 		want := filepath.Join(home, ".codex", name)
 		if !containsPath(targets, want) {
-			t.Fatalf("sync backup targets missing Codex Engram instruction %q: %v", want, targets)
+			t.Fatalf("sync backup targets missing Codex yiz-brain instruction %q: %v", want, targets)
 		}
 	}
 }
@@ -1544,15 +1449,15 @@ func TestSyncBackupTargetsIncludeClaudeContext7CleanupPath(t *testing.T) {
 
 type failingSyncStep struct{}
 
-func (failingSyncStep) ID() string { return "sync:test:fail-after-engram" }
-func (failingSyncStep) Run() error { return errors.New("forced failure after Engram migration") }
+func (failingSyncStep) ID() string { return "sync:test:fail-after-yiz-brain" }
+func (failingSyncStep) Run() error { return errors.New("forced failure after the yiz-brain step") }
 
-func TestRunSyncRollbackRestoresClaudeEngramMigrationSource(t *testing.T) {
+func TestRunSyncRollbackRestoresClaudeRegistry(t *testing.T) {
 	home := t.TempDir()
 	registryPath := filepath.Join(home, ".claude.json")
-	legacyPath := filepath.Join(home, ".claude", "mcp", "engram.json")
+	legacyPath := filepath.Join(home, ".claude", "mcp", "yiz-brain.json")
 	registryBefore := []byte(`{"oauthAccount":{"emailAddress":"user@example.com"},"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
-	legacyBefore := []byte("{\n  \"command\": \"/usr/local/bin/engram\",\n  \"args\": [\"mcp\", \"--tools=agent\"]\n}\n")
+	legacyBefore := []byte("{\n  \"command\": \"/usr/local/bin/yiz-brain\",\n  \"args\": [\"mcp\", \"--tools=agent\"]\n}\n")
 	if err := os.WriteFile(registryPath, registryBefore, 0o640); err != nil {
 		t.Fatal(err)
 	}
@@ -1574,7 +1479,7 @@ func TestRunSyncRollbackRestoresClaudeEngramMigrationSource(t *testing.T) {
 
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentClaudeCode},
-		Components: []model.ComponentID{model.ComponentEngram},
+		Components: []model.ComponentID{model.ComponentBrain},
 	}
 	for attempt := 1; attempt <= 2; attempt++ {
 		rt, err := newSyncRuntimeWithScope(home, selection, ScopeGlobal)
@@ -1585,10 +1490,10 @@ func TestRunSyncRollbackRestoresClaudeEngramMigrationSource(t *testing.T) {
 		plan.Apply = append(plan.Apply, failingSyncStep{})
 		result := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy()).Execute(plan)
 		if result.Err == nil {
-			t.Fatalf("sync transaction attempt %d error = nil; want forced post-migration failure", attempt)
+			t.Fatalf("sync transaction attempt %d error = nil; want the forced failure", attempt)
 		}
-		if len(result.Apply.Steps) < 3 || result.Apply.Steps[1].StepID != "sync:component:engram" || result.Apply.Steps[1].Status != pipeline.StepStatusSucceeded {
-			t.Fatalf("attempt %d Engram migration did not complete before failure: error=%v steps=%#v", attempt, result.Err, result.Apply.Steps)
+		if len(result.Apply.Steps) < 3 || result.Apply.Steps[1].StepID != "sync:component:brain" || result.Apply.Steps[1].Status != pipeline.StepStatusSucceeded {
+			t.Fatalf("attempt %d yiz-brain step did not complete before failure: error=%v steps=%#v", attempt, result.Err, result.Apply.Steps)
 		}
 		if !result.Rollback.Success {
 			t.Fatalf("sync rollback attempt %d failed: error=%v steps=%#v", attempt, result.Rollback.Err, result.Rollback.Steps)
@@ -1622,7 +1527,7 @@ func TestRunSyncRollbackRestoresClaudeEngramMigrationSource(t *testing.T) {
 	}
 }
 
-func TestRunSyncRollbackRestoresCodexEngramInstructionFiles(t *testing.T) {
+func TestRunSyncRollbackRestoresCodexBrainInstructionFiles(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("", exec.ErrNotFound))
 
 	for _, tc := range []struct {
@@ -1645,8 +1550,8 @@ func TestRunSyncRollbackRestoresCodexEngramInstructionFiles(t *testing.T) {
 			setSyncTestHome(t, home)
 
 			instructionFiles := map[string][]byte{
-				"engram-instructions.md":   []byte("original instructions\n"),
-				"engram-compact-prompt.md": []byte("original compact prompt\n"),
+				"yiz-brain-instructions.md":   []byte("original instructions\n"),
+				"yiz-brain-compact-prompt.md": []byte("original compact prompt\n"),
 			}
 			if tc.exists {
 				for name, before := range instructionFiles {
@@ -1658,7 +1563,7 @@ func TestRunSyncRollbackRestoresCodexEngramInstructionFiles(t *testing.T) {
 
 			selection := model.Selection{
 				Agents:     []model.AgentID{model.AgentCodex},
-				Components: []model.ComponentID{model.ComponentEngram},
+				Components: []model.ComponentID{model.ComponentBrain},
 			}
 			rt, err := newSyncRuntimeWithScope(home, selection, ScopeGlobal)
 			if err != nil {
@@ -2569,7 +2474,7 @@ func TestRunSyncAppliesManagedFilesystemChanges(t *testing.T) {
 	}
 }
 
-func TestRunSyncDoesNotInvokeEngramSetup(t *testing.T) {
+func TestRunSyncDoesNotInvokeBrainSetup(t *testing.T) {
 	home := t.TempDir()
 	restoreHome := osUserHomeDir
 	restoreCommand := runCommand
@@ -2595,8 +2500,8 @@ func TestRunSyncDoesNotInvokeEngramSetup(t *testing.T) {
 	}
 
 	for _, cmd := range commandsCalled {
-		if strings.Contains(cmd, "engram setup") {
-			t.Errorf("RunSync must NOT invoke engram setup, got command: %s", cmd)
+		if strings.Contains(cmd, "yiz-brain setup") {
+			t.Errorf("RunSync must NOT invoke yiz-brain setup, got command: %s", cmd)
 		}
 	}
 }
@@ -3188,7 +3093,7 @@ func TestRunSyncOpenCodeIsIdempotentWithoutSDDAgents(t *testing.T) {
 	sel := model.Selection{
 		Agents: []model.AgentID{model.AgentOpenCode},
 		Components: []model.ComponentID{
-			model.ComponentEngram,
+			model.ComponentBrain,
 			model.ComponentContext7,
 			model.ComponentGGA,
 			model.ComponentSkills,
@@ -3293,7 +3198,7 @@ func TestRunSyncWithSelection_NoAgentsIsNoOp(t *testing.T) {
 
 	sel := model.Selection{
 		Agents:     nil,
-		Components: []model.ComponentID{model.ComponentSDD, model.ComponentEngram},
+		Components: []model.ComponentID{model.ComponentSDD, model.ComponentBrain},
 	}
 
 	result, err := RunSyncWithSelection(home, sel)
@@ -3321,7 +3226,7 @@ func TestRunSyncWithSelection_WritesExpectedFiles(t *testing.T) {
 
 	sel := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
 	}
 
 	result, err := RunSyncWithSelection(home, sel)
@@ -3390,7 +3295,7 @@ func TestRunSyncWithSelection_FilesChangedOnFreshHome(t *testing.T) {
 
 	sel := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
 	}
 
 	result, err := RunSyncWithSelection(home, sel)
@@ -3419,7 +3324,7 @@ func TestRunSyncWithSelection_IsIdempotent(t *testing.T) {
 
 	sel := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
 	}
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
 	if err := os.MkdirAll(filepath.Dir(settingsPath), 0o755); err != nil {
@@ -3480,7 +3385,7 @@ func TestRunSyncWithSelection_SelectionAgentsForwarded(t *testing.T) {
 
 	sel := model.Selection{
 		Agents:     []model.AgentID{model.AgentOpenCode},
-		Components: []model.ComponentID{model.ComponentEngram, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
+		Components: []model.ComponentID{model.ComponentBrain, model.ComponentContext7, model.ComponentGGA, model.ComponentSkills},
 	}
 
 	result, err := RunSyncWithSelection(home, sel)
@@ -3726,14 +3631,14 @@ func TestBuildSyncSelectionStrictTDD(t *testing.T) {
 
 func TestRunSyncRestoresConfiguredSelectionAndExplicitOverrides(t *testing.T) {
 	home := t.TempDir()
-	if err := state.Write(home, state.InstallState{InstalledAgents: []string{"cursor"}, SelectionConfigured: true, Components: []model.ComponentID{model.ComponentEngram}, Skills: []model.SkillID{model.SkillCommentWriter}, Preset: model.PresetCustom}); err != nil {
+	if err := state.Write(home, state.InstallState{InstalledAgents: []string{"cursor"}, SelectionConfigured: true, Components: []model.ComponentID{model.ComponentBrain}, Skills: []model.SkillID{model.SkillCommentWriter}, Preset: model.PresetCustom}); err != nil {
 		t.Fatal(err)
 	}
 	original := osUserHomeDir
 	osUserHomeDir = func() (string, error) { return home, nil }
 	t.Cleanup(func() { osUserHomeDir = original })
 	plain, err := RunSync([]string{"--dry-run"})
-	if err != nil || !reflect.DeepEqual(plain.Selection.Components, []model.ComponentID{model.ComponentEngram}) || !reflect.DeepEqual(plain.Selection.Skills, []model.SkillID{model.SkillCommentWriter}) || plain.Selection.Preset != model.PresetCustom {
+	if err != nil || !reflect.DeepEqual(plain.Selection.Components, []model.ComponentID{model.ComponentBrain}) || !reflect.DeepEqual(plain.Selection.Skills, []model.SkillID{model.SkillCommentWriter}) || plain.Selection.Preset != model.PresetCustom {
 		t.Fatalf("plain sync selection = %#v, err = %v", plain.Selection, err)
 	}
 	overridden, err := RunSync([]string{"--dry-run", "--skill", "go-testing"})
@@ -3862,7 +3767,7 @@ func TestRunSyncProfilePersistsWhenSDDComponentMissingFromState(t *testing.T) {
 	if err := state.Write(home, state.InstallState{
 		InstalledAgents:     []string{"opencode"},
 		SelectionConfigured: true,
-		Components:          []model.ComponentID{model.ComponentEngram},
+		Components:          []model.ComponentID{model.ComponentBrain},
 		SDDMode:             model.SDDModeSingle,
 	}); err != nil {
 		t.Fatalf("state.Write: %v", err)
@@ -3943,7 +3848,7 @@ func TestRunSyncPlainSyncHonoursPersistedComponentsWithoutProfile(t *testing.T) 
 	if err := state.Write(home, state.InstallState{
 		InstalledAgents:     []string{"opencode"},
 		SelectionConfigured: true,
-		Components:          []model.ComponentID{model.ComponentEngram},
+		Components:          []model.ComponentID{model.ComponentBrain},
 		SDDMode:             model.SDDModeSingle,
 	}); err != nil {
 		t.Fatalf("state.Write: %v", err)
@@ -5150,12 +5055,12 @@ func TestDedupPathsFiltersEmptyStrings(t *testing.T) {
 
 func TestCodexODDVerificationDoesNotRequireRetiredProfiles(t *testing.T) {
 	home := t.TempDir()
-	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentBrain}}
 	adapter, err := agents.NewAdapter(model.AgentCodex)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range verificationComponentPaths(home, "", ScopeGlobal, selection, []agents.Adapter{adapter}, model.ComponentEngram) {
+	for _, path := range verificationComponentPaths(home, "", ScopeGlobal, selection, []agents.Adapter{adapter}, model.ComponentBrain) {
 		if strings.HasSuffix(path, "sdd-strong.config.toml") || strings.HasSuffix(path, "sdd-mid.config.toml") || strings.HasSuffix(path, "sdd-cheap.config.toml") {
 			t.Errorf("active verification requires retired profile %s", path)
 		}
@@ -5503,7 +5408,7 @@ func TestRunSync_DefaultPreservesReviewWithoutSDDPhaseModels(t *testing.T) {
 // runSyncInjectionSteps executes every staged sync apply step and returns the
 // paths the runtime reported as actually changed.
 func TestSyncOpenCodeSettingsWritersUseSelectedJSONC(t *testing.T) {
-	for _, component := range []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7, model.ComponentEngram} {
+	for _, component := range []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7, model.ComponentBrain} {
 		t.Run(string(component), func(t *testing.T) {
 			home, workspace, selected, decoy, before := themeSettingsFixture(t)
 			if component == model.ComponentPersona {
@@ -5556,7 +5461,7 @@ func TestSyncOpenCodeSettingsWritersRollbackSelectedJSONC(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX mode assertions do not apply on Windows")
 	}
-	for _, component := range []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7, model.ComponentEngram} {
+	for _, component := range []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7, model.ComponentBrain} {
 		t.Run(string(component), func(t *testing.T) {
 			home, workspace, selected, decoy, before := themeSettingsFixture(t)
 			if component == model.ComponentPersona {
@@ -5844,7 +5749,7 @@ func TestSyncBackupTargetsContainNoDuplicatePaths(t *testing.T) {
 	home := t.TempDir()
 	selection := model.Selection{
 		Agents:     []model.AgentID{model.AgentClaudeCode, model.AgentOpenCode, model.AgentCodex},
-		Components: []model.ComponentID{model.ComponentSDD, model.ComponentEngram, model.ComponentPersona},
+		Components: []model.ComponentID{model.ComponentSDD, model.ComponentBrain, model.ComponentPersona},
 		SDDMode:    model.SDDModeSingle,
 	}
 

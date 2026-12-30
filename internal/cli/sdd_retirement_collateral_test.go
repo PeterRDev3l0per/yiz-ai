@@ -34,7 +34,7 @@ var skillRuntimes = []model.AgentID{
 // ship. odd-orchestrator-sections.md is embedded source material only.
 // v370SharedReferences are the v3.7.0 shared files that still ship.
 var v370SharedReferences = []string{
-	"README.md", "engram-convention.md", "persistence-contract.md", "research-lifecycle.md",
+	"README.md", "brain-convention.md", "persistence-contract.md", "research-lifecycle.md",
 	"skill-resolver.md",
 }
 

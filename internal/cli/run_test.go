@@ -83,19 +83,18 @@ func assertOpenCodeComponentSelectedOnly(t *testing.T, selected, decoy string, b
 	}
 }
 
-func TestInstallEngramUsesSelectedOpenCodeJSONC(t *testing.T) {
+func TestInstallBrainUsesSelectedOpenCodeJSONC(t *testing.T) {
 	home, workspace, selected, decoy, before := themeSettingsFixture(t)
-	stubEngramLookPath(t, home)
-	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{model.ComponentBrain}}
 	targets, err := backupTargets(home, workspace, ScopeGlobal, selection, planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components})
 	if err != nil || !slices.Contains(targets, selected) {
-		t.Fatalf("engram backup targets = %v, %v", targets, err)
+		t.Fatalf("yiz-brain backup targets = %v, %v", targets, err)
 	}
-	step := componentApplyStep{component: model.ComponentEngram, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, agents: selection.Agents, selection: selection}
+	step := componentApplyStep{component: model.ComponentBrain, homeDir: home, workspaceDir: workspace, scope: ScopeGlobal, agents: selection.Agents, selection: selection}
 	if err := step.Run(); err != nil {
 		t.Fatal(err)
 	}
-	assertOpenCodeComponentSelectedOnly(t, selected, decoy, before, model.ComponentEngram)
+	assertOpenCodeComponentSelectedOnly(t, selected, decoy, before, model.ComponentBrain)
 }
 
 // TestInstallOpenCodeSettingsWritersWorkspaceScope proves a workspace-scoped
@@ -103,7 +102,7 @@ func TestInstallEngramUsesSelectedOpenCodeJSONC(t *testing.T) {
 // global authority) and never strands <workspace>/.config/opencode/opencode.json,
 // which OpenCode never reads (issue #1825).
 func TestInstallOpenCodeSettingsWritersWorkspaceScope(t *testing.T) {
-	components := []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7, model.ComponentTheme, model.ComponentEngram}
+	components := []model.ComponentID{model.ComponentPersona, model.ComponentPermission, model.ComponentContext7, model.ComponentTheme, model.ComponentBrain}
 	for _, component := range components {
 		for _, projectFile := range []bool{true, false} {
 			name := string(component) + "/home-settings"
@@ -125,9 +124,6 @@ func TestInstallOpenCodeSettingsWritersWorkspaceScope(t *testing.T) {
 					if got := effectiveOpenCodeSettingsPath(home, workspace, ScopeGlobal, opencode.NewAdapter()); got != loaded {
 						t.Fatalf("effective path = %q, want home settings %q", got, loaded)
 					}
-				}
-				if component == model.ComponentEngram {
-					stubEngramLookPath(t, home)
 				}
 				stranded := opencode.NewAdapter().SettingsPath(workspace)
 				selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{component}, Persona: model.PersonaGentleman}
@@ -153,21 +149,6 @@ func TestInstallOpenCodeSettingsWritersWorkspaceScope(t *testing.T) {
 			})
 		}
 	}
-}
-
-// stubEngramLookPath resolves engram to a path that is never executed, with
-// engram setup disabled, so the Engram component only merges its settings.
-func stubEngramLookPath(t *testing.T, home string) {
-	t.Helper()
-	t.Setenv("YIZ_AI_ENGRAM_SETUP_MODE", "off")
-	originalLookPath := cmdLookPath
-	cmdLookPath = func(name string) (string, error) {
-		if name == "engram" {
-			return filepath.Join(home, "test-engram-not-executed"), nil
-		}
-		return originalLookPath(name)
-	}
-	t.Cleanup(func() { cmdLookPath = originalLookPath })
 }
 
 func TestInstallThemeUsesSelectedOpenCodeJSONC(t *testing.T) {

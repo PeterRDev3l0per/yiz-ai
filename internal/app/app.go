@@ -196,7 +196,7 @@ func RunArgs(args []string, stdout io.Writer) error {
 		m.SyncFn = tuiSync(homeDir)
 		m.SyncDetailedFn = tuiSyncDetailed(homeDir)
 		m.UninstallFn = tuiUninstall(homeDir)
-		m.UninstallWithEngramScopeFn = tuiUninstallWithEngramScope(homeDir)
+		m.UninstallWithBrainScopeFn = tuiUninstallWithBrainScope(homeDir)
 		_, err = runTUI(m, tea.WithAltScreen())
 		return err
 	}
@@ -424,7 +424,7 @@ func runUpdate(ctx context.Context, profile system.PlatformProfile, stdout io.Wr
 // runUpgrade handles the `yiz-ai upgrade [--dry-run] [tool...]` command.
 //
 // This command:
-//   - Checks for available updates for managed tools (engram, gga)
+//   - Checks for available updates for managed tools (yiz-brain, gga)
 //   - Snapshots agent config paths before execution (config preservation by design)
 //   - Executes binary-only upgrades; does NOT invoke install or sync pipelines
 //
@@ -553,7 +553,7 @@ func tuiExecuteWithSDK(
 			installState.ClaudePhaseAssignments = claudePhaseState
 			installState.CodexModelAssignments = codexEffortsToStrings(selection.CodexModelAssignments)
 			installState.CodexOrchestratorAssignment = codexOrchestratorToState(selection.CodexOrchestratorAssignment)
-			if codexServiceTier != nil { // only what engram actually left in config.toml
+			if codexServiceTier != nil { // only what yiz-brain actually left in config.toml
 				installState.CodexServiceTier = *codexServiceTier
 			}
 			installState.CodexCarrilModelAssignments = selection.CodexCarrilModelAssignments
@@ -689,13 +689,13 @@ func tuiUninstall(homeDir string) tui.UninstallFunc {
 	}
 }
 
-func tuiUninstallWithEngramScope(homeDir string) tui.UninstallWithEngramScopeFunc {
-	return func(agentIDs []model.AgentID, componentIDs []model.ComponentID, engramScope model.EngramUninstallScope) (componentuninstall.Result, error) {
+func tuiUninstallWithBrainScope(homeDir string) tui.UninstallWithBrainScopeFunc {
+	return func(agentIDs []model.AgentID, componentIDs []model.ComponentID, brainScope model.BrainUninstallScope) (componentuninstall.Result, error) {
 		workspaceDir, err := os.Getwd()
 		if err != nil {
 			return componentuninstall.Result{}, fmt.Errorf("resolve workspace directory: %w", err)
 		}
-		return cli.RunUninstallWithSelectionAndEngramScope(homeDir, workspaceDir, agentIDs, componentIDs, engramScope)
+		return cli.RunUninstallWithSelectionAndBrainScope(homeDir, workspaceDir, agentIDs, componentIDs, brainScope)
 	}
 }
 

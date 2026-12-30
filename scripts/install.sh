@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds yiz-ai from this clone and installs it for the current user.
+# Builds yiz-ai and its memory engine, yiz-brain, from this clone and installs
+# them for the current user. Nothing is downloaded besides Go modules.
 set -euo pipefail
 
 if [ "$#" -gt 0 ]; then
@@ -17,15 +18,31 @@ fi
 
 version="$(git -C "$root" describe --tags --match 'yiz-v*' --always --dirty 2>/dev/null || echo dev)"
 mkdir -p "$bin_dir"
-tmp="$(mktemp "$bin_dir/.yiz-ai.XXXXXX")"
-trap 'rm -f "$tmp"' EXIT
-(cd "$root" && go build -trimpath -ldflags "-s -w -X main.version=${version#yiz-v}" -o "$tmp" ./cmd/yiz-ai)
-chmod 755 "$tmp"
-mv -f "$tmp" "$bin_dir/yiz-ai"
-trap - EXIT
+tmp=""
+trap '[ -z "$tmp" ] || rm -f "$tmp"' EXIT
 
-echo "Listo: $bin_dir/yiz-ai ($version)"
+# build_program <module dir> <package> <name>: replaces the program in one step,
+# so a failed build leaves the installed one as it was.
+build_program() {
+  tmp="$(mktemp "$bin_dir/.$3.XXXXXX")"
+  (cd "$1" && go build -trimpath -ldflags "-s -w -X main.version=${version#yiz-v}" -o "$tmp" "$2")
+  chmod 755 "$tmp"
+  mv -f "$tmp" "$bin_dir/$3"
+  tmp=""
+  echo "Listo: $bin_dir/$3 ($version)"
+}
+
+build_program "$root" ./cmd/yiz-ai yiz-ai
+
+if [ -f "$root/brain/go.mod" ]; then
+  package=./cmd/yiz-brain
+  [ -d "$root/brain/cmd/yiz-brain" ] || package=./cmd/engram
+  build_program "$root/brain" "$package" yiz-brain
+else
+  echo "Este clon no trae brain/: solo se instaló yiz-ai. La memoria necesita yiz-brain en tu PATH." >&2
+fi
+
 case ":$PATH:" in
   *":$bin_dir:"*) ;;
-  *) echo "Agrega $bin_dir a tu PATH para usar el comando yiz-ai." ;;
+  *) echo "Agrega $bin_dir a tu PATH para usar los comandos yiz-ai y yiz-brain." ;;
 esac

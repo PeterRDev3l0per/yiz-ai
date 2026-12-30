@@ -164,7 +164,7 @@ The orchestrator resolves skills from the registry ONCE (at session start or fir
 Orchestrator skill resolution (do once per session):
 
 1. `mem_search(query: "skill-registry", project: "{project}")` → `mem_get_observation(id)` for full registry content
-2. Fallback: read `.atl/skill-registry.md` if engram not available
+2. Fallback: read `.atl/skill-registry.md` if yiz-brain not available
 3. Cache the skill index: skill name, trigger/description, scope, and exact path
 4. If no registry exists, warn the user and proceed without project-specific standards
 

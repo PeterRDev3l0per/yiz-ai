@@ -21,7 +21,7 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai install` | Instala y configura. |
 | `yiz-ai sync` | Vuelve a aplicar la configuración que elegiste. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
-| `yiz-ai update` | Busca versiones nuevas de Engram y GGA. |
+| `yiz-ai update` | Busca versiones nuevas de GGA. |
 | `yiz-ai upgrade` | Las instala. |
 | `yiz-ai compact` | Muestra o cambia cuándo se compacta la conversación. |
 | `yiz-ai restore` | Regresa a un respaldo. |
@@ -42,7 +42,7 @@ yiz-ai install --agent claude-code --component persona,skills --skill judgment-d
 | --- | --- |
 | `--agent` | `claude-code` |
 | `--preset` | `full-gentleman` (completo), `ecosystem-only` (desarrollo), `minimal` (solo memoria), `custom` |
-| `--component` | `engram`, `skills`, `context7`, `persona`, `permissions`, `gga`, `statusline`, `claude-theme` |
+| `--component` | `brain`, `skills`, `context7`, `persona`, `permissions`, `gga`, `statusline`, `claude-theme` |
 | `--skill` | Una o varias skills, separadas por comas. Necesita la pieza `skills`. |
 | `--persona` | `gentleman`, `neutral` o `custom`. Las dos primeras necesitan la pieza `persona`. |
 | `--scope` | `global` o `workspace` (solo el proyecto actual) |

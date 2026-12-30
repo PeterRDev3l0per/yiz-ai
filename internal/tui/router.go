@@ -44,7 +44,7 @@ var linearRoutes = map[Screen]Route{
 	ScreenUninstallMode:           {Backward: ScreenWelcome},
 	ScreenUninstall:               {Backward: ScreenUninstallMode},
 	ScreenUninstallComponents:     {Backward: ScreenUninstall},
-	ScreenUninstallEngramScope:    {Backward: ScreenUninstallComponents},
+	ScreenUninstallBrainScope:     {Backward: ScreenUninstallComponents},
 	ScreenUninstallResult:         {Backward: ScreenWelcome},
 	// ScreenUpdatePrompt appears before Welcome; Esc/back goes to Welcome.
 	ScreenUpdatePrompt: {Backward: ScreenWelcome},

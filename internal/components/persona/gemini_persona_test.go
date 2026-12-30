@@ -44,9 +44,9 @@ func geminiPromptAfterInject(t *testing.T, existing string, id model.PersonaID) 
 // section there. Gemini CLI writes its persona as the leading body, so the
 // preserved managed tail must not carry a second persona copy.
 func TestInjectGeminiDropsMarkedPersonaLeftByAntigravity(t *testing.T) {
-	engramSection := filemerge.InjectMarkdownSection("", "engram-protocol", "engram body\n")
+	brainSection := filemerge.InjectMarkdownSection("", "brain-protocol", "yiz-brain body\n")
 	legacy := filemerge.InjectMarkdownSection("", "persona", assets.MustRead("generic/persona-gentleman.md"))
-	legacy = filemerge.InjectMarkdownSection(legacy, "engram-protocol", "engram body\n")
+	legacy = filemerge.InjectMarkdownSection(legacy, "brain-protocol", "yiz-brain body\n")
 
 	for _, id := range []model.PersonaID{model.PersonaNeutral, model.PersonaGentleman} {
 		t.Run(string(id), func(t *testing.T) {
@@ -57,8 +57,8 @@ func TestInjectGeminiDropsMarkedPersonaLeftByAntigravity(t *testing.T) {
 			if strings.Contains(got, "<!-- yiz-ai:persona -->") {
 				t.Fatalf("GEMINI.md kept the marked persona section:\n%s", got)
 			}
-			if id == model.PersonaNeutral && !strings.Contains(got, engramSection) {
-				t.Fatalf("GEMINI.md lost the preserved engram section:\n%s", got)
+			if id == model.PersonaNeutral && !strings.Contains(got, brainSection) {
+				t.Fatalf("GEMINI.md lost the preserved yiz-brain section:\n%s", got)
 			}
 		})
 	}
@@ -68,7 +68,7 @@ func TestInjectGeminiDropsMarkedPersonaLeftByAntigravity(t *testing.T) {
 // output when no marked persona exists: the managed tail is preserved as-is.
 func TestInjectGeminiNeutralKeepsManagedTailByteIdentical(t *testing.T) {
 	persona := geminiPromptAfterInject(t, "", model.PersonaNeutral)
-	tail := filemerge.InjectMarkdownSection("", "engram-protocol", "engram body\n")
+	tail := filemerge.InjectMarkdownSection("", "brain-protocol", "yiz-brain body\n")
 	tail = filemerge.InjectMarkdownSection(tail, "agent-routing", "routing body\n")
 
 	got := geminiPromptAfterInject(t, "old neutral persona\n\n"+tail, model.PersonaNeutral)

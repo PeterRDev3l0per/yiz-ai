@@ -55,7 +55,7 @@ func TestExecuteCommandSetsHomebrewNoAutoUpdateEnvForBrewCommands(t *testing.T) 
 	}
 
 	outFile := filepath.Join(t.TempDir(), "observed-env")
-	if err := executeCommand(fakeBrew, "install", "engram", outFile); err != nil {
+	if err := executeCommand(fakeBrew, "install", "yiz-brain", outFile); err != nil {
 		t.Fatalf("executeCommand() error = %v", err)
 	}
 

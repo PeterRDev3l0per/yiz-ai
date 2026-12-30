@@ -16,7 +16,7 @@ func TestScreensShowNoRetiredWorkflowText(t *testing.T) {
 		"preset":              RenderPreset(model.PresetEcosystemOnly, 0),
 		"opencode background": RenderOpenCodeBackground(0),
 
-		"uninstall engram scope": RenderUninstallEngramScope(false, model.EngramUninstallScopeGlobal, 0),
+		"uninstall yiz-brain scope": RenderUninstallBrainScope(false, model.BrainUninstallScopeGlobal, 0),
 	} {
 		if match := retired.FindString(view); match != "" {
 			t.Errorf("%s screen shows retired workflow text %q:\n%s", name, match, view)

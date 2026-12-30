@@ -30,7 +30,7 @@ const powerShellCommand = "<PowerShell>"
 var versionRegexp = regexp.MustCompile(`(\d+\.\d+(?:\.\d+)?)`)
 
 // devVersionRegexp matches common unversioned source-build output like
-// "engram dev" or "version: dev".
+// "yiz-brain dev" or "version: dev".
 var devVersionRegexp = regexp.MustCompile(`(?i)(?:^|\s)dev(?:$|\s)`)
 
 // detectInstalledVersion determines the installed version of a tool: it checks
@@ -54,7 +54,7 @@ func detectInstalledVersion(ctx context.Context, tool ToolInfo) string {
 		binary = fullPath
 	}
 
-	// Apply a bounded timeout so a hanging binary (e.g. engram stuck on DB
+	// Apply a bounded timeout so a hanging binary (e.g. yiz-brain stuck on DB
 	// lock) cannot block update/upgrade flows forever.
 	detectCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()

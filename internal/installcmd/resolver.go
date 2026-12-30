@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
@@ -29,7 +28,7 @@ var cmdGoVersion = func() ([]byte, error) {
 }
 
 // CommandSequence represents an ordered list of commands to run in sequence.
-// Each inner slice is a single command with its arguments (e.g., ["brew", "install", "engram"]).
+// Each inner slice is a single command with its arguments (e.g., ["brew", "install", "gga"]).
 // Multi-step installs (e.g., tap + install) are expressed as multiple entries.
 type CommandSequence = [][]string
 
@@ -78,8 +77,6 @@ func resolveClaudeCodeInstall(profile system.PlatformProfile) CommandSequence {
 
 func (profileResolver) ResolveComponentInstall(profile system.PlatformProfile, component model.ComponentID) (CommandSequence, error) {
 	switch component {
-	case model.ComponentEngram:
-		return resolveEngramInstall(profile)
 	case model.ComponentGGA:
 		return resolveGGAInstall(profile)
 	default:
@@ -270,68 +267,4 @@ func gitBashPath() string {
 
 	// Last resort — bare "bash" and hope it's Git Bash, not WSL.
 	return "bash"
-}
-
-// validateGoForModuleInstall checks that Go ≥1.24 is installed and GO111MODULE is not
-// disabled before attempting `go install`. Returns an actionable error if any check fails.
-// MUST NOT be called for brew-based installs (brew manages Go transitively).
-func validateGoForModuleInstall(profile system.PlatformProfile) error {
-	if _, err := cmdLookPath("go"); err != nil {
-		return fmt.Errorf(
-			"Go 1.24+ is required to install Engram but was not found in PATH.\n" +
-				"Please install Go from https://go.dev/dl/ and restart your terminal.")
-	}
-
-	out, err := cmdGoVersion()
-	if err != nil {
-		return fmt.Errorf(
-			"Go 1.24+ is required but could not verify the installed version.\n" +
-				"Please ensure Go is properly installed: https://go.dev/dl/")
-	}
-
-	// Parse "go version go1.XX.Y platform/arch"
-	parts := strings.Fields(string(out))
-	if len(parts) >= 3 {
-		versionStr := strings.TrimPrefix(parts[2], "go")
-		versionParts := strings.SplitN(versionStr, ".", 3)
-		if len(versionParts) >= 2 {
-			major, _ := strconv.Atoi(versionParts[0])
-			minor, _ := strconv.Atoi(versionParts[1])
-			if major < 1 || (major == 1 && minor < 24) {
-				return fmt.Errorf(
-					"Go 1.24+ is required to install Engram, but found go%s.\n"+
-						"Please update Go: https://go.dev/dl/", versionStr)
-			}
-		}
-	}
-
-	if osGetenv("GO111MODULE") == "off" {
-		fix := "export GO111MODULE=on  # then retry"
-		if profile.OS == "windows" {
-			fix = `$env:GO111MODULE = "on"  # PowerShell, then retry`
-		}
-		return fmt.Errorf("Go modules are disabled (GO111MODULE=off).\nRun: %s", fix)
-	}
-
-	return nil
-}
-
-// resolveEngramInstall returns the correct install command sequence for Engram per platform.
-// - Homebrew: tap + scoped formula trust (when supported) + install
-// - linux/windows: returns an error — callers must use engram.DownloadLatestBinary() instead.
-//
-// The go install method has been removed because it required Go 1.24+ which most
-// users on Linux/Windows don't have. Pre-built binaries are available at:
-// https://github.com/Gentleman-Programming/engram/releases
-func resolveEngramInstall(profile system.PlatformProfile) (CommandSequence, error) {
-	switch profile.PackageManager {
-	case "brew":
-		// macOS (or Linux with Homebrew): brew manages Go transitively — no preflight needed.
-		return resolveHomebrewComponentInstall("engram", "install"), nil
-	default:
-		return nil, fmt.Errorf(
-			"engram on %q/%q uses direct binary download — use engram.DownloadLatestBinary() instead of CommandSequence",
-			profile.OS, profile.PackageManager,
-		)
-	}
 }

@@ -21,7 +21,7 @@ func probeDoctorTool(parent context.Context, tool, path string) error {
 	ctx, cancel := context.WithTimeout(parent, doctorToolProbeTimeout)
 	defer cancel()
 	arg := "--version"
-	if tool == "engram" {
+	if tool == "yiz-brain" {
 		arg = "version"
 	}
 	run := func(ctx context.Context, name string, args ...string) ([]byte, error) {

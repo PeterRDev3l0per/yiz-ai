@@ -66,7 +66,7 @@ func RunUninstallWithSelection(homeDir, workspaceDir string, agentIDs []model.Ag
 	return componentuninstall.PartialUninstall(homeDir, workspaceDir, AppVersion, agents, components)
 }
 
-func RunUninstallWithSelectionAndEngramScope(homeDir, workspaceDir string, agentIDs []model.AgentID, componentIDs []model.ComponentID, engramScope model.EngramUninstallScope) (componentuninstall.Result, error) {
+func RunUninstallWithSelectionAndBrainScope(homeDir, workspaceDir string, agentIDs []model.AgentID, componentIDs []model.ComponentID, brainScope model.BrainUninstallScope) (componentuninstall.Result, error) {
 	agents := make([]string, 0, len(agentIDs))
 	for _, agentID := range agentIDs {
 		agents = append(agents, string(agentID))
@@ -75,7 +75,7 @@ func RunUninstallWithSelectionAndEngramScope(homeDir, workspaceDir string, agent
 	for _, componentID := range componentIDs {
 		components = append(components, string(componentID))
 	}
-	return componentuninstall.PartialUninstallWithEngramScopeSelection(homeDir, workspaceDir, AppVersion, agents, components, engramScope)
+	return componentuninstall.PartialUninstallWithBrainScopeSelection(homeDir, workspaceDir, AppVersion, agents, components, brainScope)
 }
 
 func RenderUninstallReport(result componentuninstall.Result) string {

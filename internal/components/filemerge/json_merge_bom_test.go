@@ -11,7 +11,7 @@ const utf8BOM = "\xEF\xBB\xBF"
 // A BOM-prefixed user config must merge exactly like the same document
 // without a BOM, and keep its BOM so the file's encoding is unchanged.
 func TestMergeJSONObjectsForPathKeepsBOMUserKeys(t *testing.T) {
-	overlay := []byte(`{"mcp":{"engram":{"command":"engram"}},"theme":"gentleman"}`)
+	overlay := []byte(`{"mcp":{"yiz-brain":{"command":"yiz-brain"}},"theme":"gentleman"}`)
 	for _, tc := range []struct {
 		name, path, body string
 		keep             []string
@@ -20,19 +20,19 @@ func TestMergeJSONObjectsForPathKeepsBOMUserKeys(t *testing.T) {
 			name: "json",
 			path: "settings.json",
 			body: "{\n  \"model\": \"user-model\",\n  \"mcp\": {\"mine\": {\"command\": \"mine\"}}\n}\n",
-			keep: []string{`"model": "user-model"`, `"mine"`, `"engram"`, `"theme": "gentleman"`},
+			keep: []string{`"model": "user-model"`, `"mine"`, `"yiz-brain"`, `"theme": "gentleman"`},
 		},
 		{
 			name: "json with comments and trailing commas",
 			path: "settings.json",
 			body: "{\n  // user note\n  \"model\": \"user-model\",\n  \"mcp\": {\"mine\": {\"command\": \"mine\",},},\n}\n",
-			keep: []string{`"model": "user-model"`, `"mine"`, `"engram"`, `"theme": "gentleman"`},
+			keep: []string{`"model": "user-model"`, `"mine"`, `"yiz-brain"`, `"theme": "gentleman"`},
 		},
 		{
 			name: "jsonc",
 			path: "opencode.jsonc",
 			body: "{\n  // user note\n  \"model\": \"user-model\",\n  \"mcp\": {\"mine\": {\"command\": \"mine\"}},\n}\n",
-			keep: []string{"// user note", `"model": "user-model"`, `"mine"`, `"engram"`, `"theme": "gentleman"`},
+			keep: []string{"// user note", `"model": "user-model"`, `"mine"`, `"yiz-brain"`, `"theme": "gentleman"`},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

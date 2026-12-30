@@ -17,7 +17,7 @@ func TestSyncSkipsRemovedAgentsInSavedState(t *testing.T) {
 	saved := state.InstallState{
 		InstalledAgents:     []string{"cursor", "claude-code", "pi"},
 		SelectionConfigured: true,
-		Components:          []model.ComponentID{model.ComponentEngram},
+		Components:          []model.ComponentID{model.ComponentBrain},
 	}
 	if err := state.Write(home, saved); err != nil {
 		t.Fatal(err)

@@ -9,7 +9,7 @@ type CheckID string
 const (
 	CheckStateJSON             CheckID = "state:json"
 	CheckInstalledAssetVersion CheckID = "installed:asset_version"
-	CheckEngramReachable       CheckID = "engram:reachable"
+	CheckBrainReachable        CheckID = "yiz-brain:reachable"
 	CheckDiskSpace             CheckID = "disk:space"
 	CheckOpenCodeProfile       CheckID = "opencode:managed_profile"
 )
@@ -38,8 +38,8 @@ const (
 	RemedySync               RemedyID = "sync"
 	RemedyEditShellPath      RemedyID = "edit-shell-path"
 	RemedyReorderPath        RemedyID = "reorder-path"
-	RemedyStartEngram        RemedyID = "start-engram"
-	RemedyInspectEngram      RemedyID = "inspect-engram"
+	RemedyStartBrain         RemedyID = "start-yiz-brain"
+	RemedyInspectBrain       RemedyID = "inspect-yiz-brain"
 	RemedyFreeDiskSpace      RemedyID = "free-disk-space"
 )
 
@@ -103,7 +103,7 @@ func NewRemedy(id RemedyID, description string) *Remedy {
 	case RemedySync:
 		r.Category, r.ActionMode, r.Eligible = RemedyCategoryConfiguration, ActionConfirmation, true
 		r.EligibilityReason = "requires managed state and existing sync safeguards"
-	case RemedyStartEngram, RemedyInspectEngram:
+	case RemedyStartBrain, RemedyInspectBrain:
 		r.Category, r.EligibilityReason = RemedyCategoryService, "external process and log ownership is unknown"
 	case RemedyFreeDiskSpace:
 		r.Category, r.EligibilityReason = RemedyCategoryStorage, "disk cleanup is user-owned"

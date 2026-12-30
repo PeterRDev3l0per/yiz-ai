@@ -15,11 +15,11 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
 )
 
-// TestRollbackRestoresEngramFilesUnderExternalCodexHome pins that a failed
+// TestRollbackRestoresBrainFilesUnderExternalCodexHome pins that a failed
 // install restores Codex files written under a CODEX_HOME override that lives
 // outside both the home and the workspace. The override is the selected Codex
 // adapter's root, so it extends the restore roots like the Pi agent directory.
-func TestRollbackRestoresEngramFilesUnderExternalCodexHome(t *testing.T) {
+func TestRollbackRestoresBrainFilesUnderExternalCodexHome(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
@@ -40,12 +40,12 @@ func TestRollbackRestoresEngramFilesUnderExternalCodexHome(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	selected := filepath.Join(canonical, "engram-instructions.md")
+	selected := filepath.Join(canonical, "yiz-brain-instructions.md")
 	before := []byte("user-owned instructions\n")
 	if err := os.WriteFile(selected, before, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentBrain}}
 	targets, err := backupTargets(home, workspace, ScopeGlobal, selection, planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components})
 	if err != nil || !slices.Contains(targets, selected) {
 		t.Fatalf("snapshot targets = %v, %v; want %q", targets, err, selected)
@@ -70,10 +70,10 @@ func TestRollbackRestoresEngramFilesUnderExternalCodexHome(t *testing.T) {
 	}
 }
 
-// TestBackupTargetsSnapshotEngramFilesOnlyUnderCodexHome pins that a CODEX_HOME
-// override snapshots the Engram instruction files under the override, where the
-// Engram writer puts them, and no longer under the untouched default ~/.codex.
-func TestBackupTargetsSnapshotEngramFilesOnlyUnderCodexHome(t *testing.T) {
+// TestBackupTargetsSnapshotBrainFilesOnlyUnderCodexHome pins that a CODEX_HOME
+// override snapshots the yiz-brain instruction files under the override, where the
+// yiz-brain writer puts them, and no longer under the untouched default ~/.codex.
+func TestBackupTargetsSnapshotBrainFilesOnlyUnderCodexHome(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
@@ -92,12 +92,12 @@ func TestBackupTargetsSnapshotEngramFilesOnlyUnderCodexHome(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentEngram}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: []model.ComponentID{model.ComponentBrain}}
 	targets, err := backupTargets(home, workspace, ScopeGlobal, selection, planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"engram-instructions.md", "engram-compact-prompt.md"} {
+	for _, name := range []string{"yiz-brain-instructions.md", "yiz-brain-compact-prompt.md"} {
 		if want := filepath.Join(canonical, name); !slices.Contains(targets, want) {
 			t.Errorf("snapshot targets = %v; want %q", targets, want)
 		}

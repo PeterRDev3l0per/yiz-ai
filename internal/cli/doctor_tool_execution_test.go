@@ -36,7 +36,7 @@ func TestRunDoctorToolExecution(t *testing.T) {
 	}{
 		{name: "missing launcher target", tool: "gga", arg: "--version", broken: true},
 		{name: "valid launcher", tool: "gga", arg: "--version"},
-		{name: "valid engram version subcommand", tool: "engram", arg: "version"},
+		{name: "valid yiz-brain version subcommand", tool: "yiz-brain", arg: "version"},
 		{name: "valid installed agent", tool: "claude", arg: "--version"},
 		{name: "hanging executable", tool: "gga", hangs: true},
 		{name: "hanging launcher child", tool: "gga", hangs: true, launcher: true},
@@ -137,7 +137,7 @@ func TestRunDoctorToolExecution(t *testing.T) {
 				probePath += string(os.PathListSeparator) + filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0")
 			}
 			t.Setenv("PATH", probePath)
-			t.Setenv(engramHealthEnvVar, "http://doctor-test.invalid")
+			t.Setenv(brainHealthEnvVar, "http://doctor-test.invalid")
 			origHome, origHTTP, origDisk := osUserHomeDirDoctor, httpGetFn, availableBytesFn
 			t.Cleanup(func() { osUserHomeDirDoctor, httpGetFn, availableBytesFn = origHome, origHTTP, origDisk })
 			osUserHomeDirDoctor = func() (string, error) { return home, nil }

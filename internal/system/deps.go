@@ -80,7 +80,7 @@ func defineDependencies(profile PlatformProfile) []Dependency {
 		})
 	}
 
-	// go is optional (needed for Engram on Linux via go install).
+	// go is optional (needed to build yiz-ai and yiz-brain from a clone).
 	deps = append(deps, Dependency{
 		Name:        "go",
 		Required:    false,
@@ -94,11 +94,11 @@ func defineDependencies(profile PlatformProfile) []Dependency {
 // DetectDependencies checks all prerequisites for the installer.
 // Checks run concurrently for speed.
 //
-// A caller that supplies Engram (EngramBinEnv) gets an empty report and no
-// command runs: the report only feeds warnings and dry-run output, and the
-// go and brew probes exist for Engram acquisition, which that caller replaces.
+// A caller that supplies yiz-brain (BrainBinEnv) gets an empty report and no
+// command runs: the report only feeds warnings and dry-run output, which an
+// isolated install does not need.
 func DetectDependencies(ctx context.Context, profile PlatformProfile) DependencyReport {
-	if callerSuppliesEngram() {
+	if callerSuppliesBrain() {
 		return DependencyReport{AllPresent: true}
 	}
 	deps := defineDependencies(profile)

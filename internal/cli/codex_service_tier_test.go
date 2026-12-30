@@ -12,10 +12,10 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
-// TestEngramStepsForwardCodexServiceTier covers both install and sync engram
+// TestBrainStepsForwardCodexServiceTier covers both install and sync yiz-brain
 // steps: a new selection is written, and choosing standard retires exactly
 // the tier yiz-ai previously wrote.
-func TestEngramStepsForwardCodexServiceTier(t *testing.T) {
+func TestBrainStepsForwardCodexServiceTier(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 	restoreCommand, restoreLookPath := runCommand, cmdLookPath
 	t.Cleanup(func() { runCommand, cmdLookPath = restoreCommand, restoreLookPath })
@@ -24,10 +24,10 @@ func TestEngramStepsForwardCodexServiceTier(t *testing.T) {
 
 	steps := map[string]func(home string, selection model.Selection) pipeline.Step{
 		"install": func(home string, selection model.Selection) pipeline.Step {
-			return componentApplyStep{component: model.ComponentEngram, homeDir: home, workspaceDir: home, scope: ScopeGlobal, agents: selection.Agents, selection: selection, state: &runtimeState{}}
+			return componentApplyStep{component: model.ComponentBrain, homeDir: home, workspaceDir: home, scope: ScopeGlobal, agents: selection.Agents, selection: selection, state: &runtimeState{}}
 		},
 		"sync": func(home string, selection model.Selection) pipeline.Step {
-			return componentSyncStep{component: model.ComponentEngram, homeDir: home, workspaceDir: home, agents: selection.Agents, selection: selection}
+			return componentSyncStep{component: model.ComponentBrain, homeDir: home, workspaceDir: home, agents: selection.Agents, selection: selection}
 		},
 	}
 	for name, newStep := range steps {
@@ -60,9 +60,9 @@ func TestEngramStepsForwardCodexServiceTier(t *testing.T) {
 	}
 }
 
-// TestSyncRecordsOnlyTheCodexServiceTierEngramWrote pins state to engram's
+// TestSyncRecordsOnlyTheCodexServiceTierBrainWrote pins state to yiz-brain's
 // write result: a sync that never writes Codex config keeps the previous value.
-func TestSyncRecordsOnlyTheCodexServiceTierEngramWrote(t *testing.T) {
+func TestSyncRecordsOnlyTheCodexServiceTierBrainWrote(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 	restoreCommand, restoreLookPath := runCommand, cmdLookPath
 	t.Cleanup(func() { runCommand, cmdLookPath = restoreCommand, restoreLookPath })
@@ -91,9 +91,9 @@ func TestSyncRecordsOnlyTheCodexServiceTierEngramWrote(t *testing.T) {
 	}
 
 	if got := recorded(model.ComponentPersona); got != "flex" {
-		t.Fatalf("sync without engram recorded %q, want previous flex", got)
+		t.Fatalf("sync without yiz-brain recorded %q, want previous flex", got)
 	}
-	if got := recorded(model.ComponentEngram); got != "priority" {
+	if got := recorded(model.ComponentBrain); got != "priority" {
 		t.Fatalf("sync that wrote priority recorded %q, want priority", got)
 	}
 }

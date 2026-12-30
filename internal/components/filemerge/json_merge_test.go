@@ -195,7 +195,7 @@ func TestMergeOpenCodeJSONCObjectsKeepsCommentsAndTrailingCommas(t *testing.T) {
   },
   // managed server note
   "mcp": {
-    "engram": {"command": ["engram", "mcp"],},
+    "yiz-brain": {"command": ["yiz-brain", "mcp"],},
   },
 }`)
 	overlay := []byte(`{"mcp":{"context7":{"type":"remote","enabled":true}}}`)
@@ -215,7 +215,7 @@ func TestMergeOpenCodeJSONCObjectsKeepsCommentsAndTrailingCommas(t *testing.T) {
 		t.Fatalf("merged JSONC no longer parses: %v\n%s", err, text)
 	}
 	mcp := parsed["mcp"].(map[string]any)
-	if _, ok := mcp["engram"]; !ok {
+	if _, ok := mcp["yiz-brain"]; !ok {
 		t.Fatalf("existing MCP entry was lost: %#v", mcp)
 	}
 	if _, ok := mcp["context7"]; !ok {
@@ -227,7 +227,7 @@ func TestMergeOpenCodeJSONCObjectsInsertsMissingKeyAndUnwrapsSentinel(t *testing
 	base := []byte(`{
   "provider": {"local": {}} // keep provider note
 }`)
-	overlay := []byte(`{"mcp":{"engram":{"__replace__":{"command":["engram","mcp"],"type":"local"}}}}`)
+	overlay := []byte(`{"mcp":{"yiz-brain":{"__replace__":{"command":["yiz-brain","mcp"],"type":"local"}}}}`)
 
 	merged, err := MergeOpenCodeJSONCObjects(base, overlay)
 	if err != nil {
@@ -245,9 +245,9 @@ func TestMergeOpenCodeJSONCObjectsInsertsMissingKeyAndUnwrapsSentinel(t *testing
 		t.Fatalf("merged JSONC no longer parses: %v\n%s", err, text)
 	}
 	mcp := parsed["mcp"].(map[string]any)
-	engram := mcp["engram"].(map[string]any)
-	if _, ok := engram["command"].([]any); !ok {
-		t.Fatalf("engram command was not unwrapped into an array: %#v", engram)
+	brain := mcp["yiz-brain"].(map[string]any)
+	if _, ok := brain["command"].([]any); !ok {
+		t.Fatalf("yiz-brain command was not unwrapped into an array: %#v", brain)
 	}
 }
 
@@ -361,8 +361,8 @@ func TestMergeJSONObjectsAcceptsBlankBase(t *testing.T) {
 // ─── __replace__ sentinel tests ───────────────────────────────────────────────
 
 func TestMergeJSONObjectsReplaceSentinelErasesBaseKeys(t *testing.T) {
-	base := []byte(`{"mcp":{"engram":{"command":"/opt/homebrew/bin/engram","args":["mcp","--tools=agent"],"type":"local"}}}`)
-	overlay := []byte(`{"mcp":{"engram":{"__replace__":{"command":["/opt/homebrew/bin/engram","mcp","--tools=agent"],"type":"local"}}}}`)
+	base := []byte(`{"mcp":{"yiz-brain":{"command":"/opt/homebrew/bin/yiz-brain","args":["mcp","--tools=agent"],"type":"local"}}}`)
+	overlay := []byte(`{"mcp":{"yiz-brain":{"__replace__":{"command":["/opt/homebrew/bin/yiz-brain","mcp","--tools=agent"],"type":"local"}}}}`)
 
 	merged, err := MergeJSONObjects(base, overlay)
 	if err != nil {
@@ -375,19 +375,19 @@ func TestMergeJSONObjectsReplaceSentinelErasesBaseKeys(t *testing.T) {
 	}
 
 	mcp := got["mcp"].(map[string]any)
-	eng := mcp["engram"].(map[string]any)
+	eng := mcp["yiz-brain"].(map[string]any)
 
 	// args must be gone
 	if _, ok := eng["args"]; ok {
-		t.Fatalf("engram still has 'args' after __replace__; got: %v", eng)
+		t.Fatalf("yiz-brain still has 'args' after __replace__; got: %v", eng)
 	}
 	// command must be an array
 	cmd, ok := eng["command"].([]any)
 	if !ok {
-		t.Fatalf("engram command is not an array; got: %T = %v", eng["command"], eng["command"])
+		t.Fatalf("yiz-brain command is not an array; got: %T = %v", eng["command"], eng["command"])
 	}
 	if len(cmd) != 3 {
-		t.Fatalf("engram command has %d elements, want 3", len(cmd))
+		t.Fatalf("yiz-brain command has %d elements, want 3", len(cmd))
 	}
 	// __replace__ must not appear in output
 	if _, ok := eng["__replace__"]; ok {

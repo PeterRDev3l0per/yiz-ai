@@ -19,55 +19,6 @@ func mustReplacePathTestScript(t *testing.T, script, anchor, replacement string)
 	return strings.ReplaceAll(script, anchor, replacement)
 }
 
-func TestPrioritizeUserPathPreservesLiteralSemantics(t *testing.T) {
-	if runtime.GOOS != "windows" || testing.Short() {
-		t.Skip("requires Windows registry and PowerShell")
-	}
-	host, err := exec.LookPath("powershell.exe")
-	if err != nil {
-		t.Fatal(err)
-	}
-	const target = `C:\YizAI-Literal-Test\bin`
-	const other = `%YIZ_AI_LITERAL_UNDEFINED%\tools`
-	for _, kind := range []string{"String", "ExpandString"} {
-		for _, tt := range []struct{ name, initial, want string }{
-			{"padded", " " + target + " ;" + other, target + "; " + target + " ;" + other},
-			{"quoted padded", ` "` + target + `" ;` + other, target + `; "` + target + `" ;` + other},
-			{"quoted", `"` + target + `";` + other, target + ";" + other},
-			{"already front", target + ";" + other, target + ";" + other},
-		} {
-			t.Run(kind+"/"+tt.name, func(t *testing.T) {
-				t.Setenv("PATH", `C:\YizAI-Literal-Other`)
-				key := fmt.Sprintf(`Software\YizAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
-				useWindowsUserPathSeam(t, userPathRunnerFunc(func(ctx context.Context, args ...string) ([]byte, error) {
-					script := mustReplacePathTestScript(t, args[len(args)-1], `CreateSubKey('Environment')`, `CreateSubKey('`+key+`')`)
-					if strings.Contains(script, `SubKey('Environment'`) {
-						t.Fatal("unsafe registry script")
-					}
-					// Count only production writes; stop notification before compilation/broadcast.
-					script = mustReplacePathTestScript(t, script, "$pathKey.SetValue", "$global:writes++; $pathKey.SetValue")
-					script = mustReplacePathTestScript(t, script, "Add-Type -TypeDefinition", "$global:notifications++; throw 'injected notification failure'; Add-Type -TypeDefinition")
-					wrapped := fmt.Sprintf(`$ErrorActionPreference = 'Stop'; $global:writes = 0; $global:notifications = 0; $fixture = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('%s'); try { $fixture.SetValue('Path', '%s', [Microsoft.Win32.RegistryValueKind]::%s); & { %s }; $actual = $fixture.GetValue('Path', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); if ($actual -cne '%s') { throw "raw PATH mismatch: $actual" }; if ($fixture.GetValueKind('Path').ToString() -ne '%s') { throw 'kind mismatch' }; if ($global:writes -ne 1 -or $global:notifications -ne 1) { throw "side effects: writes=$global:writes notifications=$global:notifications" } } finally { $fixture.Close(); [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('%s') }`, key, escapePowerShellString(tt.initial), kind, script, escapePowerShellString(tt.want), kind, key)
-					cmd := exec.CommandContext(ctx, host, "-NoProfile", "-NonInteractive", "-Command", wrapped)
-					var stdout, stderr strings.Builder
-					cmd.Stdout, cmd.Stderr = &stdout, &stderr
-					err := cmd.Run()
-					if err != nil || cmd.ProcessState.ExitCode() != 0 || stdout.Len() != 0 || stderr.Len() != 0 {
-						t.Fatalf("PowerShell: error=%v exit=%d stdout=%q stderr=%q", err, cmd.ProcessState.ExitCode(), stdout.String(), stderr.String())
-					}
-					return []byte(stdout.String()), nil
-				}))
-				if err := PrioritizeUserPath(target); err != nil {
-					t.Fatal(err)
-				}
-				if got, want := os.Getenv("PATH"), target+`;C:\YizAI-Literal-Other`; got != want {
-					t.Fatalf("process PATH = %q, want %q", got, want)
-				}
-			})
-		}
-	}
-}
-
 func TestUserPathMatchesExpandedEntries(t *testing.T) {
 	if runtime.GOOS != "windows" || testing.Short() {
 		t.Skip("requires Windows registry and PowerShell")
@@ -81,14 +32,12 @@ func TestUserPathMatchesExpandedEntries(t *testing.T) {
 	const other = `%YIZ_AI_PATH_UNDEFINED_TEST%\tools; C:\Other\bin `
 	t.Setenv("YIZ_AI_PATH_EXPANDED_TEST", `C:\YizAI-Expanded-Test`)
 	for _, kind := range []string{"String", "ExpandString"} {
-		for _, operation := range []string{"add", "remove", "prioritize"} {
+		for _, operation := range []string{"add", "remove"} {
 			t.Run(kind+"/"+operation, func(t *testing.T) {
 				t.Setenv("PATH", `C:\YizAI-Expanded-Other`)
 				initial, want := other+";"+entry, other+";"+entry
 				if operation == "remove" {
 					want = other
-				} else if operation == "prioritize" {
-					want = entry + ";" + other
 				}
 				key := fmt.Sprintf(`Software\YizAI-PathTest-%d-%d`, os.Getpid(), time.Now().UnixNano())
 				useWindowsUserPathSeam(t, userPathRunnerFunc(func(ctx context.Context, args ...string) ([]byte, error) {
@@ -124,8 +73,6 @@ func TestUserPathMatchesExpandedEntries(t *testing.T) {
 					}
 				case "remove":
 					err = RemoveFromUserPath(target)
-				case "prioritize":
-					err = PrioritizeUserPath(target)
 				}
 				if err != nil {
 					t.Fatal(err)
@@ -240,7 +187,7 @@ func TestUserPathPreservesRegistryValue(t *testing.T) {
 	const target = `C:\O'Brien\bin`
 	const raw = `%USERPROFILE%\bin;%YIZ_AI_UNDEFINED_5581%\tools`
 	for _, kind := range []string{"ExpandString", "String", "missing", "empty"} {
-		for _, operation := range []string{"add", "add existing", "remove", "remove absent", "prioritize", "rollback"} {
+		for _, operation := range []string{"add", "add existing", "remove", "remove absent", "rollback"} {
 			t.Run(kind+"/"+operation, func(t *testing.T) {
 				t.Setenv("PATH", os.Getenv("PATH"))
 				initial, want := raw, target+";"+raw
@@ -318,8 +265,6 @@ func TestUserPathPreservesRegistryValue(t *testing.T) {
 					}
 				case "remove", "remove absent":
 					err = RemoveFromUserPath(target)
-				case "prioritize":
-					err = PrioritizeUserPath(target)
 				case "rollback":
 					err = RollbackUserPathAddition(target, UserPathAddition{PersistentAdded: true})
 				}

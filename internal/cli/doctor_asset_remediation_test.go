@@ -14,7 +14,7 @@ import (
 func TestRunDoctor_AssetVersionRemediation(t *testing.T) {
 	stubDoctorToolProbe(t)
 	setStdioProbeForTest(t, nil)
-	t.Setenv(engramHealthEnvVar, "")
+	t.Setenv(brainHealthEnvVar, "")
 	origExec, origLook := osExecutableDoctor, lookPathFn
 	origHome, origDirs, origAvail := osUserHomeDirDoctor, pathDirsFn, availableBytesFn
 	origGOOS := managedAssetsGOOS
@@ -29,7 +29,7 @@ func TestRunDoctor_AssetVersionRemediation(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(statePath), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeDoctorEngramConfig(t, home, "engram", []string{"mcp", "--tools=agent"})
+	writeDoctorBrainConfig(t, home, "yiz-brain", []string{"mcp", "--tools=agent"})
 	osUserHomeDirDoctor = func() (string, error) { return home, nil }
 	pathDirsFn = func() []string { return nil }
 	availableBytesFn = func(string) (int64, error) { return 1024 * 1024 * 1024, nil }

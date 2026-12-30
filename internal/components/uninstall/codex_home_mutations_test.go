@@ -11,7 +11,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agentguidance"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/mcp"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
@@ -24,7 +24,7 @@ import (
 func TestCodexMutationsValidateHome(t *testing.T) {
 	restore := codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil)
 	t.Cleanup(restore)
-	for _, operation := range []string{"engram", "mcp", "skills", "persona", "persona sync", "uninstall", "registry hooks", "routing"} {
+	for _, operation := range []string{"yiz-brain", "mcp", "skills", "persona", "persona sync", "uninstall", "registry hooks", "routing"} {
 		for _, scenario := range []string{"missing", "relative missing", "file", "valid", "unset", "isolated"} {
 			t.Run(operation+"/"+scenario, func(t *testing.T) {
 				root := t.TempDir()
@@ -70,8 +70,8 @@ func TestCodexMutationsValidateHome(t *testing.T) {
 				adapter := codex.NewAdapter()
 				var call func() (any, error)
 				switch operation {
-				case "engram":
-					call = func() (any, error) { return engram.InjectWithOptions(home, adapter, engram.InjectOptions{}) }
+				case "yiz-brain":
+					call = func() (any, error) { return brain.InjectWithOptions(home, adapter, brain.InjectOptions{}) }
 				case "mcp":
 					call = func() (any, error) { return mcp.Inject(home, home, adapter) }
 				case "skills":
@@ -94,7 +94,7 @@ func TestCodexMutationsValidateHome(t *testing.T) {
 						t.Fatal(err)
 					}
 					call = func() (any, error) {
-						return svc.PartialUninstall([]model.AgentID{model.AgentCodex}, []model.ComponentID{model.ComponentEngram})
+						return svc.PartialUninstall([]model.AgentID{model.AgentCodex}, []model.ComponentID{model.ComponentBrain})
 					}
 				}
 				before := codexMutationTree(t, root)

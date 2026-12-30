@@ -2,7 +2,7 @@
 
 | Pieza | ID | Qué hace |
 | --- | --- | --- |
-| Memoria | `engram` | Conecta Engram para que Claude recuerde decisiones, errores resueltos y convenciones entre sesiones. |
+| Memoria | `brain` | Conecta yiz-brain para que Claude recuerde decisiones, errores resueltos y convenciones entre sesiones. |
 | Skills | `skills` | Instrucciones especializadas que Claude carga solo cuando las necesita. |
 | Documentación al día | `context7` | Consulta la documentación vigente de librerías y frameworks. |
 | Persona | `persona` | Define el tono de la conversación. |

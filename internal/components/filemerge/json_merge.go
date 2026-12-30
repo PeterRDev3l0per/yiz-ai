@@ -1010,9 +1010,9 @@ func strconvQuote(s string) string {
 // under that key is used verbatim as the replacement — the corresponding base
 // value is discarded entirely.
 //
-// Example overlay that forces atomic replacement of mcp.engram:
+// Example overlay that forces atomic replacement of mcp.yiz-brain:
 //
-//	{"mcp": {"engram": {"__replace__": {"command": [...], "type": "local"}}}}
+//	{"mcp": {"yiz-brain": {"__replace__": {"command": [...], "type": "local"}}}}
 const replacesentinel = "__replace__"
 
 // asSentinel checks if v is a map with exactly one key "__replace__".

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -14,7 +13,6 @@ import (
 	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/pipeline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/planner"
@@ -22,8 +20,8 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
 
-// missingBinaryLookPath simulates all installable binaries (engram, gga) as
-// missing. Go availability is no longer required for engram installation
+// missingBinaryLookPath simulates all installable binaries (yiz-brain, gga) as
+// missing. Go availability is no longer required for yiz-brain installation
 // (pre-built binaries are downloaded directly from GitHub Releases).
 func missingBinaryLookPath(name string) (string, error) {
 	return "", exec.ErrNotFound
@@ -78,7 +76,7 @@ func stringSliceContains(items []string, want string) bool {
 	return false
 }
 
-const engramInitCommandForTest = "npm exec --yes --package gentle-engram@latest -- pi-engram init"
+const brainInitCommandForTest = "npm exec --yes --package gentle-yiz-brain@latest -- pi-yiz-brain init"
 
 func TestRunInstallAppliesFilesystemChanges(t *testing.T) {
 	home := t.TempDir()
@@ -197,7 +195,7 @@ func TestRunInstallCodexKeepsOldRuntimeFailure(t *testing.T) {
 		cmdLookPath = restoreLookPath
 	})
 	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = func(string) (string, error) { return "/usr/local/bin/engram", nil }
+	cmdLookPath = func(string) (string, error) { return "/usr/local/bin/yiz-brain", nil }
 	runCommand = func(string, ...string) error { return nil }
 	restoreRuntime := codex.SetRuntimeVersionCommandForTest("codex-cli 0.143.9", nil)
 	t.Cleanup(restoreRuntime)
@@ -213,7 +211,7 @@ func TestRunInstallCodexKeepsOldRuntimeFailure(t *testing.T) {
 		}
 	}
 
-	_, err := RunInstall([]string{"--agent", "codex", "--component", "engram"}, macOSDetectionResult())
+	_, err := RunInstall([]string{"--agent", "codex", "--component", "brain"}, macOSDetectionResult())
 	if err == nil || !strings.Contains(err.Error(), "Codex >=0.144.0") {
 		t.Fatalf("RunInstall() error = %v, want old Codex runtime failure", err)
 	}
@@ -309,23 +307,27 @@ func TestRunInstallRollsBackOnComponentFailure(t *testing.T) {
 		runCommand = restoreCommand
 		cmdLookPath = restoreLookPath
 	})
-	cmdLookPath = missingBinaryLookPath
+	// Homebrew is present, so a failing GGA install fails the pipeline.
+	cmdLookPath = func(name string) (string, error) {
+		if name == "brew" {
+			return "/opt/homebrew/bin/brew", nil
+		}
+		return missingBinaryLookPath(name)
+	}
 	useMissingStandardExecutablePaths(t)
 
 	osUserHomeDir = func() (string, error) { return home, nil }
 	runCommand = func(name string, args ...string) error {
-		if name == "brew" && len(args) == 2 && args[0] == "install" && args[1] == "engram" {
-			return os.ErrPermission
-		}
-		return nil
+		// GGA installs after yiz-brain wrote its files.
+		return os.ErrPermission
 	}
 
-	// Use only engram (not context7) — context7 injects MCP config into
+	// Use only yiz-brain (not context7) — context7 injects MCP config into
 	// the settings file and does not have a rollback step, so including it
 	// makes the before/after comparison fail even when the pipeline rollback
 	// works correctly. Context7 rollback is tracked separately.
 	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
+		[]string{"--agent", "opencode", "--component", "brain,gga"},
 		system.DetectionResult{},
 	)
 	if err == nil {
@@ -370,7 +372,7 @@ func TestInstallPersonaOnlyRollbackRestoresOpenCodeSettingsAfterCleanup(t *testi
 		Persona:    model.PersonaGentleman,
 	}
 	resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components}
-	runtime, err := newInstallRuntime(home, ScopeGlobal, ChannelStable, selection, resolved, system.PlatformProfile{})
+	runtime, err := newInstallRuntime(home, ScopeGlobal, selection, resolved, system.PlatformProfile{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,93 +508,6 @@ func TestRunInstallLinuxArchResolvesPacmanCommands(t *testing.T) {
 	}
 }
 
-func TestRunInstallLinuxUbuntuWithEngramUsesDirectDownload(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = missingBinaryLookPath
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	// Override engramDownloadFn to avoid real HTTP calls.
-	origDownloadFn := engramDownloadFn
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return "/tmp/fake-engram", nil
-	}
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
-
-	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false, report = %#v", result.Verify)
-	}
-
-	// Must NOT use go install for engram on Linux.
-	for _, cmd := range recorder.get() {
-		if strings.Contains(cmd, "go install") && strings.Contains(cmd, "engram") {
-			t.Fatalf("Linux engram install should NOT use go install, got command: %s", cmd)
-		}
-	}
-}
-
-func TestRunInstallLinuxArchWithEngramUsesDirectDownload(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = missingBinaryLookPath
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	origDownloadFn := engramDownloadFn
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return "/tmp/fake-engram", nil
-	}
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
-
-	detection := linuxDetectionResult(system.LinuxDistroArch, "pacman")
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false, report = %#v", result.Verify)
-	}
-
-	// Must NOT use go install for engram on Arch Linux.
-	for _, cmd := range recorder.get() {
-		if strings.Contains(cmd, "go install") && strings.Contains(cmd, "engram") {
-			t.Fatalf("Arch Linux engram install should NOT use go install, got command: %s", cmd)
-		}
-	}
-}
-
 func TestRunInstallLinuxRollsBackOnComponentFailure(t *testing.T) {
 	home := t.TempDir()
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
@@ -616,19 +531,13 @@ func TestRunInstallLinuxRollsBackOnComponentFailure(t *testing.T) {
 	cmdLookPath = missingBinaryLookPath
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	runCommand = func(name string, args ...string) error { return nil }
-
-	// Fail the engram download to trigger rollback.
-	origDownloadFn := engramDownloadFn
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return "", os.ErrPermission
-	}
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
+	// GGA installs after yiz-brain wrote its files, so its failure rolls them back.
+	runCommand = func(name string, args ...string) error { return os.ErrPermission }
 
 	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
 	// Exclude context7 — it has no rollback and taints the settings file.
 	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
+		[]string{"--agent", "opencode", "--component", "brain,gga"},
 		detection,
 	)
 	if err == nil {
@@ -679,24 +588,16 @@ func TestRunInstallWorkspaceScopeRollback_SurfacesRealError(t *testing.T) {
 	cmdLookPath = missingBinaryLookPath
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	runCommand = func(name string, args ...string) error { return nil }
+	// GGA installs after yiz-brain wrote its files, so its failure rolls them back.
+	runCommand = func(name string, args ...string) error { return os.ErrPermission }
 
 	if err := os.Chdir(workspace); err != nil {
 		t.Fatalf("failed to change working directory to temp workspace: %v", err)
 	}
 
-	// Fail the engram download AFTER the backup snapshot has already captured
-	// the not-yet-existing workspace-scoped engram MCP config path (Existed:false),
-	// so the pipeline's apply stage fails and rollback fires against that entry.
-	origDownloadFn := engramDownloadFn
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return "", os.ErrPermission
-	}
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
-
 	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
 	_, err = RunInstall(
-		[]string{"--scope", "workspace", "--agent", "opencode", "--component", "engram"},
+		[]string{"--scope", "workspace", "--agent", "opencode", "--component", "brain,gga"},
 		detection,
 	)
 	if err == nil {
@@ -822,55 +723,6 @@ func macOSDetectionResult() system.DetectionResult {
 	}
 }
 
-func TestRunInstallMacOSStillResolvesBrewCommands(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	restoreStat := osStat
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-		osStat = restoreStat
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = missingBinaryLookPath
-	// Force resolveEngramInstalledPath's Homebrew-prefix fallback (#4020) to
-	// report "not found" regardless of the real machine running this test,
-	// so this test still exercises the genuinely-missing install path.
-	osStat = func(name string) (os.FileInfo, error) { return nil, os.ErrNotExist }
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	detection := macOSDetectionResult()
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("macOS verification ready = false")
-	}
-
-	// Verify brew install command was used, not apt or pacman.
-	commands := recorder.get()
-	foundBrew := false
-	for _, cmd := range commands {
-		if strings.Contains(cmd, "brew install engram") {
-			foundBrew = true
-			break
-		}
-	}
-	if !foundBrew {
-		t.Fatalf("expected brew install for macOS engram, got commands: %v", commands)
-	}
-}
-
 func TestRunInstallMacOSDryRunPlatformDecision(t *testing.T) {
 	detection := macOSDetectionResult()
 	result, err := RunInstall([]string{"--dry-run"}, detection)
@@ -941,21 +793,25 @@ func TestRunInstallMacOSRollbackStillWorks(t *testing.T) {
 		runCommand = restoreCommand
 		cmdLookPath = restoreLookPath
 	})
-	cmdLookPath = missingBinaryLookPath
+	// Homebrew is present, so a failing GGA install fails the pipeline.
+	cmdLookPath = func(name string) (string, error) {
+		if name == "brew" {
+			return "/opt/homebrew/bin/brew", nil
+		}
+		return missingBinaryLookPath(name)
+	}
 	useMissingStandardExecutablePaths(t)
 
 	osUserHomeDir = func() (string, error) { return home, nil }
 	runCommand = func(name string, args ...string) error {
-		if name == "brew" && len(args) == 2 && args[0] == "install" && args[1] == "engram" {
-			return os.ErrPermission
-		}
-		return nil
+		// GGA installs after yiz-brain wrote its files.
+		return os.ErrPermission
 	}
 
 	detection := macOSDetectionResult()
 	// Exclude context7 — it has no rollback and taints the settings file.
 	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
+		[]string{"--agent", "opencode", "--component", "brain,gga"},
 		detection,
 	)
 	if err == nil {
@@ -978,7 +834,7 @@ func TestRunInstallMacOSRollbackStillWorks(t *testing.T) {
 
 // --- Skip-when-installed and Go auto-install tests ---
 
-func TestRunInstallEngramSkipsInstallWhenAlreadyOnPath(t *testing.T) {
+func TestRunInstallBrainSkipsInstallWhenAlreadyOnPath(t *testing.T) {
 	home := t.TempDir()
 	restoreHome := osUserHomeDir
 	restoreCommand := runCommand
@@ -990,7 +846,7 @@ func TestRunInstallEngramSkipsInstallWhenAlreadyOnPath(t *testing.T) {
 	})
 
 	osUserHomeDir = func() (string, error) { return home, nil }
-	// Simulate engram already installed on PATH.
+	// Simulate yiz-brain already installed on PATH.
 	cmdLookPath = func(name string) (string, error) {
 		return "/usr/local/bin/" + name, nil
 	}
@@ -999,7 +855,7 @@ func TestRunInstallEngramSkipsInstallWhenAlreadyOnPath(t *testing.T) {
 
 	detection := macOSDetectionResult()
 	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
+		[]string{"--agent", "opencode", "--component", "brain"},
 		detection,
 	)
 	if err != nil {
@@ -1012,216 +868,9 @@ func TestRunInstallEngramSkipsInstallWhenAlreadyOnPath(t *testing.T) {
 
 	// No brew/go install commands should have been recorded — only agent install.
 	for _, cmd := range recorder.get() {
-		if strings.Contains(cmd, "brew install engram") || (strings.Contains(cmd, "go install") && strings.Contains(cmd, "engram")) {
-			t.Fatalf("expected engram install to be skipped, but got command: %s", cmd)
+		if strings.Contains(cmd, "brew install yiz-brain") || (strings.Contains(cmd, "go install") && strings.Contains(cmd, "yiz-brain")) {
+			t.Fatalf("expected yiz-brain install to be skipped, but got command: %s", cmd)
 		}
-	}
-}
-
-func TestRunInstallEngramAttemptsOpenCodeSetupWhenBinaryPresent(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = func(name string) (string, error) {
-		return "/usr/local/bin/" + name, nil
-	}
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		macOSDetectionResult(),
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	commands := recorder.get()
-	foundSetup := false
-	for _, cmd := range commands {
-		if strings.Contains(cmd, "engram setup opencode") {
-			foundSetup = true
-			break
-		}
-	}
-	if !foundSetup {
-		t.Fatalf("expected engram setup command, got commands: %v", commands)
-	}
-}
-
-func TestRunInstallEngramFallsBackToInjectWhenSetupFails(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	restoreVerifyVersionCommand := verifyEngramVersionCommand
-	restoreProbeCommand := probeEngramProtocolFlagCommand
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-		verifyEngramVersionCommand = restoreVerifyVersionCommand
-		probeEngramProtocolFlagCommand = restoreProbeCommand
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	const engramPath = "/usr/local/bin/engram"
-	cmdLookPath = func(name string) (string, error) {
-		return "/usr/local/bin/" + name, nil
-	}
-	verifyEngramVersionCommand = func(command string) (string, error) {
-		if command != engramPath {
-			t.Fatalf("verify command = %q, want %q", command, engramPath)
-		}
-		return "engram 1.20.0", nil
-	}
-	probeEngramProtocolFlagCommand = func(_ context.Context, command string) (string, error) {
-		if command != engramPath {
-			t.Fatalf("protocol probe command = %q, want %q", command, engramPath)
-		}
-		return "Usage: engram setup <slug>", nil
-	}
-	setupFailureTriggered := false
-	runCommand = func(name string, args ...string) error {
-		if name == engramPath && len(args) == 2 && args[0] == "setup" && args[1] == "opencode" {
-			setupFailureTriggered = true
-			return errors.New("setup failed")
-		}
-		return nil
-	}
-
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		macOSDetectionResult(),
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-	if !setupFailureTriggered {
-		t.Fatal("RunInstall() did not execute the controlled setup failure path")
-	}
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	configPath := filepath.Join(home, ".config", "opencode", "opencode.json")
-	if _, err := os.Stat(configPath); err != nil {
-		t.Fatalf("expected fallback inject to create %q: %v", configPath, err)
-	}
-}
-
-func TestRunInstallEngramSetupStrictFailsWhenSetupFails(t *testing.T) {
-	t.Setenv("YIZ_AI_ENGRAM_SETUP_STRICT", "1")
-
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	restoreVerifyVersionCommand := verifyEngramVersionCommand
-	restoreProbeCommand := probeEngramProtocolFlagCommand
-	origUserHomeDirFn := backup.UserHomeDirFn
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-		verifyEngramVersionCommand = restoreVerifyVersionCommand
-		probeEngramProtocolFlagCommand = restoreProbeCommand
-		backup.UserHomeDirFn = origUserHomeDirFn
-	})
-	// Override restore path validation to accept test temp dirs.
-	backup.UserHomeDirFn = func() (string, error) { return home, nil }
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	const engramPath = "/usr/local/bin/engram"
-	cmdLookPath = func(name string) (string, error) {
-		return "/usr/local/bin/" + name, nil
-	}
-	verifyEngramVersionCommand = func(command string) (string, error) {
-		if command != engramPath {
-			t.Fatalf("verify command = %q, want %q", command, engramPath)
-		}
-		return "engram 1.20.0", nil
-	}
-	probeEngramProtocolFlagCommand = func(_ context.Context, command string) (string, error) {
-		if command != engramPath {
-			t.Fatalf("protocol probe command = %q, want %q", command, engramPath)
-		}
-		return "Usage: engram setup <slug>", nil
-	}
-	setupFailureTriggered := false
-	runCommand = func(name string, args ...string) error {
-		if name == engramPath && len(args) == 2 && args[0] == "setup" && args[1] == "opencode" {
-			setupFailureTriggered = true
-			return errors.New("setup failed")
-		}
-		return nil
-	}
-
-	_, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		macOSDetectionResult(),
-	)
-	if !setupFailureTriggered {
-		t.Fatal("RunInstall() did not execute the controlled strict setup failure path")
-	}
-	if err == nil {
-		t.Fatalf("RunInstall() expected error in strict setup mode")
-	}
-	if !strings.Contains(err.Error(), "engram setup for \"opencode\"") {
-		t.Fatalf("RunInstall() error = %v, want setup error", err)
-	}
-}
-
-func TestRunInstallEngramDefaultModeAttemptsClaudeSetup(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = func(name string) (string, error) {
-		return "/usr/local/bin/" + name, nil
-	}
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	result, err := RunInstall(
-		[]string{"--agent", "claude-code", "--component", "engram"},
-		macOSDetectionResult(),
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	commands := recorder.get()
-	foundSetup := false
-	for _, cmd := range commands {
-		if strings.Contains(cmd, "engram setup claude-code") {
-			foundSetup = true
-			break
-		}
-	}
-	if !foundSetup {
-		t.Fatalf("expected default setup mode to attempt claude-code setup, got commands: %v", commands)
 	}
 }
 
@@ -1333,163 +982,6 @@ func TestRunInstallGGALinuxIncludesTempCleanupBeforeClone(t *testing.T) {
 	}
 	if cleanupIdx >= cloneIdx {
 		t.Fatalf("cleanup should run before clone (cleanup=%d clone=%d)", cleanupIdx, cloneIdx)
-	}
-}
-
-// TestRunInstallEngramLinuxUsesDirectDownloadNoGoRequired verifies that on Linux,
-// engram is now installed via pre-built binary download — Go is NOT required.
-func TestRunInstallEngramLinuxUsesDirectDownloadNoGoRequired(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	// Simulate: engram missing, Go also NOT available — should still succeed.
-	cmdLookPath = func(string) (string, error) {
-		return "", exec.ErrNotFound
-	}
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	// Override download to succeed without hitting GitHub.
-	origDownloadFn := engramDownloadFn
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return "/tmp/fake-engram", nil
-	}
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
-
-	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	// Neither "go install" nor "apt-get install golang" should appear.
-	for _, cmd := range recorder.get() {
-		if strings.Contains(cmd, "apt-get install -y golang") {
-			t.Fatalf("Go should NOT be auto-installed (no longer needed for engram), got command: %s", cmd)
-		}
-		if strings.Contains(cmd, "go install") && strings.Contains(cmd, "engram") {
-			t.Fatalf("engram should NOT be installed via go install, got command: %s", cmd)
-		}
-	}
-}
-
-// TestRunInstallEngramLinuxNeverInstallsGo verifies that even if Go is present,
-// we never install Go as a prerequisite for engram (direct download path).
-func TestRunInstallEngramLinuxNeverInstallsGo(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	cmdLookPath = missingBinaryLookPath
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	origDownloadFn := engramDownloadFn
-	engramDownloadFn = func(profile system.PlatformProfile) (string, error) {
-		return "/tmp/fake-engram", nil
-	}
-	t.Cleanup(func() { engramDownloadFn = origDownloadFn })
-
-	detection := linuxDetectionResult(system.LinuxDistroUbuntu, "apt")
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	// No Go installation commands should appear.
-	for _, cmd := range recorder.get() {
-		if strings.Contains(cmd, "apt-get install -y golang") || strings.Contains(cmd, "apt-get install -y go") {
-			t.Fatalf("Go should never be installed as engram dependency, got command: %s", cmd)
-		}
-	}
-}
-
-func TestRunInstallEngramBrewSkipsGoCheck(t *testing.T) {
-	home := t.TempDir()
-	restoreHome := osUserHomeDir
-	restoreCommand := runCommand
-	restoreLookPath := cmdLookPath
-	restoreStat := osStat
-	t.Cleanup(func() {
-		osUserHomeDir = restoreHome
-		runCommand = restoreCommand
-		cmdLookPath = restoreLookPath
-		osStat = restoreStat
-	})
-
-	osUserHomeDir = func() (string, error) { return home, nil }
-	// Simulate: engram missing — brew platform, no Go or download needed.
-	cmdLookPath = func(string) (string, error) {
-		return "", exec.ErrNotFound
-	}
-	// Force resolveEngramInstalledPath's Homebrew-prefix fallback (#4020) to
-	// report "not found" regardless of the real machine running this test,
-	// so this test still exercises the genuinely-missing install path.
-	osStat = func(name string) (os.FileInfo, error) { return nil, os.ErrNotExist }
-	recorder := &commandRecorder{}
-	runCommand = recorder.record
-
-	detection := macOSDetectionResult()
-	result, err := RunInstall(
-		[]string{"--agent", "opencode", "--component", "engram"},
-		detection,
-	)
-	if err != nil {
-		t.Fatalf("RunInstall() error = %v", err)
-	}
-
-	if !result.Verify.Ready {
-		t.Fatalf("verification ready = false")
-	}
-
-	// Should use brew install, NOT go install, and no Go auto-install.
-	commands := recorder.get()
-	for _, cmd := range commands {
-		if strings.Contains(cmd, "golang") || strings.Contains(cmd, "apt-get") {
-			t.Fatalf("brew platform should not install Go, got command: %s", cmd)
-		}
-		if strings.Contains(cmd, "go install") {
-			t.Fatalf("brew platform should not use go install, got command: %s", cmd)
-		}
-	}
-
-	foundBrew := false
-	for _, cmd := range commands {
-		if strings.Contains(cmd, "brew install engram") {
-			foundBrew = true
-		}
-	}
-	if !foundBrew {
-		t.Fatalf("expected brew install engram, got commands: %v", commands)
 	}
 }
 
@@ -1702,7 +1194,7 @@ func TestRunInstallUpgradeIdempotency(t *testing.T) {
 		"--agent", "claude-code",
 		"--component", "skills",
 		"--skills", "go-testing",
-		"--component", "engram",
+		"--component", "brain",
 		"--component", "persona",
 	}
 
@@ -1717,15 +1209,15 @@ func TestRunInstallUpgradeIdempotency(t *testing.T) {
 
 	// Capture all relevant output files after the first run.
 	claudeMDPath := filepath.Join(home, ".claude", "CLAUDE.md")
-	engramMCPPath := filepath.Join(home, ".claude.json")
+	brainMCPPath := filepath.Join(home, ".claude.json")
 
 	claudeMDAfterRun1, err := os.ReadFile(claudeMDPath)
 	if err != nil {
 		t.Fatalf("run 1: ReadFile(%q) error = %v", claudeMDPath, err)
 	}
-	engramMCPAfterRun1, err := os.ReadFile(engramMCPPath)
+	brainMCPAfterRun1, err := os.ReadFile(brainMCPPath)
 	if err != nil {
-		t.Fatalf("run 1: ReadFile(%q) error = %v", engramMCPPath, err)
+		t.Fatalf("run 1: ReadFile(%q) error = %v", brainMCPPath, err)
 	}
 
 	// --- Run 2 (same flags) ---
@@ -1742,9 +1234,9 @@ func TestRunInstallUpgradeIdempotency(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run 2: ReadFile(%q) error = %v", claudeMDPath, err)
 	}
-	engramMCPAfterRun2, err := os.ReadFile(engramMCPPath)
+	brainMCPAfterRun2, err := os.ReadFile(brainMCPPath)
 	if err != nil {
-		t.Fatalf("run 2: ReadFile(%q) error = %v", engramMCPPath, err)
+		t.Fatalf("run 2: ReadFile(%q) error = %v", brainMCPPath, err)
 	}
 
 	// --- Assertions ---
@@ -1754,9 +1246,9 @@ func TestRunInstallUpgradeIdempotency(t *testing.T) {
 		t.Errorf("CLAUDE.md changed between run 1 and run 2 (idempotency violation):\n--- run1 ---\n%s\n--- run2 ---\n%s",
 			claudeMDAfterRun1, claudeMDAfterRun2)
 	}
-	if string(engramMCPAfterRun1) != string(engramMCPAfterRun2) {
-		t.Errorf("engram MCP config changed between run 1 and run 2 (idempotency violation):\n--- run1 ---\n%s\n--- run2 ---\n%s",
-			engramMCPAfterRun1, engramMCPAfterRun2)
+	if string(brainMCPAfterRun1) != string(brainMCPAfterRun2) {
+		t.Errorf("yiz-brain MCP config changed between run 1 and run 2 (idempotency violation):\n--- run1 ---\n%s\n--- run2 ---\n%s",
+			brainMCPAfterRun1, brainMCPAfterRun2)
 	}
 
 	// 2. No duplicate "## Agent Teams Orchestrator" headings in CLAUDE.md.
@@ -1769,7 +1261,7 @@ func TestRunInstallUpgradeIdempotency(t *testing.T) {
 
 	// 3. No duplicate yiz-ai marker blocks — each section's open marker
 	// must appear exactly once.
-	for _, sectionID := range []string{"engram-protocol"} {
+	for _, sectionID := range []string{"brain-protocol"} {
 		openMarker := "<!-- yiz-ai:" + sectionID + " -->"
 		count := strings.Count(content, openMarker)
 		if count != 1 {
@@ -1778,13 +1270,13 @@ func TestRunInstallUpgradeIdempotency(t *testing.T) {
 		}
 	}
 
-	// 4. Engram MCP JSON must not contain duplicate keys.
+	// 4. yiz-brain MCP JSON must not contain duplicate keys.
 	// A simple structural check: "command" key should appear exactly once.
-	engramJSON := string(engramMCPAfterRun2)
-	commandCount := strings.Count(engramJSON, `"command"`)
+	brainJSON := string(brainMCPAfterRun2)
+	commandCount := strings.Count(brainJSON, `"command"`)
 	if commandCount != 1 {
-		t.Errorf("engram MCP JSON contains %d occurrences of \"command\", want exactly 1:\n%s",
-			commandCount, engramJSON)
+		t.Errorf("yiz-brain MCP JSON contains %d occurrences of \"command\", want exactly 1:\n%s",
+			commandCount, brainJSON)
 	}
 }
 
@@ -1866,7 +1358,7 @@ func TestRunInstallCustomPresetExplicitSkillsFlagPopulatesSelection(t *testing.T
 
 	// Regression guard for #3554: `skills` no longer has a hard dependency on
 	// `sdd` in the planner graph, so selecting only the skills component must
-	// NOT auto-resolve SDD (or Engram). sdd-init and the rest of the SDD
+	// NOT auto-resolve SDD (or yiz-brain). sdd-init and the rest of the SDD
 	// orchestrator suite are installed only by the SDD component itself.
 	sddInitPath := filepath.Join(home, ".claude", "skills", "sdd-init", "SKILL.md")
 	if _, err := os.Stat(sddInitPath); !os.IsNotExist(err) {
@@ -2014,7 +1506,7 @@ func TestRunInstallCustomPresetExplicitComponentsResolveCorrectly(t *testing.T) 
 		[]string{
 			"--agent", "claude-code",
 			"--preset", "custom",
-			"--component", "engram",
+			"--component", "brain",
 			"--component", "skills",
 			"--component", "permissions",
 			"--dry-run",
@@ -2041,7 +1533,7 @@ func TestRunInstallCustomPresetExplicitComponentsResolveCorrectly(t *testing.T) 
 }
 
 // TestOpenCodePersonaBeforeODDRoutingPreservesAllSections protects issue #121:
-// persona replacement must not erase the independently installed Engram section.
+// persona replacement must not erase the independently installed yiz-brain section.
 // Ordinary ODD routing belongs in opencode.json, not AGENTS.md.
 func TestOpenCodePersonaBeforeODDRoutingPreservesAllSections(t *testing.T) {
 	home := t.TempDir()
@@ -2062,7 +1554,7 @@ func TestOpenCodePersonaBeforeODDRoutingPreservesAllSections(t *testing.T) {
 		[]string{
 			"--agent", "opencode",
 			"--component", "persona",
-			"--component", "engram",
+			"--component", "brain",
 			"--persona", "gentleman",
 		},
 		system.DetectionResult{},
@@ -2084,18 +1576,18 @@ func TestOpenCodePersonaBeforeODDRoutingPreservesAllSections(t *testing.T) {
 	}
 
 	// OpenCode routing goes into opencode.json, not AGENTS.md. Persona and
-	// Engram must coexist even when persona replaces the AGENTS.md file.
+	// yiz-brain must coexist even when persona replaces the AGENTS.md file.
 
-	// Engram protocol section must be present
-	if !strings.Contains(text, "<!-- yiz-ai:engram-protocol -->") {
-		t.Error("AGENTS.md missing engram-protocol open marker (issue #121 regression: persona may have overwritten engram section)")
+	// yiz-brain protocol section must be present
+	if !strings.Contains(text, "<!-- yiz-ai:brain-protocol -->") {
+		t.Error("AGENTS.md missing brain-protocol open marker (issue #121 regression: persona may have overwritten yiz-brain section)")
 	}
-	if !strings.Contains(text, "<!-- /yiz-ai:engram-protocol -->") {
-		t.Error("AGENTS.md missing engram-protocol close marker")
+	if !strings.Contains(text, "<!-- /yiz-ai:brain-protocol -->") {
+		t.Error("AGENTS.md missing brain-protocol close marker")
 	}
 
-	// Engram section must not be duplicated
-	marker := "<!-- yiz-ai:engram-protocol -->"
+	// yiz-brain section must not be duplicated
+	marker := "<!-- yiz-ai:brain-protocol -->"
 	if count := strings.Count(text, marker); count != 1 {
 		t.Errorf("AGENTS.md contains %d occurrences of %q, want exactly 1 (no duplicates)", count, marker)
 	}

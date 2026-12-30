@@ -55,7 +55,7 @@ func fullyPopulatedInstallState() InstallState {
 		InstalledBinaryVersion:   "1.2.3",
 		ManagedAssetDigest:       "sha256:managed-assets",
 		SelectionConfigured:      true,
-		Components:               []model.ComponentID{model.ComponentEngram, model.ComponentSDD},
+		Components:               []model.ComponentID{model.ComponentBrain, model.ComponentSDD},
 		Skills:                   []model.SkillID{model.SkillSDDInit, model.SkillWorkUnitCommits},
 		Preset:                   model.PresetCustom,
 		SDDMode:                  model.SDDModeMulti,
@@ -241,11 +241,11 @@ func TestLegacySDDDecodesButNeverRestoresActiveSelection(t *testing.T) {
 	}
 	selection := model.Selection{}
 	legacy.RestoreSelection(&selection)
-	if selection.HasComponent(model.ComponentSDD) || selection.SDDMode != "" || !selection.HasComponent(model.ComponentEngram) || selection.StrictTDD {
+	if selection.HasComponent(model.ComponentSDD) || selection.SDDMode != "" || !selection.HasComponent(model.ComponentBrain) || selection.StrictTDD {
 		t.Fatalf("active selection restored retired mode: %+v", selection)
 	}
 	var next InstallState
-	next.SetSelection(model.Selection{Components: []model.ComponentID{model.ComponentEngram, model.ComponentSDD}, SDDMode: model.SDDModeMulti, StrictTDD: true})
+	next.SetSelection(model.Selection{Components: []model.ComponentID{model.ComponentBrain, model.ComponentSDD}, SDDMode: model.SDDModeMulti, StrictTDD: true})
 	if slices.Contains(next.Components, model.ComponentSDD) || next.SDDMode != "" || next.StrictTDD {
 		t.Fatalf("new state persisted retired mode: %+v", next)
 	}
@@ -1276,4 +1276,22 @@ func findSub(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+func TestReadMapsTheFormerMemoryComponentToBrain(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(filepath.Dir(Path(home)), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(Path(home), []byte(`{"selection_configured":true,"components":["engram","persona"]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Read(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []model.ComponentID{model.ComponentBrain, model.ComponentPersona}
+	if !slices.Equal(got.Components, want) {
+		t.Fatalf("components = %v, want %v", got.Components, want)
+	}
 }

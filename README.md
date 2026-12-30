@@ -11,7 +11,7 @@ Está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 
 | Orquestador ODD | Claude explora antes de escribir, divide el trabajo grande en tareas, prueba cada cambio y lleva bitácora. |
 | Agentes de apoyo | Exploración, escritura y verificación por separado, solo cuando hacen falta. |
 | Skills | Commits por unidad de trabajo, revisión adversarial (Judgment Day), documentación, triage de issues y creación de skills. |
-| Memoria local | Decisiones y hallazgos guardados con Engram en tu máquina. Nada se sube a la nube. |
+| Memoria local | Decisiones y hallazgos guardados con yiz-brain en tu máquina. Nada se sube a la nube. |
 | Herramientas | Documentación al día con Context7 y mapa del código con CodeGraph, si las eliges. |
 | Barra y temas | Modelo, contexto y uso de tu suscripción a la vista, con dos temas propios: Acero y Cromo. |
 | Permisos | Claude trabaja solo en lo normal y te pregunta antes de lo delicado: publicar, borrar, instalar o entrar a servidores. |
@@ -28,7 +28,7 @@ cd yiz-ai
 ./scripts/install.sh
 ```
 
-El script compila el programa y lo deja en `~/.local/bin/yiz-ai`. Después abre el instalador:
+El script compila `yiz-ai` y su memoria, `yiz-brain`, y los deja en `~/.local/bin`. Después abre el instalador:
 
 ```bash
 yiz-ai
@@ -69,4 +69,4 @@ Esta versión trabaja solo con Claude Code. El código de OpenCode, Gemini CLI y
 
 ## Créditos y licencia
 
-Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).
+Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). La memoria, `yiz-brain`, está basada en Engram de Alan Buscaglia (MIT). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).

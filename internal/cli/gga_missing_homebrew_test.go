@@ -148,7 +148,7 @@ func TestGGAStepWithoutHomebrewRecordsDeferredAction(t *testing.T) {
 }
 
 // TestGGAStepUsesHomebrewOutsidePath pins that a Homebrew found only at its
-// standard prefix is used by absolute path, the same way Engram resolves it.
+// standard prefix is used by absolute path, the same way yiz-brain resolves it.
 func TestGGAStepUsesHomebrewOutsidePath(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Homebrew prefixes are POSIX paths; Windows never resolves Homebrew outside PATH")

@@ -23,7 +23,7 @@ func TestPublishAndRetireKeepUserModules(t *testing.T) {
 	dir := geminimodules.ModulesDir(home)
 	write(t, filepath.Join(dir, "99-mine.md"), "mine\n", 0o644)
 	write(t, filepath.Join(dir, "01-notes.md"), "notes\n", 0o644)
-	steps := map[string]string{"publish": stagingWith(personaAsset, "engram-protocol"), "publish with fewer sections": personaAsset, "retire": ""}
+	steps := map[string]string{"publish": stagingWith(personaAsset, "brain-protocol"), "publish with fewer sections": personaAsset, "retire": ""}
 	for _, step := range []string{"publish", "publish with fewer sections", "retire"} {
 		write(t, geminimodules.StagingPath(home), steps[step], 0o644)
 		publish := geminimodules.Publish

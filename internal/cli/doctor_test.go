@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/doctor"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
@@ -28,7 +28,7 @@ func TestCheckOneTool_MissingBinary(t *testing.T) {
 	defer func() { lookPathFn = orig }()
 	lookPathFn = func(string) (string, error) { return "", errors.New("not found") }
 
-	got := checkOneTool("engram", nil)
+	got := checkOneTool("yiz-brain", nil)
 
 	if got.Status != CheckStatusFail {
 		t.Errorf("expected fail, got %s", got.Status)
@@ -52,11 +52,11 @@ func TestCheckOneTool_ShadowedBinary(t *testing.T) {
 	dir1 := t.TempDir()
 	dir2 := t.TempDir()
 
-	// Create two copies of the "engram" binary in two dirs.
+	// Create two copies of the "yiz-brain" binary in two dirs.
 	// chmod 0o755 so the Unix PATH-executable filter (#709) treats them as
 	// real binaries; Windows ignores the mode bit, so the chmod is a no-op there.
 	for _, dir := range []string{dir1, dir2} {
-		p := filepath.Join(dir, "engram")
+		p := filepath.Join(dir, "yiz-brain")
 		f, err := os.Create(p)
 		if err != nil {
 			t.Fatal(err)
@@ -67,9 +67,9 @@ func TestCheckOneTool_ShadowedBinary(t *testing.T) {
 		}
 	}
 
-	lookPathFn = func(string) (string, error) { return filepath.Join(dir1, "engram"), nil }
+	lookPathFn = func(string) (string, error) { return filepath.Join(dir1, "yiz-brain"), nil }
 
-	got := checkOneTool("engram", []string{dir1, dir2})
+	got := checkOneTool("yiz-brain", []string{dir1, dir2})
 
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn, got %s", got.Status)
@@ -120,15 +120,15 @@ func TestCheckOneTool_OK(t *testing.T) {
 	executableExtsFn = func() []string { return []string{""} }
 
 	dir := t.TempDir()
-	f, err := os.Create(filepath.Join(dir, "engram"))
+	f, err := os.Create(filepath.Join(dir, "yiz-brain"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = f.Close()
 
-	lookPathFn = func(string) (string, error) { return filepath.Join(dir, "engram"), nil }
+	lookPathFn = func(string) (string, error) { return filepath.Join(dir, "yiz-brain"), nil }
 
-	got := checkOneTool("engram", []string{dir})
+	got := checkOneTool("yiz-brain", []string{dir})
 
 	if got.Status != CheckStatusPass {
 		t.Errorf("expected pass, got %s: %s", got.Status, got.Detail)
@@ -646,20 +646,20 @@ func TestCheckInstalledAssetVersion_SkewWarning(t *testing.T) {
 	}
 }
 
-// --- checkEngramReachable ---
+// --- checkBrainReachable ---
 
 // setStdioProbeForTest pins the stdio MCP probe outcome for one test.
 func setStdioProbeForTest(t *testing.T, err error) {
 	t.Helper()
-	orig := engramProbeStdioFn
-	engramProbeStdioFn = func(context.Context, time.Duration, string, ...string) error { return err }
-	t.Cleanup(func() { engramProbeStdioFn = orig })
+	orig := brainProbeStdioFn
+	brainProbeStdioFn = func(context.Context, time.Duration, string, ...string) error { return err }
+	t.Cleanup(func() { brainProbeStdioFn = orig })
 }
 
-func writeDoctorEngramConfig(t *testing.T, homeDir, command string, args []string) string {
+func writeDoctorBrainConfig(t *testing.T, homeDir, command string, args []string) string {
 	t.Helper()
 	path := filepath.Join(homeDir, ".claude.json")
-	content := fmt.Sprintf(`{"mcpServers":{"engram":{"command":%q,"args":[`, command)
+	content := fmt.Sprintf(`{"mcpServers":{"yiz-brain":{"command":%q,"args":[`, command)
 	for i, arg := range args {
 		if i > 0 {
 			content += ","
@@ -676,15 +676,15 @@ func writeDoctorEngramConfig(t *testing.T, homeDir, command string, args []strin
 func doctorStdioConfig(t *testing.T) (string, []string) {
 	t.Helper()
 	homeDir := t.TempDir()
-	writeDoctorEngramConfig(t, homeDir, "engram", []string{"mcp", "--tools=agent"})
+	writeDoctorBrainConfig(t, homeDir, "yiz-brain", []string{"mcp", "--tools=agent"})
 	return homeDir, []string{"claude-code"}
 }
 
-// TestCheckEngramReachable_ExplicitHTTP_OK is matrix cell (c) of #2078: the
-// user declared an HTTP deployment via ENGRAM_BASE_URL, so the check probes
+// TestCheckBrainReachable_ExplicitHTTP_OK is matrix cell (c) of #2078: the
+// user declared an HTTP deployment via YIZ_BRAIN_BASE_URL, so the check probes
 // exactly that URL. Uses a real listener, not a stubbed httpGetFn, to prove
 // the HTTP path by execution.
-func TestCheckEngramReachable_ExplicitHTTP_OK(t *testing.T) {
+func TestCheckBrainReachable_ExplicitHTTP_OK(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/health" {
 			w.WriteHeader(http.StatusNotFound)
@@ -693,9 +693,9 @@ func TestCheckEngramReachable_ExplicitHTTP_OK(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	t.Setenv(engramHealthEnvVar, server.URL)
+	t.Setenv(brainHealthEnvVar, server.URL)
 
-	got := checkEngramReachable(context.Background(), "", nil)
+	got := checkBrainReachable(context.Background(), "", nil)
 
 	if got.Status != CheckStatusPass {
 		t.Errorf("expected pass, got %s: %s", got.Status, got.Detail)
@@ -705,21 +705,21 @@ func TestCheckEngramReachable_ExplicitHTTP_OK(t *testing.T) {
 	}
 }
 
-func TestCheckEngramReachable_ExplicitHTTP_NonSuccessStatus(t *testing.T) {
+func TestCheckBrainReachable_ExplicitHTTP_NonSuccessStatus(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}))
 	defer server.Close()
-	t.Setenv(engramHealthEnvVar, server.URL)
+	t.Setenv(brainHealthEnvVar, server.URL)
 
-	got := checkEngramReachable(context.Background(), "", nil)
+	got := checkBrainReachable(context.Background(), "", nil)
 
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn for 503, got %s", got.Status)
 	}
 }
 
-func TestCheckEngramReachable_ExplicitHTTP_ConnectionRefused(t *testing.T) {
+func TestCheckBrainReachable_ExplicitHTTP_ConnectionRefused(t *testing.T) {
 	// Bind a real listener, capture its address, then close it so the port is
 	// known-dead.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -727,9 +727,9 @@ func TestCheckEngramReachable_ExplicitHTTP_ConnectionRefused(t *testing.T) {
 	}))
 	deadURL := server.URL
 	server.Close()
-	t.Setenv(engramHealthEnvVar, deadURL)
+	t.Setenv(brainHealthEnvVar, deadURL)
 
-	got := checkEngramReachable(context.Background(), "", nil)
+	got := checkBrainReachable(context.Background(), "", nil)
 
 	if got.Status != CheckStatusFail {
 		t.Errorf("expected fail, got %s", got.Status)
@@ -737,20 +737,20 @@ func TestCheckEngramReachable_ExplicitHTTP_ConnectionRefused(t *testing.T) {
 	if got.Remedy == nil {
 		t.Error("expected non-empty remedy")
 	}
-	if !strings.Contains(got.Detail, engramHealthEnvVar) {
-		t.Errorf("detail should attribute the URL to %s, got %q", engramHealthEnvVar, got.Detail)
+	if !strings.Contains(got.Detail, brainHealthEnvVar) {
+		t.Errorf("detail should attribute the URL to %s, got %q", brainHealthEnvVar, got.Detail)
 	}
 }
 
-// TestCheckEngramReachable_StdioFailure verifies that a stdio transport that
+// TestCheckBrainReachable_StdioFailure verifies that a stdio transport that
 // cannot complete the initialize handshake is a genuine failure with an
 // actionable remedy.
-func TestCheckEngramReachable_StdioFailure(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
-	setStdioProbeForTest(t, errors.New("engram mcp exited without answering initialize"))
+func TestCheckBrainReachable_StdioFailure(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, "")
+	setStdioProbeForTest(t, errors.New("yiz-brain mcp exited without answering initialize"))
 	homeDir, installedAgents := doctorStdioConfig(t)
 
-	got := checkEngramReachable(context.Background(), homeDir, installedAgents)
+	got := checkBrainReachable(context.Background(), homeDir, installedAgents)
 
 	if got.Status != CheckStatusFail {
 		t.Errorf("expected fail, got %s: %s", got.Status, got.Detail)
@@ -760,15 +760,15 @@ func TestCheckEngramReachable_StdioFailure(t *testing.T) {
 	}
 }
 
-// TestCheckEngramReachable_BinaryAbsent_Warns verifies that the doctor's
-// ErrNotInstalled mapping remains a warning because tool:engram owns the
+// TestCheckBrainReachable_BinaryAbsent_Warns verifies that the doctor's
+// ErrNotInstalled mapping remains a warning because tool:yiz-brain owns the
 // binary-presence check.
-func TestCheckEngramReachable_BinaryAbsent_Warns(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
-	setStdioProbeForTest(t, engram.ErrNotInstalled)
+func TestCheckBrainReachable_BinaryAbsent_Warns(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, "")
+	setStdioProbeForTest(t, brain.ErrNotInstalled)
 	homeDir, installedAgents := doctorStdioConfig(t)
 
-	got := checkEngramReachable(context.Background(), homeDir, installedAgents)
+	got := checkBrainReachable(context.Background(), homeDir, installedAgents)
 
 	if got.Status != CheckStatusWarn {
 		t.Errorf("expected warn, got %s: %s", got.Status, got.Detail)
@@ -778,34 +778,34 @@ func TestCheckEngramReachable_BinaryAbsent_Warns(t *testing.T) {
 	}
 }
 
-// TestCheckEngramReachable_MissingRelativeWindowsExecutableWarns proves the
+// TestCheckBrainReachable_MissingRelativeWindowsExecutableWarns proves the
 // persisted Windows executable spelling remains advisory when ProbeStdio maps
 // its missing-path error to ErrNotInstalled.
-func TestCheckEngramReachable_MissingRelativeWindowsExecutableWarns(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
-	setStdioProbeForTest(t, engram.ErrNotInstalled)
+func TestCheckBrainReachable_MissingRelativeWindowsExecutableWarns(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, "")
+	setStdioProbeForTest(t, brain.ErrNotInstalled)
 	homeDir := t.TempDir()
-	configPath := writeDoctorEngramConfig(t, homeDir, "engram.exe", []string{"mcp", "--tools=agent"})
+	configPath := writeDoctorBrainConfig(t, homeDir, "yiz-brain.exe", []string{"mcp", "--tools=agent"})
 
-	got := checkEngramReachable(context.Background(), homeDir, []string{"claude-code"})
+	got := checkBrainReachable(context.Background(), homeDir, []string{"claude-code"})
 
 	if got.Status != CheckStatusWarn {
-		t.Fatalf("engram:reachable status = %q, detail = %q; want not-probed warning for missing relative engram.exe", got.Status, got.Detail)
+		t.Fatalf("yiz-brain:reachable status = %q, detail = %q; want not-probed warning for missing relative yiz-brain.exe", got.Status, got.Detail)
 	}
 	if !strings.Contains(got.Detail, "not probed") || !strings.Contains(got.Detail, configPath) {
-		t.Fatalf("engram:reachable detail = %q, want documented not-probed warning for %q", got.Detail, configPath)
+		t.Fatalf("yiz-brain:reachable detail = %q, want documented not-probed warning for %q", got.Detail, configPath)
 	}
 }
 
-// TestCheckEngramReachable_StdioDefault_NoHTTPListener is matrix cell (a) of
-// #2078: a default install. yiz-ai only ever configures Engram as a stdio
-// MCP server (engram mcp --tools=agent, written by
-// internal/components/engram/inject.go); it never configures an HTTP
+// TestCheckBrainReachable_StdioDefault_NoHTTPListener is matrix cell (a) of
+// #2078: a default install. yiz-ai only ever configures yiz-brain as a stdio
+// MCP server (yiz-brain mcp --tools=agent, written by
+// internal/components/brain/inject.go); it never configures an HTTP
 // transport. With the stdio transport healthy and no HTTP listener anywhere,
 // the reachability check must pass instead of guessing an HTTP address and
 // reporting a false unhealthy.
-func TestCheckEngramReachable_StdioDefault_NoHTTPListener(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
+func TestCheckBrainReachable_StdioDefault_NoHTTPListener(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, "")
 	setStdioProbeForTest(t, nil)
 	homeDir, installedAgents := doctorStdioConfig(t)
 
@@ -817,37 +817,37 @@ func TestCheckEngramReachable_StdioDefault_NoHTTPListener(t *testing.T) {
 		return 0, fmt.Errorf("Get %q: dial tcp: connect: connection refused", url)
 	}
 
-	got := checkEngramReachable(context.Background(), homeDir, installedAgents)
+	got := checkBrainReachable(context.Background(), homeDir, installedAgents)
 
 	if got.Status != CheckStatusPass {
-		t.Fatalf("engram:reachable status = %q, detail = %q; want pass: stdio MCP is configured and healthy, no HTTP listener exists", got.Status, got.Detail)
+		t.Fatalf("yiz-brain:reachable status = %q, detail = %q; want pass: stdio MCP is configured and healthy, no HTTP listener exists", got.Status, got.Detail)
 	}
 	if httpCalls != 0 {
-		t.Fatalf("check attempted %d HTTP request(s) without ENGRAM_BASE_URL set; want 0 (no guessed URL)", httpCalls)
+		t.Fatalf("check attempted %d HTTP request(s) without YIZ_BRAIN_BASE_URL set; want 0 (no guessed URL)", httpCalls)
 	}
 }
 
-func TestCheckEngramReachable_StdioUsesPersistedConfiguration(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
+func TestCheckBrainReachable_StdioUsesPersistedConfiguration(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, "")
 	homeDir := t.TempDir()
-	configPath := writeDoctorEngramConfig(t, homeDir, "/configured/engram", []string{"mcp", "--tools=custom"})
+	configPath := writeDoctorBrainConfig(t, homeDir, "/configured/yiz-brain", []string{"mcp", "--tools=custom"})
 
 	var gotCommand string
 	var gotArgs []string
-	orig := engramProbeStdioFn
-	engramProbeStdioFn = func(_ context.Context, _ time.Duration, command string, args ...string) error {
+	orig := brainProbeStdioFn
+	brainProbeStdioFn = func(_ context.Context, _ time.Duration, command string, args ...string) error {
 		gotCommand = command
 		gotArgs = args
 		return nil
 	}
-	t.Cleanup(func() { engramProbeStdioFn = orig })
+	t.Cleanup(func() { brainProbeStdioFn = orig })
 
-	got := checkEngramReachable(context.Background(), homeDir, []string{"claude-code"})
+	got := checkBrainReachable(context.Background(), homeDir, []string{"claude-code"})
 
 	if got.Status != CheckStatusPass {
 		t.Fatalf("expected pass, got %s: %s", got.Status, got.Detail)
 	}
-	if gotCommand != "/configured/engram" || strings.Join(gotArgs, "\x00") != "mcp\x00--tools=custom" {
+	if gotCommand != "/configured/yiz-brain" || strings.Join(gotArgs, "\x00") != "mcp\x00--tools=custom" {
 		t.Fatalf("probe = %q %v, want persisted command and args", gotCommand, gotArgs)
 	}
 	if !strings.Contains(got.Detail, configPath) {
@@ -855,8 +855,8 @@ func TestCheckEngramReachable_StdioUsesPersistedConfiguration(t *testing.T) {
 	}
 }
 
-func TestCheckEngramReachable_WhitespaceBaseURLUsesStdio(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, " \t\n ")
+func TestCheckBrainReachable_WhitespaceBaseURLUsesStdio(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, " \t\n ")
 	setStdioProbeForTest(t, nil)
 	homeDir, installedAgents := doctorStdioConfig(t)
 
@@ -868,16 +868,16 @@ func TestCheckEngramReachable_WhitespaceBaseURLUsesStdio(t *testing.T) {
 		return 0, errors.New("HTTP must not be selected for whitespace")
 	}
 
-	got := checkEngramReachable(context.Background(), homeDir, installedAgents)
+	got := checkBrainReachable(context.Background(), homeDir, installedAgents)
 	if got.Status != CheckStatusPass {
-		t.Fatalf("expected stdio pass for whitespace-only %s, got %s: %s", engramHealthEnvVar, got.Status, got.Detail)
+		t.Fatalf("expected stdio pass for whitespace-only %s, got %s: %s", brainHealthEnvVar, got.Status, got.Detail)
 	}
 	if httpCalls != 0 {
-		t.Fatalf("HTTP calls = %d, want 0 for whitespace-only %s", httpCalls, engramHealthEnvVar)
+		t.Fatalf("HTTP calls = %d, want 0 for whitespace-only %s", httpCalls, brainHealthEnvVar)
 	}
 }
 
-func TestCheckEngramReachable_ExplicitHTTPSurroundingWhitespace(t *testing.T) {
+func TestCheckBrainReachable_ExplicitHTTPSurroundingWhitespace(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/health" {
 			w.WriteHeader(http.StatusNotFound)
@@ -886,9 +886,9 @@ func TestCheckEngramReachable_ExplicitHTTPSurroundingWhitespace(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
-	t.Setenv(engramHealthEnvVar, " \t"+server.URL+"\n")
+	t.Setenv(brainHealthEnvVar, " \t"+server.URL+"\n")
 
-	got := checkEngramReachable(context.Background(), "", nil)
+	got := checkBrainReachable(context.Background(), "", nil)
 	if got.Status != CheckStatusPass {
 		t.Fatalf("expected pass for surrounding whitespace, got %s: %s", got.Status, got.Detail)
 	}
@@ -984,14 +984,14 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(stateDir, "state.json"), []byte(payload), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	configPath := writeDoctorEngramConfig(t, homeDir, "engram", []string{"mcp", "--tools=agent"})
+	configPath := writeDoctorBrainConfig(t, homeDir, "yiz-brain", []string{"mcp", "--tools=agent"})
 
 	lookPathFn = func(name string) (string, error) {
 		return "/usr/local/bin/" + name, nil
 	}
 	availableBytesFn = func(string) (int64, error) { return 1024 * 1024 * 1024, nil } // 1 GB
 	httpGetFn = func(string, time.Duration) (int, error) { return 200, nil }
-	t.Setenv(engramHealthEnvVar, "")
+	t.Setenv(brainHealthEnvVar, "")
 	setStdioProbeForTest(t, nil)
 	pathSnapshots := 0
 	pathDirsFn = func() []string { pathSnapshots++; return []string{"/usr/local/bin"} }
@@ -1014,11 +1014,11 @@ func TestRunDoctor_IntegrationAllMocked(t *testing.T) {
 
   [ok]  tool:yiz-ai                    yiz-ai found at /usr/local/bin/yiz-ai; invoked executable: /usr/local/bin/yiz-ai (version dev)
   [ok]  tool:gga                       gga found at /usr/local/bin/gga
-  [ok]  tool:engram                    engram found at /usr/local/bin/engram
+  [ok]  tool:yiz-brain                 yiz-brain found at /usr/local/bin/yiz-brain
   [ok]  tool:claude                    claude found at /usr/local/bin/claude
   [ok]  state:json                     state file OK — 1 agent(s) installed: claude-code
   [ok]  installed:asset_version        no installed binary version recorded in state file — check skipped
-  [ok]  engram:reachable               engram MCP (stdio) answered the initialize handshake for persisted configuration: %s
+  [ok]  yiz-brain:reachable            yiz-brain MCP (stdio) answered the initialize handshake for persisted configuration: %s
   [ok]  disk:space                     1024 MB free on %s filesystem
 
 Summary: 8 passed, 0 failed, 0 warnings
@@ -1067,7 +1067,7 @@ func TestRunDoctor_DanglingConfigSymlinkIsReadOnly(t *testing.T) {
 	pathDirsFn = func() []string { return []string{"/usr/local/bin"} }
 	osUserHomeDirDoctor = func() (string, error) { return homeDir, nil }
 	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/yiz-ai", nil }
-	t.Setenv(engramHealthEnvVar, "https://engram.example.test")
+	t.Setenv(brainHealthEnvVar, "https://yiz-brain.example.test")
 
 	var output bytes.Buffer
 	if err := RunDoctor(context.Background(), &output); err != nil {
@@ -1449,7 +1449,7 @@ func TestRunDoctorAddsOpenCodeProfileCheckOnlyWhenBackgroundIsOn(t *testing.T) {
 	lookPathFn = func(name string) (string, error) { return "/usr/local/bin/" + name, nil }
 	availableBytesFn = func(string) (int64, error) { return 1024 * 1024 * 1024, nil }
 	httpGetFn = func(string, time.Duration) (int, error) { return 200, nil }
-	t.Setenv(engramHealthEnvVar, "")
+	t.Setenv(brainHealthEnvVar, "")
 	setStdioProbeForTest(t, nil)
 	pathDirsFn = func() []string { return []string{"/usr/local/bin"} }
 	osExecutableDoctor = func() (string, error) { return "/usr/local/bin/yiz-ai", nil }
@@ -1545,19 +1545,19 @@ func TestCheckToolBinaries_AgentNotInState_NotReported(t *testing.T) {
 	}
 
 	// Core tools must still be required.
-	var sawYizAI, sawEngram, sawGemini bool
+	var sawYizAI, sawBrain, sawGemini bool
 	for _, r := range results {
 		switch r.Name {
 		case "tool:yiz-ai":
 			sawYizAI = true
-		case "tool:engram":
-			sawEngram = true
+		case "tool:yiz-brain":
+			sawBrain = true
 		case "tool:gemini":
 			sawGemini = true
 		}
 	}
-	if !sawYizAI || !sawEngram || !sawGemini {
-		t.Errorf("expected core+gemini checks present; got sawYizAI=%v sawEngram=%v sawGemini=%v", sawYizAI, sawEngram, sawGemini)
+	if !sawYizAI || !sawBrain || !sawGemini {
+		t.Errorf("expected core+gemini checks present; got sawYizAI=%v sawBrain=%v sawGemini=%v", sawYizAI, sawBrain, sawGemini)
 	}
 }
 
@@ -1578,7 +1578,7 @@ func TestCheckToolBinaries_StateMissing_ChecksCoreOnly(t *testing.T) {
 	for _, r := range results {
 		required[string(r.Name)] = struct{}{}
 	}
-	for _, core := range []string{"tool:yiz-ai", "tool:gga", "tool:engram"} {
+	for _, core := range []string{"tool:yiz-ai", "tool:gga", "tool:yiz-brain"} {
 		if _, ok := required[core]; !ok {
 			t.Errorf("expected %s in core-only output, got %+v", core, required)
 		}
@@ -1709,7 +1709,7 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(settings, []byte(`{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}`), 0o600); err != nil {
+	if err := os.WriteFile(settings, []byte(`{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp","--tools=agent"]}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	payload := `{"installed_agents":["gemini-cli"]}`
@@ -1729,7 +1729,7 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 	httpGetFn = func(string, time.Duration) (int, error) { return 200, nil }
 	pathDirsFn = func() []string { return []string{"/usr/local/bin"} }
 	osUserHomeDirDoctor = func() (string, error) { return homeDir, nil }
-	t.Setenv(engramHealthEnvVar, "")
+	t.Setenv(brainHealthEnvVar, "")
 	setStdioProbeForTest(t, nil)
 
 	var buf bytes.Buffer
@@ -1761,18 +1761,18 @@ func TestRenderDoctorReportDoesNotRenderRemedyMetadata(t *testing.T) {
 	}
 }
 
-// TestCheckEngramReachable_PiWithUnconfiguredMCPAgentWarns keeps the sync
-// warning when another installed agent still expects Engram MCP.
-func TestCheckEngramReachable_PiWithUnconfiguredMCPAgentWarns(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
+// TestCheckBrainReachable_PiWithUnconfiguredMCPAgentWarns keeps the sync
+// warning when another installed agent still expects yiz-brain MCP.
+func TestCheckBrainReachable_PiWithUnconfiguredMCPAgentWarns(t *testing.T) {
+	t.Setenv(brainHealthEnvVar, "")
 	setStdioProbeForTest(t, nil)
 
-	got := checkEngramReachable(context.Background(), t.TempDir(), []string{"pi", "claude-code"})
+	got := checkBrainReachable(context.Background(), t.TempDir(), []string{"pi", "claude-code"})
 
 	if got.Status != CheckStatusWarn {
-		t.Fatalf("engram:reachable status = %q, detail = %q; want warn when a non-Pi agent lacks Engram MCP", got.Status, got.Detail)
+		t.Fatalf("yiz-brain:reachable status = %q, detail = %q; want warn when a non-Pi agent lacks yiz-brain MCP", got.Status, got.Detail)
 	}
 	if got.Remedy == nil {
-		t.Fatal("expected sync remedy when a non-Pi agent lacks Engram MCP")
+		t.Fatal("expected sync remedy when a non-Pi agent lacks yiz-brain MCP")
 	}
 }

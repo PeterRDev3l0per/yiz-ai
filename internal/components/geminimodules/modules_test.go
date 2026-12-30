@@ -54,7 +54,7 @@ func importBlock(names ...string) string {
 }
 
 func TestRenderPartitionsStagingIntoOrderedSectionModules(t *testing.T) {
-	staging := stagingWith(personaAsset, "engram-protocol", "agent-routing")
+	staging := stagingWith(personaAsset, "brain-protocol", "agent-routing")
 
 	modules := geminimodules.Render(staging)
 
@@ -64,7 +64,7 @@ func TestRenderPartitionsStagingIntoOrderedSectionModules(t *testing.T) {
 		names = append(names, module.Name)
 		joined += module.Content
 	}
-	if got, want := strings.Join(names, ","), "01-persona.md,02-engram-protocol.md,03-agent-routing.md"; got != want {
+	if got, want := strings.Join(names, ","), "01-persona.md,02-brain-protocol.md,03-agent-routing.md"; got != want {
 		t.Fatalf("module names = %s, want %s", got, want)
 	}
 	if joined != staging {
@@ -73,16 +73,16 @@ func TestRenderPartitionsStagingIntoOrderedSectionModules(t *testing.T) {
 	if strings.Contains(modules[0].Content, "<!-- yiz-ai:") || !strings.HasPrefix(modules[0].Content, personaAsset[:40]) {
 		t.Fatalf("persona module = %q, want only the persona body", modules[0].Content)
 	}
-	if !strings.HasPrefix(modules[1].Content, "<!-- yiz-ai:engram-protocol -->\n") || strings.Contains(modules[1].Content, "agent-routing") {
-		t.Fatalf("engram module = %q, want exactly its marker section", modules[1].Content)
+	if !strings.HasPrefix(modules[1].Content, "<!-- yiz-ai:brain-protocol -->\n") || strings.Contains(modules[1].Content, "agent-routing") {
+		t.Fatalf("yiz-brain module = %q, want exactly its marker section", modules[1].Content)
 	}
 }
 
 func TestRenderWithoutPersonaStartsAtTheFirstSection(t *testing.T) {
-	staging := "\n" + stagingWith("", "engram-protocol")
+	staging := "\n" + stagingWith("", "brain-protocol")
 	modules := geminimodules.Render(staging)
-	if len(modules) != 1 || modules[0].Name != "01-engram-protocol.md" || modules[0].Content != staging {
-		t.Fatalf("Render() = %+v, want one engram module holding the whole staging", modules)
+	if len(modules) != 1 || modules[0].Name != "01-brain-protocol.md" || modules[0].Content != staging {
+		t.Fatalf("Render() = %+v, want one yiz-brain module holding the whole staging", modules)
 	}
 	if got := geminimodules.Render(" \n"); len(got) != 0 {
 		t.Fatalf("Render(blank) = %+v, want no modules", got)
@@ -91,7 +91,7 @@ func TestRenderWithoutPersonaStartsAtTheFirstSection(t *testing.T) {
 
 func TestPublishWritesModulesAndAnImportOnlyManagedBlock(t *testing.T) {
 	home := t.TempDir()
-	staging := stagingWith(personaAsset, "engram-protocol")
+	staging := stagingWith(personaAsset, "brain-protocol")
 	write(t, geminimodules.StagingPath(home), staging, 0o644)
 	write(t, geminimodules.RootPath(home), userContent, 0o600)
 
@@ -102,7 +102,7 @@ func TestPublishWritesModulesAndAnImportOnlyManagedBlock(t *testing.T) {
 	if !result.Changed {
 		t.Fatal("Publish() changed = false, want true")
 	}
-	want := rootWith(importBlock("01-persona.md", "02-engram-protocol.md"), userContent)
+	want := rootWith(importBlock("01-persona.md", "02-brain-protocol.md"), userContent)
 	if got := read(t, geminimodules.RootPath(home)); got != want {
 		t.Fatalf("GEMINI.md =\n%s\nwant\n%s", got, want)
 	}
@@ -130,12 +130,12 @@ func TestPublishWritesModulesAndAnImportOnlyManagedBlock(t *testing.T) {
 func TestPublishRemovesOnlyStaleOwnedModules(t *testing.T) {
 	home := t.TempDir()
 	dir := geminimodules.ModulesDir(home)
-	write(t, geminimodules.StagingPath(home), stagingWith("", "engram-protocol", "retired"), 0o644)
+	write(t, geminimodules.StagingPath(home), stagingWith("", "brain-protocol", "retired"), 0o644)
 	if _, err := geminimodules.Publish(home); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(dir, "notes.md"), "mine", 0o644)
-	write(t, geminimodules.StagingPath(home), stagingWith("", "engram-protocol"), 0o644)
+	write(t, geminimodules.StagingPath(home), stagingWith("", "brain-protocol"), 0o644)
 
 	if _, err := geminimodules.Publish(home); err != nil {
 		t.Fatalf("Publish() error = %v", err)
@@ -151,7 +151,7 @@ func TestPublishRemovesOnlyStaleOwnedModules(t *testing.T) {
 func TestRetireRemovesImportBlockModulesAndStaging(t *testing.T) {
 	for _, user := range []string{userContent, ""} {
 		home := t.TempDir()
-		write(t, geminimodules.StagingPath(home), stagingWith(personaAsset, "engram-protocol"), 0o644)
+		write(t, geminimodules.StagingPath(home), stagingWith(personaAsset, "brain-protocol"), 0o644)
 		write(t, geminimodules.RootPath(home), user, 0o644)
 		write(t, filepath.Join(home, ".gemini", "settings.json"), "{}", 0o644)
 		if _, err := geminimodules.Publish(home); err != nil {

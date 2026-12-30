@@ -95,7 +95,7 @@ The orchestrator resolves skills from the registry ONCE (at session start or fir
 Orchestrator skill resolution (do once per session):
 
 1. `mem_search(query: "skill-registry", project: "{project}")` → `mem_get_observation(id)` for full registry content
-2. Fallback: read `.atl/skill-registry.md` if engram not available
+2. Fallback: read `.atl/skill-registry.md` if yiz-brain not available
 3. Cache the skill index: skill name, trigger/description, scope, and exact path
 4. If no registry exists, warn user and proceed without project-specific standards
 
@@ -122,9 +122,9 @@ Sub-agents get a fresh context with NO memory. The orchestrator controls context
 
 #### ODD Tasks (general delegation)
 
-- Read context: orchestrator searches engram (`mem_search`) for relevant prior context and passes it in the sub-agent prompt. Sub-agent does NOT search engram itself.
-- Write context: sub-agent MUST save significant discoveries, decisions, or bug fixes to engram via `mem_save` before returning. Sub-agent has full detail — save before returning, not after.
-- Always add to sub-agent prompt: `"If you make important discoveries, decisions, or fix bugs, save them to engram via mem_save with project: '{project}'."`
+- Read context: orchestrator searches yiz-brain (`mem_search`) for relevant prior context and passes it in the sub-agent prompt. Sub-agent does NOT search yiz-brain itself.
+- Write context: sub-agent MUST save significant discoveries, decisions, or bug fixes to yiz-brain via `mem_save` before returning. Sub-agent has full detail — save before returning, not after.
+- Always add to sub-agent prompt: `"If you make important discoveries, decisions, or fix bugs, save them to yiz-brain via mem_save with project: '{project}'."`
 - Skills: orchestrator resolves matching paths from the registry and injects them as `## Skills to load before work` in the sub-agent prompt. Sub-agents read those exact `SKILL.md` files before work.
 
 #### ODD Implementation Context
@@ -133,4 +133,4 @@ Pass the authorized edit surfaces, acceptance criteria, the applicable test-firs
 
 ### State and Conventions
 
-Convention files under `~/.gemini/skills/_shared/` (global) or `.agent/skills/_shared/` (workspace): `engram-convention.md`, `persistence-contract.md`.
+Convention files under `~/.gemini/skills/_shared/` (global) or `.agent/skills/_shared/` (workspace): `brain-convention.md`, `persistence-contract.md`.

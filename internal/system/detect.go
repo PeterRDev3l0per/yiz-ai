@@ -98,11 +98,11 @@ func Detect(ctx context.Context) (DetectionResult, error) {
 
 	result := detectFromInputs(runtime.GOOS, runtime.GOARCH, os.Getenv("SHELL"), osReleaseContent, tools, configs)
 	// On Windows, npm global prefix is user-writable by default (no sudo needed).
-	// A caller that supplies Engram skips the npm prefix probe: NpmWritable
+	// A caller that supplies yiz-brain skips the npm prefix probe: NpmWritable
 	// only shapes install advice for npm-based agents that is never executed.
 	if runtime.GOOS == "windows" {
 		result.System.Profile.NpmWritable = true
-	} else if !callerSuppliesEngram() {
+	} else if !callerSuppliesBrain() {
 		result.System.Profile.NpmWritable = detectNpmWritable(homeDir)
 	}
 	result.Dependencies = DetectDependencies(ctx, result.System.Profile)

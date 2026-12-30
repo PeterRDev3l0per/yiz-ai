@@ -15,7 +15,7 @@ func TestRenderUninstallResultIncludesManualCleanup(t *testing.T) {
 		ManualActions: []string{
 			"Remove manually if no longer needed: /tmp/skills (directory still contains non-managed files)",
 		},
-	}, nil, "", model.EngramUninstallScopeGlobal, false, nil, nil)
+	}, nil, "", model.BrainUninstallScopeGlobal, false, nil, nil)
 
 	if !strings.Contains(out, "Te toca quitar a mano") {
 		t.Fatalf("RenderUninstallResult() should include manual cleanup heading; got:\n%s", out)
@@ -42,12 +42,12 @@ func TestRenderUninstallResultFailureShowsManualActions(t *testing.T) {
 	}
 }
 
-func TestRenderUninstallConfirmIncludesEngramProjectScopeDetails(t *testing.T) {
+func TestRenderUninstallConfirmIncludesBrainProjectScopeDetails(t *testing.T) {
 	out := RenderUninstallConfirm(
 		model.UninstallModePartial,
 		[]model.AgentID{model.AgentOpenCode},
-		[]model.ComponentID{model.ComponentEngram},
-		model.EngramUninstallScopeProject,
+		[]model.ComponentID{model.ComponentBrain},
+		model.BrainUninstallScopeProject,
 		true,
 		0,
 		false,
@@ -55,22 +55,22 @@ func TestRenderUninstallConfirmIncludesEngramProjectScopeDetails(t *testing.T) {
 	)
 
 	if !strings.Contains(out, "Memoria:") {
-		t.Fatalf("RenderUninstallConfirm() should include Engram cleanup scope heading; got:\n%s", out)
+		t.Fatalf("RenderUninstallConfirm() should include yiz-brain cleanup scope heading; got:\n%s", out)
 	}
 	if !strings.Contains(out, "Solo este proyecto") {
 		t.Fatalf("RenderUninstallConfirm() should include project-only scope label; got:\n%s", out)
 	}
-	if !strings.Contains(out, ".engram/") {
-		t.Fatalf("RenderUninstallConfirm() should mention .engram project data removal; got:\n%s", out)
+	if !strings.Contains(out, ".yiz-brain/") {
+		t.Fatalf("RenderUninstallConfirm() should mention .yiz-brain project data removal; got:\n%s", out)
 	}
 }
 
-func TestRenderUninstallResultIncludesEngramScopeSummary(t *testing.T) {
+func TestRenderUninstallResultIncludesBrainScopeSummary(t *testing.T) {
 	out := RenderUninstallResult(componentuninstall.Result{
-		RemovedDirectories: []string{"/tmp/workspace/.engram"},
-	}, nil, model.UninstallModePartial, model.EngramUninstallScopeProject, true, nil, nil)
+		RemovedDirectories: []string{"/tmp/workspace/.yiz-brain"},
+	}, nil, model.UninstallModePartial, model.BrainUninstallScopeProject, true, nil, nil)
 
-	if !strings.Contains(out, "Memoria: se borró .engram/ de este proyecto") {
-		t.Fatalf("RenderUninstallResult() should include Engram project scope summary; got:\n%s", out)
+	if !strings.Contains(out, "Memoria: se borró .yiz-brain/ de este proyecto") {
+		t.Fatalf("RenderUninstallResult() should include yiz-brain project scope summary; got:\n%s", out)
 	}
 }

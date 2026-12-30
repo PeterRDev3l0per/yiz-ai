@@ -20,7 +20,7 @@ func TestRunArgsRejectsInvalidIsolationVariablesBeforeDetection(t *testing.T) {
 	}{
 		{"relative YIZ_AI_HOME", state.HomeEnv, "relative/state"},
 
-		{"missing YIZ_AI_ENGRAM_BIN", system.EngramBinEnv, filepath.Join(t.TempDir(), "engram")},
+		{"missing YIZ_AI_BRAIN_BIN", system.BrainBinEnv, filepath.Join(t.TempDir(), "yiz-brain")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			setupMockHome(t, t.TempDir())

@@ -35,8 +35,8 @@ func (g Graph) DependenciesOf(component model.ComponentID) []model.ComponentID {
 
 func MVPGraph() Graph {
 	return NewGraph(map[model.ComponentID][]model.ComponentID{
-		model.ComponentEngram: nil,
-		model.ComponentSDD:    {model.ComponentEngram},
+		model.ComponentBrain: nil,
+		model.ComponentSDD:   {model.ComponentBrain},
 		// Skills has no hard dependency on SDD: standalone skill files (e.g.
 		// go-testing, judgment-day) install fine without it. The SDD-authored
 		// skills (sdd-*) are written by the SDD component itself — see
@@ -58,13 +58,13 @@ func MVPGraph() Graph {
 // dependencies — selecting one does not force-install the other.
 //
 // This exists because StrategyFileReplace agents (OpenCode, Cursor, Gemini,
-// Codex) have Persona write the base file and SDD/Engram append to it. If
+// Codex) have Persona write the base file and SDD/yiz-brain append to it. If
 // SDD ran before Persona, Persona would overwrite the SDD sections.
 //
 // INVARIANT: the `first` element in every pair must have nil deps in MVPGraph.
 // See applySoftOrdering() safety contract in order.go.
 var softOrderingPairs = [][2]model.ComponentID{
-	{model.ComponentPersona, model.ComponentEngram},
+	{model.ComponentPersona, model.ComponentBrain},
 	{model.ComponentPersona, model.ComponentSDD},
 }
 

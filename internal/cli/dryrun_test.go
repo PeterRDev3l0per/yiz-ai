@@ -13,7 +13,7 @@ func TestRenderDryRunIncludesPlatformDecision(t *testing.T) {
 		Selection: model.Selection{Persona: model.PersonaGentleman, Preset: model.PresetFullGentleman},
 		Resolved: planner.ResolvedPlan{
 			Agents:            []model.AgentID{model.AgentClaudeCode},
-			OrderedComponents: []model.ComponentID{model.ComponentEngram},
+			OrderedComponents: []model.ComponentID{model.ComponentBrain},
 		},
 		Review: planner.ReviewPayload{
 			PlatformDecision: planner.PlatformDecision{

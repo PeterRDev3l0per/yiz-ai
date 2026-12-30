@@ -4,15 +4,15 @@ import (
 	"os"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
-	"github.com/PeterRDev3l0per/yiz-ai/internal/components/engram"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/brain"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/state"
 )
 
 // validateIsolationEnv rejects an invalid YIZ_AI_HOME or
-// YIZ_AI_ENGRAM_BIN before detection or any write, then
+// YIZ_AI_BRAIN_BIN before detection or any write, then
 // applies YIZ_AI_HOME to backup checks.
 func validateIsolationEnv() error {
-	for _, validate := range []func() error{state.ValidateHomeEnv, engram.ValidateCallerBinary} {
+	for _, validate := range []func() error{state.ValidateHomeEnv, brain.ValidateCallerBinary} {
 		if err := validate(); err != nil {
 			return err
 		}

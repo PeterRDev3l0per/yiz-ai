@@ -40,7 +40,7 @@ func TestPathsHonorCodexHomeOverride(t *testing.T) {
 		{"SystemPromptDir", a.SystemPromptDir(home), wantRoot},
 		{"SystemPromptFile", a.SystemPromptFile(home), filepath.Join(wantRoot, "AGENTS.md")},
 		{"SkillsDir", a.SkillsDir(home), filepath.Join(wantRoot, "skills")},
-		{"MCPConfigPath", a.MCPConfigPath(home, "engram"), filepath.Join(wantRoot, "config.toml")},
+		{"MCPConfigPath", a.MCPConfigPath(home, "yiz-brain"), filepath.Join(wantRoot, "config.toml")},
 	}
 	for _, tc := range cases {
 		if tc.got != tc.want {
@@ -96,7 +96,7 @@ func TestPathsPreserveIsolatedHomeUnderOverride(t *testing.T) {
 	if got, want := a.SkillsDir(isolated), filepath.Join(isolated, ".codex", "skills"); got != want {
 		t.Errorf("SkillsDir(isolated home): got %q, want %q", got, want)
 	}
-	if got, want := a.MCPConfigPath(isolated, "engram"), filepath.Join(isolated, ".codex", "config.toml"); got != want {
+	if got, want := a.MCPConfigPath(isolated, "yiz-brain"), filepath.Join(isolated, ".codex", "config.toml"); got != want {
 		t.Errorf("MCPConfigPath(isolated home): got %q, want %q", got, want)
 	}
 }

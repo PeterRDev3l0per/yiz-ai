@@ -95,7 +95,7 @@ func TestCodeGraphFailureDoesNotLeaveEarlierOpenCodePluginRegistration(t *testin
 		return communitytool.Result{Tool: model.CommunityToolCodeGraph}, errors.New("CodeGraph reconciliation failed")
 	}
 
-	runtime, err := newInstallRuntime(home, ScopeGlobal, ChannelStable, model.Selection{
+	runtime, err := newInstallRuntime(home, ScopeGlobal, model.Selection{
 		Agents:         []model.AgentID{model.AgentOpenCode},
 		Components:     []model.ComponentID{model.ComponentOpenCodeGentleLogo},
 		CommunityTools: []model.CommunityToolID{model.CommunityToolCodeGraph},
@@ -143,7 +143,7 @@ func TestInstallRollbackRestoresSelectedOpenCodePluginPathsAfterPluginRegistrati
 				return communitytool.Result{Tool: model.CommunityToolCodeGraph}, nil
 			}
 
-			runtime, err := newInstallRuntime(home, ScopeGlobal, ChannelStable, model.Selection{
+			runtime, err := newInstallRuntime(home, ScopeGlobal, model.Selection{
 				Agents:         []model.AgentID{model.AgentOpenCode},
 				Components:     []model.ComponentID{model.ComponentOpenCodeGentleLogo},
 				CommunityTools: []model.CommunityToolID{model.CommunityToolCodeGraph},
@@ -230,7 +230,7 @@ func TestSuccessfulCodeGraphReconciliationStillRegistersOpenCodePlugin(t *testin
 		return communitytool.Result{Tool: model.CommunityToolCodeGraph}, nil
 	}
 
-	runtime, err := newInstallRuntime(home, ScopeGlobal, ChannelStable, model.Selection{
+	runtime, err := newInstallRuntime(home, ScopeGlobal, model.Selection{
 		Agents:         []model.AgentID{model.AgentOpenCode},
 		Components:     []model.ComponentID{model.ComponentOpenCodeGentleLogo},
 		CommunityTools: []model.CommunityToolID{model.CommunityToolCodeGraph},

@@ -290,7 +290,7 @@ func TestRunArgsInstallHelpPrintsInstallSpecificHelp(t *testing.T) {
 	}
 
 	out := buf.String()
-	for _, want := range []string{"--channel", "beta", "nightly", "YIZ_AI_CHANNEL"} {
+	for _, want := range []string{"--component", "--scope", "YIZ_AI_BRAIN_BIN"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("install help missing %q; output:\n%s", want, out)
 		}
@@ -1972,7 +1972,7 @@ func TestPersistAssignmentsNeverRecordsTheSelectedCodexServiceTier(t *testing.T)
 		t.Fatal(err)
 	}
 	if persisted, err := state.Read(home); err != nil || persisted.CodexServiceTier != "flex" {
-		t.Fatalf("persisted tier = %q, err = %v; want flex (only engram's write result is recorded)", persisted.CodexServiceTier, err)
+		t.Fatalf("persisted tier = %q, err = %v; want flex (only yiz-brain's write result is recorded)", persisted.CodexServiceTier, err)
 	}
 }
 
@@ -1995,21 +1995,21 @@ func codexConfigAndStateTier(t *testing.T, home string) (string, string) {
 	return string(config), persisted.CodexServiceTier
 }
 
-// TestTUIInstallRecordsOnlyTheCodexServiceTierEngramWrote covers both halves
-// of the managed-tier contract: a tier no engram run wrote is never recorded,
+// TestTUIInstallRecordsOnlyTheCodexServiceTierBrainWrote covers both halves
+// of the managed-tier contract: a tier no yiz-brain run wrote is never recorded,
 // and a Standard install in the session that wrote Fast retires exactly it.
-func TestTUIInstallRecordsOnlyTheCodexServiceTierEngramWrote(t *testing.T) {
+func TestTUIInstallRecordsOnlyTheCodexServiceTierBrainWrote(t *testing.T) {
 	t.Cleanup(codex.SetRuntimeVersionCommandForTest("codex-cli 0.144.0", nil))
 	if runtime.GOOS == "windows" {
-		t.Skip("fake engram runtime is a POSIX shell script")
+		t.Skip("fake yiz-brain runtime is a POSIX shell script")
 	}
 	home := t.TempDir()
 	previousUserHomeDir := appUserHomeDir
 	appUserHomeDir = func() (string, error) { return home, nil }
 	t.Cleanup(func() { appUserHomeDir = previousUserHomeDir })
-	// A fake engram on PATH keeps the engram component from installing anything.
+	// A fake yiz-brain on PATH keeps the yiz-brain component from installing anything.
 	binDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(binDir, "engram"), []byte("#!/bin/sh\nprintf 'engram 1.18.0\\n'\n"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(binDir, "yiz-brain"), []byte("#!/bin/sh\nprintf 'yiz-brain 1.18.0\\n'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -2019,13 +2019,13 @@ func TestTUIInstallRecordsOnlyTheCodexServiceTierEngramWrote(t *testing.T) {
 		t.Fatalf("unwritten tier recorded: state = %q config:\n%s", recorded, config)
 	}
 
-	codexServiceTierInstall(t, home, []model.ComponentID{model.ComponentEngram}, "priority", "")
+	codexServiceTierInstall(t, home, []model.ComponentID{model.ComponentBrain}, "priority", "")
 	if config, recorded := codexConfigAndStateTier(t, home); recorded != "priority" || !strings.Contains(config, `service_tier = "priority"`) {
 		t.Fatalf("written tier not recorded: state = %q config:\n%s", recorded, config)
 	}
 
 	// Same session, now Standard: the managed value is what state recorded.
-	codexServiceTierInstall(t, home, []model.ComponentID{model.ComponentEngram}, "", "priority")
+	codexServiceTierInstall(t, home, []model.ComponentID{model.ComponentBrain}, "", "priority")
 	if config, recorded := codexConfigAndStateTier(t, home); recorded != "" || strings.Contains(config, "service_tier") {
 		t.Fatalf("Standard left an orphan: state = %q config:\n%s", recorded, config)
 	}

@@ -83,7 +83,7 @@ func TestCustomPresetPostComponentFlowMatrix(t *testing.T) {
 		components []model.ComponentID
 		want       Screen
 	}{
-		{"OpenCode Engram", model.AgentOpenCode, []model.ComponentID{model.ComponentEngram}, ScreenReview},
+		{"OpenCode yiz-brain", model.AgentOpenCode, []model.ComponentID{model.ComponentBrain}, ScreenReview},
 		{"OpenCode Skills", model.AgentOpenCode, []model.ComponentID{model.ComponentSkills}, ScreenSkillPicker},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -173,7 +173,7 @@ const customComponentsSnapshot = `Elige las piezas
 Marca o desmarca con espacio o enter.
 
 ▸ [ ] Memoria
-    Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (Engram)
+    Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (yiz-brain)
   [ ] Skills
     Commits, revisión adversarial, documentación, issues y más
   [ ] Documentación al día
@@ -205,7 +205,7 @@ Se va a instalar
   1. Persona
      El tono con el que te habla
   2. Memoria
-     Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (Engram)
+     Recuerda decisiones y hallazgos entre sesiones, solo en tu equipo (yiz-brain)
 
 ▸ Continuar
   Volver

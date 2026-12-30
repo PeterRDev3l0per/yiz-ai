@@ -56,7 +56,7 @@ type InstallResult struct {
 	Skipped []string
 }
 
-var engramToolPlaceholder = regexp.MustCompile(`\{\{ENGRAM_TOOL_PREFIX\}\}([A-Za-z0-9_]+)`)
+var brainToolPlaceholder = regexp.MustCompile(`\{\{BRAIN_TOOL_PREFIX\}\}([A-Za-z0-9_]+)`)
 
 type claudeModelResolver interface {
 	ClaudeModelID(model.ClaudeModelAlias) string
@@ -220,7 +220,7 @@ func renderNativeAgent(adapter agents.Adapter, name string, opts InstallOptions)
 		}
 		content = strings.ReplaceAll(content, "{{CLAUDE_EFFORT_FRONTMATTER}}", effort)
 	}
-	content = engramToolPlaceholder.ReplaceAllString(content, "mcp__engram__$1, mcp__plugin_engram_engram__$1")
+	content = brainToolPlaceholder.ReplaceAllString(content, "mcp__yiz-brain__$1")
 	if filepath.Ext(name) == ".md" {
 		content = injectCodeGraph(content, adapter.Agent(), opts.CodeGraphGuidanceMarkdown)
 		content = filemerge.InjectMarkdownSection(content, "agent-language-contract", strings.TrimSpace(assets.MustRead("generic/agent-language-contract.md")))

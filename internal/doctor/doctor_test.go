@@ -13,7 +13,7 @@ func TestToolCheckID(t *testing.T) {
 		want CheckID
 	}{
 		{tool: "yiz-ai", want: "tool:yiz-ai"},
-		{tool: "engram", want: "tool:engram"},
+		{tool: "yiz-brain", want: "tool:yiz-brain"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.tool, func(t *testing.T) {
@@ -28,12 +28,12 @@ func TestRunnerPreservesDeclarationOrderAndStableIDs(t *testing.T) {
 	var order []CheckID
 	checks := []Check{
 		{ID: CheckStateJSON, Run: recordingCheck(&order, CheckStateJSON, Result{Name: "unstable", Status: StatusPass})},
-		{ID: CheckEngramReachable, Run: func(context.Context) Result { order = append(order, CheckEngramReachable); panic("secret panic value") }},
+		{ID: CheckBrainReachable, Run: func(context.Context) Result { order = append(order, CheckBrainReachable); panic("secret panic value") }},
 		{ID: CheckDiskSpace, Run: recordingCheck(&order, CheckDiskSpace, Result{Status: StatusWarn})},
 	}
-	want := []Result{{Name: CheckStateJSON, Status: StatusPass}, {Name: CheckEngramReachable, Status: StatusFail, Detail: "check failed unexpectedly"}, {Name: CheckDiskSpace, Status: StatusWarn}}
+	want := []Result{{Name: CheckStateJSON, Status: StatusPass}, {Name: CheckBrainReachable, Status: StatusFail, Detail: "check failed unexpectedly"}, {Name: CheckDiskSpace, Status: StatusWarn}}
 	got := (Runner{Checks: checks}).Run(context.Background())
-	if !reflect.DeepEqual(got.Checks, want) || !reflect.DeepEqual(order, []CheckID{CheckStateJSON, CheckEngramReachable, CheckDiskSpace}) {
+	if !reflect.DeepEqual(got.Checks, want) || !reflect.DeepEqual(order, []CheckID{CheckStateJSON, CheckBrainReachable, CheckDiskSpace}) {
 		t.Fatalf("checks/order = %#v/%v, want %#v", got.Checks, order, want)
 	}
 	if strings.Contains(got.Checks[1].Detail, "secret") {
@@ -57,8 +57,8 @@ func TestNewRemedyClassifiesCurrentRemedies(t *testing.T) {
 		{RemedyRepairState, RemedyCategoryConfiguration, ActionManualOnly, false},
 		{RemedyID("inspect-state-access"), RemedyCategoryConfiguration, ActionManualOnly, false},
 		{RemedySync, RemedyCategoryConfiguration, ActionConfirmation, true},
-		{RemedyStartEngram, RemedyCategoryService, ActionManualOnly, false},
-		{RemedyInspectEngram, RemedyCategoryService, ActionManualOnly, false},
+		{RemedyStartBrain, RemedyCategoryService, ActionManualOnly, false},
+		{RemedyInspectBrain, RemedyCategoryService, ActionManualOnly, false},
 		{RemedyFreeDiskSpace, RemedyCategoryStorage, ActionManualOnly, false},
 	}
 	for _, tt := range tests {
