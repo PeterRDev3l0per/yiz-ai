@@ -129,7 +129,7 @@ func validateInstallModifierConsumers(flags InstallFlags, selection model.Select
 
 // personaAliasRemapNotice is printed whenever the legacy
 // gentleman-neutral-artifacts alias is remapped to the neutral persona.
-const personaAliasRemapNotice = "\"gentleman-neutral-artifacts\" ahora equivale a \"neutral\". Para conversar con voseo usa --persona gentleman."
+const personaAliasRemapNotice = "\"gentleman-neutral-artifacts\" ahora equivale a \"neutral\". Para conversar en español de México usa --persona mexicana."
 
 // personaNoticeWriter is swappable in tests.
 var personaNoticeWriter io.Writer = os.Stderr
@@ -137,17 +137,16 @@ var personaNoticeWriter io.Writer = os.Stderr
 // normalizePersona resolves a --persona flag or persisted state value.
 // The second return is true when the legacy gentleman-neutral-artifacts
 // alias was remapped to neutral: its name promised a neutral tone, so the
-// name now wins; users who want voseo have --persona gentleman.
+// name now wins; users who want a regional voice have --persona mexicana. The
+// former name gentleman resolves silently: it is the same choice.
 func normalizePersona(value string) (model.PersonaID, bool, error) {
 	if strings.TrimSpace(value) == "" {
-		return model.PersonaGentleman, false, nil
+		return model.PersonaMexicana, false, nil
 	}
 
-	switch model.PersonaID(value) {
-	case model.PersonaGentlemanNeutralArtifacts:
-		return model.PersonaNeutral, true, nil
-	case model.PersonaGentleman, model.PersonaNeutral, model.PersonaCustom:
-		return model.PersonaID(value), false, nil
+	switch persona := model.PersonaID(value).Canonical(); persona {
+	case model.PersonaMexicana, model.PersonaNeutral, model.PersonaCustom:
+		return persona, model.PersonaID(value) == model.PersonaGentlemanNeutralArtifacts, nil
 	default:
 		return "", false, fmt.Errorf("persona no soportada %q", value)
 	}
@@ -155,12 +154,12 @@ func normalizePersona(value string) (model.PersonaID, bool, error) {
 
 func normalizePreset(value string) (model.PresetID, error) {
 	if strings.TrimSpace(value) == "" {
-		return model.PresetFullGentleman, nil
+		return model.PresetFullYiz, nil
 	}
 
-	switch model.PresetID(value) {
-	case model.PresetFullGentleman, model.PresetEcosystemOnly, model.PresetMinimal, model.PresetCustom:
-		return model.PresetID(value), nil
+	switch preset := model.PresetID(value).Canonical(); preset {
+	case model.PresetFullYiz, model.PresetEcosystemOnly, model.PresetMinimal, model.PresetCustom:
+		return preset, nil
 	default:
 		return "", fmt.Errorf("paquete no soportado %q", value)
 	}

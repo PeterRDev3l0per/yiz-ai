@@ -45,10 +45,10 @@ func geminiPromptAfterInject(t *testing.T, existing string, id model.PersonaID) 
 // preserved managed tail must not carry a second persona copy.
 func TestInjectGeminiDropsMarkedPersonaLeftByAntigravity(t *testing.T) {
 	brainSection := filemerge.InjectMarkdownSection("", "brain-protocol", "yiz-brain body\n")
-	legacy := filemerge.InjectMarkdownSection("", "persona", assets.MustRead("generic/persona-gentleman.md"))
+	legacy := filemerge.InjectMarkdownSection("", "persona", assets.MustRead("generic/persona-mexicana.md"))
 	legacy = filemerge.InjectMarkdownSection(legacy, "brain-protocol", "yiz-brain body\n")
 
-	for _, id := range []model.PersonaID{model.PersonaNeutral, model.PersonaGentleman} {
+	for _, id := range []model.PersonaID{model.PersonaNeutral, model.PersonaMexicana} {
 		t.Run(string(id), func(t *testing.T) {
 			got := geminiPromptAfterInject(t, legacy, id)
 			if count := strings.Count(got, personaFingerprint); count != 1 {

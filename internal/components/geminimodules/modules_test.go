@@ -14,7 +14,7 @@ import (
 
 const userContent = "# My own Gemini rules\n\nAlways cite sources.\n"
 
-var personaAsset = assets.MustRead("generic/persona-gentleman.md")
+var personaAsset = assets.MustRead("generic/persona-mexicana.md")
 
 // stagingWith builds staging the way the Gemini CLI writers do: the persona
 // body first, then the marker sections later writers append.

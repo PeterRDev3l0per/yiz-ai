@@ -81,8 +81,8 @@ func TestNormalizeInstallFlagsDefaults(t *testing.T) {
 
 	want := model.Selection{
 		Agents:  []model.AgentID{model.AgentClaudeCode, model.AgentOpenCode, model.AgentGeminiCLI, model.AgentCodex},
-		Persona: model.PersonaGentleman,
-		Preset:  model.PresetFullGentleman,
+		Persona: model.PersonaMexicana,
+		Preset:  model.PresetFullYiz,
 		Components: []model.ComponentID{
 			model.ComponentBrain,
 			model.ComponentSkills,
@@ -101,8 +101,8 @@ func TestNormalizeInstallFlagsDefaults(t *testing.T) {
 }
 
 func TestDefaultInstallPresetsAndPickerExcludeLegacySDD(t *testing.T) {
-	for _, preset := range []model.PresetID{model.PresetFullGentleman, model.PresetEcosystemOnly, model.PresetMinimal} {
-		for _, component := range model.ComponentsForPreset(preset, model.PersonaGentleman) {
+	for _, preset := range []model.PresetID{model.PresetFullYiz, model.PresetEcosystemOnly, model.PresetMinimal} {
+		for _, component := range model.ComponentsForPreset(preset, model.PersonaMexicana) {
 			if component == model.ComponentSDD {
 				t.Errorf("preset %s selected legacy SDD", preset)
 			}
@@ -131,7 +131,7 @@ func TestNormalizeInstallFlagsAcceptsBundledSkills(t *testing.T) {
 
 func TestNormalizeInstallFlagsFullPresetCustomPersonaKeepsTheRest(t *testing.T) {
 	input, err := NormalizeInstallFlags(InstallFlags{
-		Preset:  string(model.PresetFullGentleman),
+		Preset:  string(model.PresetFullYiz),
 		Persona: string(model.PersonaCustom),
 	}, system.DetectionResult{})
 	if err != nil {

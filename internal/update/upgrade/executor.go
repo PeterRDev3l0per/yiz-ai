@@ -29,6 +29,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/gga"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencodedefault"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
@@ -213,7 +214,7 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 	}
 
 	if adapter.SupportsOutputStyles() {
-		add(filepath.Join(adapter.OutputStyleDir(homeDir), "gentleman.md"))
+		add(persona.OutputStyleFiles(adapter.OutputStyleDir(homeDir))...)
 	}
 
 	if adapter.SupportsSlashCommands() {

@@ -507,6 +507,8 @@ func TestConfigPathsForBackup_CoversManagedAgentPaths(t *testing.T) {
 	managedFiles := map[string]string{
 		".claude.json":                                `{"oauthAccount":{"emailAddress":"user@example.com"},"mcpServers":{"yiz-brain":{"command":"yiz-brain"}}}`,
 		".claude/CLAUDE.md":                           "# Claude",
+		".claude/output-styles/yiz.md":                "# Yiz",
+		".claude/output-styles/gentleman.md":          "# Former name",
 		".claude/themes/yiz-acero.json":               `{"name":"gentleman"}`,
 		".claude/themes/yiz-cromo.json":               `{"name":"Gentleman Cute"}`,
 		".config/opencode/AGENTS.md":                  "# OpenCode",

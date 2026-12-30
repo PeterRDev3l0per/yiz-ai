@@ -38,10 +38,10 @@ var v370SharedReferences = []string{
 	"skill-resolver.md",
 }
 
-func installFullGentleman(t *testing.T, agent model.AgentID) string {
+func installFullYiz(t *testing.T, agent model.AgentID) string {
 	t.Helper()
 	home := installTestHome(t)
-	if _, err := RunInstall([]string{"--agent", string(agent), "--preset", "full-gentleman"}, system.DetectionResult{}); err != nil {
+	if _, err := RunInstall([]string{"--agent", string(agent), "--preset", "full-yiz"}, system.DetectionResult{}); err != nil {
 		t.Fatalf("install %s: %v", agent, err)
 	}
 	return home
@@ -58,7 +58,7 @@ func TestInstallLeavesNoDanglingSharedReferences(t *testing.T) {
 	sort.Strings(wantShared)
 	for _, agent := range skillRuntimes {
 		t.Run(string(agent), func(t *testing.T) {
-			home := installFullGentleman(t, agent)
+			home := installFullYiz(t, agent)
 			adapter, err := agents.NewAdapter(agent)
 			if err != nil {
 				t.Fatal(err)
@@ -123,7 +123,7 @@ func TestInstallLeavesNoDanglingSharedReferences(t *testing.T) {
 func TestInstallRestoresSkillSlashCommands(t *testing.T) {
 	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		t.Run(string(agent), func(t *testing.T) {
-			home := installFullGentleman(t, agent)
+			home := installFullYiz(t, agent)
 			adapter, err := agents.NewAdapter(agent)
 			if err != nil {
 				t.Fatal(err)
@@ -178,7 +178,7 @@ func TestOpenCodeInstallOwnsDefaultAgentAndShare(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			args := []string{"--agent", "opencode", "--preset", "full-gentleman"}
+			args := []string{"--agent", "opencode", "--preset", "full-yiz"}
 			if _, err := RunInstall(args, system.DetectionResult{}); err != nil {
 				t.Fatal(err)
 			}
@@ -242,7 +242,7 @@ func TestOpenCodeInstallOwnsDefaultAgentAndShare(t *testing.T) {
 // TestUninstallRemovesRestoredSharedAndCommandFiles proves uninstall removes
 // only the restored files yiz-ai owns and keeps user-authored neighbors.
 func TestUninstallRemovesRestoredSharedAndCommandFiles(t *testing.T) {
-	home := installFullGentleman(t, model.AgentOpenCode)
+	home := installFullYiz(t, model.AgentOpenCode)
 	adapter, err := agents.NewAdapter(model.AgentOpenCode)
 	if err != nil {
 		t.Fatal(err)
@@ -290,7 +290,7 @@ func TestInstallRefreshesSharedReferencesInCompatibilityRoot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := RunInstall([]string{"--agent", "opencode", "--preset", "full-gentleman"}, system.DetectionResult{}); err != nil {
+	if _, err := RunInstall([]string{"--agent", "opencode", "--preset", "full-yiz"}, system.DetectionResult{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range v370SharedReferences {
@@ -312,7 +312,7 @@ func TestInstallRefreshesSharedReferencesInCompatibilityRoot(t *testing.T) {
 func TestUninstallRemovesEmptiedSkillsDirectory(t *testing.T) {
 	for _, keepUserFile := range []bool{false, true} {
 		t.Run(fmt.Sprintf("user file %v", keepUserFile), func(t *testing.T) {
-			home := installFullGentleman(t, model.AgentOpenCode)
+			home := installFullYiz(t, model.AgentOpenCode)
 			adapter, err := agents.NewAdapter(model.AgentOpenCode)
 			if err != nil {
 				t.Fatal(err)

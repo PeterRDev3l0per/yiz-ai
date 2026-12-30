@@ -2121,3 +2121,31 @@ func applyBrainUninstallForTest(t *testing.T, svc *Service, adapter agents.Adapt
 	}
 	return targets
 }
+
+func TestPersonaUninstallRemovesEveryManagedOutputStyle(t *testing.T) {
+	homeDir := t.TempDir()
+	svc, err := NewService(homeDir, t.TempDir(), "dev")
+	if err != nil {
+		t.Fatalf("NewService() error = %v", err)
+	}
+	svc.snapshotter = stubSnapshotter{}
+
+	styles := filepath.Join(homeDir, ".claude", "output-styles")
+	if err := os.MkdirAll(styles, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"yiz.md", "neutral.md", "gentleman.md", "mine.md"} {
+		if err := os.WriteFile(filepath.Join(styles, name), []byte("# style\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := svc.PartialUninstall([]model.AgentID{model.AgentClaudeCode}, []model.ComponentID{model.ComponentPersona}); err != nil {
+		t.Fatalf("PartialUninstall() error = %v", err)
+	}
+
+	left, err := os.ReadDir(styles)
+	if err != nil || len(left) != 1 || left[0].Name() != "mine.md" {
+		t.Fatalf("output styles left = %v, err = %v; want only mine.md", left, err)
+	}
+}

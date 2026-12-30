@@ -134,7 +134,7 @@ func TestGeminiRootImportLinesMatchGeminiCLIImportGrammar(t *testing.T) {
 
 func TestSyncGeminiModulesIsIdempotent(t *testing.T) {
 	home := stubGeminiHome(t)
-	selection := model.Selection{Agents: []model.AgentID{model.AgentGeminiCLI}, Components: []model.ComponentID{model.ComponentPersona}, Persona: model.PersonaGentleman}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentGeminiCLI}, Components: []model.ComponentID{model.ComponentPersona}, Persona: model.PersonaMexicana}
 	if _, err := RunSyncWithSelection(home, selection); err != nil {
 		t.Fatalf("first sync error = %v", err)
 	}

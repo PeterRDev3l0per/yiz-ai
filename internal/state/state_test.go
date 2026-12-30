@@ -180,7 +180,7 @@ func TestMergeAgents(t *testing.T) {
 				ModelAssignments:         existingAssignments,
 				ClaudeModelAssignments:   existingClaude,
 
-				Persona: "gentleman",
+				Persona: "mexicana",
 			},
 			newAgents: []string{"pi"},
 			wantIDs:   []string{"opencode", "pi"},
@@ -318,7 +318,7 @@ func TestWriteAndRead(t *testing.T) {
 // `yiz-ai sync` regenerates the persona the user actually selected — not a
 // hard-coded default.
 func TestPersonaRoundTrip(t *testing.T) {
-	for _, persona := range []string{"gentleman", "neutral", "custom"} {
+	for _, persona := range []string{"mexicana", "neutral", "custom"} {
 		t.Run(persona, func(t *testing.T) {
 			home := t.TempDir()
 			if err := Write(home, InstallState{
@@ -457,7 +457,7 @@ func TestReadAcceptsUnambiguousPersistedPersona(t *testing.T) {
 		{name: "missing legacy field", stateJSON: `{"installed_agents":["pi"]}`},
 		{name: "empty object", stateJSON: `{}`},
 		{name: "explicit null value", stateJSON: `{"persona":null}`, wantPresent: true},
-		{name: "nested persona keys", stateJSON: `{"claude_model_assignments":{"persona":"a","Persona":"b"},"persona":"gentleman"}`, wantPersona: "gentleman", wantPresent: true},
+		{name: "nested persona keys", stateJSON: `{"claude_model_assignments":{"persona":"a","Persona":"b"},"persona":"mexicana"}`, wantPersona: "mexicana", wantPresent: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
@@ -1293,5 +1293,22 @@ func TestReadMapsTheFormerMemoryComponentToBrain(t *testing.T) {
 	want := []model.ComponentID{model.ComponentBrain, model.ComponentPersona}
 	if !slices.Equal(got.Components, want) {
 		t.Fatalf("components = %v, want %v", got.Components, want)
+	}
+}
+
+func TestReadResolvesFormerPersonaAndPresetNames(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(Dir(home), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(Path(home), []byte(`{"persona":"gentleman","preset":"full-gentleman"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Read(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Persona != "mexicana" || s.Preset != "full-yiz" || !s.PersonaPresent {
+		t.Fatalf("Read() = persona %q (present %t), preset %q; want mexicana, full-yiz", s.Persona, s.PersonaPresent, s.Preset)
 	}
 }

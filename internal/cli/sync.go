@@ -279,9 +279,9 @@ func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selecti
 		Components: components,
 		SDDMode:    sddMode,
 		Skills:     skillIDs,
-		// Preset is set to full-gentleman so selectedSkillIDs() returns the
+		// Preset is set to full-yiz so selectedSkillIDs() returns the
 		// correct default skill set when no explicit skills are provided.
-		Preset: model.PresetFullGentleman,
+		Preset: model.PresetFullYiz,
 		// Persona is left as zero-value here. RunSync resolves it from state.json
 		// when present. A missing persona field resolves to neutral; invalid state
 		// is rejected so sync cannot silently reactivate regional persona behavior.
@@ -290,7 +290,7 @@ func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selecti
 
 // installOrderedComponents returns the selected components in the order the
 // install planner applies them. Persisted state records components in
-// selection order (persona last for full-gentleman), and components write the
+// selection order (persona last for full-yiz), and components write the
 // same files: persona replaces the whole prompt for FileReplace agents, and
 // yiz-brain re-appends its MCP block after Context7. Applying them in a different
 // order than install makes the first sync rewrite what install just wrote.
@@ -1423,7 +1423,7 @@ func (s componentSyncStep) Run() error {
 	case model.ComponentPersona:
 		// Sync regenerates the persona block between
 		// <!-- yiz-ai:persona --> markers and (when supported) refreshes
-		// the Gentleman output-style overlay. We deliberately skip the
+		// the managed output-style overlay. We deliberately skip the
 		// OpenCode agent definition in opencode.json — that JSON
 		// merge conflicts with SDD's writes to the same settings file and
 		// remains an install-only concern.
@@ -1717,7 +1717,7 @@ func applyResolvedPersona(selection *model.Selection, persisted string) {
 
 // migratePersistedPersonaAlias rewrites a persisted legacy
 // gentleman-neutral-artifacts persona to neutral, printing the remap notice
-// once. State that predates persona persistence, explicit gentleman state,
+// once. State that predates persona persistence, explicit mexicana state,
 // and unreadable state are untouched.
 //
 // The persisted parameter is only an advisory snapshot: the rewrite re-reads

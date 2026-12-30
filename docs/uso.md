@@ -42,12 +42,14 @@ yiz-ai install --agent claude-code --component persona,skills --skill judgment-d
 | Opción | Valores |
 | --- | --- |
 | `--agent` | `claude-code` |
-| `--preset` | `full-gentleman` (completo), `ecosystem-only` (desarrollo), `minimal` (solo memoria), `custom` |
+| `--preset` | `full-yiz` (completo), `ecosystem-only` (desarrollo), `minimal` (solo memoria), `custom` |
 | `--component` | `brain`, `skills`, `context7`, `persona`, `permissions`, `gga`, `statusline`, `claude-theme` |
 | `--skill` | Una o varias skills, separadas por comas. Necesita la pieza `skills`. |
-| `--persona` | `gentleman`, `neutral` o `custom`. Las dos primeras necesitan la pieza `persona`. |
+| `--persona` | `mexicana` (por omisión), `neutral` o `custom`. Las dos primeras necesitan la pieza `persona`. |
 | `--scope` | `global` o `workspace` (solo el proyecto actual) |
 | `--dry-run` | Muestra el plan y no escribe nada. |
+
+Los nombres anteriores siguen sirviendo: `gentleman` equivale a `mexicana` y `full-gentleman` a `full-yiz`.
 
 ## Sincronizar
 

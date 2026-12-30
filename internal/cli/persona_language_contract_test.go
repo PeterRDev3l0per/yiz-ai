@@ -23,7 +23,7 @@ func TestNormalizePersonaRemapsGentlemanNeutralArtifacts(t *testing.T) {
 }
 
 func TestNormalizePersonaDoesNotFlagCanonicalPersonas(t *testing.T) {
-	for _, value := range []string{"", "gentleman", "neutral", "custom"} {
+	for _, value := range []string{"", "mexicana", "gentleman", "neutral", "custom"} {
 		_, remapped, err := normalizePersona(value)
 		if err != nil {
 			t.Fatalf("normalizePersona(%q) error = %v", value, err)
@@ -49,5 +49,24 @@ func TestNormalizeInstallFlagsPrintsAliasRemapNotice(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), personaAliasRemapNotice) {
 		t.Fatalf("notice not printed; got %q", buf.String())
+	}
+}
+
+// The persona and the full preset had other names before; a fresh install gets
+// the new ones and the old names keep working.
+func TestNormalizeInstallFlagsDefaultsAndFormerNames(t *testing.T) {
+	for _, flags := range []InstallFlags{
+		{},
+		{Persona: "mexicana", Preset: "full-yiz"},
+		{Persona: "gentleman", Preset: "full-gentleman"},
+	} {
+		input, err := NormalizeInstallFlags(flags, system.DetectionResult{})
+		if err != nil {
+			t.Fatalf("NormalizeInstallFlags(%+v) error = %v", flags, err)
+		}
+		if input.Selection.Persona != "mexicana" || input.Selection.Preset != "full-yiz" {
+			t.Errorf("NormalizeInstallFlags(%+v) = persona %q, preset %q; want mexicana, full-yiz",
+				flags, input.Selection.Persona, input.Selection.Preset)
+		}
 	}
 }

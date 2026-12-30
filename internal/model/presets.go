@@ -18,7 +18,7 @@ func ComponentsForPreset(preset PresetID, persona PersonaID) []ComponentID {
 		components = []ComponentID{ComponentBrain, ComponentSkills, ComponentContext7, ComponentGGA, ComponentStatusLine, ComponentClaudeTheme}
 	case PresetCustom:
 		return nil
-	default: // full-gentleman
+	default: // full-yiz
 		components = []ComponentID{
 			ComponentBrain,
 			ComponentSkills,

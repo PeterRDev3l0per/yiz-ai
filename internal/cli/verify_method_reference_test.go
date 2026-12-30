@@ -17,7 +17,7 @@ func TestPublicOpenCodeMethodReference(t *testing.T) {
 	for _, args := range [][]string{
 		{"--agent", "opencode", "--component", "persona"},
 		{"--agent", "opencode", "--component", "skills", "--preset", "custom"},
-		{"--agent", "opencode", "--preset", "full-gentleman"},
+		{"--agent", "opencode", "--preset", "full-yiz"},
 	} {
 		t.Run(strings.Join(args, "_"), func(t *testing.T) {
 			home := installTestHome(t)
@@ -57,7 +57,7 @@ func TestPublicOpenCodeMethodReference(t *testing.T) {
 			}
 			installed := filepath.Join(home, ".config", "opencode", "skills", "_shared", "verify-method.md")
 			got, err := os.ReadFile(installed)
-			if args[len(args)-1] == "full-gentleman" {
+			if args[len(args)-1] == "full-yiz" {
 				if err != nil || string(got) != want {
 					t.Fatalf("installed canonical method mismatch: %v", err)
 				}

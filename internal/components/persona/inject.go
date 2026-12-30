@@ -46,7 +46,7 @@ func InjectAtSettingsPath(homeDir string, adapter agents.Adapter, persona model.
 // InjectForSync regenerates the persona assets that `yiz-ai sync` is
 // allowed to touch. It writes:
 //   - The marker-bound persona block in the agent's prompt file (markdown).
-//   - The Gentleman output-style file + outputStyle settings overlay (Claude
+//   - The managed output-style file + outputStyle settings overlay (Claude
 //     Code only — no conflict with other components).
 //
 // It deliberately skips the OpenCode `gentleman` agent definition in
@@ -67,7 +67,7 @@ func InjectForSyncAtSettingsPath(homeDir string, adapter agents.Adapter, persona
 // syncManaged is the internal flag previously called `markdownOnly`.
 // When true the OpenCode agent overlay is skipped (see InjectForSync).
 func injectInternal(homeDir string, adapter agents.Adapter, persona model.PersonaID, syncManaged bool, selectedSettingsPath string) (InjectionResult, error) {
-	persona = canonicalPersona(persona)
+	persona = persona.Canonical()
 	if !adapter.SupportsSystemPrompt() {
 		return InjectionResult{}, nil
 	}
@@ -174,11 +174,11 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 			break
 		}
 
-		// For non-Gentleman personas (e.g. neutral), the content is just a short
+		// For personas other than mexicana (e.g. neutral), the content is just a short
 		// one-liner. Writing ONLY that content would destroy any SDD/yiz-brain
 		// sections that are injected later in the pipeline. Instead, we write the
 		// persona content as the base and let subsequent inject steps (SDD, yiz-brain)
-		// append their sections. For Gentleman, the content is the full persona
+		// append their sections. For mexicana, the content is the full persona
 		// asset which is safe to write as-is.
 		//
 		// If the file already exists and has managed sections (SDD, yiz-brain), we
@@ -208,17 +208,17 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 	}
 
 	// 2. OpenCode agent definitions — Tab-switchable agents in settings.
-	// Gentleman overlay creation remains install-only because this overlay shares
+	// Persona overlay creation remains install-only because this overlay shares
 	// the "agent" key in opencode.json with SDD's yiz-orchestrator overlay.
 	// Sync only performs narrow cleanup: OpenCode removes stale gentleman tools,
-	// while non-gentleman personas remove agent.gentleman entirely.
+	// while personas other than mexicana remove agent.gentleman entirely.
 	if adapter.Agent() == model.AgentOpenCode && persona != model.PersonaCustom {
 		settingsPath := adapter.SettingsPath(homeDir)
 		if selectedSettingsPath != "" {
 			settingsPath = selectedSettingsPath
 		}
 		if settingsPath != "" {
-			if isGentlemanConversationPersona(persona) {
+			if isMexicanaPersona(persona) {
 				if !syncManaged {
 					agentResult, err := mergeJSONFile(settingsPath, openCodeAgentOverlayJSON, true, "gentleman")
 					if err != nil {
@@ -238,8 +238,8 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 					}
 				}
 			} else {
-				// Non-gentleman: remove any residual agent.gentleman key left by a
-				// previous gentleman install. Only the "gentleman" sub-key is removed
+				// Other personas: remove any residual agent.gentleman key left by a
+				// previous persona install. Only the "gentleman" sub-key is removed
 				// from within "agent" — other user-defined agents are preserved.
 				removed, err := removeJSONNestedSubKey(settingsPath, "agent", "gentleman", true)
 				if err != nil {
@@ -281,7 +281,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 			changed = changed || settingsResult.Changed
 			files = append(files, settingsPath)
 		} else if settingsPath != "" {
-			removed, err := removeJSONKeyIfValue(settingsPath, "outputStyle", "Gentleman")
+			removed, err := removeJSONKeyIfValue(settingsPath, "outputStyle", managedOutputStyles[0].Name)
 			if err != nil {
 				return InjectionResult{}, fmt.Errorf("clean outputStyle from settings: %w", err)
 			}
@@ -325,12 +325,12 @@ func injectPersonaBeforeManagedSections(existing, content string) string {
 	return before + "\n\n" + section + "\n" + after
 }
 
-// isGentlemanConversationPersona reports whether the persona keeps the voseo
-// conversation tone. The gentleman-neutral-artifacts legacy alias is remapped
+// isMexicanaPersona reports whether the persona keeps the Mexican
+// conversation voice. The gentleman-neutral-artifacts legacy alias is remapped
 // to neutral (cli.normalizePersona in internal/cli/validate.go, mirrored at
-// the injectInternal entry) and is intentionally NOT gentleman here.
-func isGentlemanConversationPersona(persona model.PersonaID) bool {
-	return persona == model.PersonaGentleman
+// the injectInternal entry) and is intentionally NOT mexicana here.
+func isMexicanaPersona(persona model.PersonaID) bool {
+	return persona == model.PersonaMexicana
 }
 
 // residualChannel reports whether the adapter already delivers tone/language/
@@ -343,14 +343,14 @@ func residualChannel(adapter agents.Adapter) bool {
 
 // personaContent returns the persona asset for the given agent and persona.
 func personaContent(agent model.AgentID, persona model.PersonaID, residualContentAvailable bool) string {
-	persona = canonicalPersona(persona)
+	persona = persona.Canonical()
 	switch persona {
 	case model.PersonaNeutral:
 		return neutralPersonaContent(agent, residualContentAvailable)
 	case model.PersonaCustom:
 		return ""
 	default:
-		return gentlemanPersonaContent(agent)
+		return mexicanaPersonaContent(agent)
 	}
 }
 
@@ -361,16 +361,16 @@ func neutralPersonaContent(agent model.AgentID, residualContentAvailable bool) s
 	return assets.MustRead("generic/persona-neutral.md")
 }
 
-func gentlemanPersonaContent(agent model.AgentID) string {
-	// The Claude Gentleman asset is already residual/slim in place; unlike
+func mexicanaPersonaContent(agent model.AgentID) string {
+	// The Claude mexicana asset is already residual/slim in place; unlike
 	// Neutral, there is no separate residual variant to choose here.
 	switch agent {
 	case model.AgentClaudeCode:
-		return assets.MustRead("claude/persona-gentleman.md")
+		return assets.MustRead("claude/persona-mexicana.md")
 	case model.AgentOpenCode:
-		return assets.MustRead("opencode/persona-gentleman.md")
+		return assets.MustRead("opencode/persona-mexicana.md")
 	default:
-		return assets.MustRead("generic/persona-gentleman.md")
+		return assets.MustRead("generic/persona-mexicana.md")
 	}
 }
 
@@ -451,15 +451,15 @@ func removeJSONAgentTools(path string, names ...string) (filemerge.WriteResult, 
 // the persona prompt or any other asset is changed. JSONC comments within
 // custom agents cannot be retained by the existing whole-agent merge, an
 // escaped "agent" spelling cannot be located by the JSONC text rewrite, and
-// the Gentleman install cannot merge its agent into malformed JSONC at all.
+// the mexicana install cannot merge its agent into malformed JSONC at all.
 // Documents the later cleanup cannot parse are never rewritten by it, so sync
-// and non-Gentleman flows keep tolerating them.
+// and the other personas' flows keep tolerating them.
 func preflightJSONCAgentCleanup(path string, persona model.PersonaID, syncManaged bool) error {
 	raw, err := osReadFile(path)
 	if err != nil {
 		return err
 	}
-	if strings.HasSuffix(path, ".jsonc") && isGentlemanConversationPersona(persona) && !syncManaged {
+	if strings.HasSuffix(path, ".jsonc") && isMexicanaPersona(persona) && !syncManaged {
 		if _, parseErr := filemerge.UnmarshalJSONObject(raw); parseErr != nil {
 			return fmt.Errorf("refuse OpenCode persona install: %q is malformed JSONC; fix its syntax and retry: %w", path, parseErr)
 		}
@@ -482,8 +482,8 @@ func preflightJSONCAgentCleanup(path string, persona model.PersonaID, syncManage
 	gentleman, _ := agents["gentleman"].(map[string]any)
 	_, hasGentleman := agents["gentleman"]
 	_, hasTools := gentleman["tools"]
-	rewrites := !isGentlemanConversationPersona(persona) && hasGentleman ||
-		isGentlemanConversationPersona(persona) && (!syncManaged || hasTools)
+	rewrites := !isMexicanaPersona(persona) && hasGentleman ||
+		isMexicanaPersona(persona) && (!syncManaged || hasTools)
 	if !rewrites {
 		return nil
 	}
@@ -547,9 +547,9 @@ var osReadFile = func(path string) ([]byte, error) {
 // yiz-ai managed sections (SDD orchestrator, yiz-brain protocol, etc.) and
 // returns new content that preserves those sections while replacing only the
 // persona text before them. Returns ("", false) when no preservation is needed
-// (empty file, Gentleman persona, or no managed markers found).
+// (empty file, mexicana persona, or no managed markers found).
 func preserveManagedSections(existing, newPersona string, persona model.PersonaID) (string, bool) {
-	if existing == "" || isGentlemanConversationPersona(persona) {
+	if existing == "" || isMexicanaPersona(persona) {
 		return "", false
 	}
 

@@ -9,7 +9,7 @@ import (
 
 func PresetOptions() []model.PresetID {
 	return []model.PresetID{
-		model.PresetFullGentleman,
+		model.PresetFullYiz,
 		model.PresetEcosystemOnly,
 		model.PresetMinimal,
 		model.PresetCustom,
@@ -19,14 +19,14 @@ func PresetOptions() []model.PresetID {
 var presetDescriptions = map[model.PresetID]string{
 	model.PresetMinimal:       "Recuerda decisiones y hallazgos entre sesiones",
 	model.PresetEcosystemOnly: "Memoria, skills, documentación al día y revisión de cambios",
-	model.PresetFullGentleman: "Todo lo de Desarrollo, más los permisos",
+	model.PresetFullYiz:       "Todo lo de Desarrollo, más los permisos",
 	model.PresetCustom:        "Elige pieza por pieza",
 }
 
 var presetLabels = map[model.PresetID]string{
 	model.PresetMinimal:       "Solo memoria",
 	model.PresetEcosystemOnly: "Desarrollo",
-	model.PresetFullGentleman: "Completo",
+	model.PresetFullYiz:       "Completo",
 	model.PresetCustom:        "A la medida",
 }
 

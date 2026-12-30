@@ -560,7 +560,7 @@ func TestOpenCodeEmbeddedAssetLayout(t *testing.T) {
 		seen[entry.Name()] = true
 	}
 
-	for _, name := range []string{"commands", "plugins", "agents", "persona-gentleman.md", "background-subagents.md", "orchestrator.md"} {
+	for _, name := range []string{"commands", "plugins", "agents", "persona-mexicana.md", "background-subagents.md", "orchestrator.md"} {
 		if !seen[name] {
 			t.Fatalf("opencode embedded assets missing %q", name)
 		}
@@ -783,7 +783,7 @@ func TestClaudeEmbeddedAssetLayout(t *testing.T) {
 		seen[entry.Name()] = true
 	}
 
-	for _, name := range []string{"agents", "persona-gentleman.md", "orchestrator.md"} {
+	for _, name := range []string{"agents", "persona-mexicana.md", "orchestrator.md"} {
 		if !seen[name] {
 			t.Fatalf("claude embedded assets missing %q", name)
 		}
@@ -900,84 +900,7 @@ func TestOpenCodeODDOrchestratorPreflightDoesNotUseVisibleCodesOrCanonicalUIValu
 	}
 }
 
-func TestGentlemanLanguageInstructionsDoNotBiasEnglishSessions(t *testing.T) {
-	// Claude and Kimi have an active output-style channel — their persona
-	// section is a residual and no longer carries language content on its
-	// own; the guardrail contract must be evaluated over the COMBINED
-	// persona-residual + output-style channel (design.md Decision 1;
-	// spec.md "Generic Neutral Asset Parity" applies the same combined-channel
-	// principle to Gentleman here).
-	personaPaths := []struct {
-		path           string
-		combineWith    string // "" when the persona file alone still carries language content
-		languagePhrase string // exact per-path phrase asserting the "match current language" guardrail
-	}{
-		// Claude/Kimi no longer carry "REPLY ONLY" in the persona residual —
-		// their combined channel exposes the output style's own Language
-		// Rules opener instead (JD-019).
-		{path: "claude/persona-gentleman.md", combineWith: "claude/output-style-gentleman.md", languagePhrase: "Always match the user's current language in your reply."},
-		{path: "generic/persona-gentleman.md", languagePhrase: "Match the user's current language in your REPLY ONLY"},
-		{path: "opencode/persona-gentleman.md", languagePhrase: "Match the user's current language in your REPLY ONLY"},
-	}
-
-	for _, tc := range personaPaths {
-		t.Run(tc.path, func(t *testing.T) {
-			content := MustRead(tc.path)
-			if tc.combineWith != "" {
-				content += "\n" + MustRead(tc.combineWith)
-			}
-
-			for _, banned := range []string{
-				`Say "déjame verificar"`,
-				`Spanish input → Rioplatense Spanish (voseo):`,
-				`English input → same warm energy:`,
-			} {
-				if strings.Contains(content, banned) {
-					t.Fatalf("%s (combined=%q) still contains language-biasing phrase %q", tc.path, tc.combineWith, banned)
-				}
-			}
-
-			for _, required := range []string{
-				tc.languagePhrase,
-				"Do not switch languages unless the user does, asks you to, or you are quoting/translating content.",
-				"keep the full reply in natural English with the same warm energy",
-			} {
-				if !strings.Contains(content, required) {
-					t.Fatalf("%s (combined=%q) missing language guardrail %q", tc.path, tc.combineWith, required)
-				}
-			}
-		})
-	}
-
-	for _, path := range []string{
-		"claude/output-style-gentleman.md",
-	} {
-		t.Run(path, func(t *testing.T) {
-			content := MustRead(path)
-
-			for _, banned := range []string{
-				"### Spanish Input → Rioplatense Spanish (voseo)",
-				`Use naturally: "Bien"`,
-				`Use naturally: "Here's the thing"`,
-			} {
-				if strings.Contains(content, banned) {
-					t.Fatalf("%s still contains drift-prone style example %q", path, banned)
-				}
-			}
-
-			for _, required := range []string{
-				"Always match the user's current language",
-				"Do not drift into another language because of persona wording, examples, or stylistic momentum.",
-				// Decision 4/JD-013: merged bullet replaces the old verbatim wording.
-				"keep the full reply in natural English with the same warm energy",
-			} {
-				if !strings.Contains(content, required) {
-					t.Fatalf("%s missing output-style guardrail %q", path, required)
-				}
-			}
-		})
-	}
-
+func TestLanguageInstructionsDoNotBiasEnglishSessions(t *testing.T) {
 	for _, path := range allODDOrchestratorAssetPaths(t) {
 		t.Run(path, func(t *testing.T) {
 			if strings.Contains(MustRead(path), "haceme un SDD para X") {
@@ -1048,13 +971,6 @@ func TestClaudeManagedOutputStylesAnchorReplyLanguageToLatestUserRequest(t *test
 		artifactContracts []string
 	}{
 		{
-			path: "claude/output-style-gentleman.md",
-			artifactContracts: []string{
-				"Default to English. UI labels, comments, identifiers, and copy are in English",
-				"The persona styles HOW YOU TALK, not WHAT YOU BUILD.",
-			},
-		},
-		{
 			path: "claude/output-style-neutral.md",
 			artifactContracts: []string{
 				"This output style governs direct replies to the user only.",
@@ -1093,24 +1009,6 @@ func TestClaudeManagedOutputStylesAnchorReplyLanguageToLatestUserRequest(t *test
 	}
 }
 
-func TestClaudeGentlemanPersonaPreventsEnglishGreetingCodeSwitching(t *testing.T) {
-	// Claude's persona section is a residual (Decision 1) — the code-switching
-	// guardrail contract now lives in the output style; evaluate the combined
-	// channel, not the persona file in isolation.
-	content := MustRead("claude/persona-gentleman.md") + "\n" + MustRead("claude/output-style-gentleman.md")
-
-	for _, required := range []string{
-		"If the selected reply language is English, every part of the direct reply must be English: greetings, interjections, acknowledgements, transition phrases, and the first sentence.",
-		"Do not use Hola, dale, listo, Spanish punctuation, or other Spanish fragments.",
-		"Prompts starting with or dominated by hi, hello, hey, or similar English greetings are English prompts unless the user explicitly asks for another language.",
-		"Do not switch languages unless the user does, asks you to, or you are quoting/translating content.",
-	} {
-		if !strings.Contains(content, required) {
-			t.Fatalf("claude/persona-gentleman.md missing code-switching guardrail %q", required)
-		}
-	}
-}
-
 // TestPersonasContainContextualSkillLoadingDirective verifies that every
 // persona asset injected into a host's system prompt carries the mandatory
 // "Contextual Skill Loading" directive (design Decisions 1 and 2 of the
@@ -1126,9 +1024,9 @@ func TestPersonasContainContextualSkillLoadingDirective(t *testing.T) {
 		isClaude  bool
 		invokeMsg string // wording specific to the agent family
 	}{
-		{path: "claude/persona-gentleman.md", isClaude: true, invokeMsg: "invoke it via the built-in `Skill` tool"},
-		{path: "opencode/persona-gentleman.md", isClaude: false, invokeMsg: "read the matching SKILL.md"},
-		{path: "generic/persona-gentleman.md", isClaude: false, invokeMsg: "read the matching SKILL.md"},
+		{path: "claude/persona-mexicana.md", isClaude: true, invokeMsg: "invoke it via the built-in `Skill` tool"},
+		{path: "opencode/persona-mexicana.md", isClaude: false, invokeMsg: "read the matching SKILL.md"},
+		{path: "generic/persona-mexicana.md", isClaude: false, invokeMsg: "read the matching SKILL.md"},
 		{path: "generic/persona-neutral.md", isClaude: false, invokeMsg: "read the matching SKILL.md"},
 	}
 
