@@ -166,7 +166,7 @@ De dónde salen las tarjetas de un proyecto:
 | `openspec/changes/<nombre>/` | Un cambio con propuesta y diseño. Está listo cuando se archiva. |
 | `odd/backlog.md` | Una idea por línea: `- [ ] Título: descripción`. |
 
-Si una idea del backlog ya tiene su hoja con el mismo título, ves una sola tarjeta. Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.
+Si el repositorio tiene varias copias de trabajo, el backlog es el que cambió más recientemente, y una hoja que borraste no regresa desde una copia vieja. Si una idea del backlog ya tiene su hoja con el mismo título, ves una sola tarjeta. Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.
 
 Salen todos los proyectos donde has usado Claude Code y los que tienen memorias, aunque sean de hace mucho. En Memoria, elige uno y la neurona te muestra las suyas.
 

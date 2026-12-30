@@ -198,6 +198,55 @@ func TestSessionsMoveTheirCards(t *testing.T) {
 	}
 }
 
+// An old worktree keeps its own copies. What the owner deletes or ticks must
+// not come back from there, and new work in a worktree must show.
+func TestOldWorktreesDoNotBringWorkBack(t *testing.T) {
+	root := t.TempDir()
+	run := func(folder, when string, args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", folder, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_COMMITTER_DATE="+when, "GIT_AUTHOR_DATE="+when)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	list := filepath.Join(root, "odd/backlog.md")
+	before, after := noon.Add(-2*time.Hour).Format(time.RFC3339), noon.Add(-time.Hour).Format(time.RFC3339)
+	run(root, before, "init", "-q", "-b", "main")
+	put(t, list, "- [ ] Borrada: ya no va\n- [ ] Hecha: por hacer\n- [ ] Sigue: igual\n")
+	for _, name := range []string{"borrada", "sigue", "retomada-ñ"} {
+		put(t, filepath.Join(root, "odd/tasks", name+".md"), "Panel: Hoja "+name+"\n- [ ] T1 uno\n")
+	}
+	run(root, before, "add", ".")
+	run(root, before, "commit", "-qm", "list")
+	old := filepath.Join(t.TempDir(), "old")
+	run(root, before, "worktree", "add", "-q", "-b", "old", old)
+	put(t, list, "- [x] Hecha: por hacer\n- [ ] Sigue: igual\n")
+	run(root, after, "rm", "-q", "odd/tasks/borrada.md", "odd/tasks/retomada-ñ.md")
+	run(root, after, "commit", "-qam", "shorter list")
+
+	titles := func() []string {
+		var found []string
+		for _, card := range (dates{}).cards(root, noon) {
+			found = append(found, card.Title+" "+string(card.Column))
+		}
+		slices.Sort(found)
+		return found
+	}
+	if got, want := titles(), []string{"Hecha " + string(Done), "Hoja sigue " + string(Backlog), "Sigue " + string(Backlog)}; !slices.Equal(got, want) {
+		t.Fatalf("cards = %q, want %q", got, want)
+	}
+
+	// Work in progress in a worktree is newer until it reaches the main one.
+	for file, text := range map[string]string{"backlog.md": "- [ ] Nueva: apenas\n", "tasks/nueva.md": "Panel: Hoja nueva\n", "tasks/retomada-ñ.md": "Panel: Hoja retomada\n"} {
+		put(t, filepath.Join(old, "odd", file), text)
+		age(t, filepath.Join(old, "odd", file), noon)
+	}
+	if got, want := titles(), []string{"Hoja nueva " + string(Backlog), "Hoja retomada " + string(Backlog), "Hoja sigue " + string(Backlog), "Nueva " + string(Backlog)}; !slices.Equal(got, want) {
+		t.Fatalf("cards = %q, want %q", got, want)
+	}
+}
+
 func TestSnapshotOfAHome(t *testing.T) {
 	home := t.TempDir()
 	project := filepath.Join(home, "work", "tienda")

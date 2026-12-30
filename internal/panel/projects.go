@@ -59,28 +59,33 @@ var (
 	dated     = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})-(.+)$`)
 )
 
-// cards reads the task sheets of a project in all its worktrees: odd/tasks,
-// openspec/changes and the odd/backlog.md list. The same sheet in two worktrees
-// is one card, the one that got further.
+// cards reads the task sheets of a project in all its worktrees, odd/tasks and
+// openspec/changes, and its backlog. The same sheet in two worktrees is one
+// card, the one that got further.
 func (d dates) cards(root string, now time.Time) []Card {
 	best := map[string]Card{}
-	for _, tree := range worktrees(root) {
+	trees := worktrees(root)
+	deleted := deletedSheets(root)
+	for _, tree := range trees {
 		for _, card := range d.treeCards(root, tree, now) {
+			if at, gone := deleted[card.Source]; gone && !card.Changed.After(at) {
+				continue // An old worktree still has what the project deleted.
+			}
 			if old, ok := best[card.ID]; !ok || further(card, old) {
 				best[card.ID] = card
 			}
 		}
 	}
-	// An item of the backlog that already has its own sheet is the same work.
 	sheets := map[string]bool{}
-	for _, card := range best {
-		if card.Source != backlogFile {
-			sheets[strings.ToLower(card.Title)] = true
-		}
-	}
 	found := make([]Card, 0, len(best))
 	for _, card := range best {
-		if card.Source != backlogFile || !sheets[strings.ToLower(card.Title)] {
+		sheets[strings.ToLower(card.Title)] = true
+		found = append(found, card)
+	}
+	// An item of the backlog that already has its own sheet is the same work.
+	for _, card := range d.backlog(root, trees, now) {
+		if title := strings.ToLower(card.Title); !sheets[title] {
+			sheets[title] = true
 			found = append(found, card)
 		}
 	}
@@ -91,6 +96,28 @@ func (d dates) cards(root string, now time.Time) []Card {
 		return strings.Compare(a.ID, b.ID)
 	})
 	return found
+}
+
+// deletedSheets says when the main checkout deleted each task sheet it no longer
+// has.
+func deletedSheets(root string) map[string]time.Time {
+	deleted := map[string]time.Time{}
+	var at time.Time
+	log := git(root, "-c", "core.quotePath=false", "log", "--no-renames", "--diff-filter=D", "--name-only", "--format=@%ct", "--", "odd/tasks")
+	for _, line := range strings.Split(log, "\n") { // newest first
+		if seconds, ok := strings.CutPrefix(line, "@"); ok {
+			n, _ := strconv.ParseInt(seconds, 10, 64)
+			at = time.Unix(n, 0)
+			continue
+		}
+		if _, seen := deleted[line]; seen || line == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(line))); err != nil {
+			deleted[line] = at
+		}
+	}
+	return deleted
 }
 
 func further(a, b Card) bool {
@@ -147,18 +174,34 @@ func (d dates) treeCards(root, tree string, now time.Time) []Card {
 		}
 	}
 
-	if raw, err := os.ReadFile(filepath.Join(tree, "odd", "backlog.md")); err == nil {
-		at := d.changed(tree, filepath.Join(tree, "odd", "backlog.md"))
-		for i, line := range strings.Split(string(raw), "\n") {
-			if match := taskLine.FindStringSubmatch(line); match != nil {
-				title, text, _ := strings.Cut(match[2], ": ")
-				card := Card{ID: root + "#back/" + title, Project: root, Title: clean(title), Text: clean(text), Source: backlogFile,
-					Tasks: []Task{}, Column: Backlog, Changed: at.Add(-time.Duration(i) * time.Millisecond)} // keeps the order of the list
-				if match[1] != " " {
-					card.Column, card.Past = Done, now.Sub(at) > doneVisible
-				}
-				found = append(found, card)
+	return found
+}
+
+// backlog reads the odd/backlog.md that changed last. It is one list, not one per
+// worktree: an old copy must not bring back what the owner deleted.
+func (d dates) backlog(root string, trees []string, now time.Time) []Card {
+	var newest string
+	var at time.Time
+	for _, tree := range trees {
+		path := filepath.Join(tree, filepath.FromSlash(backlogFile))
+		if t := d.changed(tree, path); t.After(at) {
+			newest, at = path, t
+		}
+	}
+	raw, err := os.ReadFile(newest)
+	if err != nil {
+		return nil
+	}
+	var found []Card
+	for i, line := range strings.Split(string(raw), "\n") {
+		if match := taskLine.FindStringSubmatch(line); match != nil {
+			title, text, _ := strings.Cut(match[2], ": ")
+			card := Card{ID: root + "#back/" + title, Project: root, Title: clean(title), Text: clean(text), Source: backlogFile,
+				Tasks: []Task{}, Column: Backlog, Changed: at.Add(-time.Duration(i) * time.Millisecond)} // keeps the order of the list
+			if match[1] != " " {
+				card.Column, card.Past = Done, now.Sub(at) > doneVisible
 			}
+			found = append(found, card)
 		}
 	}
 	return found
