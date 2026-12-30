@@ -27,7 +27,7 @@ La barra de Claude Code te da lo esencial sin salir de la conversación:
 | --- | --- |
 | Orquestador ODD | Claude explora antes de escribir, divide el trabajo grande en tareas, prueba cada cambio y lleva bitácora. |
 | Agentes de apoyo | Exploración, escritura y verificación por separado, solo cuando hacen falta. |
-| Skills | Commits por unidad de trabajo, revisión adversarial (Judgment Day), documentación, triage de issues y creación de skills. |
+| Skills | Documentos siempre al día, commits por unidad de trabajo, revisión adversarial (Judgment Day), documentación clara, triage de issues y creación de skills. |
 | Memoria local | Decisiones y hallazgos guardados con yiz-brain en tu máquina. Nada se sube a la nube. |
 | Herramientas | Documentación al día con Context7 y mapa del código con CodeGraph, si las eliges. |
 | Barra y temas | Modelo, contexto y uso de tu suscripción a la vista, con dos temas propios: Acero y Cromo. |
