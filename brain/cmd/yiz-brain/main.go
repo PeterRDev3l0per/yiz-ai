@@ -416,6 +416,8 @@ func main() {
 		cmdImport(cfg)
 	case "import-engram":
 		cmdImportEngram(cfg)
+	case "graph":
+		cmdGraph(cfg)
 	case "sync":
 		cmdSync(cfg)
 	case "obsidian-export":
@@ -3215,6 +3217,7 @@ Commands:
                      Show memory system statistics
   export [file] [--project PROJECT|--all]
                      Export memories to JSON (default: yiz-brain-export.json)
+  graph              Print memories and their links as JSON, without changing anything
   import <file>      Import memories from a JSON export file
   import-engram [--from <dir>] [--dry-run]
                      Copy the memories of an Engram install (default: ~/.engram) without
