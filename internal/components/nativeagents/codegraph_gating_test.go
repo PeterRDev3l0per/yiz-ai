@@ -47,18 +47,6 @@ func TestCodeGraphGuidanceFollowsTheAgentTools(t *testing.T) {
 			agent: model.AgentClaudeCode,
 			full:  []string{"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
 		},
-		{
-			agent: model.AgentKiroIDE,
-			full:  []string{"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-		},
-		{
-			agent: model.AgentCursor,
-			full:  []string{"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-		},
-		{
-			agent: model.AgentAntigravity,
-			full:  []string{"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-		},
 	} {
 		t.Run(string(tc.agent), func(t *testing.T) {
 			adapter, err := agents.NewAdapter(tc.agent)

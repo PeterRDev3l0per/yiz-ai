@@ -13,18 +13,13 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mutationjournal"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
 // NativeAgentManifest is an explicit allowlist: never enumerate the embedded agents directory.
 var NativeAgentManifest = map[model.AgentID][]string{
-	model.AgentClaudeCode:  {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-	model.AgentKiroIDE:     {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-	model.AgentCursor:      {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-	model.AgentAntigravity: {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
-	model.AgentKimi:        {"gentleman.yaml"},
+	model.AgentClaudeCode: {"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"},
 }
 
 // RetiredNativeAgentManifest lists the review agents earlier releases
@@ -33,9 +28,6 @@ var NativeAgentManifest = map[model.AgentID][]string{
 // user's own agent under the same name, is preserved.
 var RetiredNativeAgentManifest = map[model.AgentID][]string{
 	model.AgentClaudeCode: {"review-readability.md", "review-refuter.md", "review-reliability.md", "review-resilience.md", "review-risk.md"},
-	model.AgentCursor:     {"review-readability.md", "review-refuter.md", "review-reliability.md", "review-resilience.md", "review-risk.md"},
-	model.AgentKiroIDE:    {"review-readability.md", "review-refuter.md", "review-reliability.md", "review-resilience.md", "review-risk.md"},
-	model.AgentKimi:       {"review-readability.md", "review-readability.yaml", "review-refuter.md", "review-refuter.yaml", "review-reliability.md", "review-reliability.yaml", "review-resilience.md", "review-resilience.yaml", "review-risk.md", "review-risk.yaml"},
 }
 
 // NativeAgentsSupported reports whether the native agent installer handles a
@@ -54,11 +46,9 @@ func NativeAgentFileNames(agent model.AgentID) []string {
 }
 
 type InstallOptions struct {
-	ClaudeModelAssignments      map[string]model.ClaudeModelAlias
-	ClaudePhaseAssignments      map[string]model.ClaudePhaseAssignment
-	KiroModelAssignments        map[string]model.KiroModelAlias
-	AntigravityModelAssignments map[string]model.AntigravityModelTier
-	CodeGraphGuidanceMarkdown   string
+	ClaudeModelAssignments    map[string]model.ClaudeModelAlias
+	ClaudePhaseAssignments    map[string]model.ClaudePhaseAssignment
+	CodeGraphGuidanceMarkdown string
 }
 type InstallResult struct {
 	Changed bool
@@ -68,17 +58,11 @@ type InstallResult struct {
 
 var engramToolPlaceholder = regexp.MustCompile(`\{\{ENGRAM_TOOL_PREFIX\}\}([A-Za-z0-9_]+)`)
 
-type kiroModelResolver interface {
-	KiroModelID(model.KiroModelAlias) string
-}
-type antigravityModelResolver interface {
-	AntigravityModelID(model.AntigravityModelTier) string
-}
 type claudeModelResolver interface {
 	ClaudeModelID(model.ClaudeModelAlias) string
 }
 
-// InstallNativeAgents installs only the Judgment Day and Kimi native agents.
+// InstallNativeAgents installs only the Judgment Day native agents.
 // It never removes legacy SDD files or user-owned agents; it removes only the
 // retired review agents Gentle AI owns (see RetiredNativeAgentManifest).
 // legacyassets.RetireSDDAgents retires SDD agents after this runs.
@@ -140,10 +124,7 @@ func InstallNativeAgents(home string, adapter agents.Adapter, opts InstallOption
 			return result, err
 		}
 		expected, known := ledger.Files[name]
-		// A file a release shipped before the ledger existed (v3 Kimi
-		// gentleman.yaml, which declares every SDD subagent) is owned by
-		// those exact bytes, so retiring SDD can rewrite it (#5253).
-		owned := exists && ((known && installedHash(data) == expected) || legacyassets.OwnsPreLedgerNativeAgent(adapter.Agent(), name, data))
+		owned := exists && known && installedHash(data) == expected
 		if exists && !owned {
 			result.Skipped = append(result.Skipped, path)
 		}
@@ -227,25 +208,6 @@ func renderNativeAgent(adapter agents.Adapter, name string, opts InstallOptions)
 		content = replaceJudgmentSection(content, JudgmentDayReviewerContract())
 	}
 	phase := strings.TrimSuffix(name, ".md")
-	if kmr, ok := adapter.(kiroModelResolver); ok {
-		alias := model.KiroModelAuto
-		if selected, found := opts.KiroModelAssignments[phase]; found {
-			alias = selected
-		} else if selected, found := opts.KiroModelAssignments["default"]; found {
-			alias = selected
-		} else if opts.KiroModelAssignments == nil {
-			if selected, found := opts.ClaudeModelAssignments[phase]; found {
-				alias = model.KiroModelAlias(selected)
-			} else if selected, found := opts.ClaudeModelAssignments["default"]; found {
-				alias = model.KiroModelAlias(selected)
-			}
-		}
-		content = strings.ReplaceAll(content, "{{KIRO_MODEL}}", kmr.KiroModelID(alias))
-	}
-	if amr, ok := adapter.(antigravityModelResolver); ok {
-		// A missing role keeps agy's default: the agent inherits the session model.
-		content = strings.ReplaceAll(content, "{{ANTIGRAVITY_MODEL}}", amr.AntigravityModelID(opts.AntigravityModelAssignments[phase]))
-	}
 	if cmr, ok := adapter.(claudeModelResolver); ok {
 		assignment := model.ResolveClaudeAssignment(opts.ClaudeModelAssignments, opts.ClaudePhaseAssignments, phase)
 		content = strings.ReplaceAll(content, "{{CLAUDE_MODEL}}", cmr.ClaudeModelID(assignment.Model))

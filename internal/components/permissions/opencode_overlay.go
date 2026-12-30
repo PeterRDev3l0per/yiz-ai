@@ -6,8 +6,7 @@ import (
 	"sort"
 )
 
-// openCodeOverlayJSON mirrors the Gentle Pi safety model for OpenCode (and
-// Kilocode): everything is allowed by design; recognized destructive commands
+// openCodeOverlayJSON mirrors the Gentle Pi safety model for OpenCode: everything is allowed by design; recognized destructive commands
 // are confirmed (Pi confirm) or denied outright (Pi hard deny); remote shell
 // utilities are denied outright across their escape forms (#4324); and
 // secret-bearing paths cannot be read or modified ("edit" covers the edit,

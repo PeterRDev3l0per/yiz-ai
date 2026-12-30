@@ -69,15 +69,6 @@ type InstallState struct {
 	// It supersedes ClaudeModelAssignments while preserving backward compatibility.
 	ClaudePhaseAssignments map[string]ClaudePhaseAssignmentState `json:"claude_phase_assignments,omitempty"`
 
-	// KiroModelAssignments maps SDD phase names to a Kiro-native model alias.
-	// Values like "opus", "sonnet", and "haiku" remain valid for state files
-	// written before Kiro had its own picker options.
-	KiroModelAssignments map[string]string `json:"kiro_model_assignments,omitempty"`
-
-	// AntigravityModelAssignments maps Antigravity native agent roles to an agy
-	// model tier (inherit|flash_lite|flash|pro). Absent = every role inherits.
-	AntigravityModelAssignments map[string]string `json:"antigravity_model_assignments,omitempty"`
-
 	// CodexModelAssignments maps SDD phase names to a Codex reasoning_effort value
 	// (low|medium|high|xhigh). Persisted so that `gentle-ai sync` preserves the
 	// user's per-phase effort preset instead of falling back to Recommended.
@@ -140,19 +131,6 @@ type InstallState struct {
 	RDDModeRecordedAt *time.Time `json:"rdd_mode_recorded_at,omitempty"`
 
 	BackgroundIntent model.OpenCodeBackgroundIntent `json:"opencode_background_subagents,omitempty"`
-
-	// PiBackgroundIntent is the managed Pi background-subagent choice. It is
-	// persisted separately from the OpenCode field because each key is part of
-	// an independent state contract.
-	PiBackgroundIntent model.PiBackgroundIntent `json:"pi_background_subagents,omitempty"`
-
-	// PiBackgroundDefaultOnApplied is a state flag, not a policy value: the
-	// one-time default-on switch no longer applies to this state, because
-	// PiBackgroundIntent was saved after Pi background subagents became on by
-	// default, so a saved off is a real choice. Unset, a saved off comes from
-	// the old opt-in default and is switched on once. Older versions ignore
-	// the unknown key when decoding.
-	PiBackgroundDefaultOnApplied bool `json:"pi_background_default_on_applied,omitempty"`
 
 	// LastSyncedAt records when this home directory last completed a
 	// successful sync. Nil for state files written before this field was added.
@@ -309,8 +287,6 @@ func MergeAgents(existing InstallState, newAgents []string) InstallState {
 		ModelAssignments:            existing.ModelAssignments,
 		ClaudeModelAssignments:      existing.ClaudeModelAssignments,
 		ClaudePhaseAssignments:      existing.ClaudePhaseAssignments,
-		KiroModelAssignments:        existing.KiroModelAssignments,
-		AntigravityModelAssignments: existing.AntigravityModelAssignments,
 		CodexModelAssignments:       existing.CodexModelAssignments,
 		CodexOrchestratorAssignment: existing.CodexOrchestratorAssignment,
 		CodexServiceTier:            existing.CodexServiceTier,
@@ -323,23 +299,9 @@ func MergeAgents(existing InstallState, newAgents []string) InstallState {
 		RDDMode:                     existing.RDDMode,
 		RDDModeRecordedAt:           existing.RDDModeRecordedAt,
 
-		BackgroundIntent:             existing.BackgroundIntent,
-		PiBackgroundIntent:           existing.PiBackgroundIntent,
-		PiBackgroundDefaultOnApplied: existing.PiBackgroundDefaultOnApplied,
-		LastSyncedAt:                 existing.LastSyncedAt,
+		BackgroundIntent: existing.BackgroundIntent,
+		LastSyncedAt:     existing.LastSyncedAt,
 	}
-}
-
-// RecordPiBackground saves a newly resolved Pi background choice. Every such
-// choice is made under the on-by-default policy, so it also sets the
-// PiBackgroundDefaultOnApplied state flag that keeps a saved off from being
-// switched on again. Empty is a no-op.
-func (s *InstallState) RecordPiBackground(intent model.PiBackgroundIntent) {
-	if intent == "" {
-		return
-	}
-	s.PiBackgroundIntent = intent
-	s.PiBackgroundDefaultOnApplied = true
 }
 
 // Write persists the full install state to disk under the given home directory.

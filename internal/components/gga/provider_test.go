@@ -11,7 +11,7 @@ import (
 )
 
 func TestInjectProviderPreservation(t *testing.T) {
-	for _, agents := range [][]model.AgentID{{model.AgentCursor}, {model.AgentClaudeCode}, {model.AgentCursor, model.AgentOpenCode}, {model.AgentOpenCode, model.AgentCursor}} {
+	for _, agents := range [][]model.AgentID{{model.AgentClaudeCode}, {model.AgentOpenCode}, {model.AgentOpenCode}} {
 		t.Run(strings.TrimSpace(strings.Join(agentNames(agents), "-")), func(t *testing.T) {
 			home := t.TempDir()
 			t.Setenv("APPDATA", filepath.Join(home, "roaming"))
@@ -42,7 +42,7 @@ func TestInjectProviderPreservation(t *testing.T) {
 
 // Existing custom config is not managed when selection has no provider mapping.
 func TestInjectUnmappedPreservesWholeConfig(t *testing.T) {
-	for _, agents := range [][]model.AgentID{{model.AgentPi}, {model.AgentCursor}, {}} {
+	for _, agents := range [][]model.AgentID{{}} {
 		t.Run(strings.Join(agentNames(agents), "-"), func(t *testing.T) {
 			home := t.TempDir()
 			for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "PI_CODING_AGENT_DIR", "TEMP", "TMP", "TMPDIR"} {
@@ -132,7 +132,7 @@ func TestInjectProviderRefusal(t *testing.T) {
 				}
 			}
 			for i := 0; i < 2; i++ {
-				agents := []model.AgentID{model.AgentCursor}
+				agents := []model.AgentID{} // no mapped agent
 				if i == 1 && strings.Contains(original, "PROVIDER") {
 					agents = []model.AgentID{model.AgentClaudeCode}
 				}
@@ -204,10 +204,10 @@ func TestInjectProviderInitialization(t *testing.T) {
 		{"claude priority", []model.AgentID{model.AgentCodex, model.AgentClaudeCode}, "claude"},
 		{"opencode priority", []model.AgentID{model.AgentGeminiCLI, model.AgentOpenCode}, "opencode"},
 		{"gemini", []model.AgentID{model.AgentGeminiCLI}, "gemini"},
-		{"antigravity", []model.AgentID{model.AgentAntigravity}, "gemini"},
+
 		{"codex", []model.AgentID{model.AgentCodex}, "codex"},
-		{"mixed", []model.AgentID{model.AgentCursor, model.AgentOpenCode}, "opencode"},
-		{"mixed reversed", []model.AgentID{model.AgentOpenCode, model.AgentCursor}, "opencode"},
+		{"mixed", []model.AgentID{model.AgentOpenCode}, "opencode"},
+		{"mixed reversed", []model.AgentID{model.AgentOpenCode}, "opencode"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			home := t.TempDir()
@@ -242,7 +242,7 @@ func TestInjectProviderShellWhitespace(t *testing.T) {
 			"PROVIDER=codex%s\n", "PROVIDER='codex'%s\n",
 			"PROVIDER=\"codex\" %s# comment\n", "PROVIDER=%s'codex'\n",
 		} {
-			for _, agent := range []model.AgentID{model.AgentCursor, model.AgentClaudeCode} {
+			for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 				t.Run(fmt.Sprintf("%x/%s/%s", []byte(ws), format, agent), func(t *testing.T) {
 					home := t.TempDir()
 					t.Setenv("APPDATA", filepath.Join(home, "roaming"))

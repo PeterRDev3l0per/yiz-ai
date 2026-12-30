@@ -73,7 +73,7 @@ func PostInstallMessages() []string {
 }
 
 // ProviderForAgents auto-detects the GGA provider based on selected agents.
-// Priority: claude > opencode > gemini/antigravity > codex.
+// Priority: claude > opencode > gemini > codex.
 // An empty result means there is no known mapping, not a default provider.
 func ProviderForAgents(agentIDs []model.AgentID) string {
 	has := make(map[model.AgentID]bool, len(agentIDs))
@@ -87,9 +87,6 @@ func ProviderForAgents(agentIDs []model.AgentID) string {
 	case has[model.AgentOpenCode]:
 		return "opencode"
 	case has[model.AgentGeminiCLI]:
-		return "gemini"
-	case has[model.AgentAntigravity]:
-		// Antigravity is built on Gemini infrastructure.
 		return "gemini"
 	case has[model.AgentCodex]:
 		return "codex"

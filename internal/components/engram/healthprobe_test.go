@@ -15,8 +15,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
 
 // setStdioHelperProcess routes the execCommandContext seam through this test
@@ -843,22 +841,11 @@ func TestReadPersistedStdioCommands_PreservesConfiguredCommandAndArguments(t *te
 			command: "/configured/codex-engram",
 			args:    []string{"mcp", "--tools=codex"},
 		},
-		{
-			name:    "Hermes YAML configuration",
-			agentID: "hermes",
-			path:    ".hermes/config.yaml",
-			content: "mcp_servers:\n  engram:\n    command: /configured/hermes-engram\n    args:\n      - mcp\n      - --tools=hermes\n",
-			command: "/configured/hermes-engram",
-			args:    []string{"mcp", "--tools=hermes"},
-		},
 	}
 
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
 			path := filepath.Join(homeDir, tt.path)
-			if tt.agentID == "hermes" {
-				path = filepath.Join(system.HermesConfigDir(homeDir), "config.yaml")
-			}
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 				t.Fatal(err)
 			}

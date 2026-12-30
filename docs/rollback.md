@@ -152,8 +152,6 @@ Examples for already configured runtimes in **global** scope (choose only the ru
 | Runtime | Recovery command |
 |---------|------------------|
 | Claude Code | `gentle-ai sync --agent claude-code --scope global` |
-| Kiro IDE | `gentle-ai sync --agent kiro-ide --scope global` |
-| Kimi | `gentle-ai sync --agent kimi --scope global` |
 
 For workspace installations, use `--scope workspace` instead, from the original project directory. If reinstalling rather than syncing, follow the [install examples](usage.md#install) and retain your original agent, component/preset, scope, and model choices; do not substitute a fresh preset blindly. Sync/install can refresh other managed assets in the selected runtime and scope, not just this file.
 

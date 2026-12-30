@@ -70,7 +70,7 @@ func buildOrchestratorModules(agent model.AgentID, moduleDir string) (orchestrat
 	if agent != model.AgentClaudeCode && agent != model.AgentCodex {
 		return orchestratorModuleBundle{}, fmt.Errorf("build orchestrator modules for %q: %w", agent, errOrchestratorModulesUnsupported)
 	}
-	annotated, err := renderOrchestrator(agent, "", true)
+	annotated, err := renderOrchestrator(agent, true)
 	if err != nil {
 		return orchestratorModuleBundle{}, err
 	}

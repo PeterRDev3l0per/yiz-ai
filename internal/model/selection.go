@@ -12,8 +12,6 @@ type Selection struct {
 	ModelAssignments                 map[string]ModelAssignment       // key = sub-agent name (e.g., "sdd-init")
 	ClaudeModelAssignments           map[string]ClaudeModelAlias      // key = phase name; value = fable|opus|sonnet|haiku
 	ClaudePhaseAssignments           map[string]ClaudePhaseAssignment // key = phase name; value = Claude model+effort
-	KiroModelAssignments             map[string]KiroModelAlias        // key = phase name; value = Kiro-native model alias
-	AntigravityModelAssignments      map[string]AntigravityModelTier  // key = native agent role; value = agy model tier
 	CodexModelAssignments            map[string]CodexEffort           // key = phase name; value = low|medium|high|xhigh|max|ultra
 	CodexOrchestratorAssignment      *CodexOrchestratorAssignment     // non-nil = apply curated top-level Codex model/effort
 	ClearCodexOrchestratorAssignment bool                             // true = clear persisted curated assignment while preserving config.toml
@@ -96,8 +94,6 @@ type SyncOverrides struct {
 	ModelAssignments                 map[string]ModelAssignment       // nil = no override; empty map = reset to defaults
 	ClaudeModelAssignments           map[string]ClaudeModelAlias      // nil = no override; empty map = reset to defaults
 	ClaudePhaseAssignments           map[string]ClaudePhaseAssignment // nil = no override; empty map = reset to defaults
-	KiroModelAssignments             map[string]KiroModelAlias        // nil = no override; empty map = reset to defaults
-	AntigravityModelAssignments      map[string]AntigravityModelTier  // nil = no override; empty map = reset to defaults
 	CodexModelAssignments            map[string]CodexEffort           // nil = no override; empty map = reset to defaults
 	CodexOrchestratorAssignment      *CodexOrchestratorAssignment     // non-nil = apply curated top-level Codex model/effort
 	ClearCodexOrchestratorAssignment bool                             // true = clear persisted curated assignment while preserving config.toml

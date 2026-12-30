@@ -11,7 +11,6 @@ import (
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	runtimeopencode "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
@@ -29,7 +28,7 @@ func assertOpenCodeOrchestratorPermissions(t *testing.T, agents map[string]any) 
 		t.Errorf("gentle-orchestrator permission.question = %#v, want \"allow\" (#4816)", permission["question"])
 	}
 	task, _ := permission["task"].(map[string]any)
-	for _, name := range opencodeagents.Roles(model.AgentOpenCode) {
+	for _, name := range opencodeagents.Roles() {
 		if task[name] != "allow" {
 			t.Errorf("gentle-orchestrator does not allow delegating to %q: %#v", name, task)
 		}

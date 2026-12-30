@@ -5,7 +5,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/antigravityrules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 )
 
@@ -35,8 +34,8 @@ func MigrateLegacyRoot(baseDir string) (Result, error) {
 		}
 		preamble, user = content[:cut], content[cut:]
 	}
-	var moved []antigravityrules.Section
-	for _, section := range antigravityrules.Sections(user) {
+	var moved []Section
+	for _, section := range Sections(user) {
 		if section.ID != ImportSectionID {
 			moved = append(moved, section)
 		}
@@ -49,7 +48,7 @@ func MigrateLegacyRoot(baseDir string) (Result, error) {
 	if err != nil && !os.IsNotExist(err) {
 		return Result{}, fmt.Errorf("read Gemini CLI guidance staging file: %w", err)
 	}
-	stagedSections := antigravityrules.Sections(string(staged))
+	stagedSections := Sections(string(staged))
 	if preamble == "" {
 		preamble = string(staged)
 		if len(stagedSections) > 0 {

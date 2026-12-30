@@ -1,9 +1,7 @@
 package uninstall
 
 import (
-	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -13,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -21,10 +18,8 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/pi"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodedefault"
@@ -34,11 +29,10 @@ import (
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/statecoord"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
 
 func TestUninstallOpenCodeFamilyManagedAgents(t *testing.T) {
-	for _, agent := range []model.AgentID{model.AgentOpenCode, model.AgentKilocode} {
+	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		t.Run(string(agent), func(t *testing.T) {
 			home := t.TempDir()
 			t.Setenv("HOME", home)
@@ -62,9 +56,6 @@ func TestUninstallOpenCodeFamilyManagedAgents(t *testing.T) {
 				"my-agent":            map[string]any{"prompt": "mine"},
 				"gentle-orchestrator": map[string]any{"prompt": "<!-- gentle-ai:orchestrator -->\nmanaged\n<!-- /gentle-ai:orchestrator -->\n", "permission": map[string]any{"task": map[string]any{"jd-judge-b": "allow", "jd-judge-a": "allow", "my-agent": "allow"}}},
 			}
-			if agent == model.AgentKilocode {
-				agents["gentleman"] = map[string]any{"mode": "primary", "description": "Senior Architect mentor - helpful first, challenging when it matters", "prompt": "{file:./AGENTS.md}", "tools": map[string]any{"write": true, "edit": true}}
-			}
 			raw, err := json.Marshal(map[string]any{"agent": agents, "other": true})
 			if err != nil {
 				t.Fatal(err)
@@ -87,9 +78,6 @@ func TestUninstallOpenCodeFamilyManagedAgents(t *testing.T) {
 				remaining := root["agent"].(map[string]any)
 				if _, ok := remaining["jd-judge-b"]; ok {
 					t.Fatalf("managed agent retained: %s", body)
-				}
-				if agent == model.AgentKilocode && remaining["gentleman"] != nil {
-					t.Fatalf("Kilo gentleman retained: %s", body)
 				}
 				if remaining["jd-judge-a"] == nil || remaining["my-agent"] == nil {
 					t.Fatalf("user agents lost: %s", body)
@@ -724,107 +712,6 @@ func TestReconcileSharedComponentsWithUnreadableState(t *testing.T) {
 	})
 }
 
-func TestBuildPlanSnapshotsPiManifestAndOwnedOverlay(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	packageChild := filepath.Join(homeDir, ".pi", "agent", "node_modules", "gentle-pi", "subagents", "package.md")
-	if err := os.MkdirAll(filepath.Dir(packageChild), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(packageChild, []byte("---\ntools: bash\n---\npackage\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := communitytool.ReconcilePiCodeGraph(communitytool.PiCodeGraphOptions{HomeDir: homeDir, Selected: true, EffectiveMCPProbe: piCodeGraphProbeForServiceTest}); err != nil {
-		t.Fatal(err)
-	}
-	plan, err := svc.buildPlan([]model.AgentID{model.AgentPi}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	paths := communitytool.PiCodeGraphPaths(homeDir, "")
-	for _, path := range paths {
-		if !slices.Contains(plan.backupTargets, path) {
-			t.Fatalf("backup targets = %v, missing Pi artifact %q", plan.backupTargets, path)
-		}
-	}
-	promptPath := pi.NewAdapter().SystemPromptFile(homeDir)
-	if !slices.Contains(plan.backupTargets, promptPath) {
-		t.Fatalf("backup targets = %v, missing Pi system prompt file %q", plan.backupTargets, promptPath)
-	}
-}
-
-// TestExecutePlanRetiresStalePiSystemPromptBlocks covers issue #4057: a Pi
-// install made before SupportsSystemPrompt()==false for Pi left gentle-ai
-// managed blocks in ~/.pi/agent/APPEND_SYSTEM.md. Since adapter.SupportsSystemPrompt()
-// is false, componentOperations() never queues a rewrite op for that file, so
-// uninstall must retire the stale blocks directly.
-func TestExecutePlanRetiresStalePiSystemPromptBlocks(t *testing.T) {
-	home := t.TempDir()
-	svc, err := NewService(home, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	svc.snapshotter = stubSnapshotter{}
-
-	promptPath := pi.NewAdapter().SystemPromptFile(home)
-	if err := os.MkdirAll(filepath.Dir(promptPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	stale := "user text\n\n<!-- gentle-ai:sdd-orchestrator -->\nSDD body\n<!-- /gentle-ai:sdd-orchestrator -->\n"
-	if err := os.WriteFile(promptPath, []byte(stale), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	result, err := svc.executePlan(plan{}, []model.AgentID{model.AgentPi})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	got := string(mustReadServiceFile(t, promptPath))
-	want := "user text\n\n\n"
-	if got != want {
-		t.Fatalf("APPEND_SYSTEM.md = %q, want %q", got, want)
-	}
-	if !slices.Contains(result.ChangedFiles, promptPath) {
-		t.Fatalf("ChangedFiles = %v, want to contain %q", result.ChangedFiles, promptPath)
-	}
-}
-
-func TestExecutePlanCleansPiBeforeSharedMCPMutation(t *testing.T) {
-	home := t.TempDir()
-	svc, err := NewService(home, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	svc.snapshotter = stubSnapshotter{}
-	mcpPath := filepath.Join(home, ".pi", "agent", "mcp.json")
-	child := filepath.Join(home, ".pi", "agent", "subagents", "worker.md")
-	if err := os.MkdirAll(filepath.Dir(child), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(child, []byte("---\ntools: bash\n---\nwork\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := communitytool.ReconcilePiCodeGraph(communitytool.PiCodeGraphOptions{HomeDir: home, Selected: true, EffectiveMCPProbe: piCodeGraphProbeForServiceTest}); err != nil {
-		t.Fatal(err)
-	}
-	result, err := svc.executePlan(plan{operations: []operation{{path: mcpPath, apply: func(path string) (bool, bool, error) {
-		return true, false, os.WriteFile(path, []byte(`{"mcpServers":{"engram":{"command":"engram"}}}`), 0o600)
-	}}}}, []model.AgentID{model.AgentPi})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if body := string(mustReadServiceFile(t, mcpPath)); strings.Contains(body, `"codegraph"`) {
-		t.Fatalf("false drift preserved CodeGraph entry: %s", body)
-	}
-	if slices.ContainsFunc(result.ManualActions, func(action string) bool { return strings.Contains(action, "CodeGraph MCP drifted") }) {
-		t.Fatalf("manual actions = %v, want no false drift", result.ManualActions)
-	}
-}
-
 func mustReadServiceFile(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -832,185 +719,6 @@ func mustReadServiceFile(t *testing.T, path string) []byte {
 		t.Fatal(err)
 	}
 	return data
-}
-
-func TestExecutePlanPiUninstallPreservesPreexistingMarkedUserChildAndUserMCP(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatalf("NewService() error = %v", err)
-	}
-	svc.snapshotter = stubSnapshotter{}
-	mcpPath := filepath.Join(homeDir, ".pi", "agent", "mcp.json")
-	childPath := filepath.Join(homeDir, ".pi", "agent", "subagents", "worker.md")
-	preexisting := "---\ntools: bash, mcp\n---\nuser instructions\n\n<!-- gentle-ai:pi-codegraph-tool -->\npreexisting tool guidance\n<!-- /gentle-ai:pi-codegraph -->\n\n<!-- gentle-ai:pi-codegraph-guidance -->\npreexisting lazy-init guidance\n<!-- /gentle-ai:pi-codegraph -->\n"
-	if err := os.MkdirAll(filepath.Dir(mcpPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(mcpPath, []byte(`{"mcpServers":{"user":{"command":"user-server"}}}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(childPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(childPath, []byte(preexisting), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := communitytool.ReconcilePiCodeGraph(communitytool.PiCodeGraphOptions{HomeDir: homeDir, Selected: true, EffectiveMCPProbe: piCodeGraphProbeForServiceTest}); err != nil {
-		t.Fatalf("ReconcilePiCodeGraph() error = %v", err)
-	}
-
-	result, err := svc.executePlan(plan{}, []model.AgentID{model.AgentPi})
-	if err != nil {
-		t.Fatalf("executePlan() error = %v", err)
-	}
-	if got, err := os.ReadFile(childPath); err != nil || string(got) != preexisting {
-		t.Fatalf("service uninstall child = %q, err = %v; want exact preexisting content", got, err)
-	}
-	if got, err := os.ReadFile(mcpPath); err != nil || !strings.Contains(string(got), "user-server") || strings.Contains(string(got), `"codegraph"`) {
-		t.Fatalf("service uninstall MCP = %q, err = %v", got, err)
-	}
-	if len(result.ManualActions) != 0 {
-		t.Fatalf("service uninstall manual actions = %v, want none", result.ManualActions)
-	}
-	if _, err := svc.executePlan(plan{}, []model.AgentID{model.AgentPi}); err != nil {
-		t.Fatalf("repeat service uninstall error = %v", err)
-	}
-}
-
-func TestExecutePlanPiUninstallPreservesDriftedChildAndGentlePiSource(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatalf("NewService() error = %v", err)
-	}
-	svc.snapshotter = stubSnapshotter{}
-	childPath := filepath.Join(homeDir, ".pi", "agent", "subagents", "worker.md")
-	packageChild := filepath.Join(homeDir, ".pi", "agent", "node_modules", "gentle-pi", "subagents", "package.md")
-	packageBody := "---\ntools: bash\n---\npackage instructions\n"
-	if err := os.MkdirAll(filepath.Dir(childPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(childPath, []byte("---\ntools: bash\n---\nuser instructions\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(packageChild), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(packageChild, []byte(packageBody), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := communitytool.ReconcilePiCodeGraph(communitytool.PiCodeGraphOptions{HomeDir: homeDir, Selected: true, EffectiveMCPProbe: piCodeGraphProbeForServiceTest}); err != nil {
-		t.Fatalf("ReconcilePiCodeGraph() error = %v", err)
-	}
-	if err := os.WriteFile(childPath, append([]byte("user changed after provision\n"), []byte("keep this\n")...), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	result, err := svc.executePlan(plan{}, []model.AgentID{model.AgentPi})
-	if err != nil {
-		t.Fatalf("executePlan() error = %v", err)
-	}
-	if got, err := os.ReadFile(childPath); err != nil || !strings.Contains(string(got), "keep this") {
-		t.Fatalf("drifted child was not preserved: %q, err = %v", got, err)
-	}
-	if got, err := os.ReadFile(packageChild); err != nil || string(got) != packageBody {
-		t.Fatalf("gentle-pi package child changed: %q, err = %v", got, err)
-	}
-	if !slices.ContainsFunc(result.ManualActions, func(action string) bool { return strings.Contains(action, "child drifted") }) {
-		t.Fatalf("manual actions = %v, want drift action", result.ManualActions)
-	}
-}
-
-func TestPartialUninstallPiReportsRetainedResourcesAndOptionalCleanup(t *testing.T) {
-	homeDir := t.TempDir()
-	workspaceDir := t.TempDir()
-	svc, err := NewService(homeDir, workspaceDir, "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	svc.snapshotter = stubSnapshotter{}
-
-	retainedPaths := []string{
-		filepath.Join(homeDir, ".pi", "agent", "agents"),
-		filepath.Join(homeDir, ".pi", "agent", "chains"),
-		filepath.Join(homeDir, ".pi", "agent", "gentle-ai"),
-		filepath.Join(homeDir, ".pi", "agent", "subagents.json"),
-		filepath.Join(homeDir, ".pi", "gentle-ai"),
-		filepath.Join(workspaceDir, ".pi", "gentle-ai"),
-	}
-	for _, path := range retainedPaths {
-		if filepath.Ext(path) == ".json" {
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, []byte(`{"user":"owned"}`), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			continue
-		}
-		if err := os.MkdirAll(path, 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	result, err := svc.PartialUninstall([]model.AgentID{model.AgentPi}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(result.RetainedPiResources, retainedPaths) {
-		t.Fatalf("RetainedPiResources = %v, want %v", result.RetainedPiResources, retainedPaths)
-	}
-	wantCommands := []string{
-		"pi remove npm:gentle-pi",
-		"pi remove npm:gentle-engram",
-		"pi remove npm:pi-web-access",
-		"pi remove npm:pi-btw",
-		"pi remove npm:pi-mcp-adapter",
-	}
-	if !slices.Equal(result.OptionalPiPackageCleanupCommands, wantCommands) {
-		t.Fatalf("OptionalPiPackageCleanupCommands = %v, want %v", result.OptionalPiPackageCleanupCommands, wantCommands)
-	}
-	for _, path := range retainedPaths {
-		if _, err := os.Stat(path); err != nil {
-			t.Fatalf("retained Pi resource %q was deleted: %v", path, err)
-		}
-		if slices.Contains(result.RemovedDirectories, path) || slices.Contains(result.RemovedFiles, path) {
-			t.Fatalf("retained Pi resource %q was reported as removed: %#v", path, result)
-		}
-	}
-}
-
-func TestPartialUninstallPiDoesNotReportAbsentRetainedResources(t *testing.T) {
-	svc, err := NewService(t.TempDir(), t.TempDir(), "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	svc.snapshotter = stubSnapshotter{}
-
-	result, err := svc.PartialUninstall([]model.AgentID{model.AgentPi}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(result.RetainedPiResources) != 0 {
-		t.Fatalf("RetainedPiResources = %v, want none for absent paths", result.RetainedPiResources)
-	}
-	t.Run("dangling link", func(t *testing.T) {
-		path := filepath.Join(svc.homeDir, ".pi", "gentle-ai")
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Symlink(filepath.Join(svc.homeDir, "missing"), path); err != nil {
-			if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
-				t.Skipf("symlink privilege unavailable: %v", err)
-			}
-			t.Fatal(err)
-		}
-		result, err := svc.PartialUninstall([]model.AgentID{model.AgentPi}, nil)
-		if target, linkErr := os.Readlink(path); err != nil || linkErr != nil || target != filepath.Join(svc.homeDir, "missing") || !slices.Contains(result.RetainedPiResources, path) {
-			t.Fatalf("dangling link must remain and be reported: result=%+v err=%v linkErr=%v", result, err, linkErr)
-		}
-	})
 }
 
 func TestCompleteUninstallKeepsExecutableRemovalAction(t *testing.T) {
@@ -1028,25 +736,6 @@ func TestCompleteUninstallKeepsExecutableRemovalAction(t *testing.T) {
 	if !slices.Contains(result.ManualActions, want) {
 		t.Fatalf("ManualActions = %v, want %q", result.ManualActions, want)
 	}
-}
-
-func piCodeGraphProbeForServiceTest(string) (communitytool.PiCodeGraphMCPProbeResult, error) {
-	return communitytool.PiCodeGraphMCPProbeResult{
-		AdapterAvailable: true,
-		Initialized:      true,
-		Tools: []communitytool.PiCodeGraphMCPTool{{
-			Name: "codegraph_explore",
-			InputSchema: map[string]any{
-				"type": "object",
-				"properties": map[string]any{
-					"query":       map[string]any{"type": "string"},
-					"maxFiles":    map[string]any{"type": "number"},
-					"projectPath": map[string]any{"type": "string"},
-				},
-				"required": []any{"query"},
-			},
-		}},
-	}, nil
 }
 
 func TestExpandVisualPolishUninstallComponents(t *testing.T) {
@@ -2636,141 +2325,6 @@ func TestUninstallSkillsRemovesLegacySharedMarkerAfterUpgrade(t *testing.T) {
 	}
 }
 
-// TestPartialUninstallLeavesNonJSONNativeSettingsUntouched covers #1828: Kimi
-// (TOML) and Hermes (YAML) native settings must never reach the generic JSON
-// cleaner, while managed persona text and Kimi's separate JSON MCP file are
-// still cleaned.
-func TestPartialUninstallLeavesNonJSONNativeSettingsUntouched(t *testing.T) {
-	tests := []struct {
-		name     string
-		agent    model.AgentID
-		settings string
-		content  string
-		prompt   string
-		mcp      string
-	}{
-		{name: "kimi legacy", agent: model.AgentKimi, settings: ".kimi/config.toml", content: "default_model = \"k2\"\n[models.k2]\nprovider = \"moonshot\"\n", prompt: ".kimi/KIMI.md", mcp: ".kimi/mcp.json"},
-		{name: "kimi current", agent: model.AgentKimi, settings: ".kimi-code/config.toml", content: "default_model = \"k2\"\n", prompt: ".kimi-code/AGENTS.md", mcp: ".kimi-code/mcp.json"},
-		{name: "hermes", agent: model.AgentHermes, settings: ".hermes/config.yaml", content: "providers:\n  - name: hermes\n", prompt: ".hermes/SOUL.md"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			home := t.TempDir()
-			settingsPath := filepath.Join(home, tt.settings)
-			promptPath := filepath.Join(home, tt.prompt)
-			if tt.agent == model.AgentHermes {
-				settingsPath = filepath.Join(system.HermesConfigDir(home), "config.yaml")
-				promptPath = filepath.Join(system.HermesConfigDir(home), "SOUL.md")
-			}
-			writeBatchFile(t, settingsPath, tt.content)
-			if err := os.Chmod(settingsPath, 0o600); err != nil {
-				t.Fatal(err)
-			}
-			writeBatchFile(t, promptPath, "My own rules.\n\n<!-- gentle-ai:persona -->\nmanaged\n<!-- /gentle-ai:persona -->\n")
-			if tt.mcp != "" {
-				writeBatchFile(t, filepath.Join(home, tt.mcp), `{"mcpServers":{"engram":{"command":"engram"},"context7":{"url":"x"},"mine":{"command":"mine"}}}`)
-			}
-			if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(tt.agent), "claude-code"}}); err != nil {
-				t.Fatal(err)
-			}
-			svc, err := NewService(home, t.TempDir(), "dev")
-			if err != nil {
-				t.Fatal(err)
-			}
-			svc.snapshotter = stubSnapshotter{}
-
-			result, err := svc.PartialUninstall([]model.AgentID{tt.agent}, nil)
-			if err != nil {
-				t.Fatalf("PartialUninstall() error = %v, want native %s left to its owner", err, filepath.Base(settingsPath))
-			}
-			if !slices.Equal(result.AgentsRemovedFromState, []model.AgentID{tt.agent}) || len(result.FailedAgents) != 0 {
-				t.Fatalf("removed = %v, failed = %v, want only %s removed", result.AgentsRemovedFromState, result.FailedAgents, tt.agent)
-			}
-			if got := string(mustReadServiceFile(t, settingsPath)); got != tt.content {
-				t.Fatalf("native settings = %q, want bytes preserved %q", got, tt.content)
-			}
-			wantMode := os.FileMode(0o600)
-			if runtime.GOOS == "windows" {
-				wantMode = 0o666 // Windows reports only the read-only attribute.
-			}
-			if info, err := os.Stat(settingsPath); err != nil || info.Mode().Perm() != wantMode {
-				t.Fatalf("native settings mode = %v, %v; want %v", info, err, wantMode)
-			}
-			prompt := string(mustReadServiceFile(t, promptPath))
-			if strings.Contains(prompt, "gentle-ai:persona") || !strings.Contains(prompt, "My own rules.") {
-				t.Fatalf("prompt = %q, want managed persona removed and user text kept", prompt)
-			}
-			if tt.mcp != "" {
-				servers, _ := readJSONFileForTest(t, filepath.Join(home, tt.mcp))["mcpServers"].(map[string]any)
-				if _, ok := servers["engram"]; ok || servers["mine"] == nil || servers["context7"] != nil {
-					t.Fatalf("mcpServers = %v, want owned servers removed and custom server kept", servers)
-				}
-			}
-		})
-	}
-}
-
-// antigravityEngramPluginForTest injects Engram for Antigravity through the
-// real install path and returns the plugin directory it wrote (#779).
-func antigravityEngramPluginForTest(t *testing.T, svc *Service, homeDir string) (string, agents.Adapter) {
-	t.Helper()
-	engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
-	adapter, ok := svc.registry.Get(model.AgentAntigravity)
-	if !ok {
-		t.Fatal("Antigravity adapter not found in registry")
-	}
-	if _, err := engram.Inject(homeDir, adapter); err != nil {
-		t.Fatalf("engram.Inject(antigravity) error = %v", err)
-	}
-	pluginDir := filepath.Join(homeDir, ".gemini", "config", "plugins", "gentle-ai-engram")
-	for _, name := range []string{"plugin.json", "mcp_config.json", "hooks.json"} {
-		if _, err := os.Stat(filepath.Join(pluginDir, name)); err != nil {
-			t.Fatalf("install did not write plugin asset %q: %v", name, err)
-		}
-	}
-	return pluginDir, adapter
-}
-
-// TestComponentOperationsEngramAntigravityRemovesLegacyPlugin covers a host
-// that never re-ran install after the plugin moved to the shared config root
-// (#5930): uninstall also retires the managed plugin under antigravity-cli.
-func TestComponentOperationsEngramAntigravityRemovesLegacyPlugin(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatalf("NewService() error = %v", err)
-	}
-	pluginDir, adapter := antigravityEngramPluginForTest(t, svc, homeDir)
-	legacyDir := filepath.Join(homeDir, ".gemini", "antigravity-cli", "plugins", "gentle-ai-engram")
-	if err := os.MkdirAll(legacyDir, 0o755); err != nil {
-		t.Fatalf("MkdirAll(legacy) error = %v", err)
-	}
-	for _, name := range []string{"plugin.json", "mcp_config.json", "hooks.json"} {
-		raw, readErr := os.ReadFile(filepath.Join(pluginDir, name))
-		if readErr != nil {
-			t.Fatalf("ReadFile(%q) error = %v", name, readErr)
-		}
-		if err := os.WriteFile(filepath.Join(legacyDir, name), raw, 0o644); err != nil {
-			t.Fatalf("WriteFile(legacy %q) error = %v", name, err)
-		}
-	}
-
-	targets := applyEngramUninstallForTest(t, svc, adapter)
-
-	for _, name := range []string{"plugin.json", "mcp_config.json", "hooks.json"} {
-		path := filepath.Join(legacyDir, name)
-		if !slices.Contains(targets, path) {
-			t.Fatalf("uninstall targets missing legacy plugin asset %q: %v", path, targets)
-		}
-		if _, statErr := os.Lstat(path); !os.IsNotExist(statErr) {
-			t.Fatalf("legacy managed plugin asset %q must be removed; lstat error = %v", path, statErr)
-		}
-	}
-	if _, statErr := os.Lstat(legacyDir); !os.IsNotExist(statErr) {
-		t.Fatalf("empty legacy plugin directory must be removed; lstat error = %v", statErr)
-	}
-}
-
 func applyEngramUninstallForTest(t *testing.T, svc *Service, adapter agents.Adapter) []string {
 	t.Helper()
 	ops, targets, err := svc.componentOperations(adapter, model.ComponentEngram)
@@ -2783,66 +2337,4 @@ func applyEngramUninstallForTest(t *testing.T, svc *Service, adapter agents.Adap
 		}
 	}
 	return targets
-}
-
-// TestComponentOperationsEngramAntigravityRemovesManagedPlugin is #779's
-// surviving defect: #5065 made Antigravity Engram registration plugin-owned,
-// but uninstall kept rewriting only the legacy mcpServers.engram entry, so
-// Antigravity kept loading Engram from plugins/gentle-ai-engram after an
-// uninstall.
-func TestComponentOperationsEngramAntigravityRemovesManagedPlugin(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatalf("NewService() error = %v", err)
-	}
-	pluginDir, adapter := antigravityEngramPluginForTest(t, svc, homeDir)
-
-	targets := applyEngramUninstallForTest(t, svc, adapter)
-
-	for _, name := range []string{"plugin.json", "mcp_config.json", "hooks.json"} {
-		path := filepath.Join(pluginDir, name)
-		if !slices.Contains(targets, path) {
-			t.Fatalf("uninstall targets missing plugin asset %q (backup would not cover it): %v", path, targets)
-		}
-		if _, statErr := os.Lstat(path); !os.IsNotExist(statErr) {
-			t.Fatalf("managed plugin asset %q must be removed; lstat error = %v", path, statErr)
-		}
-	}
-	if _, statErr := os.Lstat(pluginDir); !os.IsNotExist(statErr) {
-		t.Fatalf("empty plugin directory must be removed; lstat error = %v", statErr)
-	}
-}
-
-// TestComponentOperationsEngramAntigravityPreservesEditedPluginAsset pins the
-// ownership boundary: uninstall removes only plugin assets byte-identical to
-// what gentle-ai writes, so a user-edited asset and its directory survive.
-func TestComponentOperationsEngramAntigravityPreservesEditedPluginAsset(t *testing.T) {
-	homeDir := t.TempDir()
-	svc, err := NewService(homeDir, t.TempDir(), "dev")
-	if err != nil {
-		t.Fatalf("NewService() error = %v", err)
-	}
-	pluginDir, adapter := antigravityEngramPluginForTest(t, svc, homeDir)
-	edited := filepath.Join(pluginDir, "hooks.json")
-	custom := []byte("{\"my-own-hook\": {}}\n")
-	if err := os.WriteFile(edited, custom, 0o644); err != nil {
-		t.Fatalf("WriteFile(edited hooks) error = %v", err)
-	}
-
-	applyEngramUninstallForTest(t, svc, adapter)
-
-	got, readErr := os.ReadFile(edited)
-	if readErr != nil {
-		t.Fatalf("user-edited plugin asset must survive uninstall: %v", readErr)
-	}
-	if !bytes.Equal(got, custom) {
-		t.Fatalf("user-edited plugin asset changed during uninstall:\n%s", got)
-	}
-	for _, name := range []string{"plugin.json", "mcp_config.json"} {
-		path := filepath.Join(pluginDir, name)
-		if _, statErr := os.Lstat(path); !os.IsNotExist(statErr) {
-			t.Fatalf("managed plugin asset %q must be removed; lstat error = %v", path, statErr)
-		}
-	}
 }

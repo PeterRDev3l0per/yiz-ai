@@ -64,7 +64,7 @@ func TestRetireClaudeGlobalModulesRestoresMonolith(t *testing.T) {
 	if err != nil || !result.Changed || !reflect.DeepEqual(result.Files, want) {
 		t.Fatalf("retire = %+v, %v; want changed files %v", result, err, want)
 	}
-	monolith, err := RenderOrchestrator(model.AgentClaudeCode, "")
+	monolith, err := RenderOrchestrator(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}

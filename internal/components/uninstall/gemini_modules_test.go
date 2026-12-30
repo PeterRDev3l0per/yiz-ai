@@ -38,7 +38,7 @@ func geminiUninstallService(t *testing.T, files map[string]string) (*Service, st
 
 func TestPartialUninstallGeminiRemovesModulesAndImportBlock(t *testing.T) {
 	staging := filemerge.InjectMarkdownSection(assets.MustRead("generic/persona-gentleman.md"), "engram-protocol", "engram\n")
-	svc, home := geminiUninstallService(t, map[string]string{".gemini/gentle-ai/guidance.md": staging, ".gemini/GEMINI.md": legacyGeminiUser})
+	svc, home := geminiUninstallService(t, map[string]string{".gemini/gentle-ai/guidance.md": staging, ".gemini/GEMINI.md": geminiUserContent})
 	if _, err := geminimodules.Publish(home); err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestPartialUninstallGeminiRemovesModulesAndImportBlock(t *testing.T) {
 		t.Fatalf("PartialUninstall() error = %v", err)
 	}
 
-	if got := readTestFile(t, geminimodules.RootPath(home)); got != legacyGeminiUser {
+	if got := readTestFile(t, geminimodules.RootPath(home)); got != geminiUserContent {
 		t.Fatalf("GEMINI.md = %q, want only the user content", got)
 	}
 	for _, path := range []string{geminimodules.StagingPath(home), geminimodules.ModulesDir(home)} {
@@ -79,3 +79,5 @@ func TestPartialUninstallGeminiMigratesMonolithicGEMINIMD(t *testing.T) {
 		t.Fatalf("remaining module = %q, want only the retained routing section", module)
 	}
 }
+
+const geminiUserContent = "# Personal Gemini rules\n\nPrefer tables.\n"

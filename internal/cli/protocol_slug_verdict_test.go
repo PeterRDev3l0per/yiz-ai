@@ -6,15 +6,15 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
-// TestComputeSlugSlimVerdictsSafestWinsAcrossDivergentPair pins JD-017: the
+// TestComputeSlugSlimVerdicts pins JD-017: the
 // per-slug forwarding verdict uses AND (safest-wins) semantics across every
 // adapter sharing a slug. Gemini CLI and Antigravity share the real
 // "gemini-cli" slug (engram.SetupAgentSlug); isSlim is fabricated per case
 // so the divergent (one slim, one full) branch is reachable without
 // depending on IsVerifiedSlimAdapter, which today never verifies either of
 // these two agents as slim.
-func TestComputeSlugSlimVerdictsSafestWinsAcrossDivergentPair(t *testing.T) {
-	agentIDs := []model.AgentID{model.AgentGeminiCLI, model.AgentAntigravity}
+func TestComputeSlugSlimVerdicts(t *testing.T) {
+	agentIDs := []model.AgentID{model.AgentGeminiCLI}
 
 	tests := []struct {
 		name        string
@@ -35,20 +35,6 @@ func TestComputeSlugSlimVerdictsSafestWinsAcrossDivergentPair(t *testing.T) {
 			},
 			wantVerdict: false,
 		},
-		{
-			name: "divergent (one slim, one full) -> safest-wins full",
-			isSlim: func(agent model.AgentID) bool {
-				return agent == model.AgentGeminiCLI
-			},
-			wantVerdict: false,
-		},
-		{
-			name: "divergent, other order -> still safest-wins full",
-			isSlim: func(agent model.AgentID) bool {
-				return agent == model.AgentAntigravity
-			},
-			wantVerdict: false,
-		},
 	}
 
 	for _, tt := range tests {
@@ -66,10 +52,10 @@ func TestComputeSlugSlimVerdictsSafestWinsAcrossDivergentPair(t *testing.T) {
 }
 
 // TestComputeSlugSlimVerdictsSkipsAgentsWithoutSetupSlug ensures agents
-// without an engram setup slug (e.g. Cursor, VS Code Copilot) are excluded
+// without an engram setup slug  are excluded
 // from the verdict map entirely, matching the pre-extraction inline loop.
 func TestComputeSlugSlimVerdictsSkipsAgentsWithoutSetupSlug(t *testing.T) {
-	agentIDs := []model.AgentID{model.AgentCursor}
+	agentIDs := []model.AgentID{model.AgentID("unmapped")}
 
 	verdicts := computeSlugSlimVerdicts(agentIDs, func(model.AgentID) bool {
 		return true

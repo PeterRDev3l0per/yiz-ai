@@ -74,7 +74,7 @@ func installHomeWithTwoNativeTargets(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	mustWrite(t, filepath.Join(home, ".claude", "settings.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".cursor", "mcp.json"), `{}`)
+	mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{}`)
 	return home
 }
 
@@ -84,7 +84,7 @@ func TestInstallDropsBlindTargetsWhenInstalledCodeGraphPredatesTheContract(t *te
 
 	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
 		mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		mustWrite(t, filepath.Join(home, ".cursor", "mcp.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
+		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
 		return nil
 	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
 	if err != nil {
@@ -112,14 +112,14 @@ func TestInstallKeepsExplicitTargetsWhenInstalledCodeGraphMeetsTheContract(t *te
 
 	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
 		mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		mustWrite(t, filepath.Join(home, ".cursor", "mcp.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
+		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
 		return nil
 	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
 	if err != nil {
 		t.Fatalf("InstallWithHome() error = %v", err)
 	}
 
-	want := []string{"codegraph install --target claude,cursor --location global --yes"}
+	want := []string{"codegraph install --target claude,gemini --location global --yes"}
 	if !reflect.DeepEqual(result.CommandsRun, want) {
 		t.Fatalf("CommandsRun = %#v, want %#v", result.CommandsRun, want)
 	}
@@ -134,14 +134,14 @@ func TestInstallKeepsExplicitTargetsWhenVersionProbeCannotDetermineAVersion(t *t
 
 	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
 		mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		mustWrite(t, filepath.Join(home, ".cursor", "mcp.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
+		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
 		return nil
 	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
 	if err != nil {
 		t.Fatalf("InstallWithHome() error = %v", err)
 	}
 
-	want := []string{"codegraph install --target claude,cursor --location global --yes"}
+	want := []string{"codegraph install --target claude,gemini --location global --yes"}
 	if !reflect.DeepEqual(result.CommandsRun, want) {
 		t.Fatalf("CommandsRun = %#v, want unchanged behaviour when the probe is inconclusive", result.CommandsRun)
 	}
@@ -159,7 +159,7 @@ func TestInstallProbesTheResolvedCLIPathNotABareName(t *testing.T) {
 
 	if _, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
 		mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		mustWrite(t, filepath.Join(home, ".cursor", "mcp.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
+		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
 		return nil
 	}), DetectorFunc(func(string) (string, error) { return "/opt/tools/codegraph", nil })); err != nil {
 		t.Fatalf("InstallWithHome() error = %v", err)

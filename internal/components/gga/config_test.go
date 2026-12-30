@@ -53,20 +53,11 @@ func TestProviderForAgents(t *testing.T) {
 			agents: nil,
 			want:   "",
 		},
-		{
-			name:   "cursor only has no mapping",
-			agents: []model.AgentID{model.AgentCursor},
-			want:   "",
-		},
+
 		{
 			name:   "codex maps to codex",
 			agents: []model.AgentID{model.AgentCodex},
 			want:   "codex",
-		},
-		{
-			name:   "antigravity maps to gemini",
-			agents: []model.AgentID{model.AgentAntigravity},
-			want:   "gemini",
 		},
 	}
 

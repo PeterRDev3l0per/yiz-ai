@@ -170,7 +170,7 @@ func TestResolverExcludesUnsupportedAgents(t *testing.T) {
 	resolver := NewResolver(MVPGraph())
 
 	selection := model.Selection{
-		Agents: []model.AgentID{model.AgentClaudeCode, model.AgentCursor, model.AgentID("unknown-agent")},
+		Agents: []model.AgentID{model.AgentClaudeCode, model.AgentID("unknown-agent")},
 	}
 
 	plan, err := resolver.Resolve(selection)
@@ -178,7 +178,7 @@ func TestResolverExcludesUnsupportedAgents(t *testing.T) {
 		t.Fatalf("Resolve() returned error: %v", err)
 	}
 
-	if !reflect.DeepEqual(plan.Agents, []model.AgentID{model.AgentClaudeCode, model.AgentCursor}) {
+	if !reflect.DeepEqual(plan.Agents, []model.AgentID{model.AgentClaudeCode}) {
 		t.Fatalf("Resolve() agents = %v", plan.Agents)
 	}
 

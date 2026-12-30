@@ -59,24 +59,15 @@ func TestCallerBinaryReplacesPathLookups(t *testing.T) {
 		t.Fatal(err)
 	}
 	SetLookPathForTest(t, "", "engram not on PATH")
-	restore := lookPath
-	t.Cleanup(func() { lookPath = restore })
-	lookPath = func(string) (string, error) { return "", os.ErrNotExist }
 
 	t.Setenv(system.EngramBinEnv, "")
 	if err := VerifyInstalled(); err == nil {
 		t.Fatal("VerifyInstalled() without engram on PATH = nil, want the existing PATH error")
 	}
-	if cmd, found := resolveEngramCommand(); cmd != "engram" || found {
-		t.Fatalf("resolveEngramCommand() default = %q, %v", cmd, found)
-	}
 
 	t.Setenv(system.EngramBinEnv, bin)
 	if err := VerifyInstalled(); err != nil {
 		t.Fatalf("VerifyInstalled() with %s = %v", system.EngramBinEnv, err)
-	}
-	if cmd, found := resolveEngramCommand(); cmd != bin || !found {
-		t.Fatalf("resolveEngramCommand() = %q, %v; want %q", cmd, found, bin)
 	}
 	if cmd := preferredStableEngramCommand(); cmd != bin {
 		t.Fatalf("preferredStableEngramCommand() = %q, want %q", cmd, bin)

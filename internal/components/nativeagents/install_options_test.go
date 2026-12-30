@@ -92,9 +92,6 @@ func TestNativeAgentOwnedModelUpdates(t *testing.T) {
 	}{
 		{model.AgentClaudeCode, "jd-judge-a.md", nativeagents.InstallOptions{ClaudePhaseAssignments: map[string]model.ClaudePhaseAssignment{"jd-judge-a": {Model: model.ClaudeModelOpus, Effort: model.ClaudeEffortHigh}}}, "effort: high"},
 		{model.AgentClaudeCode, "jd-judge-a.md", nativeagents.InstallOptions{ClaudePhaseAssignments: map[string]model.ClaudePhaseAssignment{"jd-judge-a": {Model: model.ClaudeModelSonnet, Effort: model.ClaudeEffortXHigh}}}, "effort: xhigh"},
-		{model.AgentKiroIDE, "jd-judge-a.md", nativeagents.InstallOptions{KiroModelAssignments: map[string]model.KiroModelAlias{"jd-judge-a": model.KiroModelOpus}}, "model: claude-opus"},
-		{model.AgentAntigravity, "jd-judge-a.md", nativeagents.InstallOptions{AntigravityModelAssignments: map[string]model.AntigravityModelTier{"jd-judge-a": model.AntigravityModelPro}}, "\nmodel: pro\n"},
-		{model.AgentAntigravity, "jd-fix-agent.md", nativeagents.InstallOptions{AntigravityModelAssignments: map[string]model.AntigravityModelTier{"jd-fix-agent": model.AntigravityModelFlashLite}}, "\nmodel: flash_lite\n"},
 	} {
 		t.Run(string(tc.agent), func(t *testing.T) {
 			adapter, err := agents.NewAdapter(tc.agent)
@@ -175,7 +172,7 @@ func TestClaudeAgentsGrantBothEngramNamespaces(t *testing.T) {
 }
 
 func TestNativeAgentNoLedgerDoesNotAdoptMatchingBytes(t *testing.T) {
-	adapter, err := agents.NewAdapter(model.AgentKiroIDE)
+	adapter, err := agents.NewAdapter(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +217,7 @@ func TestNativeAgentInvalidLedgerFailsClosed(t *testing.T) {
 		{name: "malformed", body: "{"}, {name: "unsupported", body: `{"version":2,"files":{}}`}, {name: "symlink", link: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			adapter, err := agents.NewAdapter(model.AgentKiroIDE)
+			adapter, err := agents.NewAdapter(model.AgentClaudeCode)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -252,7 +249,7 @@ func TestNativeAgentInvalidLedgerFailsClosed(t *testing.T) {
 }
 
 func TestNativeAgentSymlinkFailsClosed(t *testing.T) {
-	adapter, err := agents.NewAdapter(model.AgentKiroIDE)
+	adapter, err := agents.NewAdapter(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +324,6 @@ func TestNativeAgentModelsAndUnrelatedFiles(t *testing.T) {
 		name, want string
 	}{
 		{model.AgentClaudeCode, nativeagents.InstallOptions{ClaudePhaseAssignments: map[string]model.ClaudePhaseAssignment{"jd-judge-a": {Model: model.ClaudeModelOpus, Effort: model.ClaudeEffortHigh}}}, "jd-judge-a.md", "model: opus"},
-		{model.AgentKiroIDE, nativeagents.InstallOptions{KiroModelAssignments: map[string]model.KiroModelAlias{"jd-judge-a": model.KiroModelOpus}}, "jd-judge-a.md", "model: claude-opus"},
 	} {
 		t.Run(string(tc.agent), func(t *testing.T) {
 			adapter, err := agents.NewAdapter(tc.agent)

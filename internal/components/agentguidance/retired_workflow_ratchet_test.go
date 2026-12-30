@@ -32,9 +32,6 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 	assertNoRetiredWorkflowReference(t, "CodeGraphGuidanceMarkdown", codeGraph)
 
 	for _, agent := range catalog.AllAgents() {
-		if agent.ID == model.AgentConductor {
-			continue // Catalog-only: no standalone guidance target.
-		}
 		t.Run(string(agent.ID), func(t *testing.T) {
 			adapter, err := agents.NewAdapter(agent.ID)
 			if err != nil {
@@ -42,7 +39,6 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 			}
 			for _, capability := range []string{"", "small"} {
 				options := agentguidance.RoutingOptions{
-					OrchestratorCapability: capability,
 					// Upgraded Codex installs still carry legacy carril keys.
 					CodexCarrilModelAssignments: map[string]string{"sdd-cheap": "gpt-cheap", "sdd-mid": "gpt-mid", "sdd-strong": "gpt-strong"},
 				}
@@ -56,7 +52,7 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 					t.Fatalf("InjectStrictTDDWithOptions(capability=%q): %v", capability, err)
 				}
 				files := append(routing.Files, tdd.Files...)
-				if agent.ID == model.AgentOpenCode || agent.ID == model.AgentKilocode {
+				if agent.ID == model.AgentOpenCode {
 					background := 0
 					for _, path := range routing.Files {
 						if filepath.Ext(path) != ".json" {
@@ -74,16 +70,14 @@ func TestRenderedGuidanceHasNoRetiredWorkflowReferences(t *testing.T) {
 					}
 				}
 				assertRenderedFilesClean(t, files)
-				if agent.ID != model.AgentPi {
-					rendered, err := agentguidance.RenderOrchestrator(agent.ID, capability)
-					if err != nil {
-						t.Fatalf("RenderOrchestratorWithSource(capability=%q): %v", capability, err)
-					}
-					assertNoRetiredWorkflowReference(t, "orchestrator capability="+capability, rendered)
-					// Shared-section markers bind the composer only; they never ship.
-					if strings.Contains(rendered, "orchestrator-section:") {
-						t.Errorf("orchestrator capability=%q leaks a shared-section marker", capability)
-					}
+				rendered, err := agentguidance.RenderOrchestrator(agent.ID)
+				if err != nil {
+					t.Fatalf("RenderOrchestratorWithSource(capability=%q): %v", capability, err)
+				}
+				assertNoRetiredWorkflowReference(t, "orchestrator capability="+capability, rendered)
+				// Shared-section markers bind the composer only; they never ship.
+				if strings.Contains(rendered, "orchestrator-section:") {
+					t.Errorf("orchestrator capability=%q leaks a shared-section marker", capability)
 				}
 			}
 

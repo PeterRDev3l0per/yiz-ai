@@ -42,7 +42,7 @@ func TestRemoteAskUpgradeFingerprint(t *testing.T) {
 	seedWith := func(keys string) string {
 		return `{"permission":{"bash":{"*":"allow",` + keys + `,"make deploy":"ask"}}}`
 	}
-	for _, id := range []model.AgentID{model.AgentOpenCode, model.AgentKilocode} {
+	for _, id := range []model.AgentID{model.AgentOpenCode} {
 		t.Run(string(id)+"/untouched migrates and is idempotent", func(t *testing.T) {
 			first, second := injectTwice(t, id, seedWith(all))
 			if first != second {

@@ -68,7 +68,7 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 				}
 				want := "@upstash/context7-mcp@" + versions.Context7MCP
 				switch id {
-				case model.AgentCodex, model.AgentOpenCode, model.AgentKilocode, model.AgentVSCodeCopilot, model.AgentAntigravity, model.AgentKimi:
+				case model.AgentCodex, model.AgentOpenCode:
 					want = "https://mcp.context7.com/mcp"
 				}
 				if !bytes.Contains(installed, []byte(want)) {
@@ -139,9 +139,6 @@ func TestInjectContext7PreservesConfiguredServers(t *testing.T) {
 						t.Fatal(err)
 					}
 					custom = append(custom, '\n')
-					if id == model.AgentOpenClaw && customization == "remote" {
-						custom = append(custom, []byte(" \t\n")...)
-					}
 				}
 				if err := os.WriteFile(path, custom, 0o600); err != nil {
 					t.Fatal(err)

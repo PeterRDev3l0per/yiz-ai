@@ -21,19 +21,14 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
 	codexagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/cursor"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/kimi"
 	opencodeagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	piagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/pi"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agenthooks"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/antigravityrules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/communitytool"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/engram"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/mcp"
@@ -46,7 +41,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/persona"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/skills"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/theme"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/installcmd"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	opencodeactivation "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/pipeline"
@@ -64,17 +58,11 @@ type InstallResult struct {
 	Execution     pipeline.ExecutionResult
 	Verify        verify.Report
 	Dependencies  system.DependencyReport
-	PiCodeGraph   *communitytool.PiCodeGraphResult
 	ManualActions []string
 	DryRun        bool
 
 	Background              OpenCodeBackgroundResolution
 	BackgroundPolicyEnabled bool
-
-	PiBackground PiBackgroundResolution
-
-	// PiExcludedPackages are managed Pi sources skipped by `pi install`.
-	PiExcludedPackages []string
 }
 
 var (
@@ -170,10 +158,9 @@ var installStagePlan = func(runtime *installRuntime) pipeline.StagePlan { return
 // PreparedInstall is a validated install plan, ready for execution after app preflight.
 // Its fields stay private so dispatch reuses the exact parsed and resolved input.
 type PreparedInstall struct {
-	flags              InstallFlags
-	input              InstallInput
-	resolved           planner.ResolvedPlan
-	piExcludedPackages []string
+	flags    InstallFlags
+	input    InstallInput
+	resolved planner.ResolvedPlan
 }
 
 // PrepareInstall resolves and validates without reading or writing install state.
@@ -195,11 +182,7 @@ func PrepareInstall(args []string, detection system.DetectionResult) (PreparedIn
 	if err := validateInstallModifierConsumers(flags, input.Selection, resolved.OrderedComponents); err != nil {
 		return PreparedInstall{}, err
 	}
-	piExcluded, err := validatePiExcludePackages(flags.PiExcludePackages, resolved.Agents)
-	if err != nil {
-		return PreparedInstall{}, err
-	}
-	return PreparedInstall{flags: flags, input: input, resolved: resolved, piExcludedPackages: piExcluded}, nil
+	return PreparedInstall{flags: flags, input: input, resolved: resolved}, nil
 }
 
 // RunPreparedInstall executes a plan returned by PrepareInstall.
@@ -210,9 +193,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	homeDir, err := osUserHomeDir()
 	if err != nil {
 		return InstallResult{}, fmt.Errorf("resolve user home directory: %w", err)
-	}
-	if err := validatePiPackageInstall(homeDir, resolved.Agents); err != nil {
-		return InstallResult{}, err
 	}
 	persistedState, stateErr := state.Read(homeDir)
 	if errors.Is(stateErr, os.ErrNotExist) {
@@ -229,19 +209,10 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	if err != nil {
 		return InstallResult{}, fmt.Errorf("prepare OpenCode background activation: %w", err)
 	}
-	piBackground, err := resolvePiBackgroundCLI(homeDir, containsAgent(resolved.Agents, model.AgentPi), flags.PiBackgroundSubagentsSet, flags.PiBackgroundSubagents, persistedState)
-	if err != nil {
-		return InstallResult{}, err
-	}
-	piBackgroundProjection := preparePiBackgroundProjection(homeDir, &piBackground, containsAgent(resolved.Agents, model.AgentPi))
-
 	review := planner.BuildReviewPayload(input.Selection, resolved)
 	stagePlan := buildStagePlan(input.Selection, resolved)
 	if backgroundActivation != nil {
 		stagePlan.Apply = append(stagePlan.Apply, noopStep{id: "opencode:background-activation"})
-	}
-	if piBackgroundProjection != nil {
-		stagePlan.Apply = append(stagePlan.Apply, noopStep{id: "pi:background-projection"})
 	}
 
 	result := InstallResult{
@@ -252,9 +223,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 		Dependencies: detection.Dependencies,
 		DryRun:       input.DryRun,
 		Background:   background,
-		PiBackground: piBackground,
-
-		PiExcludedPackages: prepared.piExcludedPackages,
 	}
 	result.Background.activationPlan = backgroundActivation
 	if backgroundActivation != nil {
@@ -296,8 +264,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	runtime.background = background
 	runtime.backgroundActivation = backgroundActivation
 	runtime.runtimeReady = backgroundActivation != nil && backgroundActivation.Capability().Ready()
-	runtime.piBackgroundProjection = piBackgroundProjection
-	runtime.piExcludedPackages = prepared.piExcludedPackages
 	runtime.claudeOrchestratorModules = input.ClaudeOrchestratorModules
 
 	stagePlan = installStagePlan(runtime)
@@ -311,7 +277,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	if result.Execution.Err != nil {
 		return result, fmt.Errorf("execute install pipeline: %w", result.Execution.Err)
 	}
-	result.PiCodeGraph = runtime.state.piCodeGraph
 	if runtime.state.ggaInstallDeferred {
 		result.ManualActions = append(result.ManualActions, GGAHomebrewDeferredAction)
 	}
@@ -332,9 +297,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	}
 	result.Verify = withOpenCodeBackgroundPending(result.Verify, background, runtime.runtimeReady, resolved.Agents)
 	result.Verify = withOpenCodeBackgroundActivationNote(result.Verify, background, resolved.Agents)
-	if plan := piBackground.projectionPlan; plan != nil && plan.skipReason != "" {
-		result.Verify.FinalNote += "\n\nPi background projection skipped: " + plan.skipReason
-	}
 	result.BackgroundPolicyEnabled = runtime.runtimeReady && background.Effective == model.OpenCodeBackgroundOn
 	if backgroundActivation != nil {
 		result.Background.Activation = backgroundActivation.Report()
@@ -366,8 +328,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 		CommunityToolsConfigured:    true,
 		ClaudeModelAssignments:      claudeLegacyAssignmentsForState(input.Selection.ClaudeModelAssignments, claudePhaseState),
 		ClaudePhaseAssignments:      claudePhaseState,
-		KiroModelAssignments:        kiroAliasesToStrings(input.Selection.KiroModelAssignments),
-		AntigravityModelAssignments: model.AntigravityModelTiersToStrings(input.Selection.AntigravityModelAssignments),
 		CodexModelAssignments:       codexEffortsToStrings(input.Selection.CodexModelAssignments),
 		CodexOrchestratorAssignment: codexOrchestratorToState(input.Selection.CodexOrchestratorAssignment),
 		CodexCarrilModelAssignments: input.Selection.CodexCarrilModelAssignments,
@@ -379,7 +339,6 @@ func RunPreparedInstall(prepared PreparedInstall, detection system.DetectionResu
 	if background.Persist != "" {
 		newState.BackgroundIntent = background.Persist
 	}
-	newState.RecordPiBackground(piBackground.Persist)
 	writer, err := deriveManagedAssetWriter()
 	if err != nil {
 		return result, rollbackPostApplyError(orchestrator, result.Execution, fmt.Errorf("derive managed asset writer identity: %w", err))
@@ -434,15 +393,13 @@ func mergeFullInstallState(existing, fresh state.InstallState) state.InstallStat
 	merged.Preset, merged.SDDMode, merged.StrictTDD = fresh.Preset, fresh.SDDMode, false
 	merged.CommunityTools, merged.CommunityToolsConfigured = fresh.CommunityTools, fresh.CommunityToolsConfigured
 	merged.ClaudeModelAssignments, merged.ClaudePhaseAssignments = fresh.ClaudeModelAssignments, fresh.ClaudePhaseAssignments
-	merged.KiroModelAssignments, merged.CodexModelAssignments = fresh.KiroModelAssignments, fresh.CodexModelAssignments
-	merged.AntigravityModelAssignments = fresh.AntigravityModelAssignments
+	merged.CodexModelAssignments = fresh.CodexModelAssignments
 	merged.CodexOrchestratorAssignment = fresh.CodexOrchestratorAssignment
 	merged.CodexCarrilModelAssignments, merged.CodexPhaseModelAssignments = fresh.CodexCarrilModelAssignments, fresh.CodexPhaseModelAssignments
 	merged.ModelAssignments, merged.Persona = fresh.ModelAssignments, fresh.Persona
 	if fresh.BackgroundIntent != "" {
 		merged.BackgroundIntent = fresh.BackgroundIntent
 	}
-	merged.RecordPiBackground(fresh.PiBackgroundIntent)
 	return merged
 }
 
@@ -478,12 +435,6 @@ func mergeExplicitAgentInstallState(homeDir string, newState state.InstallState,
 	if newState.ClaudePhaseAssignments != nil {
 		merged.ClaudePhaseAssignments = newState.ClaudePhaseAssignments
 		merged.ClaudeModelAssignments = nil
-	}
-	if newState.KiroModelAssignments != nil {
-		merged.KiroModelAssignments = newState.KiroModelAssignments
-	}
-	if newState.AntigravityModelAssignments != nil {
-		merged.AntigravityModelAssignments = newState.AntigravityModelAssignments
 	}
 	if newState.CodexOrchestratorAssignment != nil {
 		merged.CodexOrchestratorAssignment = newState.CodexOrchestratorAssignment
@@ -522,7 +473,6 @@ func mergeExplicitAgentInstallState(homeDir string, newState state.InstallState,
 	if newState.BackgroundIntent != "" {
 		merged.BackgroundIntent = newState.BackgroundIntent
 	}
-	merged.RecordPiBackground(newState.PiBackgroundIntent)
 	return merged, nil
 }
 
@@ -781,9 +731,7 @@ type installRuntime struct {
 	runtimeReady         bool
 	backgroundActivation *opencodeactivation.ActivationPlan
 
-	piBackgroundProjection *piBackgroundProjectionPlan
-	piExcludedPackages     []string
-	progress               pipeline.ProgressFunc
+	progress pipeline.ProgressFunc
 
 	// claudeOrchestratorModules is the explicit install opt-in for the
 	// user-global Claude module pilot. stagePlan hands it to both the backup
@@ -799,7 +747,6 @@ type installRuntime struct {
 type runtimeState struct {
 	manifest                 backup.Manifest
 	rollbackSnapshotDir      string
-	piCodeGraph              *communitytool.PiCodeGraphResult
 	nativeAgentActions       []string
 	retiredSDDActions        []string
 	compatibilityTransaction compatibilityRefreshTransaction
@@ -951,37 +898,15 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 			touchedKeys: openCodeSettingsWriterKeys(r.resolved.OrderedComponents, true, false),
 		}}, prepare...)
 	}
-	piAgentDir := ""
-	if containsAgent(r.resolved.Agents, model.AgentPi) {
-		piAgentDir = piagent.AgentConfigPath(r.homeDir)
-	}
-	apply = append(apply, rollbackRestoreStep{id: "apply:rollback-restore", state: r.state, homeDir: r.homeDir, workspaceDir: r.workspaceDir, piAgentDir: piAgentDir, codexHomeDir: codexRollbackRoot(r.homeDir, r.resolved.Agents)})
+	apply = append(apply, rollbackRestoreStep{id: "apply:rollback-restore", state: r.state, homeDir: r.homeDir, workspaceDir: r.workspaceDir, codexHomeDir: codexRollbackRoot(r.homeDir, r.resolved.Agents)})
 	if r.backgroundActivation != nil {
 		apply = append(apply, openCodeBackgroundActivationStep{id: "opencode:background-activation", plan: r.backgroundActivation, state: r.state, ready: &r.runtimeReady})
-	}
-	if r.piBackgroundProjection != nil {
-		apply = append(apply, piBackgroundProjectionStep{id: "pi:background-projection", plan: r.piBackgroundProjection})
 	}
 	// Before every prompt writer.
 	apply = append(apply, geminiLegacyRootSteps("agent:gemini-legacy-root", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
 
-	// Before installing components, ensure modular agents have their system prompt hub.
-	// This ensures that SDD or Engram can inject their modules even if Persona is skipped.
 	for _, agent := range r.resolved.Agents {
-		if agent == model.AgentKimi {
-			apply = append(apply, kimiSystemPromptHubStep{id: "agent:kimi-prompt-hub", homeDir: r.homeDir})
-		}
-	}
-
-	for _, agent := range r.resolved.Agents {
-		apply = append(apply, agentInstallStep{
-			id:       "agent:" + string(agent),
-			agent:    agent,
-			homeDir:  r.homeDir,
-			profile:  r.profile,
-			progress: r.progress,
-			excluded: r.piExcludedPackages,
-		})
+		apply = append(apply, agentInstallStep{id: "agent:" + string(agent), agent: agent})
 	}
 
 	for _, agent := range r.resolved.Agents {
@@ -1015,8 +940,6 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 		}
 	}
 	apply = append(apply, retiredSDDAssetStepList(retiredSDDAssetSteps("agent:retire-sdd-assets:", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil, r.state))...)
-	// After the native installer: it rewrites a Gentle-owned v3 Kimi
-	// gentleman.yaml, so the SDD subagents it declared can be retired now.
 	apply = append(apply, retiredSDDAgentSteps("agent:retire-sdd:", r.homeDir, r.scope, r.resolved.Agents, nil, r.state)...)
 	apply = append(apply, retiredOpenCodeSDDSettingsSteps("agent:retire-sdd-settings:", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil, r.state)...)
 
@@ -1051,7 +974,6 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 
 	// After every prompt writer, including community-tool guidance.
 	apply = append(apply, geminiModulesSteps("agent:gemini-modules", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
-	apply = append(apply, antigravityRulesSteps("agent:antigravity-rules", r.homeDir, r.workspaceDir, r.scope, r.resolved.Agents, nil)...)
 
 	if needsCompatibilitySkillsRefresh(r.resolved.OrderedComponents) {
 		apply = append(apply, compatibilitySkillsRefreshStep{
@@ -1062,14 +984,6 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 			transaction: r.state.compatibilityTransaction,
 			anchored:    usesAnchoredCompatibilityTransaction(),
 		})
-	}
-	if containsAgent(r.resolved.Agents, model.AgentPi) {
-		selected := r.selection.HasCommunityTool(model.CommunityToolCodeGraph)
-		stepID := "community-tool:pi-codegraph-reconcile"
-		if !selected {
-			stepID = "community-tool:pi-codegraph-deselect"
-		}
-		apply = append(apply, piCodeGraphReconcileStep{id: stepID, homeDir: r.homeDir, workspaceDir: r.workspaceDir, selected: selected, state: r.state})
 	}
 
 	return pipeline.StagePlan{Prepare: prepare, Apply: apply}
@@ -1094,11 +1008,9 @@ func (s nativeAgentStep) Run() error {
 	adapter := resolveAdapters([]model.AgentID{s.agent})[0]
 	target := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
 	res, err := nativeagents.InstallNativeAgents(target, adapter, nativeagents.InstallOptions{
-		ClaudeModelAssignments:      s.selection.ClaudeModelAssignments,
-		ClaudePhaseAssignments:      s.selection.ClaudePhaseAssignments,
-		KiroModelAssignments:        s.selection.KiroModelAssignments,
-		AntigravityModelAssignments: s.selection.AntigravityModelAssignments,
-		CodeGraphGuidanceMarkdown:   nativeAgentCodeGraphGuidanceMarkdown(s.homeDir, s.selection.CommunityTools),
+		ClaudeModelAssignments:    s.selection.ClaudeModelAssignments,
+		ClaudePhaseAssignments:    s.selection.ClaudePhaseAssignments,
+		CodeGraphGuidanceMarkdown: nativeAgentCodeGraphGuidanceMarkdown(s.homeDir, s.selection.CommunityTools),
 	})
 	if err != nil {
 		return fmt.Errorf("install native agents for %q: %w", s.agent, err)
@@ -1114,9 +1026,8 @@ func (s nativeAgentStep) Run() error {
 	return nil
 }
 
-// retiredSDDAssetsStep removes the SDD skills, slash commands, workflow,
-// Codex profiles, Kimi module, and Claude Code preflight hook earlier
-// releases installed for one runtime, and the SDD text they left in prompt
+// retiredSDDAssetsStep removes the SDD skills, slash commands, Codex profiles
+// and Claude Code preflight hook earlier releases installed for one runtime, and the SDD text they left in prompt
 // files routing guidance does not migrate. It reports what it cannot prove it
 // wrote (#5157). The pipeline snapshot captures the same inventory first
 // (retiredSDDAssetBackupPaths).
@@ -1146,22 +1057,14 @@ func (s retiredSDDAssetsStep) Run() error {
 
 // retiredSDDAssetSteps resolves where releases installed retired SDD files
 // for the selected runtimes in this scope: the legacyassets inventory under
-// the scoped config root, the Windsurf workflow only in a workspace-scoped
-// run (releases wrote it into the project), and the shared ~/.agents/skills
-// root only in a global run on platforms where the generic snapshot owns it.
-// Pi has no inventory: gentle-pi owns its home (#5219).
+// the scoped config root, and the shared ~/.agents/skills root only in a global
+// run on platforms where the generic snapshot owns it.
 func retiredSDDAssetSteps(prefix, homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string, state *runtimeState) []retiredSDDAssetsStep {
 	var steps []retiredSDDAssetsStep
 	for _, adapter := range resolveAdapters(agentIDs) {
-		if adapter.Agent() == model.AgentPi {
-			continue
-		}
 		// A workspace-scoped install wrote these under the workspace too.
 		root := componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter)
 		inventory := legacyassets.RetiredSDDInventory(adapter, root)
-		if flows, ok := adapter.(interface{ WorkflowsDir(string) string }); ok && scope == ScopeWorkspace {
-			inventory.Dirs.Workflows = flows.WorkflowsDir(workspaceDir)
-		}
 		// A workspace sync delivers no routing guidance to these runtimes, so
 		// nothing migrates the v3.7.0 SDD block of their project prompt.
 		if scope == ScopeWorkspace && workspaceRoutingGuidanceGlobalOnly(adapter.Agent()) &&
@@ -1265,15 +1168,14 @@ type retiredOpenCodeSDDTarget struct {
 	agentDirs []string
 }
 
-// retiredOpenCodeSDDTargets resolves where releases wrote the OpenCode
-// family's SDD agents: OpenCode's selected settings document in either scope
-// and, in the global scope only, Kilocode's settings and the shared prompt
-// directory, so a workspace-scoped run never reaches the global config.
+// retiredOpenCodeSDDTargets resolves where releases wrote OpenCode's
+// SDD agents: OpenCode's selected settings document in either scope and, in
+// the global scope only, the shared prompt directory, so a workspace-scoped run
+// never reaches the global config.
 func retiredOpenCodeSDDTargets(homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID) []retiredOpenCodeSDDTarget {
 	var targets []retiredOpenCodeSDDTarget
 	for _, agent := range agentIDs {
-		switch {
-		case agent == model.AgentOpenCode:
+		if agent == model.AgentOpenCode {
 			// The selected settings may be a project file; OpenCode still loads
 			// the global markdown agents beside it.
 			config := opencodeagent.ConfigPath(homeDir)
@@ -1285,8 +1187,6 @@ func retiredOpenCodeSDDTargets(homeDir, workspaceDir string, scope InstallScope,
 				target.prompts = legacyassets.SharedPromptDir(homeDir)
 			}
 			targets = append(targets, target)
-		case agent == model.AgentKilocode && scope != ScopeWorkspace:
-			targets = append(targets, retiredOpenCodeSDDTarget{agent: agent, settings: resolveAdapters([]model.AgentID{agent})[0].SettingsPath(homeDir)})
 		}
 	}
 	return targets
@@ -2057,19 +1957,6 @@ func (s agentRoutingGuidanceStep) Run() error {
 }
 
 func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options agentguidance.RoutingOptions) error {
-	// Pi owns its prompt delivery, but old installs left only allowlisted
-	// Gentle AI sections in APPEND_SYSTEM.md. Retire those before skipping prompt
-	// injection so install and every sync path converge without recreating routing.
-	if adapter.Agent() == model.AgentPi {
-		result, err := agentguidance.RetirePiSystemPromptBlocks(s.homeDir, adapter)
-		if err != nil {
-			return fmt.Errorf("retire stale Pi system prompt blocks: %w", err)
-		}
-		if s.changedFiles != nil && result.Changed {
-			*s.changedFiles = append(*s.changedFiles, result.Files...)
-		}
-		return nil
-	}
 	if !adapter.SupportsSystemPrompt() {
 		return nil
 	}
@@ -2077,6 +1964,8 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 	targetDir := routingGuidanceDir(s.homeDir, s.workspaceDir, s.scope, adapter)
 
 	var defaultAgentPlan *opencodedefault.InstallPlan
+	// legacyRemovedOpenCode carries the review agents the v3.7.0 marker migration
+	// removed in this run, so their task permissions can be retired below.
 	var legacyRemovedOpenCode []string
 	if s.agent == model.AgentOpenCode {
 		settingsPath := routingGuidanceOptions(s.homeDir, s.workspaceDir, adapter).SettingsPath
@@ -2096,23 +1985,6 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 			return fmt.Errorf("migrate legacy OpenCode agents: %w", err)
 		}
 	}
-	// legacyRemovedKilo and legacyRemovedOpenCode carry the review agents the v3.7.0 marker migration
-	// removed in this run, so their task permissions can be retired below.
-	var legacyRemovedKilo []string
-	if s.agent == model.AgentKilocode {
-		// Kilo received the same marked v3.7.0 overlay (#4471). Migrate before
-		// routing injection so a marked orchestrator prompt is not preserved.
-		settingsPath := adapter.SettingsPath(targetDir)
-		changed, removed, err := migrateLegacyOpenCodeAgents(settingsPath, model.AgentKilocode)
-		legacyRemovedKilo = removed
-		if changed && s.changedFiles != nil {
-			*s.changedFiles = append(*s.changedFiles, settingsPath)
-		}
-		if err != nil {
-			return fmt.Errorf("migrate legacy Kilo agents: %w", err)
-		}
-	}
-
 	// Strip first: an installation upgraded from an older release still carries
 	// the retired block, and leaving it beside fresh guidance would hand the
 	// agent two conflicting sets of instructions.
@@ -2148,33 +2020,6 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 			return fmt.Errorf("apply OpenCode background policy: %w", err)
 		}
 		s.recordChanged(policy)
-	}
-	if s.agent == model.AgentKilocode {
-		// Kilo reads an OpenCode-compatible config; v3.7.0 disabled sharing
-		// there too, only when the user had not chosen a mode (#4471).
-		settingsPath := adapter.SettingsPath(targetDir)
-		shareChanged, err := opencodedefault.ApplyShareDefault(settingsPath)
-		if err != nil {
-			return fmt.Errorf("default Kilo share mode: %w", err)
-		}
-		if shareChanged && s.changedFiles != nil {
-			*s.changedFiles = append(*s.changedFiles, settingsPath)
-		}
-		rolesChanged, err := installOpenCodeDelegationPermissions(settingsPath, model.AgentKilocode)
-		if err != nil {
-			return fmt.Errorf("install Kilo delegation permissions: %w", err)
-		}
-		parityChanged, err := installOpenCodeFamilyParityAgents(settingsPath, model.AgentKilocode)
-		if err != nil {
-			return fmt.Errorf("install Kilo parity agents: %w", err)
-		}
-		retiredChanged, err := retireOpenCodeFamilyReviewAgents(settingsPath, model.AgentKilocode, legacyRemovedKilo)
-		if err != nil {
-			return fmt.Errorf("retire Kilo review agents: %w", err)
-		}
-		if (rolesChanged || parityChanged || retiredChanged) && s.changedFiles != nil {
-			*s.changedFiles = append(*s.changedFiles, settingsPath)
-		}
 	}
 	if s.agent == model.AgentOpenCode {
 		changed, err := installOpenCodeDelegationPermissions(options.SettingsPath, model.AgentOpenCode)
@@ -2221,8 +2066,7 @@ func (s agentRoutingGuidanceStep) applyGuidance(adapter agents.Adapter, options 
 // removed entirely (their model/variant no longer have a meaningful target).
 // Current roles are reset to model/variant only, so subsequent writers install
 // their current prompt and permissions without retaining obsolete keys. The
-// current role set is per runtime: Kilo shares the OpenCode config format but
-// not the full role set (see opencodeagents.Roles).
+// current role set comes from opencodeagents.Roles.
 //
 // It also reports the review agents it removed under the marker, which is the
 // ownership proof retireOpenCodeFamilyReviewAgents needs to drop their
@@ -2241,7 +2085,7 @@ func migrateLegacyOpenCodeAgents(settingsPath string, agent model.AgentID) (bool
 	}
 	agents, _ := root["agent"].(map[string]any)
 	current := map[string]bool{"gentle-orchestrator": true}
-	for _, name := range opencodeagents.Roles(agent) {
+	for _, name := range opencodeagents.Roles() {
 		current[name] = true
 	}
 	changed := false
@@ -2397,7 +2241,7 @@ func installOpenCodeDelegationPermissions(settingsPath string, agent model.Agent
 	if currentTask, _ := current["task"].(map[string]any); currentTask["*"] == nil {
 		task["*"] = "deny"
 	}
-	for _, name := range opencodeagents.Roles(agent) {
+	for _, name := range opencodeagents.Roles() {
 		task[name] = "allow"
 	}
 	permission := map[string]any{"task": task}
@@ -2468,7 +2312,7 @@ func installOpenCodeFamilyParityAgents(settingsPath string, agent model.AgentID)
 	if err != nil {
 		return false, err
 	}
-	specs := opencodeagents.Parity(agent)
+	specs := opencodeagents.Parity()
 	agentsOverlay := make(map[string]any, len(specs))
 	// Use the merge's view of the config. For malformed input, leave recovery or
 	// refusal to the existing JSON/JSONC merge policy.
@@ -2547,13 +2391,11 @@ func (s agentRoutingGuidanceStep) recordChanged(result agentguidance.Result) {
 // adapters keep their targetDir-derived settings path.
 func stripLegacyTriggerRules(targetDir string, adapter agents.Adapter, settingsPath string) (agentguidance.Result, error) {
 	switch {
-	case adapter.Agent() == model.AgentOpenCode || adapter.Agent() == model.AgentKilocode:
+	case adapter.Agent() == model.AgentOpenCode:
 		if settingsPath == "" {
 			settingsPath = adapter.SettingsPath(targetDir)
 		}
 		return stripLegacyTriggerRulesFromOrchestrator(settingsPath)
-	case adapter.SystemPromptStrategy() == model.StrategyJinjaModules:
-		return removeLegacyTriggerRulesModule(filepath.Join(adapter.GlobalConfigDir(targetDir), legacyTriggerRulesSection+".md"))
 	default:
 		return stripLegacyTriggerRulesFromPrompt(adapter.SystemPromptFile(targetDir))
 	}
@@ -2582,23 +2424,6 @@ func stripLegacyTriggerRulesFromPrompt(promptPath string) (agentguidance.Result,
 		return agentguidance.Result{}, err
 	}
 	return agentguidance.Result{Changed: writeResult.Changed, Files: []string{promptPath}}, nil
-}
-
-// removeLegacyTriggerRulesModule deletes the standalone include module used by
-// Jinja adapters. Their router template includes it with "ignore missing", so
-// deleting the file is exactly the section removal for that strategy.
-func removeLegacyTriggerRulesModule(modulePath string) (agentguidance.Result, error) {
-	if strings.TrimSpace(modulePath) == "" {
-		return agentguidance.Result{}, nil
-	}
-
-	if err := os.Remove(modulePath); err != nil {
-		if os.IsNotExist(err) {
-			return agentguidance.Result{}, nil
-		}
-		return agentguidance.Result{}, fmt.Errorf("remove legacy %q module %q: %w", legacyTriggerRulesSection, modulePath, err)
-	}
-	return agentguidance.Result{Changed: true, Files: []string{modulePath}}, nil
 }
 
 // stripLegacyTriggerRulesFromOrchestrator removes the section from the managed
@@ -2731,84 +2556,6 @@ func (s *publishedGuidanceStep) Rollback() error {
 	return err
 }
 
-// antigravityRulesSteps schedules the publisher once when Antigravity is
-// selected; it writes beside the scoped prompt the writers staged. It
-// publishes the staged guidance as size-capped agy rule files, then retires
-// the sections older releases appended to the GEMINI.md agy also loads
-// (#5676, #1989, #5608).
-func antigravityRulesSteps(id, homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string) []pipeline.Step {
-	if !containsAgent(agentIDs, model.AgentAntigravity) {
-		return nil
-	}
-	baseDir := ResolveAgentConfigDir(scope, homeDir, workspaceDir)
-	return []pipeline.Step{&publishedGuidanceStep{
-		id:           id,
-		dir:          antigravityrules.RulesDir(baseDir),
-		paths:        func() []string { return antigravityRulesBackupPaths(homeDir, workspaceDir, scope, agentIDs) },
-		changedFiles: changedFiles,
-		publish: func() ([]string, error) {
-			published, err := antigravityrules.Publish(baseDir)
-			if err != nil {
-				return nil, fmt.Errorf("publish Antigravity rules: %w", err)
-			}
-			geminiCLIManaged := antigravityrules.GeminiCLIManaged(homeDir, agentIDs)
-			migrated, err := antigravityrules.MigrateLegacyPrompt(baseDir, geminiCLIManaged)
-			files := append(published.Files, migrated.Files...)
-			if err != nil {
-				return files, fmt.Errorf("retire Antigravity sections from GEMINI.md: %w", err)
-			}
-			if geminiCLIManaged {
-				return files, nil
-			}
-			// Without a managed Gemini CLI nothing imports the modules an
-			// earlier install published; they are Gentle AI's own leftovers.
-			retired, err := geminimodules.Retire(baseDir)
-			if err != nil {
-				return files, fmt.Errorf("retire Gemini CLI guidance modules: %w", err)
-			}
-			return append(files, retired.Files...), nil
-		},
-	}}
-}
-
-// antigravityRulesBackupPaths lists the rule files the publisher may write or
-// remove, the legacy GEMINI.md it may rewrite, and the Gemini CLI modules it
-// may retire.
-func antigravityRulesBackupPaths(homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID) []string {
-	if !containsAgent(agentIDs, model.AgentAntigravity) {
-		return nil
-	}
-	baseDir := ResolveAgentConfigDir(scope, homeDir, workspaceDir)
-	paths := append(antigravityrules.ManagedPaths(baseDir), antigravityrules.LegacyPromptPath(baseDir))
-	return append(paths, geminimodules.ManagedPaths(baseDir)...)
-}
-
-type piCodeGraphReconcileStep struct {
-	id, homeDir, workspaceDir string
-	selected                  bool
-	state                     *runtimeState
-}
-
-var reconcilePiCodeGraph = communitytool.ReconcilePiCodeGraph
-
-func (s piCodeGraphReconcileStep) ID() string { return s.id }
-func (s piCodeGraphReconcileStep) Run() error {
-	result, err := reconcilePiCodeGraph(communitytool.PiCodeGraphOptions{HomeDir: s.homeDir, WorkspaceDir: s.workspaceDir, Selected: s.selected})
-	result, err = communitytool.PreservePiCodeGraphPending(result, err)
-	if err == nil && s.state != nil {
-		s.state.piCodeGraph = &result
-	}
-	return err
-}
-
-// Rollback removes only the manifest-owned Pi CodeGraph artifacts created by
-// this late pipeline step. This covers overlays discovered after package
-// installation, which cannot be part of the pre-install static snapshot.
-func (s piCodeGraphReconcileStep) Rollback() error {
-	_, err := communitytool.UninstallPiCodeGraph(s.homeDir)
-	return err
-}
-
 type prepareBackupStep struct {
 	id          string
 	snapshotter backup.Snapshotter
@@ -2921,7 +2668,6 @@ type rollbackRestoreStep struct {
 	state        *runtimeState
 	homeDir      string
 	workspaceDir string
-	piAgentDir   string // Selected Pi adapter authority, never derived from the manifest.
 	codexHomeDir string // Selected Codex CODEX_HOME override, potentially outside HOME.
 }
 
@@ -2962,10 +2708,6 @@ func (s rollbackRestoreStep) Rollback() error {
 		targets = append(targets, entry.OriginalPath)
 	}
 	roots := rollbackRoots(s.homeDir, s.workspaceDir, targets)
-	// guard:population pi-rollback-agent-root too-loose: Only the selected adapter directory extends restore roots; sibling and symlink escapes remain refused.
-	if s.piAgentDir != "" {
-		roots = append(roots, s.piAgentDir)
-	}
 	// guard:population codex-home-rollback-root too-loose: Only the CODEX_HOME override of a selected Codex adapter extends restore roots; unselected agents, isolated homes, and the default root add nothing.
 	if s.codexHomeDir != "" {
 		roots = append(roots, s.codexHomeDir)
@@ -3012,13 +2754,9 @@ func rollbackRoots(homeDir, workspaceDir string, targets []string) []string {
 }
 
 type agentInstallStep struct {
-	id       string
-	agent    model.AgentID
-	homeDir  string
-	profile  system.PlatformProfile
-	progress pipeline.ProgressFunc
-	// excluded lists validated managed Pi sources to skip.
-	excluded []string
+	id      string
+	agent   model.AgentID
+	homeDir string
 }
 
 // openCodeSettingsValidationStep validates the effective OpenCode settings
@@ -3066,61 +2804,10 @@ func (s agentInstallStep) ID() string {
 	return s.id
 }
 
-func validatePiPackageInstall(homeDir string, agentIDs []model.AgentID) error {
-	if !containsAgent(agentIDs, model.AgentPi) {
-		return nil
-	}
-	// guard:population pi-install-settings-preflight fail-closed: Selected Pi conflicts or malformed settings are refused before CLI/TUI runtime construction or pipeline execution.
-	if err := piagent.NewAdapter().ValidateInstall(homeDir); err != nil {
-		return fmt.Errorf("preflight for agent %q: %w", model.AgentPi, err)
-	}
-	return nil
-}
-
-// Run executes Pi's package installation commands only. Other selected
-// agents remain config targets regardless of whether their runtime is present.
-//
-// The `pi` binary itself is never installed by gentle-ai
-// (validatePiInstallPreflight refuses if it is not already on PATH), but once
-// it is present, its own `pi install ...` subcommands install gentle-ai's Pi
-// package stack through that already-present tool.
+// Run does nothing: gentle-ai never installs an agent's own runtime. The step
+// keeps one entry per selected agent in the plan.
 func (s agentInstallStep) Run() error {
-	if s.agent != model.AgentPi {
-		return nil
-	}
-
-	adapter := piagent.NewAdapter()
-
-	if _, _, _, _, err := adapter.Detect(context.Background(), s.homeDir); err != nil {
-		return fmt.Errorf("detect agent %q: %w", s.agent, err)
-	}
-
-	if err := installcmd.ValidateAgentInstallPreflight(s.profile, s.agent); err != nil {
-		return fmt.Errorf("preflight for agent %q: %w", s.agent, err)
-	}
-
-	commands, err := adapter.PrepareInstall(s.profile, s.homeDir, s.excluded...)
-	if err != nil {
-		return fmt.Errorf("resolve install command for %q: %w", s.agent, err)
-	}
-	if len(commands) == 0 {
-		return fmt.Errorf("install command for %q resolved to an empty sequence (unsupported platform or resolver misconfiguration)", s.agent)
-	}
-
-	return runCommandSequenceWithProgress(commands, s.progress, s.id)
-}
-
-type kimiSystemPromptHubStep struct {
-	id      string
-	homeDir string
-}
-
-func (s kimiSystemPromptHubStep) ID() string {
-	return s.id
-}
-
-func (s kimiSystemPromptHubStep) Run() error {
-	return kimi.NewAdapter().BootstrapTemplate(s.homeDir)
+	return nil
 }
 
 type componentApplyStep struct {
@@ -3151,12 +2838,8 @@ type communityToolInstallStep struct {
 func (s communityToolInstallStep) ID() string { return s.id }
 
 func (s communityToolInstallStep) Run() error {
-	result, err := s.install()
-	if err != nil {
+	if _, err := s.install(); err != nil {
 		return fmt.Errorf("install community tool %q: %w", s.tool, err)
-	}
-	if result.PiCodeGraph != nil && s.state != nil {
-		s.state.piCodeGraph = result.PiCodeGraph
 	}
 	return nil
 }
@@ -3469,17 +3152,13 @@ func (s componentApplyStep) Run() error {
 				Version:                     engramVersion,
 			}
 			var err error
-			if adapter.Agent() == model.AgentOpenClaw {
-				_, err = engram.InjectWithPromptDir(s.homeDir, componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter), adapter)
+			targetDir := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
+			if s.scope == ScopeWorkspace {
+				_, err = engram.InjectWorkspaceWithOptions(targetDir, adapter, engramOpts)
 			} else {
-				targetDir := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
-				if s.scope == ScopeWorkspace {
-					_, err = engram.InjectWorkspaceWithOptions(targetDir, adapter, engramOpts)
-				} else {
-					var injected engram.InjectionResult
-					injected, err = engram.InjectWithOptions(targetDir, adapter, engramOpts)
-					s.state.noteCodexServiceTier(injected)
-				}
+				var injected engram.InjectionResult
+				injected, err = engram.InjectWithOptions(targetDir, adapter, engramOpts)
+				s.state.noteCodexServiceTier(injected)
 			}
 			if err != nil {
 				return fmt.Errorf("inject engram for %q: %w", adapter.Agent(), err)
@@ -3502,14 +3181,6 @@ func (s componentApplyStep) Run() error {
 		return nil
 	case model.ComponentPersona:
 		for _, adapter := range adapters {
-			if adapter.Agent() == model.AgentPi {
-				for _, path := range piPersonaConfigPaths(s.homeDir, s.workspaceDir, s.scope) {
-					if _, err := persona.InjectPiPersonaAt(path, s.selection.Persona); err != nil {
-						return fmt.Errorf("inject persona for %q: %w", adapter.Agent(), err)
-					}
-				}
-				continue
-			}
 			targetDir := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
 			selectedSettingsPath := ""
 			if adapter.Agent() == model.AgentOpenCode {
@@ -3695,14 +3366,11 @@ var tuiInstallStagePlan = func(runtime *installRuntime) pipeline.StagePlan {
 // ExecuteTUIInstallRecordingCodexServiceTier runs a TUI install and returns
 // its orchestrator plus the service tier engram left in Codex's config.toml
 // (nil = not written), for state to record.
-func ExecuteTUIInstallRecordingCodexServiceTier(homeDir string, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile, background model.OpenCodeBackgroundIntent, piBackground model.PiBackgroundIntent, onProgress pipeline.ProgressFunc, consent ...*OpenCodeSDKConsent) (pipeline.ExecutionResult, *pipeline.Orchestrator, *string) {
-	return executeTUIInstall(homeDir, selection, resolved, profile, background, piBackground, onProgress, consent...)
+func ExecuteTUIInstallRecordingCodexServiceTier(homeDir string, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile, background model.OpenCodeBackgroundIntent, onProgress pipeline.ProgressFunc, consent ...*OpenCodeSDKConsent) (pipeline.ExecutionResult, *pipeline.Orchestrator, *string) {
+	return executeTUIInstall(homeDir, selection, resolved, profile, background, onProgress, consent...)
 }
 
-func executeTUIInstall(homeDir string, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile, background model.OpenCodeBackgroundIntent, piBackground model.PiBackgroundIntent, onProgress pipeline.ProgressFunc, consent ...*OpenCodeSDKConsent) (pipeline.ExecutionResult, *pipeline.Orchestrator, *string) {
-	if err := validatePiPackageInstall(homeDir, resolved.Agents); err != nil {
-		return pipeline.ExecutionResult{Err: err}, nil, nil
-	}
+func executeTUIInstall(homeDir string, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile, background model.OpenCodeBackgroundIntent, onProgress pipeline.ProgressFunc, consent ...*OpenCodeSDKConsent) (pipeline.ExecutionResult, *pipeline.Orchestrator, *string) {
 	runtime, err := newInstallRuntime(homeDir, ScopeGlobal, ChannelStable, selection, resolved, profile)
 	if err != nil {
 		return pipeline.ExecutionResult{Err: err}, nil, nil
@@ -3727,19 +3395,10 @@ func executeTUIInstall(homeDir string, selection model.Selection, resolved plann
 	}
 	runtime.backgroundActivation = backgroundActivation
 	runtime.runtimeReady = backgroundActivation != nil && backgroundActivation.Capability().Ready()
-	piBackgroundResolution := PiBackgroundResolution{
-		Intent:    piBackground,
-		Effective: piBackground,
-		managed:   piBackground == model.PiBackgroundOn || piBackground == model.PiBackgroundOff,
-	}
-	runtime.piBackgroundProjection = preparePiBackgroundProjection(homeDir, &piBackgroundResolution, containsAgent(resolved.Agents, model.AgentPi))
 	orchestrator := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy(), pipeline.WithFailurePolicy(pipeline.ContinueOnError), pipeline.WithProgressFunc(onProgress), pipeline.WithTerminalCleanup(runtime.state.cleanupRollbackSnapshot))
 	result := orchestrator.Execute(tuiInstallStagePlan(runtime))
 	result.ManualActions = append(result.ManualActions, runtime.state.ggaManualActions()...)
 	result.DeferredComponents = runtime.state.deferredComponents()
-	if runtime.state.piCodeGraph != nil {
-		result.ManualActions = append(result.ManualActions, runtime.state.piCodeGraph.ManualActions...)
-	}
 	result.ManualActions = append(result.ManualActions, runtime.state.nativeAgentActions...)
 	result.ManualActions = append(result.ManualActions, runtime.state.retiredSDDActions...)
 	return result, orchestrator, runtime.state.codexServiceTier
@@ -3749,9 +3408,6 @@ func executeTUIInstall(homeDir string, selection model.Selection, resolved plann
 // normal verification report so CLI users receive the same drift guidance.
 func RenderInstallManualActions(result InstallResult) string {
 	actions := append([]string(nil), result.ManualActions...)
-	if result.PiCodeGraph != nil {
-		actions = append(actions, result.PiCodeGraph.ManualActions...)
-	}
 	if len(actions) == 0 {
 		return ""
 	}
@@ -4023,13 +3679,6 @@ func selectedSkillIDs(selection model.Selection) []model.SkillID {
 func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, selection model.Selection, resolved planner.ResolvedPlan, claudeModules bool) ([]string, error) {
 	paths := map[string]struct{}{}
 	adapters := resolveAdapters(resolved.Agents)
-	// Pi package commands always target global settings, even for a workspace
-	// selection or a plan without the Engram component.
-	for _, adapter := range adapters {
-		if adapter.Agent() == model.AgentPi {
-			paths[adapter.SettingsPath(homeDir)] = struct{}{}
-		}
-	}
 	for _, component := range resolved.OrderedComponents {
 		if component == model.ComponentSDD {
 			continue
@@ -4049,25 +3698,17 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 				}
 			}
 		}
-		if component == model.ComponentEngram {
-			for _, path := range antigravityLegacyEngramPluginPaths(homeDir, workspaceDir, scope, adapters) {
-				paths[path] = struct{}{}
-			}
-		}
 		// Persona backup captures every managed output-style file, not just the
 		// selected one, so a failed persona switch can restore the file its
 		// cleanup removed. Backup-only: verification stays on the selected file.
 		if component == model.ComponentPersona {
 			plan := persona.ResourcePlanFor(selection.Persona)
 			for _, adapter := range adapters {
-				if adapter.Agent() == model.AgentOpenCode || adapter.Agent() == model.AgentKilocode {
+				if adapter.Agent() == model.AgentOpenCode {
 					// Persona can merge or clean a managed agent in settings during
 					// install. This is backup-only: ComponentPersona verification
 					// does not promise a settings write for every persona path.
-					path := adapter.SettingsPath(componentPathDirScoped(homeDir, workspaceDir, scope, adapter, model.ComponentPersona))
-					if adapter.Agent() == model.AgentOpenCode {
-						path = openCodeLoadedSettingsPath(homeDir, workspaceDir, adapter)
-					}
+					path := openCodeLoadedSettingsPath(homeDir, workspaceDir, adapter)
 					if path != "" {
 						paths[path] = struct{}{}
 					}
@@ -4088,9 +3729,6 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 		paths[path] = struct{}{}
 	}
 	for _, path := range retiredSDDAssetBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
-		paths[path] = struct{}{}
-	}
-	for _, path := range antigravityRulesBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
 		paths[path] = struct{}{}
 	}
 	for _, path := range geminiModulesBackupPaths(homeDir, workspaceDir, scope, resolved.Agents) {
@@ -4155,16 +3793,6 @@ func installBackupTargets(homeDir, workspaceDir string, scope InstallScope, sele
 			for _, path := range compatibilityPaths {
 				paths[path] = struct{}{}
 			}
-		}
-	}
-	if containsAgent(resolved.Agents, model.AgentPi) {
-		for _, adapter := range adapters {
-			if adapter.Agent() == model.AgentPi {
-				paths[adapter.SystemPromptFile(homeDir)] = struct{}{}
-			}
-		}
-		for _, path := range communitytool.PiCodeGraphPaths(homeDir, workspaceDir) {
-			paths[path] = struct{}{}
 		}
 	}
 	if selection.HasCommunityTool(model.CommunityToolCodeGraph) {
@@ -4260,7 +3888,7 @@ func routingGuidancePathsWithClaudeModules(homeDir, workspaceDir string, scope I
 	paths := []string{}
 	for _, adapter := range adapters {
 		// Mirrors the same skip agentRoutingGuidanceStep.Run() applies: an
-		// agent without a managed system prompt (Pi) gets no routing guidance
+		// agent without a managed system prompt gets no routing guidance
 		// write, so it must not be declared as a backup target either.
 		if !adapter.SupportsSystemPrompt() {
 			continue
@@ -4308,28 +3936,9 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 					break
 				}
 				// MCP settings are always merged into the global config file, not the
-				// workspace-scoped directory. For OpenClaw, SettingsPath(targetDir)
-				// would yield <workspace>/.openclaw/openclaw.json, but engram injection
-				// writes to the canonical ~/.openclaw/openclaw.json (homeDir). Use
-				// homeDir here so the verification path matches the actual write target.
+				// workspace-scoped directory. Use homeDir here so the verification
+				// path matches the actual write target.
 				if p := adapter.SettingsPath(homeDir); p != "" {
-					paths = append(paths, p)
-				}
-			case model.StrategyMCPConfigFile:
-				if p := adapter.MCPConfigPath(targetDir, "engram"); p != "" {
-					paths = append(paths, p)
-				}
-				if adapter.Agent() == model.AgentAntigravity {
-					if p := adapter.SettingsPath(homeDir); p != "" {
-						paths = append(paths, p)
-					}
-					// Engram registration is plugin-owned (#797); declaring
-					// the assets snapshots them, so sync reports only plugin
-					// files whose bytes really changed (#5614).
-					paths = append(paths, engram.AntigravityPluginAssetPaths(targetDir)...)
-				}
-			case model.StrategyMergeIntoYAML:
-				if p := adapter.MCPConfigPath(targetDir, "engram"); p != "" {
 					paths = append(paths, p)
 				}
 			case model.StrategyTOMLFile:
@@ -4349,12 +3958,10 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				paths = append(paths, adapter.SystemPromptFile(targetDir))
 			}
 		case model.ComponentSDD:
-			// Jinja modular hubs (e.g. Kimi KIMI.md) are appended once below so SDD+Persona
-			// do not duplicate the same system prompt path. OpenCode-compatible adapters
-			// write the SDD orchestrator to their settings file instead (#3975).
+			// OpenCode writes the SDD orchestrator to its settings file instead
+			// (#3975).
 			if adapter.SupportsSystemPrompt() &&
-				!opencoderuntimeplugins.AgentReceivesManagedOpenCodePlugins(adapter.Agent()) &&
-				adapter.SystemPromptStrategy() != model.StrategyJinjaModules {
+				!opencoderuntimeplugins.AgentReceivesManagedOpenCodePlugins(adapter.Agent()) {
 				paths = append(paths, adapter.SystemPromptFile(targetDir))
 			}
 			if adapter.SupportsSlashCommands() {
@@ -4423,11 +4030,7 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				if p != "" {
 					paths = append(paths, p)
 				}
-			case model.StrategyMCPConfigFile:
-				if p := adapter.MCPConfigPath(targetDir, "context7"); p != "" {
-					paths = append(paths, p)
-				}
-			case model.StrategyTOMLFile, model.StrategyMergeIntoYAML:
+			case model.StrategyTOMLFile:
 				if p := adapter.MCPConfigPath(targetDir, "context7"); p != "" {
 					paths = append(paths, p)
 				}
@@ -4436,15 +4039,7 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 			if selection.Persona == model.PersonaCustom {
 				break
 			}
-			if adapter.Agent() == model.AgentPi {
-				paths = append(paths, piPersonaConfigPaths(homeDir, workspaceDir, scope)...)
-				break
-			}
-			if adapter.Agent() == model.AgentOpenClaw {
-				paths = append(paths, filepath.Join(targetDir, "SOUL.md"))
-				break
-			}
-			if adapter.SupportsSystemPrompt() && adapter.SystemPromptStrategy() != model.StrategyJinjaModules {
+			if adapter.SupportsSystemPrompt() {
 				paths = append(paths, adapter.SystemPromptFile(targetDir))
 			}
 			if adapter.SupportsOutputStyles() {
@@ -4492,18 +4087,7 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 		}
 	}
 
-	// Always ensure the main system prompt file is included for verification if the agent
-	// supports modular system prompts (like Kimi), even if no specific component
-	// (like Persona) was selected. This prevents false negatives when the skeleton
-	// is bootstrapped but not explicitly owned by any other component path list.
-	for _, adapter := range adapters {
-		if adapter.SystemPromptStrategy() == model.StrategyJinjaModules {
-			paths = append(paths, adapter.SystemPromptFile(homeDir))
-		}
-	}
-
-	// An adapter returns "" for a file its agent does not have (Conductor is
-	// detection-only). That is not a path to back up or verify (issue #6556).
+	// An adapter returns "" for a file its agent does not have. That is not a path to back up or verify (issue #6556).
 	return slices.DeleteFunc(paths, func(path string) bool { return path == "" })
 }
 
@@ -4593,32 +4177,6 @@ func componentInjectionDirScoped(homeDir, workspaceDir string, scope InstallScop
 	return ResolveAgentConfigDir(scope, homeDir, workspaceDir)
 }
 
-// antigravityLegacyEngramPluginPaths returns the Engram plugin assets older
-// gentle-ai versions wrote under antigravity-cli/plugins. Engram injection
-// retires them (#5930), so they are backup-only targets: never verified.
-func antigravityLegacyEngramPluginPaths(homeDir, workspaceDir string, scope InstallScope, adapters []agents.Adapter) []string {
-	var paths []string
-	for _, adapter := range adapters {
-		if adapter.Agent() == model.AgentAntigravity {
-			paths = append(paths, engram.AntigravityLegacyPluginAssetPaths(componentInjectionDirScoped(homeDir, workspaceDir, scope, adapter))...)
-		}
-	}
-	return paths
-}
-
-// piPersonaConfigPaths returns the Pi persona state files managed by install.
-// Like every scoped component, global install writes only the global file,
-// which GENTLE_AI_PI_CONFIG_DIR may relocate; workspace install writes only
-// the workspace file.
-func piPersonaConfigPaths(homeDir, workspaceDir string, scope InstallScope) []string {
-	// The scope decides, not the folder: a workspace install whose workspace is
-	// the home folder still writes the workspace persona file.
-	if scope == ScopeGlobal {
-		return []string{persona.PiGlobalPersonaConfigPath(homeDir)}
-	}
-	return []string{persona.PiPersonaConfigPath(ResolveAgentConfigDir(scope, homeDir, workspaceDir))}
-}
-
 func nativeAgentCodeGraphGuidanceMarkdown(homeDir string, selected []model.CommunityToolID) string {
 	if !shouldInjectNativeAgentCodeGraphGuidance(homeDir, selected) {
 		return ""
@@ -4694,14 +4252,9 @@ func openCodeSDDPluginPaths(adapter agents.Adapter, targetDir string) []string {
 	return paths
 }
 
-// verificationComponentPaths excludes retired Codex SDD profiles, Pi's
-// mcp.json, and Antigravity's global mcp_config.json from active health checks.
-// Pi Engram is native-only (gentle-engram), so Engram provisioning writes
-// mcp.json only to migrate mcp-adapter.json servers and its absence is healthy
-// (#5103). Antigravity Engram registration is plugin-owned (#797): Engram only
-// removes a managed duplicate from the global config and never creates it. The
-// shared component path inventory retains them for snapshots and rollback of
-// user-owned files.
+// verificationComponentPaths excludes retired Codex SDD profiles from active
+// health checks. The shared component path inventory retains them for snapshots
+// and rollback of user-owned files.
 func verificationComponentPaths(homeDir, workspaceDir string, scope InstallScope, selection model.Selection, adapters []agents.Adapter, component model.ComponentID) []string {
 	paths := componentPathsWithWorkspaceScoped(homeDir, workspaceDir, scope, selection, adapters, component)
 	if component != model.ComponentEngram {
@@ -4716,10 +4269,6 @@ func verificationComponentPaths(homeDir, workspaceDir string, scope InstallScope
 				for _, profile := range codexagent.SddProfilePaths(filepath.Dir(config)) {
 					excluded[profile] = true
 				}
-			}
-		case model.AgentPi, model.AgentAntigravity:
-			if config := adapter.MCPConfigPath(targetDir, "engram"); config != "" {
-				excluded[config] = true
 			}
 		}
 	}
@@ -4797,48 +4346,13 @@ func runPostApplyVerification(input postApplyVerificationInput) verify.Report {
 		})
 	}
 
-	if hasComponent(input.Resolved.OrderedComponents, model.ComponentPersona) && input.Selection.Persona != model.PersonaCustom {
-		for _, adapter := range adapters {
-			if adapter.Agent() != model.AgentCursor {
-				continue
-			}
-			targetDir := componentPathDirScoped(input.HomeDir, input.WorkspaceDir, input.Scope, adapter, model.ComponentPersona)
-			path := adapter.SystemPromptFile(targetDir)
-			checks = append(checks, verify.Check{
-				ID: "verify:cursor:rule-activation:" + path, Description: "Cursor rule activates in every conversation",
-				Run: func(context.Context) error {
-					content, err := os.ReadFile(path)
-					if err != nil {
-						return err
-					}
-					return cursor.ValidateRule(content)
-				},
-			})
-		}
-	}
-
 	if hasComponent(input.Resolved.OrderedComponents, model.ComponentEngram) {
 		checks = append(checks, engramHealthChecks(input.State, input.Resolved.Agents)...)
 	}
-	checks = append(checks, antigravityCollisionCheck(input.Resolved.Agents)...)
 	checks = append(checks, openCodeConfigChecks(input.HomeDir, input.WorkspaceDir, input.Resolved.Agents)...)
 
 	results := verify.RunChecks(context.Background(), checks)
-	return verify.BuildReport(withPiEngramCompatibility(results, input.Resolved.Agents, input.Resolved.OrderedComponents))
-}
-
-// Only add a result for a confirmed incompatibility, keeping the normal
-// verification output unchanged. Existing hard failures still roll back.
-func withPiEngramCompatibility(results []verify.CheckResult, agents []model.AgentID, components []model.ComponentID) []verify.CheckResult {
-	if !containsAgent(agents, model.AgentPi) || !hasComponent(components, model.ComponentEngram) {
-		return results
-	}
-	if err := engram.VerifyPiInstanceIdentity(context.Background()); err != nil {
-		return append(results, verify.CheckResult{
-			ID: "verify:pi:engram:instance-id", Status: verify.CheckStatusFailed, Error: err.Error(), NoRollback: true,
-		})
-	}
-	return results
+	return verify.BuildReport(results)
 }
 
 func openCodeConfigChecks(homeDir, workspaceDir string, agentIDs []model.AgentID) []verify.Check {
@@ -4946,42 +4460,6 @@ func engramInstallCommand(agentIDs []model.AgentID) string {
 	return fmt.Sprintf("gentle-ai install --agent %s --components engram", joinAgentIDs(agentIDs))
 }
 
-// antigravityCollisionCheck returns a soft verify check that warns the user
-// when Antigravity and Gemini CLI are selected together. Antigravity reads its
-// Gentle AI guidance from published agy rules, but agy also loads the
-// ~/.gemini/GEMINI.md Gemini CLI owns, which keeps only user content and the
-// import lines agy does not expand.
-func antigravityCollisionCheck(agents []model.AgentID) []verify.Check {
-	hasAntigravitySurface := false
-	hasGemini := false
-	for _, id := range agents {
-		if id == model.AgentAntigravity {
-			hasAntigravitySurface = true
-		}
-		if id == model.AgentGeminiCLI {
-			hasGemini = true
-		}
-	}
-	if !hasAntigravitySurface || !hasGemini {
-		return nil
-	}
-	return []verify.Check{
-		{
-			ID:          "verify:antigravity:rules-collision",
-			Description: "Antigravity also loads the Gemini CLI prompt ~/.gemini/GEMINI.md",
-			Soft:        true,
-			Run: func(context.Context) error {
-				// refusal:by-design human-authority: keeping Gemini CLI selected beside Antigravity is the user's choice
-				return fmt.Errorf(
-					"Antigravity loads its Gentle AI guidance from ~/.gemini/config/rules/gentle-ai-*.md and also loads ~/.gemini/GEMINI.md, which Gemini CLI owns.\n" +
-						"Gemini CLI keeps only your content and @./gentle-ai/... import lines there, which Antigravity does not expand, so its sessions do not load the Gemini CLI guidance.\n" +
-						"Keep Gemini CLI selected only if you also use it; otherwise remove it from your Gentle AI selection.",
-				)
-			},
-		},
-	}
-}
-
 func engramPathGuidance(shellPath string) string {
 	binDir := goInstallBinDir()
 	if strings.Contains(shellPath, "fish") {
@@ -5024,35 +4502,6 @@ func (s checkDependenciesStep) Run() error {
 	// This step never prints (it runs inside the Bubble Tea alternate screen;
 	// see issue #2). Missing deps are surfaced on the TUI complete screen and
 	// by the install steps failing with real error messages.
-	for _, agent := range s.selection.Agents {
-		// Only Pi executes package commands (its already-present `pi`
-		// subcommands and npm-based Engram initialization — see
-		// agentInstallStep). Other selected agents receive configuration without
-		// runtime acquisition, so their missing package managers must not block
-		// this pipeline.
-		if agent != model.AgentPi {
-			continue
-		}
-
-		adapter, err := agents.NewAdapter(agent)
-		if err != nil {
-			return fmt.Errorf("create adapter for %q: %w", agent, err)
-		}
-
-		if s.homeDir != "" {
-			installed, _, _, _, err := adapter.Detect(context.Background(), s.homeDir)
-			if err != nil {
-				return fmt.Errorf("detect agent %q: %w", agent, err)
-			}
-			if installed {
-				continue
-			}
-		}
-
-		if err := installcmd.ValidateAgentInstallPreflight(s.profile, agent); err != nil {
-			return fmt.Errorf("preflight for agent %q: %w", agent, err)
-		}
-	}
 	return nil
 }
 
@@ -5106,19 +4555,6 @@ func claudePhaseAssignmentsToState(m map[string]model.ClaudePhaseAssignment) map
 			continue
 		}
 		out[k] = state.ClaudePhaseAssignmentState{Model: string(v.Model), Effort: string(v.Effort)}
-	}
-	return out
-}
-
-// kiroAliasesToStrings converts a typed KiroModelAlias map to plain strings
-// for JSON serialisation in state.json.
-func kiroAliasesToStrings(m map[string]model.KiroModelAlias) map[string]string {
-	if len(m) == 0 {
-		return nil
-	}
-	out := make(map[string]string, len(m))
-	for k, v := range m {
-		out[k] = string(v)
 	}
 	return out
 }

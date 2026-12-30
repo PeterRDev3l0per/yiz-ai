@@ -5,8 +5,6 @@
 // staging file nothing loads. Publish splits it, in order, into
 // ~/.gemini/gentle-ai/NN-<section-id>.md and keeps one managed block of
 // `@./gentle-ai/...` import lines in GEMINI.md, which Gemini CLI expands.
-// Antigravity also loads GEMINI.md but does not expand those imports, so it
-// no longer receives a duplicated, truncated copy of the guidance (#1989).
 package geminimodules
 
 import (
@@ -18,7 +16,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/antigravityrules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/managedownership"
 )
@@ -66,7 +63,7 @@ func Render(staging string) []Module {
 	add := func(id, content string) {
 		modules = append(modules, Module{Name: fmt.Sprintf("%02d-%s.md", len(modules)+1, id), Content: content})
 	}
-	sections := antigravityrules.Sections(staging)
+	sections := Sections(staging)
 	if len(sections) == 0 {
 		if strings.TrimSpace(staging) != "" {
 			add("persona", staging)
@@ -92,7 +89,7 @@ func Render(staging string) []Module {
 // stripSections removes every complete gentle-ai marker section, preserving
 // every byte outside them.
 func stripSections(content string) string {
-	for _, section := range antigravityrules.Sections(content) {
+	for _, section := range Sections(content) {
 		content = filemerge.InjectMarkdownSection(content, section.ID, "")
 	}
 	return content

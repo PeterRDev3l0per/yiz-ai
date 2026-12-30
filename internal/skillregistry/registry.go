@@ -55,30 +55,15 @@ type Result struct {
 func UserSkillDirs(home string) []string {
 	return []string{
 		// Gentle AI/Pi and generic Agent Skills locations.
-		filepath.Join(home, ".pi", "agent", "skills"),
 		filepath.Join(home, ".config", "agents", "skills"),
 		filepath.Join(home, ".agents", "skills"),
-		filepath.Join(home, ".kimi-code", "skills"),
-		filepath.Join(home, ".kimi", "skills"),
 
 		// Agent-specific global skill locations supported by Gentle AI adapters.
 		filepath.Join(home, ".config", "opencode", "skills"),
-		filepath.Join(home, ".config", "kilo", "skills"),
 		filepath.Join(home, ".claude", "skills"),
 		filepath.Join(home, ".gemini", "skills"),
 		filepath.Join(home, ".gemini", "config", "skills"),
-		filepath.Join(home, ".gemini", "antigravity", "skills"),
-		filepath.Join(home, ".gemini", "antigravity-desktop", "skills"),
-		filepath.Join(home, ".gemini", "antigravity-cli", "skills"),
-		filepath.Join(home, ".cursor", "skills"),
-		filepath.Join(home, ".copilot", "skills"),
 		filepath.Join(system.CodexConfigDir(home), "skills"),
-		filepath.Join(home, ".codeium", "windsurf", "skills"),
-		filepath.Join(home, ".qwen", "skills"),
-		filepath.Join(home, ".kiro", "skills"),
-		filepath.Join(home, ".openclaw", "skills"),
-		filepath.Join(system.HermesConfigDir(home), "skills"),
-		filepath.Join(home, ".trae", "skills"),
 	}
 }
 
@@ -99,7 +84,7 @@ func ProjectSkillDirs(cwd string) []string {
 		filepath.Join(cwd, ".kiro", "skills"),
 		filepath.Join(cwd, ".openclaw", "skills"),
 
-		// Gentle AI/Pi and generic Agent Skills workspace locations.
+		// Gentle AI and generic Agent Skills workspace locations.
 		filepath.Join(cwd, ".pi", "skills"),
 		filepath.Join(cwd, ".agent", "skills"),
 		filepath.Join(cwd, ".agents", "skills"),

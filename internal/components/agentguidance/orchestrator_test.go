@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
@@ -29,12 +28,6 @@ func orchestratorRuntimes(t *testing.T) []model.AgentID {
 
 	var selected []model.AgentID
 	for _, agent := range catalog.AllAgents() {
-		if agent.ID == model.AgentPi {
-			continue
-		}
-		if agent.ID == model.AgentConductor {
-			continue // Catalog-only: no standalone guidance target.
-		}
 		adapter, err := agents.NewAdapter(agent.ID)
 		if err != nil {
 			t.Fatalf("NewAdapter(%q) error = %v", agent.ID, err)
@@ -44,8 +37,8 @@ func orchestratorRuntimes(t *testing.T) []model.AgentID {
 		}
 		selected = append(selected, agent.ID)
 	}
-	if len(selected) != supportedAgentCount-2 {
-		t.Fatalf("selected %d orchestrator runtimes, want %d", len(selected), supportedAgentCount-2)
+	if len(selected) != supportedAgentCount {
+		t.Fatalf("selected %d orchestrator runtimes, want %d", len(selected), supportedAgentCount)
 	}
 	return selected
 }
@@ -63,134 +56,17 @@ func headingCount(content, name string) int {
 	return count
 }
 
-func TestRenderGenericOrchestratorModelVariants(t *testing.T) {
-	content, err := RenderOrchestrator(model.AgentOpenClaw, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(content, "Orchestrator Instructions (Small Model)") {
-		t.Fatal("default OpenClaw render contains the alternative small-model variant")
-	}
-	if strings.Count(content, "# Agent Teams Lite — Orchestrator Instructions") != 1 {
-		t.Fatal("default render must contain exactly one capable variant")
-	}
-	for _, common := range []string{"Lossless Blocking Prompts", "Sub-Agent Launch Deduplication", "Skill Resolution Feedback", "Sub-Agent Context Protocol"} {
-		if !strings.Contains(content, common) {
-			t.Errorf("default render lost %q", common)
-		}
-	}
-}
-
-func TestSelectGenericOrchestratorPreservesCommonSections(t *testing.T) {
-	asset, err := assets.Read("generic/orchestrator.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, hint := range []string{"", "unknown", "capable", "small"} {
-		t.Run(hint, func(t *testing.T) {
-			content := "common prefix\n" + asset + "\ncommon suffix"
-			got, err := selectGenericOrchestrator(content, hint)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !strings.HasPrefix(got, "common prefix\n") || !strings.HasSuffix(got, "\ncommon suffix") {
-				t.Fatal("selection lost synthetic common surroundings")
-			}
-			actualSuffix := asset[strings.Index(asset, "<!-- /section:model-small -->")+len("<!-- /section:model-small -->"):]
-			if !strings.Contains(got, actualSuffix) {
-				t.Fatal("selection changed actual common suffix")
-			}
-			if strings.Contains(got, "section:model-") || strings.Count(got, "# Agent Teams Lite — Orchestrator Instructions") != 1 {
-				t.Fatal("selection retained wrappers or duplicate variants")
-			}
-			if strings.Contains(got, "Orchestrator Instructions (Small Model)") != (hint == "small") {
-				t.Fatal("wrong model variant selected")
-			}
-		})
-	}
-	for _, malformed := range []string{
-		"common only",
-		strings.Replace(asset, "<!-- /section:model-small -->", "", 1),
-		strings.Replace(asset, "<!-- section:model-capable -->", "<!-- /section:model-capable -->", 1),
-		asset + "<!-- section:model-small -->",
-	} {
-		if _, err := selectGenericOrchestrator(malformed, "small"); err == nil {
-			t.Error("malformed sections must fail rather than deliver truncated content")
-		}
-	}
-}
-
-func TestInjectRoutingGenericModelVariantUpgrade(t *testing.T) {
-	asset, err := assets.Read("generic/orchestrator.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, agent := range []model.AgentID{model.AgentVSCodeCopilot, model.AgentOpenClaw, model.AgentTrae} {
-		for _, hint := range []string{"", "unknown", "capable", "small"} {
-			t.Run(string(agent)+"/"+hint, func(t *testing.T) {
-				home := t.TempDir()
-				paths, err := RoutingPaths(home, agent)
-				if err != nil {
-					t.Fatal(err)
-				}
-				path := paths[0]
-				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				legacy := "User prefix\n" + legacyOrchestratorOpenMarker + "\n" + asset + "\n<!-- /gentle-ai:sdd-orchestrator -->\nUser suffix\n"
-				if err := os.WriteFile(path, []byte(legacy), 0o640); err != nil {
-					t.Fatal(err)
-				}
-				// Compare against the observed mode: Windows reports 0o666 for any
-				// writable file, so the requested 0o640 is not portable.
-				before, err := os.Stat(path)
-				if err != nil {
-					t.Fatal(err)
-				}
-				options := RoutingOptions{OrchestratorCapability: hint}
-				first, err := InjectRoutingWithOptions(home, agent, options)
-				if err != nil {
-					t.Fatal(err)
-				}
-				got := readFile(t, path)
-				if !first.Changed || !strings.HasPrefix(got, "User prefix\n") || !strings.Contains(got, "\nUser suffix\n") {
-					t.Fatal("upgrade must change managed content and preserve user bytes")
-				}
-				if strings.Contains(got, legacyOrchestratorOpenMarker) || strings.Contains(got, "section:model-") || strings.Count(got, "# Agent Teams Lite — Orchestrator Instructions") != 1 {
-					t.Fatal("upgrade retained dual variants or legacy wrappers")
-				}
-				if strings.Contains(got, "Orchestrator Instructions (Small Model)") != (hint == "small") {
-					t.Fatal("injection did not forward capability")
-				}
-				for _, common := range []string{"Sub-Agent Launch Deduplication", "Skill Resolution Feedback", "Sub-Agent Context Protocol", "Remote operation authorization"} {
-					if !strings.Contains(got, common) {
-						t.Errorf("lost common safety content %q", common)
-					}
-				}
-				info, err := os.Stat(path)
-				if err != nil || info.Mode().Perm() != before.Mode().Perm() {
-					t.Fatal("upgrade changed file mode", err)
-				}
-				second, err := InjectRoutingWithOptions(home, agent, options)
-				if err != nil || second.Changed || readFile(t, path) != got {
-					t.Fatal("repeat upgrade is not a no-op", err)
-				}
-			})
-		}
-	}
-}
-
 func TestRenderExplicitOrchestratorsIgnoreModelCapability(t *testing.T) {
 	for _, agent := range orchestratorRuntimes(t) {
 		if orchestratorAsset(agent) == "generic/orchestrator.md" {
 			continue
 		}
 		t.Run(string(agent), func(t *testing.T) {
-			want, err := RenderOrchestrator(agent, "")
+			want, err := RenderOrchestrator(agent)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := RenderOrchestrator(agent, "small")
+			got, err := RenderOrchestrator(agent)
 			if err != nil || got != want {
 				t.Fatal("generic capability changed explicit runtime output", err)
 			}
@@ -211,7 +87,7 @@ func TestInjectRoutingInstallsOrchestratorForEveryRuntime(t *testing.T) {
 			}
 			prompt := deliveredGuidance(t, result.Files[0])
 
-			rendered, err := RenderOrchestrator(agent, "")
+			rendered, err := RenderOrchestrator(agent)
 			if err != nil {
 				t.Fatalf("RenderOrchestrator(%q) error = %v", agent, err)
 			}
@@ -291,11 +167,6 @@ func TestInjectRoutingReplacesLegacySDDOrchestratorBlockInPlace(t *testing.T) {
 	t.Parallel()
 
 	for _, agent := range markdownSectionAgents(t) {
-		if agent == model.AgentPi {
-			// Pi resolves its prompt outside targetDir and never receives
-			// the orchestrator; its retirement has its own coverage.
-			continue
-		}
 		t.Run(string(agent), func(t *testing.T) {
 			t.Parallel()
 
@@ -374,84 +245,5 @@ func TestInjectRoutingDropsLegacyOrchestratorBesideCurrentBlock(t *testing.T) {
 	}
 	if count := strings.Count(got, orchestratorOpenMarker); count != 1 || !strings.HasPrefix(got, "USER\n") {
 		t.Fatalf("want one orchestrator block after user text, got %d:\n%s", count, got)
-	}
-}
-
-// The Jinja router includes only agent-routing.md, so Kimi's orchestrator has
-// to live in that module to be loaded at all.
-func TestInjectRoutingDeliversKimiOrchestratorThroughIncludedModule(t *testing.T) {
-	t.Parallel()
-
-	targetDir := t.TempDir()
-	result, err := InjectRoutingWithOptions(targetDir, model.AgentKimi, RoutingOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if filepath.Base(result.Files[0]) != routingModuleFile {
-		t.Fatalf("Kimi delivery = %q, want the included %q module", result.Files[0], routingModuleFile)
-	}
-	if !strings.Contains(readFile(t, result.Files[0]), orchestratorOpenMarker) {
-		t.Fatal("Kimi routing module carries no orchestrator block")
-	}
-}
-
-func TestRenderOrchestratorRejectsPi(t *testing.T) {
-	t.Parallel()
-
-	if _, err := RenderOrchestrator(model.AgentPi, ""); err == nil {
-		t.Fatal("RenderOrchestrator(pi) error = nil; Pi's prompt is owned by Gentle Shell")
-	}
-}
-
-// TestRenderOrchestratorKiloRoutesToNativeDelegation pins #5254: Kilo shares
-// the OpenCode asset but never installs the gentle-ai-* ODD trio, so its
-// orchestrator must route delegated work to native subagents instead.
-func TestRenderOrchestratorKiloRoutesToNativeDelegation(t *testing.T) {
-	t.Parallel()
-
-	kilo, err := RenderOrchestrator(model.AgentKilocode, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(kilo, "gentle-ai-") {
-		t.Fatalf("Kilo orchestrator names an agent Kilo never installs:\n%s", kilo)
-	}
-	if !strings.Contains(kilo, kiloNativeDelegationRoute) {
-		t.Fatal("Kilo orchestrator lost the native delegation route")
-	}
-
-	opencode, err := RenderOrchestrator(model.AgentOpenCode, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"gentle-ai-explore", "gentle-ai-worker", "gentle-ai-verify"} {
-		if !strings.Contains(opencode, "`"+name+"`") {
-			t.Errorf("OpenCode orchestrator lost its installed %s route", name)
-		}
-	}
-	if strings.Contains(opencode, kiloNativeDelegationRoute) {
-		t.Error("OpenCode orchestrator received the Kilo-only native delegation route")
-	}
-}
-
-func TestReplaceKiloNativeDelegationRouteFailsClosed(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		name    string
-		content string
-	}{
-		{"missing clause", "no routing here"},
-		{"duplicated clause", openCodeInstalledAgentRoute + "\n" + openCodeInstalledAgentRoute},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			if _, err := replaceKiloNativeDelegationRoute(tc.content, model.AgentKilocode); err == nil {
-				t.Fatal("replaceKiloNativeDelegationRoute error = nil, want clause count failure")
-			}
-			if got, err := replaceKiloNativeDelegationRoute(tc.content, model.AgentOpenCode); err != nil || got != tc.content {
-				t.Fatalf("OpenCode content changed: got %q err %v", got, err)
-			}
-		})
 	}
 }

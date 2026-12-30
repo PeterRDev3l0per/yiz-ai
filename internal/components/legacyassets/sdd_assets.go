@@ -16,12 +16,10 @@ import (
 // "<kind>/<path relative to the kind's directory>", so one key covers every
 // runtime that received the file.
 const (
-	sddSkillKind    = "skills/"
-	sddCommandKind  = "commands/"
-	sddWorkflowKind = "workflows/"
-	sddProfileKind  = "profiles/"
-	sddModuleKind   = "modules/"
-	sddSharedDir    = "_shared/"
+	sddSkillKind   = "skills/"
+	sddCommandKind = "commands/"
+	sddProfileKind = "profiles/"
+	sddSharedDir   = "_shared/"
 )
 
 // claudeSDDWorkflowKey is the lazy SDD workflow v1.43.3 to v3.7.0 rendered
@@ -32,8 +30,8 @@ const (
 // customized is not proven and is kept.
 const claudeSDDWorkflowKey = sddSkillKind + sddSharedDir + "sdd-orchestrator-workflow.md"
 
-// NormalizeSDDAsset maps every installed copy of a released skill, command,
-// or workflow file to the same bytes: CRLF line endings become LF and
+// NormalizeSDDAsset maps every installed copy of a released skill or command
+// file to the same bytes: CRLF line endings become LF and
 // trailing whitespace at the end of the document is ignored. Releases wrote
 // these files verbatim (or as a release-rendered whole the registry records),
 // so nothing else is erased.
@@ -62,17 +60,13 @@ func RetiredSDDAssetDigest(key, content string) string {
 // SDDAssetDirs are the directories where one runtime received retired SDD
 // files. An empty field means the runtime has no such directory.
 type SDDAssetDirs struct {
-	Skills, Commands, Workflows string
+	Skills, Commands string
 	// CodexHome received the sdd-{strong,mid,cheap} Codex profiles.
 	CodexHome string
-	// KimiHome is the legacy Kimi root (~/.kimi) that received the SDD
-	// orchestrator Jinja module.
-	KimiHome string
 }
 
 // PresentRetiredSDDAssetPaths lists, sorted, the retired SDD skill, slash
-// command, workflow, Codex profile, and Kimi module paths under dirs that
-// exist and that retirement may touch: none behind a directory that is not a
+// command, and Codex profile paths under dirs that exist and that retirement may touch: none behind a directory that is not a
 // real directory. Install, sync, and upgrade snapshot exactly these, and
 // retirement inspects only the same inventory.
 func PresentRetiredSDDAssetPaths(agent model.AgentID, dirs SDDAssetDirs) []string {
@@ -94,7 +88,7 @@ type sddAssetItem struct {
 	// from root down to the item must be a real directory.
 	root, path, key string
 	// group is retired as a unit: every file of one skill directory, or a
-	// single command, workflow, or shared reference.
+	// single command or shared reference.
 	group string
 }
 
@@ -117,12 +111,8 @@ func retiredSDDAssetItems(agent model.AgentID, dirs SDDAssetDirs) []sddAssetItem
 			add(dirs.Skills, key, key)
 		case dirs.Skills != "" && rel != key:
 			add(dirs.Skills, key, sddSkillKind+strings.SplitN(rel, "/", 2)[0])
-		case dirs.Workflows != "" && strings.HasPrefix(key, sddWorkflowKind):
-			add(dirs.Workflows, key, key)
 		case dirs.CodexHome != "" && strings.HasPrefix(key, sddProfileKind):
 			add(dirs.CodexHome, key, key)
-		case dirs.KimiHome != "" && strings.HasPrefix(key, sddModuleKind):
-			add(dirs.KimiHome, key, key)
 		}
 	}
 	if agent == model.AgentClaudeCode && dirs.Skills != "" {
@@ -151,8 +141,8 @@ type AssetRetireResult struct {
 	Removed, Preserved, UnsupportedDirs []string
 }
 
-// RetireSDDAssets removes the retired SDD skills, slash commands, workflows,
-// Codex profiles, and Kimi module under dirs whose bytes a release installed.
+// RetireSDDAssets removes the retired SDD skills, slash commands, and Codex
+// profiles under dirs whose bytes a release installed.
 // A skill directory is one unit: it is removed only when every inventory file
 // present in it is owned, so an edited skill keeps the references it ships
 // with. Shared SDD references stay while any edited SDD skill remains, since

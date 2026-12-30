@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
@@ -18,27 +17,18 @@ const strictTDDContent = "Strict TDD Mode: enabled"
 // StrictTDDPath identifies the supported agent's native system-prompt carrier.
 func StrictTDDPath(targetDir string, agent model.AgentID) string {
 	adapter, err := agents.NewAdapter(agent)
-	if err != nil || !adapter.SupportsSystemPrompt() || agent == model.AgentPi {
+	if err != nil || !adapter.SupportsSystemPrompt() {
 		return ""
 	}
-	switch adapter.SystemPromptStrategy() {
-	case model.StrategyJinjaModules:
-		return filepath.Join(adapter.GlobalConfigDir(targetDir), "strict-tdd-mode.md")
-	case model.StrategyMarkdownSections, model.StrategyFileReplace, model.StrategyAppendToFile,
-		model.StrategyInstructionsFile, model.StrategySteeringFile:
-		if agent == model.AgentOpenCode || agent == model.AgentKilocode {
-			return "" // Their managed prompt lives in settings, not this file.
-		}
-		return adapter.SystemPromptFile(targetDir)
-	default:
-		return ""
+	if agent == model.AgentOpenCode {
+		return "" // Its managed prompt lives in settings, not this file.
 	}
+	return adapter.SystemPromptFile(targetDir)
 }
 
-// InjectStrictTDDWithOptions manages only its owned Markdown section or Kimi
-// include module, using the same settings authority as routing for
-// OpenCode-family agents. Unsupported carriers are left untouched; their
-// integration belongs to another slice.
+// InjectStrictTDDWithOptions manages only its owned Markdown section, using the
+// same settings authority as routing for OpenCode. Unsupported carriers are
+// left untouched; their integration belongs to another slice.
 func InjectStrictTDDWithOptions(targetDir string, agent model.AgentID, enabled bool, options RoutingOptions) (Result, error) {
 	if DeliversThroughOrchestratorPrompt(agent) {
 		delivery, err := resolveRoutingDelivery(targetDir, agent, options)
@@ -92,25 +82,6 @@ func InjectStrictTDDWithOptions(targetDir string, agent model.AgentID, enabled b
 		return Result{}, err
 	}
 	exists := err == nil
-	if agent == model.AgentKimi {
-		if exists && string(current) != strictTDDContent {
-			return Result{}, fmt.Errorf("strict TDD module %q is modified; refusing to overwrite or remove", path)
-		}
-		if !enabled {
-			if !exists {
-				return Result{}, nil
-			}
-			if err := os.Remove(path); err != nil {
-				return Result{}, err
-			}
-			return Result{Changed: true, Files: []string{path}}, nil
-		}
-		written, err := filemerge.WriteFileAtomic(path, []byte(strictTDDContent), 0o644)
-		if err != nil {
-			return Result{}, err
-		}
-		return Result{Changed: written.Changed, Files: []string{path}}, nil
-	}
 	if !enabled && (!exists || !strings.Contains(string(current), "<!-- gentle-ai:strict-tdd-mode -->")) {
 		return Result{}, nil
 	}

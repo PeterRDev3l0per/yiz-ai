@@ -20,7 +20,7 @@ func TestSyncKeepsRemovedModelAssignmentKeys(t *testing.T) {
 		ClaudePhaseAssignments: map[string]state.ClaudePhaseAssignmentState{
 			"review-risk": {Model: "haiku"}, "jd-judge-a": {Model: "sonnet"},
 		},
-		KiroModelAssignments:       map[string]string{"risk": "auto", "default": "auto"},
+
 		CodexModelAssignments:      map[string]string{"rdd-risk": "low", "odd-worker": "low"},
 		CodexPhaseModelAssignments: map[string]string{"rdd-risk": "gpt-5.4", "odd-worker": "gpt-5.4"},
 		ModelAssignments: map[string]state.ModelAssignmentState{
@@ -41,7 +41,7 @@ func TestSyncKeepsRemovedModelAssignmentKeys(t *testing.T) {
 	}
 	for name, pair := range map[string][2]any{
 		"claude":      {got.ClaudePhaseAssignments, saved.ClaudePhaseAssignments},
-		"kiro":        {got.KiroModelAssignments, saved.KiroModelAssignments},
+		"kiro":        {},
 		"codex":       {got.CodexModelAssignments, saved.CodexModelAssignments},
 		"codex phase": {got.CodexPhaseModelAssignments, saved.CodexPhaseModelAssignments},
 		"opencode":    {got.ModelAssignments, saved.ModelAssignments},

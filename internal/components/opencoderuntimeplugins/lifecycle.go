@@ -24,9 +24,6 @@ type Result struct {
 }
 
 func AssetDirectory(agent model.AgentID) (string, error) {
-	if agent == model.AgentKilocode {
-		return "opencode/plugins/", nil
-	}
 	major, err := opencode.DetectRuntimeMajor(context.Background())
 	if err != nil {
 		return "", err

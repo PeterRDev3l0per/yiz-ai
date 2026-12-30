@@ -15,7 +15,7 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 )
 
-// The OpenCode family (OpenCode, Kilocode) received the retired SDD agents as
+// OpenCode received the retired SDD agents as
 // settings entries, not files: sdd-orchestrator and sdd-<phase>, each also
 // suffixed with a profile name (sdd-apply-fallback). Releases wrote them in
 // two shapes: the V1 `agent` map and the native `agents` map 3.7.0 wrote when

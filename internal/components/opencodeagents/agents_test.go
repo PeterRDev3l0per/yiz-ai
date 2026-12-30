@@ -6,8 +6,6 @@ import (
 	"maps"
 	"strings"
 	"testing"
-
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
 func TestShapeVerifierOwnership(t *testing.T) {
@@ -73,7 +71,7 @@ func TestShapeVerifierOwnership(t *testing.T) {
 }
 
 func TestEntryEmitsExpectedVisibility(t *testing.T) {
-	for _, spec := range Parity(model.AgentOpenCode) {
+	for _, spec := range Parity() {
 		entry, err := Entry(spec)
 		if err != nil {
 			t.Fatalf("Entry(%q): %v", spec.Name, err)
@@ -89,7 +87,7 @@ func TestEntryEmitsExpectedVisibility(t *testing.T) {
 }
 
 func TestShapeRecognizesCurrentAndLegacyODDVisibility(t *testing.T) {
-	for _, spec := range Parity(model.AgentOpenCode) {
+	for _, spec := range Parity() {
 		cur, err := Entry(spec)
 		if err != nil {
 			t.Fatalf("Entry(%q): %v", spec.Name, err)

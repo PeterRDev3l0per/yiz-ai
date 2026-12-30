@@ -5,12 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/cursor"
-	piagent "github.com/gentleman-programming/gentle-ai/v5/internal/agents/pi"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
@@ -20,58 +17,6 @@ import (
 type InjectionResult struct {
 	Changed bool
 	Files   []string
-}
-
-// PiPersonaConfigPath returns the managed Pi persona state path beneath rootDir.
-// Pi resolves this file relative to the active agent configuration root, which
-// is the user's home for global install and the workspace for workspace install.
-func PiPersonaConfigPath(rootDir string) string {
-	return filepath.Join(rootDir, ".pi", "gentle-ai", "persona.json")
-}
-
-// PiGlobalPersonaConfigPath returns the persona state path of a global
-// install: persona.json in gentle-pi's config folder, which
-// GENTLE_AI_PI_CONFIG_DIR relocates (default <homeDir>/.pi/gentle-ai).
-func PiGlobalPersonaConfigPath(homeDir string) string {
-	return filepath.Join(piagent.GentlePiConfigDir(homeDir), "persona.json")
-}
-
-// InjectPiPersonaAt writes the small runtime config consumed by gentle-pi to
-// an exact persona.json path (PiPersonaConfigPath for a workspace,
-// PiGlobalPersonaConfigPath for a global install). Custom personas remain
-// user-owned and therefore intentionally do nothing.
-func InjectPiPersonaAt(path string, persona model.PersonaID) (InjectionResult, error) {
-	if strings.TrimSpace(path) == "" {
-		return InjectionResult{}, fmt.Errorf("Pi persona path must not be empty")
-	}
-	if persona == model.PersonaCustom {
-		return InjectionResult{}, nil
-	}
-
-	mode := string(persona)
-	if mode == "" {
-		mode = string(model.PersonaGentleman)
-	}
-	content, err := json.MarshalIndent(struct {
-		Mode string `json:"mode"`
-	}{Mode: mode}, "", "  ")
-	if err != nil {
-		return InjectionResult{}, fmt.Errorf("encode Pi persona config: %w", err)
-	}
-	content = append(content, '\n')
-
-	writeResult, err := filemerge.WriteFileAtomic(path, content, 0o644)
-	if err != nil {
-		return InjectionResult{}, err
-	}
-	return InjectionResult{Changed: writeResult.Changed, Files: []string{path}}, nil
-}
-
-// bootstrapper is an optional adapter capability: if an adapter implements
-// this interface, any injector that writes Jinja modules will first ensure
-// the base template (entry point) exists.
-type bootstrapper interface {
-	BootstrapTemplate(homeDir string) error
 }
 
 // outputStyleOverlayJSON is the settings.json overlay to enable the selected
@@ -84,10 +29,9 @@ func outputStyleOverlayJSON(name string) []byte {
 // SDD is installed separately by the SDD component as "gentle-orchestrator";
 // persona injection must not create legacy SDD conductor keys.
 var openCodeAgentOverlayJSON = []byte("{\n  \"agent\": {\n    \"gentleman\": {\n      \"mode\": \"primary\",\n      \"description\": \"Senior Architect mentor - helpful first, challenging when it matters\",\n      \"prompt\": \"{file:./AGENTS.md}\"\n    }\n  }\n}\n")
-var kilocodeAgentOverlayJSON = []byte("{\n  \"agent\": {\n    \"gentleman\": {\n      \"mode\": \"primary\",\n      \"description\": \"Senior Architect mentor - helpful first, challenging when it matters\",\n      \"prompt\": \"{file:./AGENTS.md}\",\n      \"tools\": {\n        \"write\": true,\n        \"edit\": true\n      }\n    }\n  }\n}\n")
 
 // Inject performs a full persona injection: the marker-bound markdown block,
-// the OpenCode/Kilocode `gentleman` agent definition in settings JSON, AND
+// the OpenCode `gentleman` agent definition in settings JSON, AND
 // the Claude Code output-style overlay. Used by `gentle-ai install`.
 func Inject(homeDir string, adapter agents.Adapter, persona model.PersonaID) (InjectionResult, error) {
 	return injectInternal(homeDir, adapter, persona, false, "")
@@ -105,8 +49,8 @@ func InjectAtSettingsPath(homeDir string, adapter agents.Adapter, persona model.
 //   - The Gentleman output-style file + outputStyle settings overlay (Claude
 //     Code only — no conflict with other components).
 //
-// It deliberately skips the OpenCode/Kilocode `gentleman` agent definition in
-// opencode.json/kilocode.json: that JSON merge shares the "agent" key with
+// It deliberately skips the OpenCode `gentleman` agent definition in
+// opencode.json: that JSON merge shares the "agent" key with
 // SDD's gentle-orchestrator overlay, so running both in the same sync clobbers
 // each other's entries and breaks idempotency. That overlay remains an
 // install-only concern.
@@ -121,14 +65,11 @@ func InjectForSyncAtSettingsPath(homeDir string, adapter agents.Adapter, persona
 }
 
 // syncManaged is the internal flag previously called `markdownOnly`.
-// When true the OpenCode/Kilocode agent overlay is skipped (see InjectForSync).
+// When true the OpenCode agent overlay is skipped (see InjectForSync).
 func injectInternal(homeDir string, adapter agents.Adapter, persona model.PersonaID, syncManaged bool, selectedSettingsPath string) (InjectionResult, error) {
 	persona = canonicalPersona(persona)
 	if !adapter.SupportsSystemPrompt() {
 		return InjectionResult{}, nil
-	}
-	if err := validateOpenClawWorkspacePath(homeDir, adapter); err != nil {
-		return InjectionResult{}, err
 	}
 
 	// Custom persona does nothing — user keeps their own config.
@@ -173,10 +114,6 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 	}
 
 	// 1. Inject persona content based on system prompt strategy.
-	if adapter.Agent() == model.AgentOpenClaw {
-		return injectOpenClawSoulPersona(homeDir, content)
-	}
-
 	switch adapter.SystemPromptStrategy() {
 	case model.StrategyMarkdownSections:
 		promptPath := adapter.SystemPromptFile(homeDir)
@@ -207,25 +144,6 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 
 	case model.StrategyFileReplace:
 		promptPath := adapter.SystemPromptFile(homeDir)
-
-		if adapter.Agent() == model.AgentCursor {
-			existing, err := readFileOrEmpty(promptPath)
-			if err != nil {
-				return InjectionResult{}, err
-			}
-			// Cursor owns the leading persona body, but other components append
-			// marker-bound sections that install and sync must retain.
-			if idx := strings.Index(existing, "<!-- gentle-ai:"); idx >= 0 {
-				content = strings.TrimRight(content, "\n") + "\n\n" + existing[idx:]
-			}
-			writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(cursor.WrapRule(content)), 0o644)
-			if err != nil {
-				return InjectionResult{}, err
-			}
-			changed = changed || writeResult.Changed
-			files = append(files, promptPath)
-			break
-		}
 
 		if adapter.Agent() == model.AgentOpenCode {
 			existing, err := readFileOrEmpty(promptPath)
@@ -314,161 +232,29 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 		changed = changed || writeResult.Changed
 		files = append(files, promptPath)
 
-	case model.StrategyInstructionsFile:
-		promptPath := adapter.SystemPromptFile(homeDir)
-
-		// Auto-heal: remove any stale Gentleman persona content left at the
-		// old VSCode path (~/.github/copilot-instructions.md) that was written
-		// by an older installer version.  VS Code still reads that path for
-		// global instructions, so the two files would conflict.
-		if cleaned, cleanErr := cleanLegacyVSCodePersona(homeDir); cleanErr == nil && cleaned {
-			changed = true
-		}
-
-		// For non-Gentleman personas, preserve managed sections (same logic
-		// as StrategyFileReplace above).
-		existing, readErr := readFileOrEmpty(promptPath)
-		if readErr != nil {
-			return InjectionResult{}, readErr
-		}
-
-		if preserved, ok := preserveManagedSections(existing, wrapInstructionsFile(content), persona); ok {
-			writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(preserved), 0o644)
-			if err != nil {
-				return InjectionResult{}, err
-			}
-			changed = changed || writeResult.Changed
-			files = append(files, promptPath)
-			break
-		}
-
-		// Write the new instructions file (with YAML frontmatter) to the current path.
-		// WriteFileAtomic compares bytes, so it is naturally idempotent: it rewrites
-		// whenever the on-disk content differs from instructionsContent, which covers
-		// the case where an older install wrote persona content without frontmatter.
-		instructionsContent := wrapInstructionsFile(content)
-		writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(instructionsContent), 0o644)
-		if err != nil {
-			return InjectionResult{}, err
-		}
-		changed = changed || writeResult.Changed
-		files = append(files, promptPath)
-
-	case model.StrategySteeringFile:
-		promptPath := adapter.SystemPromptFile(homeDir)
-
-		existing, readErr := readFileOrEmpty(promptPath)
-		if readErr != nil {
-			return InjectionResult{}, readErr
-		}
-
-		var steeringContent string
-		if preserved, ok := preserveManagedSections(existing, wrapSteeringFile(content), persona); ok {
-			steeringContent = preserved
-		} else {
-			steeringContent = wrapSteeringFile(content)
-		}
-
-		if err := os.MkdirAll(filepath.Dir(promptPath), 0o755); err != nil {
-			return InjectionResult{}, err
-		}
-		writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(steeringContent), 0o644)
-		if err != nil {
-			return InjectionResult{}, err
-		}
-		changed = changed || writeResult.Changed
-		files = append(files, promptPath)
-
-	case model.StrategyAppendToFile:
-		promptPath := adapter.SystemPromptFile(homeDir)
-
-		existing, err := readFileOrEmpty(promptPath)
-		if err != nil {
-			return InjectionResult{}, err
-		}
-
-		// Append-style agents still need marker-bound persona sections so sync can
-		// replace managed content without duplicating it or disturbing user-authored
-		// rules in the shared prompt file.
-		healed := filemerge.StripLegacyPersonaBlock(existing)
-		healed = filemerge.StripLegacyATLBlock(healed)
-		updated := filemerge.InjectMarkdownSection(healed, "persona", content)
-
-		writeResult, err := filemerge.WriteFileAtomic(promptPath, []byte(updated), 0o644)
-		if err != nil {
-			return InjectionResult{}, err
-		}
-		changed = changed || writeResult.Changed
-		files = append(files, promptPath)
-
-	case model.StrategyJinjaModules:
-		// Ensure the base template exists for Jinja-based agents.
-		if bs, ok := adapter.(bootstrapper); ok {
-			if err := bs.BootstrapTemplate(homeDir); err != nil {
-				return InjectionResult{}, fmt.Errorf("bootstrap template: %w", err)
-			}
-			files = append(files, adapter.SystemPromptFile(homeDir))
-			files = append(files, adapter.SettingsPath(homeDir))
-		}
-
-		// Write separate Jinja include modules for Kimi (and any future agents that
-		// use this strategy). Each module corresponds to one {% include "…" %} in
-		// the static KIMI.md template that the bootstrapper above ensures exists.
-		configDir := adapter.GlobalConfigDir(homeDir)
-
-		// Module 1: persona (raw content — no variables; those live in the template).
-		personaPath := filepath.Join(configDir, "persona.md")
-		wr1, err := filemerge.WriteFileAtomic(personaPath, []byte(content), 0o644)
-		if err != nil {
-			return InjectionResult{}, err
-		}
-		changed = changed || wr1.Changed
-		files = append(files, personaPath)
-
-		// Module 2: output-style. Neutral gets a meaningful output-style module
-		// rather than an empty include so Kimi receives the same behavior contract
-		// across both persona and output-style instruction layers.
-		outputStyleContent := ""
-		switch {
-		case isGentlemanConversationPersona(persona):
-			outputStyleContent = assets.MustRead("kimi/output-style-gentleman.md")
-		case persona == model.PersonaNeutral:
-			outputStyleContent = assets.MustRead("kimi/output-style-neutral.md")
-		}
-		outputStylePath := filepath.Join(configDir, "output-style.md")
-		wr2, err := filemerge.WriteFileAtomic(outputStylePath, []byte(outputStyleContent), 0o644)
-		if err != nil {
-			return InjectionResult{}, err
-		}
-		changed = changed || wr2.Changed
-		files = append(files, outputStylePath)
 	}
 
-	// 2. OpenCode/Kilocode agent definitions — Tab-switchable agents in settings.
+	// 2. OpenCode agent definitions — Tab-switchable agents in settings.
 	// Gentleman overlay creation remains install-only because this overlay shares
 	// the "agent" key in opencode.json with SDD's gentle-orchestrator overlay.
 	// Sync only performs narrow cleanup: OpenCode removes stale gentleman tools,
 	// while non-gentleman personas remove agent.gentleman entirely.
-	if (adapter.Agent() == model.AgentOpenCode || adapter.Agent() == model.AgentKilocode) && persona != model.PersonaCustom {
+	if adapter.Agent() == model.AgentOpenCode && persona != model.PersonaCustom {
 		settingsPath := adapter.SettingsPath(homeDir)
-		if adapter.Agent() == model.AgentOpenCode && selectedSettingsPath != "" {
+		if selectedSettingsPath != "" {
 			settingsPath = selectedSettingsPath
 		}
 		if settingsPath != "" {
 			if isGentlemanConversationPersona(persona) {
 				if !syncManaged {
-					overlay, managedAgentNames := openCodeAgentOverlayJSON, []string{"gentleman"}
-					if adapter.Agent() == model.AgentKilocode {
-						overlay, managedAgentNames = kilocodeAgentOverlayJSON, nil
-					}
-					agentResult, err := mergeJSONFile(settingsPath, overlay, adapter.Agent() == model.AgentOpenCode, managedAgentNames...)
+					agentResult, err := mergeJSONFile(settingsPath, openCodeAgentOverlayJSON, true, "gentleman")
 					if err != nil {
 						return InjectionResult{}, err
 					}
 					changed = changed || agentResult.Changed
 					files = append(files, settingsPath)
 				}
-				if syncManaged && adapter.Agent() == model.AgentOpenCode {
+				if syncManaged {
 					cleanupResult, err := removeJSONAgentTools(settingsPath, "gentleman")
 					if err != nil {
 						return InjectionResult{}, fmt.Errorf("clean stale gentleman tools from settings: %w", err)
@@ -482,7 +268,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 				// Non-gentleman: remove any residual agent.gentleman key left by a
 				// previous gentleman install. Only the "gentleman" sub-key is removed
 				// from within "agent" — other user-defined agents are preserved.
-				removed, err := removeJSONNestedSubKey(settingsPath, "agent", "gentleman", adapter.Agent() == model.AgentOpenCode)
+				removed, err := removeJSONNestedSubKey(settingsPath, "agent", "gentleman", true)
 				if err != nil {
 					return InjectionResult{}, fmt.Errorf("clean agent.gentleman from settings: %w", err)
 				}
@@ -499,7 +285,7 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 	// their paths from this same plan.
 	plan := ResourcePlanFor(persona)
 	style, selectedStyle := plan.OutputStyle()
-	if adapter.Agent() != model.AgentOpenClaw && adapter.SupportsOutputStyles() {
+	if adapter.SupportsOutputStyles() {
 		stylePaths := plan.OutputStylePaths(adapter.OutputStyleDir(homeDir))
 		if selectedStyle && stylePaths.Write != "" {
 			styleResult, err := filemerge.WriteFileAtomic(stylePaths.Write, []byte(assets.MustRead(style.AssetPath)), 0o644)
@@ -545,32 +331,6 @@ func injectInternal(homeDir string, adapter agents.Adapter, persona model.Person
 	}
 
 	return InjectionResult{Changed: changed, Files: files}, nil
-}
-
-func validateOpenClawWorkspacePath(workspaceDir string, adapter agents.Adapter) error {
-	if adapter.Agent() == model.AgentOpenClaw && strings.TrimSpace(workspaceDir) == "" {
-		return fmt.Errorf("openclaw workspace path is required for workspace-first injection")
-	}
-	return nil
-}
-
-func injectOpenClawSoulPersona(workspaceDir, content string) (InjectionResult, error) {
-	soulPath := filepath.Join(workspaceDir, "SOUL.md")
-	existing, err := readFileOrEmpty(soulPath)
-	if err != nil {
-		return InjectionResult{}, err
-	}
-
-	healed := filemerge.StripLegacyPersonaBlock(existing)
-	healed = filemerge.StripLegacyATLBlock(healed)
-	updated := filemerge.InjectMarkdownSection(healed, "persona", content)
-
-	writeResult, err := filemerge.WriteFileAtomic(soulPath, []byte(updated), 0o644)
-	if err != nil {
-		return InjectionResult{}, err
-	}
-
-	return InjectionResult{Changed: writeResult.Changed, Files: []string{soulPath}}, nil
 }
 
 // shouldStripManagedLegacyPersona returns true ONLY when the existing file
@@ -669,12 +429,9 @@ func isGentlemanConversationPersona(persona model.PersonaID) bool {
 // residualChannel reports whether the adapter already delivers tone/language/
 // philosophy content through an active output-style channel that loads every
 // session, making the system-prompt persona section redundant for that
-// content. Claude Code is gated on SupportsOutputStyles(); Kimi is an explicit
-// carve-out because its KIMI.md unconditionally double-includes both the
-// persona.md and output-style.md Jinja modules regardless of that capability
-// flag (see design.md Decision 1).
+// content. Claude Code is gated on SupportsOutputStyles().
 func residualChannel(adapter agents.Adapter) bool {
-	return adapter.SupportsOutputStyles() || adapter.Agent() == model.AgentKimi
+	return adapter.SupportsOutputStyles()
 }
 
 // personaContent returns the persona asset for the given agent and persona.
@@ -691,34 +448,20 @@ func personaContent(agent model.AgentID, persona model.PersonaID, residualConten
 }
 
 func neutralPersonaContent(agent model.AgentID, residualContentAvailable bool) string {
-	if agent == model.AgentHermes {
-		return assets.MustRead("hermes/persona-neutral.md")
-	}
-	if residualContentAvailable {
-		switch agent {
-		case model.AgentClaudeCode:
-			return assets.MustRead("claude/persona-neutral-residual.md")
-		case model.AgentKimi:
-			return assets.MustRead("kimi/persona-neutral-residual.md")
-		}
+	if residualContentAvailable && agent == model.AgentClaudeCode {
+		return assets.MustRead("claude/persona-neutral-residual.md")
 	}
 	return assets.MustRead("generic/persona-neutral.md")
 }
 
 func gentlemanPersonaContent(agent model.AgentID) string {
-	// Claude and Kimi Gentleman assets are already residual/slim in place; unlike
+	// The Claude Gentleman asset is already residual/slim in place; unlike
 	// Neutral, there is no separate residual variant to choose here.
 	switch agent {
 	case model.AgentClaudeCode:
 		return assets.MustRead("claude/persona-gentleman.md")
-	case model.AgentOpenCode, model.AgentKilocode:
+	case model.AgentOpenCode:
 		return assets.MustRead("opencode/persona-gentleman.md")
-	case model.AgentKimi:
-		return assets.MustRead("kimi/persona-gentleman.md")
-	case model.AgentKiroIDE:
-		return assets.MustRead("kiro/persona-gentleman.md")
-	case model.AgentHermes:
-		return assets.MustRead("hermes/persona-gentleman.md")
 	default:
 		return assets.MustRead("generic/persona-gentleman.md")
 	}
@@ -909,8 +652,8 @@ func preserveManagedSections(existing, newPersona string, persona model.PersonaI
 	}
 
 	// The new persona is written as the leading body, so a marked persona
-	// section in the preserved tail is a second copy. Releases that appended
-	// Antigravity sections to the shared ~/.gemini/GEMINI.md left one (#5608).
+	// section in the preserved tail is a second copy. Older releases that
+	// appended sections to the shared ~/.gemini/GEMINI.md left one (#5608).
 	managedSuffix := existing[idx:]
 	if strings.Contains(managedSuffix, "<!-- /gentle-ai:persona -->") {
 		managedSuffix = strings.TrimLeft(filemerge.InjectMarkdownSection(managedSuffix, "persona", ""), "\n")
@@ -940,60 +683,6 @@ func readFileOrEmpty(path string) (string, error) {
 		return "", fmt.Errorf("read file %q: %w", path, err)
 	}
 	return string(data), nil
-}
-
-func wrapInstructionsFile(content string) string {
-	frontmatter := "---\n" +
-		"name: Gentle AI Persona\n" +
-		"description: Teaching-oriented persona with ODD orchestration and Engram protocol\n" +
-		"applyTo: \"**\"\n" +
-		"---\n\n"
-
-	return frontmatter + content
-}
-
-func wrapSteeringFile(content string) string {
-	frontmatter := "---\n" +
-		"inclusion: always\n" +
-		"---\n\n"
-
-	return frontmatter + content
-}
-
-// isLegacyUnwrappedPersona reports whether content is a Gentleman persona
-// file written by an older installer version without YAML frontmatter.
-// Requires ALL fingerprints to match (not just one) to reduce false positives.
-// This is only used for legacy path cleanup (e.g. ~/.github/copilot-instructions.md)
-// where the file is at a known old installer path — the combination of legacy
-// path + all fingerprints is strong enough evidence of installer ownership.
-func isLegacyUnwrappedPersona(content string) bool {
-	if strings.HasPrefix(content, "---\n") {
-		// Already has YAML frontmatter — not a legacy file.
-		return false
-	}
-	// Require ALL fingerprints — a user is unlikely to have all of these
-	// exact strings in a hand-written file at the old legacy path.
-	personaFingerprints := []string{
-		"## Personality",
-		"Senior Architect",
-	}
-	for _, fp := range personaFingerprints {
-		if !strings.Contains(content, fp) {
-			return false
-		}
-	}
-	return true
-}
-
-// legacyVSCodePersonaPaths returns the old VS Code persona file paths that may
-// contain stale Gentleman persona content from older installer versions.
-// These paths are no longer written by the current installer but may still
-// be read by VS Code, causing conflicting instructions.
-func legacyVSCodePersonaPaths(homeDir string) []string {
-	return []string{
-		// v1 path: wrote raw persona to ~/.github/copilot-instructions.md
-		filepath.Join(homeDir, ".github", "copilot-instructions.md"),
-	}
 }
 
 var osRemove = os.Remove
@@ -1139,33 +828,4 @@ func removeJSONNestedSubKey(path, parentKey, subKey string, openCode bool) (bool
 		return false, err
 	}
 	return true, nil
-}
-
-// cleanLegacyVSCodePersona removes Gentleman persona content from any old VS Code
-// persona file paths that are no longer written by the current installer.
-// Only files that contain clear Gentleman persona fingerprints are removed —
-// files with user-written content are left untouched.
-// Returns true if at least one file was cleaned.
-func cleanLegacyVSCodePersona(homeDir string) (bool, error) {
-	cleaned := false
-	for _, oldPath := range legacyVSCodePersonaPaths(homeDir) {
-		data, err := os.ReadFile(oldPath)
-		if err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
-			return cleaned, fmt.Errorf("read legacy vscode persona %q: %w", oldPath, err)
-		}
-
-		if !isLegacyUnwrappedPersona(string(data)) {
-			// File exists but doesn't look like a Gentleman persona — leave it alone.
-			continue
-		}
-
-		if err := os.Remove(oldPath); err != nil && !os.IsNotExist(err) {
-			return cleaned, fmt.Errorf("remove legacy vscode persona %q: %w", oldPath, err)
-		}
-		cleaned = true
-	}
-	return cleaned, nil
 }

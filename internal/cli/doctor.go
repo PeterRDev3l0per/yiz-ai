@@ -39,31 +39,17 @@ const (
 var coreTools = []string{"gentle-ai", "gga", "engram"}
 
 // agentToolBinaries maps an agent ID from state.json's InstalledAgents to the
-// CLI binary name exec.LookPath should resolve. An empty string means "no CLI
-// binary to check" — typically IDE-only agents like cursor, windsurf, or
-// antigravity that do not ship a standalone executable on PATH.
+// CLI binary name exec.LookPath should resolve.
 //
 // Keep this map in sync with the agentID → binary convention used by the
 // adapters under internal/agents/*/adapter.go. Unknown agent IDs are ignored
 // by the doctor so legacy or custom state files do not cause spurious
 // failures.
 var agentToolBinaries = map[string]string{
-	"claude-code":    "claude",
-	"opencode":       "opencode",
-	"codex":          "codex",
-	"pi":             "pi",
-	"gemini-cli":     "gemini",
-	"kilocode":       "kilo",
-	"kiro-ide":       "kiro",
-	"kimi":           "kimi",
-	"qwen-code":      "qwen",
-	"vscode-copilot": "code",
-	"openclaw":       "openclaw",
-	"hermes":         "hermes",
-}
-
-func init() {
-	agentToolBinaries["github-copilot-cli"] = "copilot"
+	"claude-code": "claude",
+	"opencode":    "opencode",
+	"codex":       "codex",
+	"gemini-cli":  "gemini",
 }
 
 const (
@@ -129,12 +115,6 @@ func RunDoctor(ctx context.Context, w io.Writer) error {
 		checks = append(checks, doctor.Check{ID: doctor.CheckOpenCodeProfile, Run: func(context.Context) doctor.Result {
 			return checkOpenCodeProfile(homeDir, pathDirs)
 		}})
-	}
-	for _, agent := range installedAgents {
-		if agent == string(model.AgentPi) {
-			checks = append(checks, doctor.Check{ID: "pi:mcp", Run: func(context.Context) doctor.Result { return checkPiMCP(homeDir) }})
-			break
-		}
 	}
 	report := (doctor.Runner{Checks: checks}).Run(ctx)
 
@@ -681,31 +661,11 @@ func danglingAncestor(homeDir, path string) (string, error) {
 	return "", nil
 }
 
-// configDirsProvider is implemented by adapters whose configuration may live
-// in one of several known roots, such as Antigravity before and after its
-// shared ~/.gemini/config root.
-type configDirsProvider interface {
-	ConfigDirs(homeDir string) []string
-}
-
-// agentConfigDir uses the same adapter paths as installation and sync. An
-// empty path means a known detection-only agent, not an unrecognized ID. For
-// adapters with several known roots, the first one present wins so a host
-// that predates the preferred root is not reported as missing.
+// agentConfigDir uses the same adapter paths as installation and sync.
 func agentConfigDir(homeDir, agentID string) (string, error) {
 	adapter, err := agents.NewAdapter(model.AgentID(agentID))
 	if err != nil {
 		return "", err
-	}
-	if !adapter.SupportsSkills() && !adapter.SupportsSystemPrompt() && !adapter.SupportsMCP() {
-		return "", nil
-	}
-	if provider, ok := adapter.(configDirsProvider); ok {
-		for _, dir := range provider.ConfigDirs(homeDir) {
-			if _, err := os.Lstat(dir); err == nil {
-				return dir, nil
-			}
-		}
 	}
 	return adapter.GlobalConfigDir(homeDir), nil
 }
@@ -731,16 +691,6 @@ func checkEngramReachable(ctx context.Context, homeDir string, installedAgents [
 		}
 	}
 	if len(commands) == 0 {
-		// Engram on Pi runs through gentle-engram's native tools, not an MCP
-		// server, so a Pi-only host has no Engram MCP entry by design and
-		// 'gentle-ai sync' would never create one.
-		if onlyNativeEngramAgents(installedAgents) {
-			return CheckResult{
-				Name:   id,
-				Status: CheckStatusPass,
-				Detail: "engram MCP not applicable: Pi uses gentle-engram native memory tools",
-			}
-		}
 		return CheckResult{
 			Name:   id,
 			Status: CheckStatusWarn,
@@ -790,20 +740,6 @@ func checkEngramReachable(ctx context.Context, homeDir string, installedAgents [
 		Status: CheckStatusPass,
 		Detail: "engram MCP (stdio) answered the initialize handshake for persisted configuration: " + strings.Join(sources, ", "),
 	}
-}
-
-// onlyNativeEngramAgents reports whether every installed agent reaches Engram
-// through native tools instead of MCP. Pi is the only such agent.
-func onlyNativeEngramAgents(installedAgents []string) bool {
-	if len(installedAgents) == 0 {
-		return false
-	}
-	for _, agentID := range installedAgents {
-		if agentID != "pi" {
-			return false
-		}
-	}
-	return true
 }
 
 // checkEngramHTTP probes the HTTP deployment the user declared via

@@ -64,7 +64,7 @@ func TestTUIInstallGGAProviderNotices(t *testing.T) {
 			tuiInstallStagePlan = func(rt *installRuntime) pipeline.StagePlan {
 				return ggaNoticeSharedPlan(t, rt)
 			}
-			selection := model.Selection{Agents: []model.AgentID{model.AgentCursor}, Components: []model.ComponentID{model.ComponentGGA}}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentID("unmapped")}, Components: []model.ComponentID{model.ComponentGGA}}
 			resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: selection.Components}
 			for i := 0; i < 2; i++ {
 				// Capture stderr without pipe capacity/deadlock risks.
@@ -79,7 +79,7 @@ func TestTUIInstallGGAProviderNotices(t *testing.T) {
 						os.Stderr = priorStderr
 						capture.Close()
 					}()
-					result, orchestrator, _ := ExecuteTUIInstallRecordingCodexServiceTier(home, selection, resolved, system.PlatformProfile{}, model.OpenCodeBackgroundAuto, model.PiBackgroundAuto, nil)
+					result, orchestrator, _ := ExecuteTUIInstallRecordingCodexServiceTier(home, selection, resolved, system.PlatformProfile{}, model.OpenCodeBackgroundAuto, nil)
 					if orchestrator != nil {
 						defer orchestrator.Finish()
 					}
@@ -123,6 +123,13 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 				t.Setenv(key, home)
 			}
 			t.Setenv("PATH", t.TempDir())
+			// An existing dynamic assignment makes GGA skip the config and say so.
+			if err := os.MkdirAll(filepath.Dir(gga.ConfigPath(home)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(gga.ConfigPath(home), []byte("PROVIDER=$(true)\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
 			priorPlan, priorCommand, priorHome := installStagePlan, runCommand, osUserHomeDir
 			priorAvailable, priorAdd, priorFirst := ggaAvailableCheck, addUserPath, ensureUserPathFirst
 			t.Cleanup(func() {
@@ -149,7 +156,7 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 			func() {
 				os.Stderr = capture
 				defer func() { os.Stderr = priorStderr; capture.Close() }()
-				_, err = RunInstall([]string{"--agent", "cursor", "--component", "gga"}, system.DetectionResult{})
+				_, err = RunInstall([]string{"--agent", "claude-code", "--component", "gga"}, system.DetectionResult{})
 			}()
 			if laterFailure {
 				if err == nil || !strings.Contains(err.Error(), "intentional later failure") {
@@ -158,7 +165,7 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 			} else if err != nil && !strings.Contains(err.Error(), "post-apply verification failed") {
 				t.Fatalf("pipeline did not reach verification: %v", err)
 			}
-			// Only GGA ran: missing unrelated Cursor assets may fail verification.
+			// Only GGA ran: missing unrelated Claude Code assets may fail verification.
 			// Neither verification nor a later failure may hide/duplicate its notice.
 			stderr, readErr := os.ReadFile(capture.Name())
 			if readErr != nil {
@@ -172,7 +179,7 @@ func TestCLIInstallGGAProviderNoticeAtWrapper(t *testing.T) {
 }
 
 func TestGGAProviderVerificationUsesActualSkip(t *testing.T) {
-	for _, agent := range []model.AgentID{model.AgentCursor, model.AgentClaudeCode} {
+	for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 		t.Run(string(agent), func(t *testing.T) {
 			home := t.TempDir()
 			t.Setenv("APPDATA", filepath.Join(home, "roaming"))
@@ -181,7 +188,7 @@ func TestGGAProviderVerificationUsesActualSkip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			wantSkip := agent == model.AgentCursor
+			wantSkip := false
 			if res.ConfigCreationSkipped != wantSkip {
 				t.Fatalf("creation skip = %v, want %v", res.ConfigCreationSkipped, wantSkip)
 			}
@@ -209,17 +216,6 @@ func TestGGAProviderVerificationUsesActualSkip(t *testing.T) {
 			if !containsPath(paths, gga.ConfigPath(home)) || !containsPath(paths, gga.AgentsTemplatePath(home)) {
 				t.Fatalf("managed inventory weakened: %v", paths)
 			}
-			// Missing files without an observed skip must still fail, including
-			// an unmapped selection that never actually ran injection.
-			if wantSkip {
-				input.State = nil
-				if report := runPostApplyVerification(input); report.Ready {
-					t.Fatal("absence allowed without actual skip")
-				}
-				if report := runPostSyncVerificationWithState(home, "", ScopeGlobal, selection, nil); report.Ready {
-					t.Fatal("sync absence allowed without actual skip")
-				}
-			}
 			// Even an actual skip cannot exempt the required starter template.
 			emptyHome := t.TempDir()
 			t.Setenv("APPDATA", filepath.Join(emptyHome, "roaming"))
@@ -242,7 +238,7 @@ func TestGGAProviderInstallNotice(t *testing.T) {
 		t.Setenv(key, home)
 	}
 	for i := 0; i < 2; i++ {
-		res, err := gga.Inject(home, []model.AgentID{model.AgentCursor})
+		res, err := gga.Inject(home, []model.AgentID{model.AgentID("unmapped")})
 		if err != nil {
 			t.Fatal(err)
 		}

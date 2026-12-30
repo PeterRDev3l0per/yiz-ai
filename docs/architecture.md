@@ -26,7 +26,6 @@ internal/
     engram/  skills/  mcp/  persona/  theme/  permissions/  gga/
     agentguidance/         Always-installed routing guidance projected into every agent
     agenthooks/            Runtime hook installation independent of optional components
-    antigravityrules/      Antigravity guidance published as size-capped agy rule files
     geminimodules/         Gemini CLI guidance published as modules GEMINI.md imports
     nativeagents/          Judgment Day native agents and their ownership ledger
     communitytool/         Community tool install/guidance/config orchestration

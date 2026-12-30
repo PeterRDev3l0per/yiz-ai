@@ -16,7 +16,7 @@ import (
 )
 
 func TestPersonaOnlyUninstallRemovesOnlyManagedGentleman(t *testing.T) {
-	for _, agent := range []model.AgentID{model.AgentOpenCode, model.AgentKilocode} {
+	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		for _, modified := range []bool{false, true} {
 			t.Run(string(agent)+"/modified="+strconv.FormatBool(modified), func(t *testing.T) {
 				home := t.TempDir()
@@ -33,9 +33,6 @@ func TestPersonaOnlyUninstallRemovesOnlyManagedGentleman(t *testing.T) {
 					t.Fatal(err)
 				}
 				gentleman := map[string]any{"mode": "primary", "description": "Senior Architect mentor - helpful first, challenging when it matters", "prompt": "{file:./AGENTS.md}"}
-				if agent == model.AgentKilocode {
-					gentleman["tools"] = map[string]any{"write": true, "edit": true}
-				}
 				if modified {
 					gentleman["prompt"] = "user-owned prompt"
 				}
@@ -72,51 +69,12 @@ func TestPersonaOnlyUninstallRemovesOnlyManagedGentleman(t *testing.T) {
 	}
 }
 
-func TestKiloUninstallPreservesOpenCodeOnlyShape(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "opencode.json")
-	var explore map[string]any
-	for _, spec := range opencodeagents.Parity(model.AgentOpenCode) {
-		if spec.Name == "gentle-ai-explore" {
-			var err error
-			explore, err = opencodeagents.Entry(spec)
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	if explore == nil {
-		t.Fatal("missing explore spec")
-	}
-	raw, err := json.Marshal(map[string]any{"agent": map[string]any{"gentle-ai-explore": explore}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, raw, 0600); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := removeOpenCodeFamilyAgents(path, model.AgentKilocode).apply(path); err != nil {
-		t.Fatal(err)
-	}
-	body, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var root map[string]any
-	if err := json.Unmarshal(body, &root); err != nil {
-		t.Fatal(err)
-	}
-	if root["agent"].(map[string]any)["gentle-ai-explore"] == nil {
-		t.Fatalf("OpenCode-only agent removed: %s", body)
-	}
-}
-
 func TestUninstallLegacyMarkedAgents(t *testing.T) {
 	for _, tc := range []struct {
 		agent   model.AgentID
 		fixture string
 	}{
 		{model.AgentOpenCode, "opencode-v3.7.0-upgrade.json"},
-		{model.AgentKilocode, "kilo-v3.7.0-upgrade.json"},
 	} {
 		t.Run(string(tc.agent), func(t *testing.T) {
 			fixture, err := os.ReadFile(filepath.Join("..", "..", "cli", "testdata", tc.fixture))
@@ -197,7 +155,7 @@ func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 				orchestrator[key] = value
 			}
 			var judge map[string]any
-			for _, spec := range opencodeagents.Parity(model.AgentOpenCode) {
+			for _, spec := range opencodeagents.Parity() {
 				if spec.Name == "jd-judge-b" {
 					var entryErr error
 					judge, entryErr = opencodeagents.Entry(spec)
@@ -215,7 +173,7 @@ func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 			if err := os.WriteFile(path, raw, 0600); err != nil {
 				t.Fatal(err)
 			}
-			op := removeOpenCodeFamilyAgents(path, model.AgentOpenCode)
+			op := removeOpenCodeFamilyAgents(path)
 			changed, _, err := op.apply(path)
 			if err != nil || !changed {
 				t.Fatalf("rewrite: changed=%v err=%v", changed, err)
@@ -250,7 +208,7 @@ func TestRemoveOpenCodeOrchestratorOnlyWhenEntireEntryIsManaged(t *testing.T) {
 // routing owner writes (#4816): the exact "allow" is Gentle AI's and leaves no
 // residue, while any other user value keeps the orchestrator alive.
 func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
-	for _, agent := range []model.AgentID{model.AgentOpenCode, model.AgentKilocode} {
+	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		for _, tc := range []struct {
 			name     string
 			question any
@@ -270,7 +228,7 @@ func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 					"task":     map[string]any{"jd-judge-b": "allow"},
 				}}
 				var judge map[string]any
-				for _, spec := range opencodeagents.Parity(agent) {
+				for _, spec := range opencodeagents.Parity() {
 					if spec.Name == "jd-judge-b" {
 						var entryErr error
 						judge, entryErr = opencodeagents.Entry(spec)
@@ -286,7 +244,7 @@ func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 				if err := os.WriteFile(path, raw, 0600); err != nil {
 					t.Fatal(err)
 				}
-				if _, _, err := removeOpenCodeFamilyAgents(path, agent).apply(path); err != nil {
+				if _, _, err := removeOpenCodeFamilyAgents(path).apply(path); err != nil {
 					t.Fatal(err)
 				}
 				body, err := os.ReadFile(path)
@@ -318,7 +276,7 @@ func TestRemoveOpenCodeOrchestratorQuestionPermission(t *testing.T) {
 // rule is a Gentle AI delegation grant. Anywhere else the same value may be
 // the user's, so uninstall keeps it and reports it.
 func TestUninstallKeepsUnprovenOrchestratorQuestionAllow(t *testing.T) {
-	for _, agent := range []model.AgentID{model.AgentOpenCode, model.AgentKilocode} {
+	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		for _, tc := range []struct {
 			name       string
 			permission map[string]any
@@ -424,7 +382,7 @@ func TestUninstallRemovesReleasedAgentsAndKeepsUserEdits(t *testing.T) {
 	for _, edited := range []bool{false, true} {
 		t.Run(map[bool]string{false: "unmodified", true: "worker with a user rule"}[edited], func(t *testing.T) {
 			agents := map[string]any{}
-			for _, spec := range opencodeagents.Parity(model.AgentOpenCode) {
+			for _, spec := range opencodeagents.Parity() {
 				if !strings.HasPrefix(spec.Name, "gentle-ai-") {
 					continue
 				}
@@ -451,7 +409,7 @@ func TestUninstallRemovesReleasedAgentsAndKeepsUserEdits(t *testing.T) {
 			if err := os.WriteFile(path, raw, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			if _, _, err := removeOpenCodeFamilyAgents(path, model.AgentOpenCode).apply(path); err != nil {
+			if _, _, err := removeOpenCodeFamilyAgents(path).apply(path); err != nil {
 				t.Fatal(err)
 			}
 			body, err := os.ReadFile(path)

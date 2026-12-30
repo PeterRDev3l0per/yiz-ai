@@ -14,17 +14,9 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/antigravity"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/hermes"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/kilocode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/kimi"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/openclaw"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/vscode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/versions"
 )
 
@@ -47,7 +39,7 @@ func TestContext7SelectedSettingsRefuseNestedCommentsAndLockedMode(t *testing.T)
 			if err := os.Chmod(path, tc.mode); err != nil {
 				t.Fatal(err)
 			}
-			_, err := injectOpenCodeMergeIntoSettings(path, model.AgentOpenCode)
+			_, err := injectOpenCodeMergeIntoSettings(path)
 			if err == nil || !strings.Contains(err.Error(), "refuse") {
 				t.Fatalf("want actionable refusal, got %v", err)
 			}
@@ -77,7 +69,7 @@ func TestContext7SelectedSettingsPreservePrivateMode(t *testing.T) {
 	if err := os.WriteFile(path, []byte("{\"mcp\":{}}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := injectOpenCodeMergeIntoSettings(path, model.AgentOpenCode); err != nil {
+	if _, err := injectOpenCodeMergeIntoSettings(path); err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS == "windows" {
@@ -89,22 +81,9 @@ func TestContext7SelectedSettingsPreservePrivateMode(t *testing.T) {
 	}
 }
 
-func cursorAdapter(t *testing.T) agents.Adapter {
-	t.Helper()
-	adapter, err := agents.NewAdapter("cursor")
-	if err != nil {
-		t.Fatalf("NewAdapter(cursor) error = %v", err)
-	}
-	return adapter
-}
+func claudeAdapter() agents.Adapter { return claude.NewAdapter() }
 
-func antigravityAdapter() agents.Adapter { return antigravity.NewAdapter() }
-func claudeAdapter() agents.Adapter      { return claude.NewAdapter() }
-func hermesAdapter() agents.Adapter      { return hermes.NewAdapter() }
-func kilocodeAdapter() agents.Adapter    { return kilocode.NewAdapter() }
-func kimiAdapter() agents.Adapter        { return kimi.NewAdapter() }
-func openclawAdapter() agents.Adapter    { return openclaw.NewAdapter() }
-func opencodeAdapter() agents.Adapter    { return opencode.NewAdapter() }
+func opencodeAdapter() agents.Adapter { return opencode.NewAdapter() }
 
 func assertOnlyKeys(t *testing.T, path string, object map[string]any, keys ...string) {
 	t.Helper()
@@ -281,87 +260,12 @@ func TestInjectOpenCodeMergesContext7AndIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestInjectOpenClawMergesContext7UnderMCPDotServersAndMigratesLegacyMCPServers(t *testing.T) {
-	home := t.TempDir()
-	adapter := openclawAdapter()
-	configPath := adapter.SettingsPath(home)
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(openclaw config dir) error = %v", err)
-	}
-
-	existing := `{
-  "mcpServers": {
-    "legacyDocs": {
-      "command": "legacy-docs",
-      "headers": {"number": 9007199254740993}
-    },
-    "context7": {
-      "command": "old-context7"
-    }
-  },
-  "mcp": {
-    "sessionIdleTtlMs": 120000,
-    "servers": {
-      "context7": {
-        "command": "npx",
-        "args": ["-y", "@upstash/context7-mcp"]
-      }
-    }
-  },
-  "theme": "kanagawa"
-}`
-	if err := os.WriteFile(configPath, []byte(existing), 0o644); err != nil {
-		t.Fatalf("WriteFile(openclaw.json) error = %v", err)
-	}
-
-	first, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject(openclaw) first error = %v", err)
-	}
-	if !first.Changed {
-		t.Fatalf("Inject(openclaw) first changed = false")
-	}
-
-	second, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject(openclaw) second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatalf("Inject(openclaw) second changed = true")
-	}
-
-	content, err := os.ReadFile(configPath)
-	if err != nil {
-		t.Fatalf("ReadFile(openclaw.json) error = %v", err)
-	}
-	text := string(content)
-	if strings.Contains(text, `"mcpServers"`) {
-		t.Fatalf("openclaw.json must use mcp.servers, not root mcpServers; got:\n%s", text)
-	}
-	if !strings.Contains(text, `"mcp"`) || !strings.Contains(text, `"servers"`) {
-		t.Fatalf("openclaw.json missing mcp.servers; got:\n%s", text)
-	}
-	if !strings.Contains(text, `"legacyDocs"`) {
-		t.Fatalf("openclaw.json should migrate legacy mcpServers entries into mcp.servers; got:\n%s", text)
-	}
-	if !strings.Contains(text, `"number": 9007199254740993`) {
-		t.Fatalf("legacy MCP header number lost precision: %s", text)
-	}
-	if !strings.Contains(text, `"sessionIdleTtlMs": 120000`) {
-		t.Fatalf("openclaw.json should preserve existing mcp fields; got:\n%s", text)
-	}
-	if !strings.Contains(text, `"context7"`) || !strings.Contains(text, `@upstash/context7-mcp@`) {
-		t.Fatalf("openclaw.json missing context7 under mcp.servers; got:\n%s", text)
-	}
-}
-
 func TestInjectOpenCodeAndKilocodePreserveContext7Headers(t *testing.T) {
 	tests := []struct {
 		name    string
 		adapter agents.Adapter
 	}{
 		{name: "OpenCode", adapter: opencodeAdapter()},
-		{name: "KiloCode", adapter: kilocodeAdapter()},
 	}
 
 	for _, tt := range tests {
@@ -443,7 +347,6 @@ func TestInjectOpenCodeAndKilocodeKeepCustomHeadersEntry(t *testing.T) {
 		existing string
 	}{
 		{name: "OpenCode non-object headers", adapter: opencodeAdapter(), existing: `{"mcp":{"context7":{"headers":["secret"]}}}`},
-		{name: "KiloCode non-object headers", adapter: kilocodeAdapter(), existing: `{"mcp":{"context7":{"headers":"secret"}}}`},
 	}
 
 	for _, tt := range tests {
@@ -479,9 +382,6 @@ func TestInjectRefusesUnparsableUserFile(t *testing.T) {
 		existing string
 	}{
 		{name: "OpenCode", adapter: opencodeAdapter(), path: agents.Adapter.SettingsPath, existing: `{malformed`},
-		{name: "KiloCode", adapter: kilocodeAdapter(), path: agents.Adapter.SettingsPath, existing: `{"mcp":{"context7":{"headers":`},
-		{name: "Cursor", adapter: cursorAdapter(t), path: context7ConfigPath, existing: "allow: all"},
-		{name: "OpenClaw JSON5", adapter: openclawAdapter(), path: agents.Adapter.SettingsPath, existing: "{gateway: {auth: {mode: 'token'}}}"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			home := t.TempDir()
@@ -1304,368 +1204,6 @@ args = ["-y", "context7-mcp"]
 	}
 }
 
-func TestInjectVSCodeWritesContext7ToMCPConfigFile(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
-	adapter := vscode.NewAdapter()
-
-	first, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject() first error = %v", err)
-	}
-	if !first.Changed {
-		t.Fatalf("Inject() first changed = false")
-	}
-
-	second, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject() second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatalf("Inject() second changed = true")
-	}
-
-	path := adapter.MCPConfigPath(home, "context7")
-	content, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("ReadFile(mcp.json) error = %v", err)
-	}
-
-	text := string(content)
-	if !strings.Contains(text, `"servers"`) {
-		t.Fatal("mcp.json missing servers key")
-	}
-	if !strings.Contains(text, `"context7"`) {
-		t.Fatal("mcp.json missing context7 server")
-	}
-	if strings.Contains(text, `"mcpServers"`) {
-		t.Fatal("mcp.json should use 'servers' key, not 'mcpServers'")
-	}
-}
-
-func TestInjectAntigravityPreservesLegacyContext7LocalConfig(t *testing.T) {
-	home := t.TempDir()
-	adapter := antigravityAdapter()
-	configPath := adapter.MCPConfigPath(home, "context7")
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll error = %v", err)
-	}
-
-	legacy := `{
-	  "mcpServers": {
-	    "context7": {
-	      "command": "npx",
-	      "args": ["-y", "@upstash/context7-mcp"],
-	      "env": {"TOKEN": "x"}
-	    }
-	  }
-	}`
-	if err := os.WriteFile(configPath, []byte(legacy), 0o644); err != nil {
-		t.Fatalf("WriteFile(mcp_config.json) error = %v", err)
-	}
-
-	first, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject() first error = %v", err)
-	}
-	if first.Changed {
-		t.Fatal("Inject() changed a configured Context7 entry")
-	}
-
-	assertContext7FileUnchanged(t, configPath, legacy)
-
-	second, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject() second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatalf("Inject() second changed = true; expected idempotent context7 rewrite")
-	}
-
-	assertContext7FileUnchanged(t, configPath, legacy)
-}
-
-// #5657: on agy's migrated layout the variant mcp_config.json is a symlink
-// into the shared ~/.gemini/config root. Re-installs must write the shared
-// file directly instead of refusing to read the symlink.
-func TestInjectAntigravityMigratedLayoutReinstallsThroughSharedConfig(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlink creation requires elevated privileges on Windows")
-	}
-	home := t.TempDir()
-	sharedDir := filepath.Join(home, ".gemini", "config")
-	cliDir := filepath.Join(home, ".gemini", "antigravity-cli")
-	for _, dir := range []string{sharedDir, cliDir} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatalf("MkdirAll(%q) error = %v", dir, err)
-		}
-	}
-	if err := os.WriteFile(filepath.Join(sharedDir, ".migrated"), nil, 0o644); err != nil {
-		t.Fatalf("WriteFile(.migrated) error = %v", err)
-	}
-	sharedPath := filepath.Join(sharedDir, "mcp_config.json")
-	if err := os.WriteFile(sharedPath, []byte(`{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`+"\n"), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", sharedPath, err)
-	}
-	linkPath := filepath.Join(cliDir, "mcp_config.json")
-	if err := os.Symlink(sharedPath, linkPath); err != nil {
-		t.Fatalf("Symlink(%q) error = %v", linkPath, err)
-	}
-
-	for _, run := range []string{"install", "re-install"} {
-		result, err := Inject(home, home, antigravityAdapter())
-		if err != nil {
-			t.Fatalf("Inject(antigravity) %s error = %v", run, err)
-		}
-		if len(result.Files) != 1 || result.Files[0] != sharedPath {
-			t.Fatalf("Inject(antigravity) %s files = %v, want [%q]", run, result.Files, sharedPath)
-		}
-	}
-
-	assertAntigravityContext7Schema(t, sharedPath)
-	shared, err := os.ReadFile(sharedPath)
-	if err != nil {
-		t.Fatalf("ReadFile(%q) error = %v", sharedPath, err)
-	}
-	if !strings.Contains(string(shared), `"codegraph"`) {
-		t.Fatalf("shared MCP config lost the unrelated codegraph server:\n%s", shared)
-	}
-	if info, err := os.Lstat(linkPath); err != nil || info.Mode()&os.ModeSymlink == 0 {
-		t.Fatalf("variant MCP config %q must remain a symlink into the shared root; lstat err = %v", linkPath, err)
-	}
-}
-
-func TestInjectKimiWritesContext7ToMCPConfigFile(t *testing.T) {
-	home := t.TempDir()
-
-	first, err := Inject(home, home, kimiAdapter())
-	if err != nil {
-		t.Fatalf("Inject(kimi) first error = %v", err)
-	}
-	if !first.Changed {
-		t.Fatalf("Inject(kimi) first changed = false")
-	}
-
-	second, err := Inject(home, home, kimiAdapter())
-	if err != nil {
-		t.Fatalf("Inject(kimi) second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatalf("Inject(kimi) second changed = true")
-	}
-
-	path := filepath.Join(home, ".kimi", "mcp.json")
-	content, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("ReadFile(kimi mcp.json) error = %v", err)
-	}
-
-	text := string(content)
-	if !strings.Contains(text, `"mcpServers"`) {
-		t.Fatal("kimi mcp.json missing mcpServers key")
-	}
-	if !strings.Contains(text, `"context7"`) {
-		t.Fatal("kimi mcp.json missing context7 server")
-	}
-	if !strings.Contains(text, `"transport": "http"`) {
-		t.Fatal("kimi mcp.json should set transport=http for documented remote MCP configuration")
-	}
-	if !strings.Contains(text, `"url": "https://mcp.context7.com/mcp"`) {
-		t.Fatal("kimi mcp.json should use the documented remote MCP URL for context7")
-	}
-}
-
-func TestInjectKimiPreservesLegacyContext7LocalConfig(t *testing.T) {
-	home := t.TempDir()
-	adapter := kimiAdapter()
-	configPath := adapter.MCPConfigPath(home, "context7")
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll error = %v", err)
-	}
-
-	legacy := `{
-	  "mcpServers": {
-	    "context7": {
-	      "command": "npx",
-	      "args": ["-y", "@upstash/context7-mcp"],
-	      "env": {"TOKEN": "x"}
-	    }
-	  }
-	}`
-	if err := os.WriteFile(configPath, []byte(legacy), 0o644); err != nil {
-		t.Fatalf("WriteFile(kimi mcp.json) error = %v", err)
-	}
-
-	first, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject(kimi) first error = %v", err)
-	}
-	if first.Changed {
-		t.Fatal("Inject(kimi) changed a configured Context7 entry")
-	}
-
-	assertContext7FileUnchanged(t, configPath, legacy)
-
-	second, err := Inject(home, home, adapter)
-	if err != nil {
-		t.Fatalf("Inject(kimi) second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatalf("Inject(kimi) second changed = true; expected idempotent context7 rewrite")
-	}
-
-	assertContext7FileUnchanged(t, configPath, legacy)
-}
-
-// TestInjectHermesContext7IntoYAML verifies that Inject(hermes) writes context7
-// under mcp_servers: in ~/.hermes/config.yaml (StrategyMergeIntoYAML).
-func TestInjectHermesContext7IntoYAML(t *testing.T) {
-	home := t.TempDir()
-
-	result, err := Inject(home, home, hermesAdapter())
-	if err != nil {
-		t.Fatalf("Inject(hermes) error = %v", err)
-	}
-	if !result.Changed {
-		t.Fatal("Inject(hermes) changed = false")
-	}
-
-	configPath := filepath.Join(system.HermesConfigDir(home), "config.yaml")
-	content, err := os.ReadFile(configPath)
-	if err != nil {
-		t.Fatalf("ReadFile(config.yaml) error = %v", err)
-	}
-	text := string(content)
-
-	if !strings.Contains(text, "mcp_servers:") {
-		t.Fatal("config.yaml missing mcp_servers: key")
-	}
-	if !strings.Contains(text, "context7:") {
-		t.Fatal("config.yaml missing context7: entry under mcp_servers:")
-	}
-	if !strings.Contains(text, "context7-mcp") {
-		t.Fatal("config.yaml missing context7-mcp in args")
-	}
-	if result.Files[0] != configPath {
-		t.Fatalf("result.Files[0] = %q, want %q", result.Files[0], configPath)
-	}
-}
-
-// TestInjectHermesContext7Idempotent verifies calling Inject twice yields exactly
-// one context7: entry (idempotent upsert), and Changed=false on the second call.
-func TestInjectHermesContext7Idempotent(t *testing.T) {
-	home := t.TempDir()
-
-	first, err := Inject(home, home, hermesAdapter())
-	if err != nil {
-		t.Fatalf("Inject(hermes) first error = %v", err)
-	}
-	if !first.Changed {
-		t.Fatal("Inject(hermes) first changed = false")
-	}
-
-	second, err := Inject(home, home, hermesAdapter())
-	if err != nil {
-		t.Fatalf("Inject(hermes) second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatal("Inject(hermes) second changed = true (not idempotent)")
-	}
-
-	configPath := filepath.Join(system.HermesConfigDir(home), "config.yaml")
-	content, err := os.ReadFile(configPath)
-	if err != nil {
-		t.Fatalf("ReadFile(config.yaml) error = %v", err)
-	}
-	text := string(content)
-
-	// Exactly one context7: entry should be present.
-	count := strings.Count(text, "  context7:")
-	if count != 1 {
-		t.Fatalf("config.yaml has %d context7: entries, want 1:\n%s", count, text)
-	}
-}
-
-// TestInjectHermesStrategyMergeIntoYAMLDispatches verifies that StrategyMergeIntoYAML
-// no longer hits the hard-error default case in the strategy switch.
-func TestInjectHermesStrategyMergeIntoYAMLDispatches(t *testing.T) {
-	home := t.TempDir()
-
-	// Confirm no error is returned (the old code returned an error for strategy 4).
-	result, err := Inject(home, home, hermesAdapter())
-	if err != nil {
-		t.Fatalf("Inject(hermes) with StrategyMergeIntoYAML returned error = %v (expected nil)", err)
-	}
-	if !result.Changed {
-		t.Fatal("Inject(hermes) Changed = false, want true on first run")
-	}
-}
-
-// TestInjectHermesPreservesExistingTopLevelKeys verifies that a full Inject
-// round-trip on a config.yaml that already contains an unrelated top-level key
-// (e.g. "model: claude") preserves that key after context7 injection.
-// This covers the review-flagged coverage gap: existing non-managed content
-// must survive the MCP upsert.
-func TestInjectHermesPreservesExistingTopLevelKeys(t *testing.T) {
-	home := t.TempDir()
-	hermesDir := system.HermesConfigDir(home)
-	if err := os.MkdirAll(hermesDir, 0o755); err != nil {
-		t.Fatalf("MkdirAll: %v", err)
-	}
-
-	// Pre-existing config.yaml with an unrelated top-level key.
-	initial := "model: claude\n"
-	configPath := filepath.Join(hermesDir, "config.yaml")
-	if err := os.WriteFile(configPath, []byte(initial), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
-
-	result, err := Inject(home, home, hermesAdapter())
-	if err != nil {
-		t.Fatalf("Inject(hermes) error = %v", err)
-	}
-	if !result.Changed {
-		t.Fatal("Inject(hermes) changed = false, want true on first run")
-	}
-
-	content, err := os.ReadFile(configPath)
-	if err != nil {
-		t.Fatalf("ReadFile(config.yaml) error = %v", err)
-	}
-	text := string(content)
-
-	// The pre-existing key must be preserved verbatim.
-	if !strings.Contains(text, "model: claude") {
-		t.Fatalf("config.yaml lost pre-existing top-level key 'model: claude':\n%s", text)
-	}
-	// The injected context7 entry must also be present.
-	if !strings.Contains(text, "mcp_servers:") {
-		t.Fatal("config.yaml missing mcp_servers: after injection")
-	}
-	if !strings.Contains(text, "context7:") {
-		t.Fatal("config.yaml missing context7: after injection")
-	}
-
-	// Second Inject must be idempotent and still preserve the original key.
-	second, err := Inject(home, home, hermesAdapter())
-	if err != nil {
-		t.Fatalf("Inject(hermes) second error = %v", err)
-	}
-	if second.Changed {
-		t.Fatal("Inject(hermes) second changed = true (not idempotent)")
-	}
-
-	content2, err := os.ReadFile(configPath)
-	if err != nil {
-		t.Fatalf("ReadFile(config.yaml) second error = %v", err)
-	}
-	text2 := string(content2)
-	if !strings.Contains(text2, "model: claude") {
-		t.Fatalf("config.yaml lost pre-existing key on second Inject:\n%s", text2)
-	}
-}
-
 // TestMergeJSONFilePreservesExistingModeOnRewrite is the representative
 // end-to-end regression test for gentle-ai#5006(F5): mergeJSONFile is the
 // settings-merge codepath shared by every non-OpenCode/OpenClaw MCP
@@ -1690,36 +1228,5 @@ func TestMergeJSONFilePreservesExistingModeOnRewrite(t *testing.T) {
 	}
 	if got := info.Mode().Perm(); got != 0o600 {
 		t.Fatalf("mode after mergeJSONFile = %v, want 0600 preserved", got)
-	}
-}
-
-func TestKilocodeSymlinkedContext7SettingsKeepBaseWriterBehavior(t *testing.T) {
-	home := t.TempDir()
-	adapter := kilocodeAdapter()
-	settings := adapter.SettingsPath(home)
-	target := filepath.Join(home, "dotfiles", "opencode.json")
-	original := []byte("{\"mcp\":{}}\n")
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(target, original, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(target, settings); err != nil {
-		t.Skipf("symlinks unavailable: %v", err)
-	}
-
-	_, err := Inject(home, home, adapter)
-	if err == nil || !strings.Contains(err.Error(), "refusing to read symlink") || strings.Contains(err.Error(), "select a regular settings file") {
-		t.Fatalf("Inject(kilocode) error = %v; want base writer symlink error, not the OpenCode refusal", err)
-	}
-	if link, err := os.Readlink(settings); err != nil || link != target {
-		t.Fatalf("settings symlink changed: %q, %v", link, err)
-	}
-	if got, err := os.ReadFile(target); err != nil || string(got) != string(original) {
-		t.Fatalf("settings target changed: %q, %v", got, err)
 	}
 }

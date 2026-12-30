@@ -12,8 +12,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
 
 // Run the public dispatcher in a separate process with an isolated home. This
@@ -325,7 +323,7 @@ func TestSkillRegistryTraeDirectoryIsProjectMarker(t *testing.T) {
 func TestSkillRegistrySourceUnionOrderAndEmptyRows(t *testing.T) {
 	project, home := registryFixture(t)
 	projectRoots := []string{"skills", ".opencode/skills", ".claude/skills", ".gemini/skills", ".trae/skills", ".cursor/skills", ".github/skills", ".codex/skills", ".qwen/skills", ".kiro/skills", ".openclaw/skills", ".pi/skills", ".agent/skills", ".agents/skills", ".atl/skills", ".hermes/skills"}
-	userRoots := []string{".pi/agent/skills", ".config/agents/skills", ".agents/skills", ".kimi-code/skills", ".kimi/skills", ".config/opencode/skills", ".config/kilo/skills", ".claude/skills", ".gemini/skills", ".gemini/config/skills", ".gemini/antigravity/skills", ".gemini/antigravity-desktop/skills", ".gemini/antigravity-cli/skills", ".cursor/skills", ".copilot/skills", ".codex/skills", ".codeium/windsurf/skills", ".qwen/skills", ".kiro/skills", ".openclaw/skills", ".hermes/skills", ".trae/skills"}
+	userRoots := []string{".config/agents/skills", ".agents/skills", ".config/opencode/skills", ".claude/skills", ".gemini/skills", ".gemini/config/skills", ".codex/skills"}
 	var sources []string
 	for _, root := range projectRoots {
 		path := filepath.FromSlash(root)
@@ -336,9 +334,6 @@ func TestSkillRegistrySourceUnionOrderAndEmptyRows(t *testing.T) {
 	}
 	for _, root := range userRoots {
 		path := filepath.Join(home, filepath.FromSlash(root))
-		if root == ".hermes/skills" {
-			path = filepath.Join(system.HermesConfigDir(home), "skills")
-		}
 		if err := os.MkdirAll(path, 0o755); err != nil {
 			t.Fatal(err)
 		}

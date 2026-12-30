@@ -208,23 +208,13 @@ func TestEveryManifestKeepsWorkRoutingDormantAndHashesCanonically(t *testing.T) 
 	// forwards the Go-issued opaque task to a fresh locked-down pi
 	// subprocess (gentle-pi#311, gentle-ai#3249).
 	wantManifestDigests := map[model.AgentID]string{
-		model.AgentAntigravity:   "sha256:0694fb7f84ef215439e3d10263c7795204bb2e4f2bdac99368b6b64c0f8a8455",
-		model.AgentClaudeCode:    "sha256:17ed886de3d413bccab07cbabf5d312058f20f285d238dd7180a1b63bea0486e",
-		model.AgentCodex:         "sha256:b9baabdbee86627897bf440b806b77f15d65ffe277fd01727748751de139edf4",
-		model.AgentConductor:     "sha256:78dd7d22ce99d893170a3e3d83b20956115b34ad08812406ae0d2c770bf9c5b7",
-		model.AgentCursor:        "sha256:c3cc4df315b6906266298640fd9101229cb4ff5d417da6229aea189e67848954",
-		model.AgentGeminiCLI:     "sha256:945b8bb7e08b9f05352ad431690ce9c5924da09c9e5ab9140b58400e2edb1cf5",
-		model.AgentHermes:        "sha256:d476bc85ba3a28c2ed54db049bda5cc0d5baeeda72d92a133282fb36d3df2144",
-		model.AgentKilocode:      "sha256:c0e10072b2d6b745f2c139018fd1fe7ec3888ea8b95a708d258be08cbbb62f15",
-		model.AgentKimi:          "sha256:51d77536845193ac77e5a26e7865d0ee825a8f2736e48a2c437d639af2668ce0",
-		model.AgentKiroIDE:       "sha256:d037808e921e6d4b61f9ccf373d5394216a2161e6c9705e9bea778f2019a7edd",
-		model.AgentOpenClaw:      "sha256:1816feb3ce96f89f3c3a7868c44e0250c8257f17144d124fb30b0dbfd033b402",
-		model.AgentOpenCode:      "sha256:457863a74349080ab1b259c77167e1cdb37dd4f9c47393068fa09e952aa35b7b",
-		model.AgentPi:            "sha256:650ae33eba816d9d01a3effcb522a7d96cbf6550d76ff51423a3690c55a670c6",
-		model.AgentQwenCode:      "sha256:c9aa554bfc67be4d5bc7934c26bdd8d288bddfb77c34d41f8819a327bb228a73",
-		model.AgentTrae:          "sha256:9ccdb2593a7305ef97b232115550a483bbf46ecda61fec66bc3e20c9d26fe531",
-		model.AgentVSCodeCopilot: "sha256:35d1e06df5912af9b366439bc98df6a306cc0c26e8fd38b7ed1ab296d1c473ca",
-		model.AgentWindsurf:      "sha256:f9c9d5600a6f308ab81d9dd332fb07ac5c82c01c5678deed2f077be369a6a165",
+
+		model.AgentClaudeCode: "sha256:17ed886de3d413bccab07cbabf5d312058f20f285d238dd7180a1b63bea0486e",
+		model.AgentCodex:      "sha256:b9baabdbee86627897bf440b806b77f15d65ffe277fd01727748751de139edf4",
+
+		model.AgentGeminiCLI: "sha256:945b8bb7e08b9f05352ad431690ce9c5924da09c9e5ab9140b58400e2edb1cf5",
+
+		model.AgentOpenCode: "sha256:457863a74349080ab1b259c77167e1cdb37dd4f9c47393068fa09e952aa35b7b",
 	}
 
 	for agent, wantDigest := range wantManifestDigests {
@@ -290,32 +280,22 @@ func TestEveryManifestDigestStaysByteStable(t *testing.T) {
 	t.Parallel()
 
 	wantNonPiDigests := map[model.AgentID]string{
-		model.AgentAntigravity:   "sha256:0694fb7f84ef215439e3d10263c7795204bb2e4f2bdac99368b6b64c0f8a8455",
-		model.AgentClaudeCode:    "sha256:17ed886de3d413bccab07cbabf5d312058f20f285d238dd7180a1b63bea0486e",
-		model.AgentCodex:         "sha256:b9baabdbee86627897bf440b806b77f15d65ffe277fd01727748751de139edf4",
-		model.AgentConductor:     "sha256:78dd7d22ce99d893170a3e3d83b20956115b34ad08812406ae0d2c770bf9c5b7",
-		model.AgentCursor:        "sha256:c3cc4df315b6906266298640fd9101229cb4ff5d417da6229aea189e67848954",
-		model.AgentGeminiCLI:     "sha256:945b8bb7e08b9f05352ad431690ce9c5924da09c9e5ab9140b58400e2edb1cf5",
-		model.AgentHermes:        "sha256:d476bc85ba3a28c2ed54db049bda5cc0d5baeeda72d92a133282fb36d3df2144",
-		model.AgentKilocode:      "sha256:c0e10072b2d6b745f2c139018fd1fe7ec3888ea8b95a708d258be08cbbb62f15",
-		model.AgentKimi:          "sha256:51d77536845193ac77e5a26e7865d0ee825a8f2736e48a2c437d639af2668ce0",
-		model.AgentKiroIDE:       "sha256:d037808e921e6d4b61f9ccf373d5394216a2161e6c9705e9bea778f2019a7edd",
-		model.AgentOpenClaw:      "sha256:1816feb3ce96f89f3c3a7868c44e0250c8257f17144d124fb30b0dbfd033b402",
-		model.AgentOpenCode:      "sha256:457863a74349080ab1b259c77167e1cdb37dd4f9c47393068fa09e952aa35b7b",
-		model.AgentQwenCode:      "sha256:c9aa554bfc67be4d5bc7934c26bdd8d288bddfb77c34d41f8819a327bb228a73",
-		model.AgentTrae:          "sha256:9ccdb2593a7305ef97b232115550a483bbf46ecda61fec66bc3e20c9d26fe531",
-		model.AgentVSCodeCopilot: "sha256:35d1e06df5912af9b366439bc98df6a306cc0c26e8fd38b7ed1ab296d1c473ca",
-		model.AgentWindsurf:      "sha256:f9c9d5600a6f308ab81d9dd332fb07ac5c82c01c5678deed2f077be369a6a165",
+
+		model.AgentClaudeCode: "sha256:17ed886de3d413bccab07cbabf5d312058f20f285d238dd7180a1b63bea0486e",
+		model.AgentCodex:      "sha256:b9baabdbee86627897bf440b806b77f15d65ffe277fd01727748751de139edf4",
+
+		model.AgentGeminiCLI: "sha256:945b8bb7e08b9f05352ad431690ce9c5924da09c9e5ab9140b58400e2edb1cf5",
+
+		model.AgentOpenCode: "sha256:457863a74349080ab1b259c77167e1cdb37dd4f9c47393068fa09e952aa35b7b",
 	}
-	wantNonPiDigests[model.AgentGitHubCopilotCLI] = "sha256:e4bb60f963e0cd31e5d277aa4c6571da9cdb2714b3c075f1aa834aa669b02e20"
 
 	nonPiAgents := make([]model.AgentID, 0, len(wantNonPiDigests))
 	for agent := range wantNonPiDigests {
 		nonPiAgents = append(nonPiAgents, agent)
 	}
 
-	if got := len(nonPiAgents); got != 17 {
-		t.Fatalf("want 17 non-Pi agents, got %d", got)
+	if got := len(nonPiAgents); got != 4 {
+		t.Fatalf("want 4 agents, got %d", got)
 	}
 
 	for _, agent := range nonPiAgents {

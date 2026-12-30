@@ -25,7 +25,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/backup"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/components/antigravityrules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/geminimodules"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/legacyassets"
@@ -215,18 +214,6 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 	}
 	add(adapter.SettingsPath(homeDir))
 
-	if adapter.SystemPromptStrategy() == model.StrategyJinjaModules {
-		configDir := adapter.GlobalConfigDir(homeDir)
-		add(
-			filepath.Join(configDir, "persona.md"),
-			filepath.Join(configDir, "output-style.md"),
-			filepath.Join(configDir, "strict-tdd-mode.md"),
-			// The routing module carries both the orchestrator and routing
-			// guidance the Jinja router includes; upgrades rewrite it.
-			filepath.Join(configDir, "agent-routing.md"),
-		)
-	}
-
 	if adapter.SupportsMCP() {
 		add(adapter.MCPConfigPath(homeDir, "engram"), adapter.MCPConfigPath(homeDir, "context7"))
 	}
@@ -259,13 +246,11 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 	}
 
 	// It also retires Codex's SDD profiles and the SDD block of its lowercase
-	// agents.md, and Kimi's SDD module and its legacy include (#5157).
+	// agents.md (#5157).
 	runtimeFiles := legacyassets.RetiredSDDRuntimeFiles(adapter.Agent(), homeDir)
 	add(legacyassets.PresentRetiredSDDAssetPaths(adapter.Agent(), runtimeFiles.Dirs)...)
-	for _, prompt := range [][2]string{{runtimeFiles.Dirs.CodexHome, runtimeFiles.Prompt}, {runtimeFiles.Dirs.KimiHome, runtimeFiles.Hub}} {
-		if prompt[1] != "" && legacyassets.RetirablePromptFile(prompt[0], prompt[1]) {
-			add(prompt[1])
-		}
+	if runtimeFiles.Prompt != "" && legacyassets.RetirablePromptFile(runtimeFiles.Dirs.CodexHome, runtimeFiles.Prompt) {
+		add(runtimeFiles.Prompt)
 	}
 
 	// The managed plugin install resolves the config directory through the
@@ -275,15 +260,6 @@ func managedAgentBackupPaths(homeDir string, adapter agents.Adapter, diagnostics
 	}
 
 	switch adapter.Agent() {
-	case model.AgentAntigravity:
-		// The upgraded binary's sync republishes the staged guidance as agy
-		// rules and retires the sections older releases appended to GEMINI.md.
-		owned, err := antigravityrules.OwnedRulePaths(homeDir)
-		if err != nil {
-			writeBackupDiagnostic(diagnostics, "backup: skipping Antigravity rules: %v", err)
-		}
-		add(owned...)
-		add(presentPaths([]string{antigravityrules.LegacyPromptPath(homeDir)})...)
 	case model.AgentGeminiCLI:
 		// The upgraded binary's sync moves the guidance older releases wrote
 		// into GEMINI.md to the staging file and republishes the modules

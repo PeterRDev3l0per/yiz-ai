@@ -64,10 +64,7 @@ risk tier, an unclear or failed assessment, and the writer's model or effort
 never add one by themselves. The feature document still comes only from a failed resume test; a
 large task without a writer reason stays inline, following its logbook.
 
-Pi measures two of these limits itself, so its routing names the measured
-values: a one-shot exploration notice past 3 lookups or 40,000 output bytes,
-and a context backstop at the lower of approximately 150k parent-context tokens
-or 15% of the context window. Every other runtime keeps the approximate,
+Every runtime keeps the approximate,
 unmeasured wording; no threshold changes.
 
 A delegation trigger holds only when its condition truly holds; none holds by
@@ -105,7 +102,7 @@ every supported adapter:
 
 - Standard adapters receive the managed `agent-routing` marker in their
   adapter-owned system-prompt file.
-- OpenCode and Kilocode receive it inside
+- OpenCode receives it inside
   `agent.gentle-orchestrator.prompt` in their adapter-owned `opencode.json`.
 - Jinja-backed adapters receive an `agent-routing.md` module included by their
   managed router template.
@@ -125,9 +122,3 @@ and its adapter delivery is owned by
 [`internal/components/agentguidance/inject.go`](../internal/components/agentguidance/inject.go).
 Canonical route facts come from
 [`internal/agents/capabilitymanifest/manifest.go`](../internal/agents/capabilitymanifest/manifest.go).
-Pi is the one runtime whose ODD steps differ: it renders Gentle Shell's own
-steps (the visible `todo` projection, routing through its orchestrator's
-Mechanisms, phase reporting, and its asset pointers) in place of the canonical
-ones, and the rest of its block stays canonical. Gentle AI installs nothing
-into Pi's prompt; it publishes the rendered Pi block as `routing/pi.md` in the
-provider contract bundle (contract 1.4.0), for gentle-pi to mirror in a follow-up change.

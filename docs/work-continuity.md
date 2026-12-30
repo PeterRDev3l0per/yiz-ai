@@ -73,8 +73,7 @@ abandoning runnable work or presenting an unverified outcome as final.
 
 | Surface | Carrier |
 |---------|---------|
-| ODD close, Pi | `internal/components/agentguidance/routing.go` |
-| ODD close, every other runtime | The shared close gate in the same file, rendered into each runtime's routing block |
+| ODD close, every runtime | The shared close gate in the same file, rendered into each runtime's routing block |
 | Authorized work continuity (first sentence of the rule) | `internal/assets/skills/_shared/odd-orchestrator-sections.md`, `Orchestrator Identity and Role` |
 | Native Checking Contract pointer to the close, every runtime | `internal/assets/skills/_shared/odd-orchestrator-sections.md`, `Native Checking Contract` |
 | Installed orchestrator carriers, compact variants | Generated from the same sources; never hand-edited copies |

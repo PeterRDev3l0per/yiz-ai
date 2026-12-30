@@ -24,9 +24,9 @@ import (
 // can move to a shared package without changing bytes, errors, or the files a
 // rejected install leaves behind.
 
-func kiroOwnershipDir(t *testing.T) (string, agents.Adapter, string) {
+func claudeOwnershipDir(t *testing.T) (string, agents.Adapter, string) {
 	t.Helper()
-	adapter, err := agents.NewAdapter(model.AgentKiroIDE)
+	adapter, err := agents.NewAdapter(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,11 +81,11 @@ func sha(data string) string {
 }
 
 func TestOwnershipReuseFreshLedgerBytes(t *testing.T) {
-	home, adapter, dir := kiroOwnershipDir(t)
+	home, adapter, dir := claudeOwnershipDir(t)
 	if _, err := nativeagents.InstallNativeAgents(home, adapter, nativeagents.InstallOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	names := append([]string(nil), nativeagents.NativeAgentManifest[model.AgentKiroIDE]...)
+	names := append([]string(nil), nativeagents.NativeAgentManifest[model.AgentClaudeCode]...)
 	sort.Strings(names)
 	entries := make([]string, 0, len(names))
 	for _, name := range names {
@@ -162,7 +162,7 @@ func TestOwnershipReuseRejectsLedgerWithoutMutation(t *testing.T) {
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			home, adapter, dir := kiroOwnershipDir(t)
+			home, adapter, dir := claudeOwnershipDir(t)
 			ledger := filepath.Join(dir, nativeagents.OwnershipLedgerFilename)
 			// A user file and a managed-looking retired agent must both survive.
 			for name, body := range map[string]string{"jd-judge-b.md": "user content\n", "review-risk.md": "retired agent\n"} {
@@ -200,7 +200,7 @@ func TestOwnershipReuseRejectsLedgerWithoutMutation(t *testing.T) {
 }
 
 func TestOwnershipReuseKeepsCurrentLedgerAcceptance(t *testing.T) {
-	home, adapter, dir := kiroOwnershipDir(t)
+	home, adapter, dir := claudeOwnershipDir(t)
 	modified := filepath.Join(dir, "jd-judge-a.md")
 	if err := os.WriteFile(modified, []byte("user modified\n"), 0o644); err != nil {
 		t.Fatal(err)

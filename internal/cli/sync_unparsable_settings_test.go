@@ -19,25 +19,14 @@ func TestRunSyncRefusesUnparsableSettings(t *testing.T) {
 		name, agents, path, content string
 	}{
 		{
-			name:   "OpenClaw JSON5 config",
-			agents: "cursor,openclaw",
-			path:   ".openclaw/openclaw.json",
-			content: `{
-  // my config
-  gateway: { port: 18789, auth: { mode: 'token' } },
-  agents: { defaults: { workspace: '~/.openclaw/workspace' } },
-}
-`,
-		},
-		{
-			name:    "malformed Cursor mcp.json",
-			agents:  "gemini-cli,cursor",
-			path:    ".cursor/mcp.json",
+			name:    "malformed Gemini settings.json",
+			agents:  "claude-code,gemini-cli",
+			path:    ".gemini/settings.json",
 			content: "allow: all",
 		},
 		{
 			name:    "malformed Claude settings.json",
-			agents:  "cursor,claude-code",
+			agents:  "claude-code",
 			path:    ".claude/settings.json",
 			content: `{"permissions":{"deny":["Read(~/private/**)"]},`,
 		},
@@ -58,7 +47,7 @@ func TestRunSyncRefusesUnparsableSettings(t *testing.T) {
 
 				settingsPath := filepath.Join(home, filepath.FromSlash(tc.path))
 				seed := map[string]string{
-					filepath.Join(home, ".cursor", "mcp.json"):      `{"mcpServers":{"mine":{"command":"mine"}}}`,
+					filepath.Join(home, ".claude.json"):             `{"mcpServers":{"mine":{"command":"mine"}}}`,
 					filepath.Join(home, ".gemini", "settings.json"): `{"mine":true}`,
 					filepath.Join(home, ".gentle-ai", "state.json"): `{"persona":"` + persona + `"}`,
 				}

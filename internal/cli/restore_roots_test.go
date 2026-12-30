@@ -205,47 +205,6 @@ func TestRestoreManagedBackupRefusesConfigSymlinkedOutsideHome(t *testing.T) {
 	}
 }
 
-// TestRestoreManagedBackupRestoresAdapterUserDirs: `gentle-ai restore` of a
-// manifest whose kiro, Windsurf, VS Code and Trae entries live in their User
-// folders under a redirected %APPDATA% restores them, adding exactly those
-// folders (issue #6029).
-func TestRestoreManagedBackupRestoresAdapterUserDirs(t *testing.T) {
-	home, appData := redirectedAppDataCLIHome(t, "windows")
-	userDir := func(app string) string { return filepath.Join(appData, app, "User") }
-	targets := []string{
-		filepath.Join(userDir("kiro"), "settings.json"),
-		filepath.Join(userDir("Windsurf"), "settings.json"),
-		filepath.Join(userDir("Code"), "prompts", "gentle-ai.instructions.md"),
-		filepath.Join(userDir("Trae"), "mcp.json"),
-	}
-	for _, target := range targets {
-		writeCLIRestoreFile(t, target, "original")
-	}
-	manifest, err := backup.NewSnapshotter().Create(filepath.Join(t.TempDir(), "snapshot"), targets)
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
-	}
-	for _, target := range targets {
-		writeCLIRestoreFile(t, target, "changed")
-	}
-
-	if err := RestoreManagedBackup(manifest); err != nil {
-		t.Fatalf("RestoreManagedBackup() error = %v", err)
-	}
-	roots, err := StandaloneRestoreRoots(manifest)
-	if err != nil {
-		t.Fatalf("StandaloneRestoreRoots() error = %v", err)
-	}
-	if want := []string{home, userDir("kiro"), userDir("Windsurf"), userDir("Code"), userDir("Trae")}; !slices.Equal(roots, want) {
-		t.Fatalf("StandaloneRestoreRoots() = %v, want %v", roots, want)
-	}
-	for _, target := range targets {
-		if got := readCLIRestoreFile(t, target); got != "original" {
-			t.Fatalf("%s = %q, want %q", target, got, "original")
-		}
-	}
-}
-
 // TestRestoreManagedBackupRefusesAdapterUserDirSiblings: an entry beside an
 // admitted User folder, elsewhere in %APPDATA% or under %LOCALAPPDATA% is
 // refused, and nothing is written.

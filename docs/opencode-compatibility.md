@@ -40,7 +40,7 @@ The accepted temporary logo omission does not authorize dropping other features.
 Install and global sync converge the managed plugins identically on both runtime
 majors: they rewrite them from the running binary, recreate missing ones, and
 retire legacy plugins. Retired plugins are `background-agents.ts` and
-`review-result-artifacts.ts` (OpenCode and Kilocode) and
+`review-result-artifacts.ts` (OpenCode) and
 `sdd-task-result-artifacts.ts` (OpenCode only). A plugin path counts as Gentle
 AI-owned only when it is a regular file whose bytes match a plugin some Gentle AI
 release shipped for that name (the digest registry in
@@ -50,8 +50,7 @@ from the release tags; the generator refuses an incomplete local tag set, so run
 symlink or not a directory, stops the operation before any plugin changes and
 names the path to move or delete. A symlinked config root is followed. Install,
 sync, and upgrade snapshot every plugin path install can write or remove, and
-post-sync verification checks that every retired plugin is gone for OpenCode and
-Kilocode. Uninstall removes only bytes the same registry recognizes and leaves a
+post-sync verification checks that every retired plugin is gone for OpenCode. Uninstall removes only bytes the same registry recognizes and leaves a
 symlinked `plugins` directory and its contents untouched.
 
 Install and sync also remove the retired agents earlier releases wrote to the
@@ -77,7 +76,7 @@ snapshots.
 
 The managed `gentle-orchestrator` relays blocking prompts through the native
 `question` tool, which OpenCode 1.x denies to custom agents, so install and sync
-set its `permission.question` to `"allow"` on both majors (OpenCode and Kilo,
+set its `permission.question` to `"allow"` on both majors (OpenCode,
 #4816). They write nothing when the user already set a question rule for it, or
 has a deny that covers the tool, globally or on the orchestrator (`agent` or
 native `agents` entry):
@@ -108,8 +107,7 @@ values it owns (the managed agents, `default_agent`, `share`, `mcp`,
 both runtime majors. Before any file changes, install and sync refuse a document
 those writers cannot edit that way: malformed JSONC, duplicate keys, or an
 escaped key spelling or a comment inside a value a selected writer touches. Move
-the comment outside that value, or spell the key plainly, and retry. Kilocode
-goes through the same writers, but its `opencode.json` is strict JSON.
+the comment outside that value, or spell the key plainly, and retry.
 
 Stable OpenCode **2.x hosts from 2.0.25 onward**, including 2.3.0, provide
 `@opencode/plugin` through their runtime. Install and sync therefore do not require

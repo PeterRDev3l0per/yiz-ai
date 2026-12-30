@@ -104,11 +104,16 @@ type SelectionScope struct {
 // recorded SelectionConfigured; otherwise it may be incidental state created by
 // non-install flows such as the update cooldown.
 func SelectionScopeFromInstallState(s state.InstallState) SelectionScope {
+	// A saved state may name an agent this release no longer supports. It is
+	// skipped, and the selection stays configured so the rest still syncs.
 	ids := make([]model.AgentID, 0, len(s.InstalledAgents))
 	for _, id := range s.InstalledAgents {
+		if _, err := NewAdapter(model.AgentID(id)); err != nil {
+			continue
+		}
 		ids = append(ids, model.AgentID(id))
 	}
-	if len(ids) > 0 || s.SelectionConfigured {
+	if len(s.InstalledAgents) > 0 || s.SelectionConfigured {
 		return SelectionScope{Mode: SelectionScopeConfigured, AgentIDs: ids}
 	}
 	return SelectionScope{Mode: SelectionScopeFilesystemFallback}

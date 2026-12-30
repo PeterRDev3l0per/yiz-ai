@@ -43,11 +43,9 @@ func TestPresetSelectionNextScreenFlowMatrix(t *testing.T) {
 		{"ecosystem OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetEcosystemOnly, ScreenDependencyTree},
 		{"minimal OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetMinimal, ScreenDependencyTree},
 		{"custom OpenCode", []model.AgentID{model.AgentOpenCode}, model.PresetCustom, ScreenDependencyTree},
-		{"full Cursor", []model.AgentID{model.AgentCursor}, model.PresetFullGentleman, ScreenDependencyTree},
-		{"ecosystem Cursor", []model.AgentID{model.AgentCursor}, model.PresetEcosystemOnly, ScreenDependencyTree},
-		{"minimal Cursor", []model.AgentID{model.AgentCursor}, model.PresetMinimal, ScreenDependencyTree},
-		{"custom Cursor", []model.AgentID{model.AgentCursor}, model.PresetCustom, ScreenDependencyTree},
-		{"full picker agents", []model.AgentID{model.AgentClaudeCode, model.AgentKiroIDE, model.AgentCodex, model.AgentOpenCode}, model.PresetFullGentleman, ScreenDependencyTree},
+		{"minimal Gemini", []model.AgentID{model.AgentGeminiCLI}, model.PresetMinimal, ScreenDependencyTree},
+
+		{"full picker agents", []model.AgentID{model.AgentClaudeCode, model.AgentCodex, model.AgentOpenCode}, model.PresetFullGentleman, ScreenDependencyTree},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
@@ -67,7 +65,7 @@ func TestPresetSelectionNextScreenFlowMatrix(t *testing.T) {
 			}
 			if tt.preset == model.PresetCustom {
 				assertInstallerSnapshot(t, state, customComponentsSnapshot)
-			} else if tt.preset == model.PresetMinimal && tt.agents[0] == model.AgentCursor {
+			} else if tt.preset == model.PresetMinimal && tt.agents[0] == model.AgentGeminiCLI {
 				assertInstallerSnapshot(t, state, minimalPlanSnapshot)
 			}
 			state = applyFlowAction(t, state, flowAction{key: tea.KeyMsg{Type: tea.KeyEsc}})
@@ -87,8 +85,6 @@ func TestCustomPresetPostComponentFlowMatrix(t *testing.T) {
 	}{
 		{"OpenCode Engram", model.AgentOpenCode, []model.ComponentID{model.ComponentEngram}, ScreenReview},
 		{"OpenCode Skills", model.AgentOpenCode, []model.ComponentID{model.ComponentSkills}, ScreenSkillPicker},
-		{"Cursor Skills", model.AgentCursor, []model.ComponentID{model.ComponentSkills}, ScreenSkillPicker},
-		{"Cursor Engram", model.AgentCursor, []model.ComponentID{model.ComponentEngram}, ScreenReview},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			m := NewModel(system.DetectionResult{}, "dev")
@@ -119,11 +115,10 @@ func TestInstallNavigationRoundTrips(t *testing.T) {
 		forward    []Screen
 		reverse    []Screen
 	}{
-		{"minimal Cursor", model.AgentCursor, model.PresetMinimal, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
-		{"full Cursor", model.AgentCursor, model.PresetFullGentleman, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
+
 		{"minimal OpenCode", model.AgentOpenCode, model.PresetMinimal, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
 		{"full OpenCode", model.AgentOpenCode, model.PresetFullGentleman, nil, []Screen{ScreenDependencyTree}, []Screen{ScreenPreset}},
-		{"custom Cursor Skills", model.AgentCursor, model.PresetCustom, []model.ComponentID{model.ComponentSDD, model.ComponentSkills}, []Screen{ScreenSkillPicker}, []Screen{ScreenDependencyTree}},
+
 		{"custom OpenCode Skills", model.AgentOpenCode, model.PresetCustom, []model.ComponentID{model.ComponentSDD, model.ComponentSkills}, []Screen{ScreenSkillPicker}, []Screen{ScreenDependencyTree}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -149,37 +144,6 @@ func TestInstallNavigationRoundTrips(t *testing.T) {
 				if m.Screen != want {
 					t.Fatalf("back %d = %v, want %v", i, m.Screen, want)
 				}
-			}
-		})
-	}
-}
-
-func TestPiOnlyDependencyTreeBackReturnsToAgentSelection(t *testing.T) {
-	for _, tt := range []struct {
-		name string
-		back flowAction
-	}{
-		{"Enter on Back", flowAction{key: tea.KeyMsg{Type: tea.KeyEnter}, cursor: 1, setCursor: true}},
-		{"Esc", flowAction{key: tea.KeyMsg{Type: tea.KeyEsc}}},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			m := NewModel(system.DetectionResult{}, "dev")
-			m.Screen = ScreenAgents
-			m.Selection.Agents = []model.AgentID{model.AgentPi}
-			m.Selection.Components = componentsForPreset(model.PresetFullGentleman, model.PersonaGentleman)
-			m.Cursor = len(screens.AgentOptions())
-			state := applyFlowAction(t, m, flowAction{key: tea.KeyMsg{Type: tea.KeyEnter}})
-			if state.Screen != ScreenDependencyTree {
-				t.Fatalf("screen = %v, want DependencyTree", state.Screen)
-			}
-			state = applyFlowAction(t, state, tt.back)
-			if state.Screen != ScreenAgents {
-				t.Fatalf("back screen = %v, want Agents", state.Screen)
-			}
-			state.Cursor = len(screens.AgentOptions())
-			state = applyFlowAction(t, state, flowAction{key: tea.KeyMsg{Type: tea.KeyEnter}})
-			if state.Screen != ScreenDependencyTree {
-				t.Fatalf("round-trip screen = %v, want DependencyTree", state.Screen)
 			}
 		})
 	}

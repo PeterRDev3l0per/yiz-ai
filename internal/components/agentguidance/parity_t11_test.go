@@ -38,9 +38,6 @@ func TestRenderRoutingNamesPiMeasuredExplorationGate(t *testing.T) {
 			t.Fatalf("RenderRouting(%q) error = %v", agent.ID, err)
 		}
 		want, absent := otherWant, piWant
-		if agent.ID == model.AgentPi {
-			want, absent = piWant, otherWant
-		}
 		for _, clause := range want {
 			if !strings.Contains(rendered, clause) {
 				t.Errorf("%s routing is missing %q", agent.ID, clause)
@@ -76,40 +73,12 @@ func TestResearchLifecycleBatchesIndependentProductQuestions(t *testing.T) {
 	}
 }
 
-// TestSmallGenericStopListIsScopedToTheAffectedWork: the small variant has no
-// shared section, so its own stop list must carry the canon's scope.
-func TestSmallGenericStopListIsScopedToTheAffectedWork(t *testing.T) {
-	t.Parallel()
-
-	rendered, err := agentguidance.RenderOrchestrator(model.AgentVSCodeCopilot, "small")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(rendered, "Orchestrator Instructions (Small Model)") {
-		t.Fatal("small capability did not select the small variant")
-	}
-	if strings.Contains(rendered, "Stop only for an unresolved consequential scope/product decision") {
-		t.Error("small variant keeps the unscoped stop list")
-	}
-	for _, want := range []string{
-		// The canon names the exhausted limit beside the other stops.
-		"An open human decision, missing consent, a denial, an exhausted limit, an explicit stop, or a failure with no permitted route left halts only the work it names; independent authorized work continues.",
-		// PRESERVE: the guards beside it.
-		"Do not infer permission for publishing, destructive actions, unrelated scope or native consent from this continuity rule.",
-		"Report a concrete blocker and the exact decision needed rather than requesting a generic \"continue\".",
-	} {
-		if !strings.Contains(rendered, want) {
-			t.Errorf("small variant is missing %q", want)
-		}
-	}
-}
-
 // TestCodexOrchestratorNamesExistingDelegationGates: a Codex install has no
 // "hard gate"; its delegation stops are the Delegation Triggers it carries.
 func TestCodexOrchestratorNamesExistingDelegationGates(t *testing.T) {
 	t.Parallel()
 
-	rendered, err := agentguidance.RenderOrchestrator(model.AgentCodex, "")
+	rendered, err := agentguidance.RenderOrchestrator(model.AgentCodex)
 	if err != nil {
 		t.Fatal(err)
 	}

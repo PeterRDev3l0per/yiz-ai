@@ -184,7 +184,7 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 	const judge = "jd-judge-a"
 	makeEntry := func(name string) map[string]any {
 		t.Helper()
-		for _, spec := range opencodeagents.Parity(model.AgentOpenCode) {
+		for _, spec := range opencodeagents.Parity() {
 			if spec.Name == name {
 				entry, err := opencodeagents.Entry(spec)
 				if err != nil {
@@ -212,9 +212,6 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 		{model.AgentOpenCode, "opencode", "released", true},
 		{model.AgentOpenCode, "opencode", "released", false},
 		{model.AgentOpenCode, "opencode", "user-edited", true},
-		{model.AgentKilocode, "kilo", "absent", true},
-		{model.AgentKilocode, "kilo", "released", true},
-		{model.AgentKilocode, "kilo", "user-edited", true},
 	} {
 		name := string(tc.agent) + "/" + tc.state
 		if !tc.upgrade {
@@ -319,7 +316,7 @@ func TestOpenCodeFamilyWorkerUpgradeAndUninstallPreserveOwnership(t *testing.T) 
 				t.Fatalf("uninstall: failed agents=%v, err=%v", result.FailedAgents, err)
 			}
 			remaining := readAgents(false)
-			preserved := tc.state == "user-edited" || (tc.agent == model.AgentKilocode && tc.state != "absent")
+			preserved := tc.state == "user-edited"
 			assertWorker("uninstall", remaining[worker], preserved, seedPrompt)
 			if tc.upgrade && remaining[judge] != nil {
 				t.Error("uninstall retained the refreshed managed judge")

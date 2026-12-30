@@ -43,21 +43,18 @@ func TestNativeAgentManifestShipsNoReviewAgents(t *testing.T) {
 		}
 	}
 	for _, want := range []string{"jd-fix-agent.md", "jd-judge-a.md", "jd-judge-b.md"} {
-		for _, agent := range []model.AgentID{model.AgentClaudeCode, model.AgentKiroIDE, model.AgentCursor, model.AgentAntigravity} {
+		for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 			if !containsName(NativeAgentManifest[agent], want) {
 				t.Errorf("%s lost Judgment Day agent %s", agent, want)
 			}
 		}
-	}
-	if !containsName(NativeAgentManifest[model.AgentKimi], "gentleman.yaml") {
-		t.Error("Kimi lost its main agent")
 	}
 }
 
 func TestFreshInstallInstallsNoReviewAgents(t *testing.T) {
 	t.Parallel()
 
-	for _, agent := range []model.AgentID{model.AgentClaudeCode, model.AgentCursor, model.AgentKiroIDE, model.AgentKimi, model.AgentAntigravity} {
+	for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 		t.Run(string(agent), func(t *testing.T) {
 			t.Parallel()
 
@@ -95,7 +92,7 @@ func TestFreshInstallInstallsNoReviewAgents(t *testing.T) {
 func TestUpgradeRemovesOwnedRetiredReviewAgents(t *testing.T) {
 	t.Parallel()
 
-	for _, agent := range []model.AgentID{model.AgentClaudeCode, model.AgentCursor, model.AgentKiroIDE, model.AgentKimi} {
+	for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 		t.Run(string(agent), func(t *testing.T) {
 			t.Parallel()
 
@@ -142,11 +139,6 @@ func TestUpgradeRemovesOwnedRetiredReviewAgents(t *testing.T) {
 				write(name, content)
 				ledger.Files[name] = installedHash([]byte(content))
 			}
-			var kimiYAML string
-			if agent == model.AgentKimi {
-				kimiYAML = write("review-risk.yaml", "retired kimi yaml\n")
-				ledger.Files["review-risk.yaml"] = installedHash([]byte("retired kimi yaml\n"))
-			}
 			encoded, err := json.Marshal(ledger)
 			if err != nil {
 				t.Fatal(err)
@@ -162,9 +154,6 @@ func TestUpgradeRemovesOwnedRetiredReviewAgents(t *testing.T) {
 			}
 
 			removed := []string{ledgerOwned}
-			if kimiYAML != "" {
-				removed = append(removed, kimiYAML)
-			}
 			for _, path := range removed {
 				if _, err := os.Lstat(path); !os.IsNotExist(err) {
 					t.Errorf("owned retired agent %s survived the upgrade: %v", path, err)
@@ -223,7 +212,7 @@ func TestUpgradeRemovesOwnedRetiredReviewAgents(t *testing.T) {
 func TestRetiredReviewAgentCleanupSkipsNonRegularFiles(t *testing.T) {
 	t.Parallel()
 
-	adapter, err := agents.NewAdapter(model.AgentCursor)
+	adapter, err := agents.NewAdapter(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,29 +240,10 @@ func TestRetiredReviewAgentCleanupSkipsNonRegularFiles(t *testing.T) {
 	}
 }
 
-func TestCursorInstallWithoutAgentsDirectoryInstallsJudgmentDay(t *testing.T) {
-	t.Parallel()
-
-	adapter, err := agents.NewAdapter(model.AgentCursor)
-	if err != nil {
-		t.Fatal(err)
-	}
-	home := t.TempDir()
-	result, err := InstallNativeAgents(home, adapter, InstallOptions{})
-	if err != nil || !result.Changed {
-		t.Fatalf("InstallNativeAgents(cursor) = %+v, %v; want installed agents", result, err)
-	}
-	for _, name := range []string{"jd-judge-a.md", "jd-judge-b.md", "jd-fix-agent.md"} {
-		if _, err := os.Stat(filepath.Join(adapter.SubAgentsDir(home), name)); err != nil {
-			t.Fatalf("missing %s: %v", name, err)
-		}
-	}
-}
-
 func TestNativeAgentPathsCoverRetiredAgents(t *testing.T) {
 	t.Parallel()
 
-	for _, agent := range []model.AgentID{model.AgentCursor, model.AgentKiroIDE, model.AgentKimi} {
+	for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 		names := NativeAgentFileNames(agent)
 		for _, name := range RetiredNativeAgentManifest[agent] {
 			if !containsName(names, name) {
@@ -286,7 +256,7 @@ func TestNativeAgentPathsCoverRetiredAgents(t *testing.T) {
 			}
 		}
 	}
-	if !NativeAgentsSupported(model.AgentCursor) || NativeAgentsSupported(model.AgentCodex) {
+	if !NativeAgentsSupported(model.AgentClaudeCode) || NativeAgentsSupported(model.AgentCodex) {
 		t.Fatal("native agent support must cover cleanup-only runtimes and nothing else")
 	}
 }

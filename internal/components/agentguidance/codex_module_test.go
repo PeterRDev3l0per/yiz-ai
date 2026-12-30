@@ -21,7 +21,7 @@ func TestCodexModuleDeliveryReconstructsAndInstallsReachableModules(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	public, err := RenderOrchestrator(model.AgentCodex, "")
+	public, err := RenderOrchestrator(model.AgentCodex)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ func TestRetireCodexGlobalModulesPreservesCustomizedModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	monolith, err := RenderOrchestrator(model.AgentCodex, "")
+	monolith, err := RenderOrchestrator(model.AgentCodex)
 	if err != nil {
 		t.Fatal(err)
 	}

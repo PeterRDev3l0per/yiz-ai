@@ -32,9 +32,7 @@ const (
 // sharedOrchestratorSectionPlaceholder matches one {{GENTLE_AI_ODD_SECTION:<name>}}.
 var sharedOrchestratorSectionPlaceholder = regexp.MustCompile(`\{\{GENTLE_AI_ODD_SECTION:([^}]*)\}\}`)
 
-// orchestratorAsset selects the embedded orchestrator for one runtime. It
-// mirrors the v3.7.0 selection exactly: runtime-specific assets win, Kilo shares
-// the OpenCode asset, and every other runtime receives the generic asset.
+// orchestratorAsset selects the embedded orchestrator for one runtime.
 func orchestratorAsset(agent model.AgentID) string {
 	switch agent {
 	case model.AgentClaudeCode:
@@ -43,80 +41,24 @@ func orchestratorAsset(agent model.AgentID) string {
 		return "gemini/orchestrator.md"
 	case model.AgentCodex:
 		return "codex/orchestrator.md"
-	case model.AgentAntigravity:
-		return "antigravity/orchestrator.md"
-	case model.AgentWindsurf:
-		return "windsurf/orchestrator.md"
-	case model.AgentCursor:
-		return "cursor/orchestrator.md"
-	case model.AgentKimi:
-		return "kimi/orchestrator.md"
-	case model.AgentQwenCode:
-		return "qwen/orchestrator.md"
-	case model.AgentKiroIDE:
-		return "kiro/orchestrator.md"
-	case model.AgentHermes:
-		return "hermes/orchestrator.md"
-	case model.AgentOpenCode, model.AgentKilocode:
+	case model.AgentOpenCode:
 		return "opencode/orchestrator.md"
 	default:
-		return "generic/orchestrator.md"
+		return ""
 	}
-}
-
-// selectGenericOrchestrator selects instruction text, never an execution model.
-// Validate both shipped sections before replacing either so malformed assets
-// fail closed rather than silently losing common surrounding content.
-func selectGenericOrchestrator(content, capability string) (string, error) {
-	selected := "capable"
-	if capability == "small" {
-		selected = "small"
-	}
-	type section struct {
-		start, end int
-		body, name string
-	}
-	var sections []section
-	for _, name := range []string{"capable", "small"} {
-		open := "<!-- section:model-" + name + " -->"
-		close := "<!-- /section:model-" + name + " -->"
-		start, end := strings.Index(content, open), strings.Index(content, close)
-		if strings.Count(content, open) != 1 || strings.Count(content, close) != 1 || end < start+len(open) {
-			return "", fmt.Errorf("invalid generic orchestrator model-%s section", name)
-		}
-		sections = append(sections, section{start, end + len(close), content[start+len(open) : end], name})
-	}
-	if sections[0].end > sections[1].start {
-		return "", fmt.Errorf("generic orchestrator model sections overlap or are out of order")
-	}
-	for i := len(sections) - 1; i >= 0; i-- {
-		s := sections[i]
-		body := ""
-		if s.name == selected {
-			body = s.body
-		}
-		content = content[:s.start] + body + content[s.end:]
-	}
-	return content, nil
 }
 
 // RenderOrchestrator composes the orchestrator instructions one runtime
 // installs: its asset with the shared ODD sections expanded and no template
-// tokens. capability selects the generic instruction variant: "small" selects
-// the small-model text and any other value, including empty, selects capable.
-//
-// Pi is rejected: its prompt is owned by the Gentle Shell package.
-func RenderOrchestrator(agent model.AgentID, capability string) (string, error) {
-	return renderOrchestrator(agent, capability, false)
+// tokens.
+func RenderOrchestrator(agent model.AgentID) (string, error) {
+	return renderOrchestrator(agent, false)
 }
 
 // renderOrchestrator is the single render path. annotate keeps the shared
 // module fragment markers for the internal core/module construction; the
 // public render always strips those exact marker lines.
-func renderOrchestrator(agent model.AgentID, capability string, annotate bool) (string, error) {
-	if agent == model.AgentPi {
-		return "", fmt.Errorf("render orchestrator for %q: the Pi prompt is owned by Gentle Shell", agent)
-	}
+func renderOrchestrator(agent model.AgentID, annotate bool) (string, error) {
 	if _, err := capabilitymanifest.ForAgent(agent); err != nil {
 		return "", fmt.Errorf("render orchestrator for %q: %w", agent, err)
 	}
@@ -127,19 +69,7 @@ func renderOrchestrator(agent model.AgentID, capability string, annotate bool) (
 		return "", fmt.Errorf("render orchestrator for %q: %w", agent, err)
 	}
 
-	if path == "generic/orchestrator.md" {
-		content, err = selectGenericOrchestrator(content, capability)
-		if err != nil {
-			return "", fmt.Errorf("render orchestrator for %q: %w", agent, err)
-		}
-	}
-
 	content, err = expandSharedOrchestratorSections(content, annotate && agent != model.AgentClaudeCode)
-	if err != nil {
-		return "", fmt.Errorf("render orchestrator for %q: %w", agent, err)
-	}
-
-	content, err = replaceKiloNativeDelegationRoute(content, agent)
 	if err != nil {
 		return "", fmt.Errorf("render orchestrator for %q: %w", agent, err)
 	}
@@ -202,23 +132,6 @@ func rawSharedOrchestratorSection(shared, name string) string {
 		return ""
 	}
 	return shared[start+len(open) : end]
-}
-
-const openCodeInstalledAgentRoute = "Route read-only mapping to the installed `gentle-ai-explore` agent, implementation or command execution to the installed `gentle-ai-worker` agent, and read-only technical verification to the installed `gentle-ai-verify` agent."
-
-const kiloNativeDelegationRoute = "Use Kilo's native subagent delegation for delegated-direct work. Summarize any needed handoff explicitly."
-
-// replaceKiloNativeDelegationRoute routes Kilo's delegated-direct work to its
-// native subagents: Kilo shares the OpenCode asset but never installs the
-// gentle-ai-* agents that asset names (#5254).
-func replaceKiloNativeDelegationRoute(content string, agent model.AgentID) (string, error) {
-	if agent != model.AgentKilocode {
-		return content, nil
-	}
-	if count := strings.Count(content, openCodeInstalledAgentRoute); count != 1 {
-		return "", fmt.Errorf("OpenCode installed-agent route clause count = %d, want 1", count)
-	}
-	return strings.Replace(content, openCodeInstalledAgentRoute, kiloNativeDelegationRoute, 1), nil
 }
 
 // injectOrchestratorSection merges the orchestrator block into existing

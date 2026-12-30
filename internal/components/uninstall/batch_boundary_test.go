@@ -11,7 +11,6 @@ import (
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/state"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
 
 // TestPartialUninstallCommitsSucceededAgentsWhenAnotherAgentFails reproduces
@@ -83,7 +82,7 @@ func TestPartialUninstallCommitsSucceededAgentsWhenAnotherAgentFails(t *testing.
 // commit their state removal.
 func TestExecutePlanReportsPerAgentOutcomesInsteadOfAbortingOnTheFirstFailure(t *testing.T) {
 	home := t.TempDir()
-	if err := state.Write(home, state.InstallState{InstalledAgents: []string{"claude-code", "codex", "hermes"}}); err != nil {
+	if err := state.Write(home, state.InstallState{InstalledAgents: []string{"claude-code", "codex", "gemini-cli"}}); err != nil {
 		t.Fatal(err)
 	}
 	svc, err := NewService(home, t.TempDir(), "dev")
@@ -95,7 +94,7 @@ func TestExecutePlanReportsPerAgentOutcomesInsteadOfAbortingOnTheFirstFailure(t 
 	failure := errors.New("clean json file: invalid character 'p'")
 	ranAfterFailure := false
 	plan := plan{operations: []operation{
-		{typeID: opRewriteFile, path: filepath.Join(home, "a-fails"), agents: []model.AgentID{model.AgentHermes}, apply: func(string) (bool, bool, error) {
+		{typeID: opRewriteFile, path: filepath.Join(home, "a-fails"), agents: []model.AgentID{model.AgentGeminiCLI}, apply: func(string) (bool, bool, error) {
 			return false, false, failure
 		}},
 		{typeID: opRewriteFile, path: filepath.Join(home, "b-succeeds"), agents: []model.AgentID{model.AgentClaudeCode}, apply: func(string) (bool, bool, error) {
@@ -104,7 +103,7 @@ func TestExecutePlanReportsPerAgentOutcomesInsteadOfAbortingOnTheFirstFailure(t 
 		}},
 	}}
 
-	result, err := svc.executePlan(plan, []model.AgentID{model.AgentClaudeCode, model.AgentCodex, model.AgentHermes})
+	result, err := svc.executePlan(plan, []model.AgentID{model.AgentClaudeCode, model.AgentCodex, model.AgentGeminiCLI})
 	if err == nil {
 		t.Fatal("executePlan() error = nil, want the failure surfaced")
 	}
@@ -114,8 +113,8 @@ func TestExecutePlanReportsPerAgentOutcomesInsteadOfAbortingOnTheFirstFailure(t 
 	if !ranAfterFailure {
 		t.Fatal("operations after the failing one did not run: the batch still aborts on first failure")
 	}
-	if !slices.Equal(result.FailedAgents, []model.AgentID{model.AgentHermes}) {
-		t.Fatalf("FailedAgents = %v, want [hermes]", result.FailedAgents)
+	if !slices.Equal(result.FailedAgents, []model.AgentID{model.AgentGeminiCLI}) {
+		t.Fatalf("FailedAgents = %v, want [gemini-cli]", result.FailedAgents)
 	}
 	if !slices.Equal(result.AgentsRemovedFromState, []model.AgentID{model.AgentClaudeCode, model.AgentCodex}) {
 		t.Fatalf("AgentsRemovedFromState = %v, want the two agents with no failed operation", result.AgentsRemovedFromState)
@@ -128,7 +127,7 @@ func TestExecutePlanReportsPerAgentOutcomesInsteadOfAbortingOnTheFirstFailure(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(current.InstalledAgents, []string{"hermes"}) {
+	if !slices.Equal(current.InstalledAgents, []string{"gemini-cli"}) {
 		t.Fatalf("state.json installed_agents = %v, want only the failed agent retained", current.InstalledAgents)
 	}
 }
@@ -183,7 +182,7 @@ func TestBuildPlanAttributesOperationsToTheAgentsThatContributedThem(t *testing.
 		t.Fatal(err)
 	}
 
-	built, err := svc.buildPlan([]model.AgentID{model.AgentClaudeCode, model.AgentHermes}, []model.ComponentID{model.ComponentTheme, model.ComponentPersona})
+	built, err := svc.buildPlan([]model.AgentID{model.AgentClaudeCode}, []model.ComponentID{model.ComponentTheme, model.ComponentPersona})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,15 +196,7 @@ func TestBuildPlanAttributesOperationsToTheAgentsThatContributedThem(t *testing.
 	}
 
 	claudeSettings := filepath.Join(home, ".claude", "settings.json")
-	hermesConfig := filepath.Join(system.HermesConfigDir(home), "config.yaml")
 	assertOperationAgents(t, built, claudeSettings, []model.AgentID{model.AgentClaudeCode})
-	assertOperationAgents(t, built, filepath.Join(system.HermesConfigDir(home), "SOUL.md"), []model.AgentID{model.AgentHermes})
-	// Hermes' native YAML settings are not a generic JSON target.
-	for _, op := range built.operations {
-		if op.path == hermesConfig {
-			t.Fatalf("buildPlan() mutates native YAML settings %q", hermesConfig)
-		}
-	}
 }
 
 func assertOperationAgents(t *testing.T, built plan, path string, want []model.AgentID) {

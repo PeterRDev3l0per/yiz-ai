@@ -46,10 +46,7 @@ type moduleVariantInput struct {
 	// openCodeVersion is what the fake `opencode --version` prints; empty
 	// makes the probe fail, as for a missing or unknown CLI.
 	openCodeVersion string
-	// kimiCurrent pre-creates ~/.kimi-code so install selects the flattened
-	// AGENTS.md hub instead of the legacy Jinja router.
-	kimiCurrent bool
-	asset       string
+	asset           string
 }
 
 var moduleVariantInputs = []moduleVariantInput{
@@ -58,24 +55,7 @@ var moduleVariantInputs = []moduleVariantInput{
 	{id: "opencode/unknown", agent: model.AgentOpenCode, asset: "opencode/orchestrator.md"},
 	{id: "opencode/v1", agent: model.AgentOpenCode, openCodeVersion: "1.14.0", asset: "opencode/orchestrator.md"},
 	{id: "opencode/v2", agent: model.AgentOpenCode, openCodeVersion: "2.0.4", asset: "opencode/orchestrator.md"},
-	{id: "kilocode", agent: model.AgentKilocode, asset: "opencode/orchestrator.md"},
 	{id: "gemini-cli", agent: model.AgentGeminiCLI, asset: "gemini/orchestrator.md"},
-	{id: "cursor", agent: model.AgentCursor, asset: "cursor/orchestrator.md"},
-	{id: "antigravity", agent: model.AgentAntigravity, asset: "antigravity/orchestrator.md"},
-	{id: "windsurf", agent: model.AgentWindsurf, asset: "windsurf/orchestrator.md"},
-	{id: "kimi/legacy", agent: model.AgentKimi, asset: "kimi/orchestrator.md"},
-	{id: "kimi/current", agent: model.AgentKimi, kimiCurrent: true, asset: "kimi/orchestrator.md"},
-	{id: "qwen-code", agent: model.AgentQwenCode, asset: "qwen/orchestrator.md"},
-	{id: "kiro-ide", agent: model.AgentKiroIDE, asset: "kiro/orchestrator.md"},
-	{id: "hermes", agent: model.AgentHermes, asset: "hermes/orchestrator.md"},
-	{id: "vscode-copilot/capable", agent: model.AgentVSCodeCopilot, asset: "generic/orchestrator.md"},
-	{id: "vscode-copilot/small", agent: model.AgentVSCodeCopilot, capability: "small", asset: "generic/orchestrator.md"},
-	{id: "openclaw/capable", agent: model.AgentOpenClaw, asset: "generic/orchestrator.md"},
-	{id: "openclaw/small", agent: model.AgentOpenClaw, capability: "small", asset: "generic/orchestrator.md"},
-	{id: "trae-ide/capable", agent: model.AgentTrae, asset: "generic/orchestrator.md"},
-	{id: "trae-ide/small", agent: model.AgentTrae, capability: "small", asset: "generic/orchestrator.md"},
-	{id: "github-copilot-cli/capable", agent: model.AgentGitHubCopilotCLI, asset: "generic/orchestrator.md"},
-	{id: "github-copilot-cli/small", agent: model.AgentGitHubCopilotCLI, capability: "small", asset: "generic/orchestrator.md"},
 }
 
 type moduleVariant struct {
@@ -123,14 +103,7 @@ func fakeOpenCodeVersion(t *testing.T, version string) {
 func installedFiles(t *testing.T, input moduleVariantInput) []installedGuidance {
 	t.Helper()
 	root := t.TempDir()
-	if input.kimiCurrent {
-		if err := os.MkdirAll(filepath.Join(root, ".kimi-code"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	result, err := agentguidance.InjectRoutingWithOptions(root, input.agent, agentguidance.RoutingOptions{
-		OrchestratorCapability: input.capability,
-	})
+	result, err := agentguidance.InjectRoutingWithOptions(root, input.agent, agentguidance.RoutingOptions{})
 	if err != nil {
 		t.Fatalf("InjectRoutingWithOptions(%s) error = %v", input.id, err)
 	}
@@ -174,7 +147,7 @@ func TestOrchestratorModuleBaseline(t *testing.T) {
 	for _, input := range moduleVariantInputs {
 		t.Run(input.id, func(t *testing.T) {
 			fakeOpenCodeVersion(t, input.openCodeVersion)
-			rendered, err := agentguidance.RenderOrchestrator(input.agent, input.capability)
+			rendered, err := agentguidance.RenderOrchestrator(input.agent)
 			if err != nil {
 				t.Fatalf("RenderOrchestratorWithSource(%s) error = %v", input.id, err)
 			}
@@ -216,7 +189,7 @@ func TestOrchestratorModuleBaseline(t *testing.T) {
 		agentsSeen[input.agent], assetsSeen[input.asset] = true, true
 	}
 	for _, agent := range catalog.AllAgents() {
-		if agent.ID != model.AgentPi && agent.ID != model.AgentConductor && !agentsSeen[agent.ID] {
+		if !agentsSeen[agent.ID] {
 			t.Errorf("runtime %q has no baseline variant", agent.ID)
 		}
 	}
@@ -233,13 +206,6 @@ func TestOrchestratorModuleBaseline(t *testing.T) {
 	if renders["opencode/unknown"] != renders["opencode/v1"] {
 		t.Error("an unknown OpenCode version no longer renders the v1 contract")
 	}
-	for _, agent := range []string{"vscode-copilot", "openclaw", "trae-ide", "github-copilot-cli"} {
-		capable, small := renders[agent+"/capable"], renders[agent+"/small"]
-		if capable == small || strings.Contains(capable, "(Small Model)") || !strings.Contains(small, "(Small Model)") {
-			t.Errorf("%s does not keep distinct capable and small generic variants", agent)
-		}
-	}
-
 	if t.Failed() {
 		return
 	}

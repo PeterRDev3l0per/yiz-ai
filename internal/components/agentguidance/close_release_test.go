@@ -40,7 +40,7 @@ func TestReleasedOpenCodeCloseUpgradesAndUninstalls(t *testing.T) {
 	}
 	releasedRouting := before + "\n" + releasedOpenCodeClose + "\n" + after
 	releasedRouting = strings.Replace(releasedRouting, "- After an escalated assessment, use `next_transition.command` with your lens selection. The returned STATUS already carries the escalation; never append it again to STATUS or START. Run the returned START unchanged.\n", "", 1)
-	orchestrator, err := agentguidance.RenderOrchestrator(agent, "")
+	orchestrator, err := agentguidance.RenderOrchestrator(agent)
 	if err != nil {
 		t.Fatal(err)
 	}

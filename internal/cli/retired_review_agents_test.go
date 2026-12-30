@@ -42,10 +42,6 @@ func TestFreshInstallShipsNoReviewAgents(t *testing.T) {
 		jd    bool
 	}{
 		{model.AgentClaudeCode, true},
-		{model.AgentCursor, true},
-		{model.AgentKiroIDE, true},
-		{model.AgentAntigravity, true},
-		{model.AgentKimi, false},
 	} {
 		t.Run(string(tc.agent), func(t *testing.T) {
 			home := t.TempDir()
@@ -59,11 +55,6 @@ func TestFreshInstallShipsNoReviewAgents(t *testing.T) {
 			_, err := os.Stat(filepath.Join(dir, "jd-judge-a.md"))
 			if got := err == nil; got != tc.jd {
 				t.Fatalf("%s jd-judge-a installed = %v, want %v", tc.agent, got, tc.jd)
-			}
-			if tc.agent == model.AgentKimi {
-				if _, err := os.Stat(filepath.Join(dir, "gentleman.yaml")); err != nil {
-					t.Fatalf("Kimi lost its main agent: %v", err)
-				}
 			}
 		})
 	}
@@ -103,7 +94,7 @@ func TestFreshInstallShipsOpenCodeJudgmentDayAgentsOnly(t *testing.T) {
 // own review agent, and proves install and sync remove only Gentle AI's files.
 func TestUpgradeRemovesOwnedReviewAgents(t *testing.T) {
 	for _, flow := range []string{"install", "sync"} {
-		for _, agent := range []model.AgentID{model.AgentClaudeCode, model.AgentCursor, model.AgentKiroIDE, model.AgentKimi} {
+		for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 			t.Run(flow+"/"+string(agent), func(t *testing.T) {
 				home := t.TempDir()
 				selection := model.Selection{Agents: []model.AgentID{agent}}
@@ -143,9 +134,6 @@ func TestUpgradeRemovesOwnedReviewAgents(t *testing.T) {
 					t.Fatalf("user review agent = %q, %v; want preserved", got, err)
 				}
 				names := nativeagents.NativeAgentManifest[agent]
-				if agent == model.AgentCursor {
-					names = []string{"jd-judge-a.md", "jd-judge-b.md", "jd-fix-agent.md"}
-				}
 				for _, name := range names {
 					if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
 						t.Fatalf("retained agent %s missing after %s: %v", name, flow, err)

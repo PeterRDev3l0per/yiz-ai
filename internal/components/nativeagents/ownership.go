@@ -1,5 +1,5 @@
 // Package nativeagents installs and owns the native sub-agent files gentle-ai
-// ships: Judgment Day agents and Kimi's main agent.
+// ships: the Judgment Day agents.
 package nativeagents
 
 import (

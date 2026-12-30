@@ -11,7 +11,7 @@ import (
 )
 
 func TestSyncGGAProviderNotices(t *testing.T) {
-	for _, original := range []string{"", "PROVIDER=$(touch sentinel)\n", "PROVIDER=claude\nPROVIDER=codex\n"} {
+	for _, original := range []string{"PROVIDER=$(touch sentinel)\n", "PROVIDER=claude\nPROVIDER=codex\n"} {
 		t.Run(original, func(t *testing.T) {
 			home := t.TempDir()
 			setSyncTestHome(t, home)
@@ -28,7 +28,7 @@ func TestSyncGGAProviderNotices(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			selection := model.Selection{Agents: []model.AgentID{model.AgentCursor}, Components: []model.ComponentID{model.ComponentGGA}}
+			selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentGGA}}
 			for i := 0; i < 2; i++ {
 				result, err := RunSyncWithSelection(home, selection)
 				if err != nil {
@@ -65,48 +65,6 @@ func TestSyncGGAProviderNotices(t *testing.T) {
 	}
 }
 
-func TestSyncGGAUnmappedCustomConfigUnchanged(t *testing.T) {
-	home := t.TempDir()
-	setSyncTestHome(t, home)
-	for _, key := range []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "PI_CODING_AGENT_DIR", "TEMP", "TMP", "TMPDIR"} {
-		t.Setenv(key, home)
-	}
-	path := gga.ConfigPath(home)
-	original := "# user-owned settings\nPROVIDER='opencode' # retain formatting\nFILE_PATTERNS='*.rs'\nEXCLUDE_PATTERNS='vendor/*'\nTIMEOUT=17\n"
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(original), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(gga.AgentsTemplatePath(home), []byte("stale starter\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	selection := model.Selection{Agents: []model.AgentID{model.AgentCursor}, Components: []model.ComponentID{model.ComponentGGA}}
-	for i := 0; i < 2; i++ {
-		result, err := RunSyncWithSelection(home, selection)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, err := os.ReadFile(path)
-		if err != nil || string(got) != original {
-			t.Errorf("sync rewrote custom config: %q (%v)", got, err)
-		}
-		for _, changed := range result.ChangedFiles {
-			if changed == path {
-				t.Error("unchanged config counted as changed")
-			}
-		}
-		starter, err := os.ReadFile(gga.AgentsTemplatePath(home))
-		if err != nil || len(starter) == 0 || string(starter) == "stale starter\n" {
-			t.Fatalf("starter not refreshed: %q (%v)", starter, err)
-		}
-		if i == 1 && (result.FilesChanged != 0 || len(result.ChangedFiles) != 0 || !result.NoOp) {
-			t.Errorf("repeat not idempotent: %+v", result)
-		}
-	}
-}
-
 func TestSyncGGAProviderPreserved(t *testing.T) {
 	home := t.TempDir()
 	setSyncTestHome(t, home)
@@ -115,7 +73,7 @@ func TestSyncGGAProviderPreserved(t *testing.T) {
 	if _, err := gga.Inject(home, []model.AgentID{model.AgentCodex}); err != nil {
 		t.Fatal(err)
 	}
-	selection := model.Selection{Agents: []model.AgentID{model.AgentCursor, model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentGGA}}
+	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Components: []model.ComponentID{model.ComponentGGA}}
 	result, err := RunSyncWithSelection(home, selection)
 	if err != nil {
 		t.Fatal(err)

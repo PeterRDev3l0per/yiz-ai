@@ -507,7 +507,7 @@ func TestTUIExecutePersistsConfiguredSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 	selection := model.Selection{Agents: []model.AgentID{model.AgentClaudeCode}, Preset: model.PresetCustom, Components: []model.ComponentID{}, Skills: []model.SkillID{}, StrictTDD: true}
-	result := tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, "", "", "", "", nil)
+	result := tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, "", "", nil)
 	got, err := state.Read(home)
 	if result.Err != nil || err != nil || !got.SelectionConfigured || got.Preset != model.PresetCustom || got.StrictTDD || got.RDDMode != "off" || !slices.Equal(got.InstalledAgents, []string{string(model.AgentClaudeCode)}) || len(got.Components) != 0 || len(got.Skills) != 0 {
 		t.Fatalf("persisted selection = %#v, execute err = %v, read err = %v", got, result.Err, err)
@@ -541,7 +541,7 @@ func TestTUIExecuteWithBackgroundPublishesChoiceAndPreservesState(t *testing.T) 
 		Components: []model.ComponentID{},
 		Preset:     model.PresetCustom,
 	}
-	result := tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, "", "", nil)
+	result := tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, nil)
 	if result.Err != nil {
 		t.Fatalf("tuiExecuteWithBackground() error = %v", result.Err)
 	}
@@ -555,23 +555,6 @@ func TestTUIExecuteWithBackgroundPublishesChoiceAndPreservesState(t *testing.T) 
 	}
 	if got.ManagedAssetDigest != "existing-writer" || got.LastUpdateCheck == nil || !got.LastUpdateCheck.Equal(lastCheck) || !got.PendingSync || got.RDDMode != "off" {
 		t.Fatalf("unrelated state was not preserved: %#v", got)
-	}
-}
-
-func TestTUIExecutePiBackgroundChoiceRecordsDefaultOnMarker(t *testing.T) {
-	home := t.TempDir()
-	setupMockHome(t, home)
-	if err := state.Write(home, state.InstallState{InstalledAgents: []string{"claude-code"}, PiBackgroundIntent: model.PiBackgroundOff}); err != nil {
-		t.Fatal(err)
-	}
-	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{}, Preset: model.PresetCustom}
-	result := tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, model.OpenCodeBackgroundOff, "", model.PiBackgroundOff, model.PiBackgroundOff, nil)
-	if result.Err != nil {
-		t.Fatalf("tuiExecuteWithBackground() error = %v", result.Err)
-	}
-	got, err := state.Read(home)
-	if err != nil || got.PiBackgroundIntent != model.PiBackgroundOff || !got.PiBackgroundDefaultOnApplied {
-		t.Fatalf("persisted pi background = %q/%v, error = %v, want off with the applied flag", got.PiBackgroundIntent, got.PiBackgroundDefaultOnApplied, err)
 	}
 }
 
@@ -608,7 +591,7 @@ func TestTUIExecuteWithBackgroundHoldsTheStateLockUntilPublication(t *testing.T)
 	}
 	resultCh := make(chan pipeline.ExecutionResult, 1)
 	go func() {
-		resultCh <- tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, "", "", nil)
+		resultCh <- tuiExecuteWithBackground(selection, planner.ResolvedPlan{}, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, nil)
 	}()
 
 	select {
@@ -660,7 +643,7 @@ func TestTuiInstallOnThenSyncRefreshesCanonicalAndRefusesTamperedOpenCodeActivat
 
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, Components: []model.ComponentID{model.ComponentPersona, model.ComponentSDD}, SDDMode: model.SDDModeSingle}
 	resolved := planner.ResolvedPlan{Agents: []model.AgentID{model.AgentOpenCode}, OrderedComponents: []model.ComponentID{model.ComponentPersona, model.ComponentSDD}}
-	installResult := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, "", "", nil)
+	installResult := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, nil)
 	if installResult.Err != nil {
 		t.Fatalf("TUI install error = %v", installResult.Err)
 	}
@@ -807,7 +790,7 @@ func TestTuiSyncPreservesClaudeBalancedPreset(t *testing.T) {
 
 func TestTuiSyncClaudeModelConfigWritesSelectedAssignments(t *testing.T) {
 	home := t.TempDir()
-	if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(model.AgentPi)}}); err != nil {
+	if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(model.AgentClaudeCode)}}); err != nil {
 		t.Fatalf("state.Write: %v", err)
 	}
 
@@ -899,7 +882,7 @@ func TestTuiSyncModelConfigPropagatesAssignmentWriteFailure(t *testing.T) {
 
 func TestTuiSyncClaudePhaseAssignmentsPersistAndGenerateEffort(t *testing.T) {
 	home := t.TempDir()
-	if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(model.AgentPi)}}); err != nil {
+	if err := state.Write(home, state.InstallState{InstalledAgents: []string{string(model.AgentClaudeCode)}}); err != nil {
 		t.Fatalf("state.Write: %v", err)
 	}
 
@@ -1035,25 +1018,6 @@ func filesUnder(t *testing.T, root string) []string {
 	return files
 }
 
-func TestApplyOverrides_KiroModelAssignments(t *testing.T) {
-	selection := model.Selection{
-		KiroModelAssignments: map[string]model.KiroModelAlias{"sdd-apply": model.KiroModelSonnet},
-	}
-	overrides := &model.SyncOverrides{
-		KiroModelAssignments: map[string]model.KiroModelAlias{"sdd-design": model.KiroModelOpus},
-	}
-
-	applyOverrides(&selection, overrides)
-
-	// The whole map is replaced — prior entries (sdd-apply) are gone.
-	if got := selection.KiroModelAssignments["sdd-design"]; got != model.KiroModelOpus {
-		t.Fatalf("KiroModelAssignments[sdd-design] = %q, want %q", got, model.KiroModelOpus)
-	}
-	if _, exists := selection.KiroModelAssignments["sdd-apply"]; exists {
-		t.Fatal("KiroModelAssignments[sdd-apply] should not exist after full-map replacement")
-	}
-}
-
 // ─── Persist model assignments (TUI path) ───────────────────────────────────
 
 // TestLoadPersistedAssignmentsPopulatesEmptySelection verifies that when
@@ -1069,10 +1033,7 @@ func TestLoadPersistedAssignmentsPopulatesEmptySelection(t *testing.T) {
 			"orchestrator": "opus",
 			"sdd-apply":    "sonnet",
 		},
-		KiroModelAssignments: map[string]string{
-			"sdd-design":  "opus",
-			"sdd-archive": "haiku",
-		},
+
 		ModelAssignments: map[string]state.ModelAssignmentState{
 			"sdd-init": {ProviderID: "anthropic", ModelID: "claude-sonnet-4"},
 		},
@@ -1089,12 +1050,6 @@ func TestLoadPersistedAssignmentsPopulatesEmptySelection(t *testing.T) {
 	}
 	if got := selection.ClaudeModelAssignments["sdd-apply"]; got != "sonnet" {
 		t.Errorf("ClaudeModelAssignments[sdd-apply] = %q, want %q", got, "sonnet")
-	}
-	if got := selection.KiroModelAssignments["sdd-design"]; got != model.KiroModelOpus {
-		t.Errorf("KiroModelAssignments[sdd-design] = %q, want %q", got, model.KiroModelOpus)
-	}
-	if got := selection.KiroModelAssignments["sdd-archive"]; got != model.KiroModelHaiku {
-		t.Errorf("KiroModelAssignments[sdd-archive] = %q, want %q", got, model.KiroModelHaiku)
 	}
 	ma := selection.ModelAssignments["sdd-init"]
 	if ma.ProviderID != "anthropic" || ma.ModelID != "claude-sonnet-4" {
@@ -1184,9 +1139,7 @@ func TestPersistAssignmentsClearsNonPhaseAssignmentMaps(t *testing.T) {
 		ClaudeModelAssignments: map[string]string{
 			"sdd-apply": "sonnet",
 		},
-		KiroModelAssignments: map[string]string{
-			"sdd-design": "auto",
-		},
+
 		CodexModelAssignments: map[string]string{
 			"sdd-apply": "high",
 		},
@@ -1201,8 +1154,8 @@ func TestPersistAssignmentsClearsNonPhaseAssignmentMaps(t *testing.T) {
 	}
 
 	persistAssignments(home, model.Selection{
-		ClaudeModelAssignments:      map[string]model.ClaudeModelAlias{},
-		KiroModelAssignments:        map[string]model.KiroModelAlias{},
+		ClaudeModelAssignments: map[string]model.ClaudeModelAlias{},
+
 		CodexModelAssignments:       map[string]model.CodexEffort{},
 		CodexCarrilModelAssignments: map[string]string{},
 		ModelAssignments:            map[string]model.ModelAssignment{},
@@ -1214,9 +1167,6 @@ func TestPersistAssignmentsClearsNonPhaseAssignmentMaps(t *testing.T) {
 	}
 	if got.ClaudeModelAssignments != nil {
 		t.Fatalf("ClaudeModelAssignments = %#v, want nil", got.ClaudeModelAssignments)
-	}
-	if got.KiroModelAssignments != nil {
-		t.Fatalf("KiroModelAssignments = %#v, want nil", got.KiroModelAssignments)
 	}
 	if got.CodexModelAssignments != nil {
 		t.Fatalf("CodexModelAssignments = %#v, want nil", got.CodexModelAssignments)
@@ -1306,34 +1256,6 @@ func TestPersistAssignmentsClearsClaudePhaseAssignments(t *testing.T) {
 	}
 	if len(got.InstalledAgents) != 1 || got.InstalledAgents[0] != string(model.AgentClaudeCode) {
 		t.Fatalf("InstalledAgents = %#v, want preserved claude-code", got.InstalledAgents)
-	}
-}
-
-// TestPersistAndLoadKiroModelAssignments verifies that KiroModelAssignments
-// survive a persist/load round-trip via state.json.
-func TestPersistAndLoadKiroModelAssignments(t *testing.T) {
-	home := t.TempDir()
-
-	selection := model.Selection{
-		KiroModelAssignments: map[string]model.KiroModelAlias{
-			"sdd-design":  model.KiroModelGLM,
-			"sdd-archive": model.KiroModelQwen,
-			"default":     model.KiroModelAuto,
-		},
-	}
-	persistAssignments(home, selection)
-
-	loaded := model.Selection{}
-	loadPersistedAssignments(home, &loaded)
-
-	if got := loaded.KiroModelAssignments["sdd-design"]; got != model.KiroModelGLM {
-		t.Errorf("round-trip KiroModelAssignments[sdd-design] = %q, want %q", got, model.KiroModelGLM)
-	}
-	if got := loaded.KiroModelAssignments["sdd-archive"]; got != model.KiroModelQwen {
-		t.Errorf("round-trip KiroModelAssignments[sdd-archive] = %q, want %q", got, model.KiroModelQwen)
-	}
-	if got := loaded.KiroModelAssignments["default"]; got != model.KiroModelAuto {
-		t.Errorf("round-trip KiroModelAssignments[default] = %q, want %q", got, model.KiroModelAuto)
 	}
 }
 
@@ -1717,7 +1639,7 @@ func TestTUIExecuteReturnsStatePersistenceFailure(t *testing.T) {
 
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, CommunityTools: []model.CommunityToolID{}}
 	resolved := planner.ResolvedPlan{Agents: []model.AgentID{model.AgentOpenCode}}
-	result := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, "", "", nil)
+	result := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, nil)
 	if result.Err == nil || !strings.Contains(result.Err.Error(), "persist install state") {
 		t.Fatalf("tuiExecute() error = %v, want state persistence failure", result.Err)
 	}
@@ -1753,7 +1675,7 @@ func TestTUIExecuteRollsBackOnMalformedState(t *testing.T) {
 
 	selection := model.Selection{Agents: []model.AgentID{model.AgentOpenCode}, CommunityTools: []model.CommunityToolID{}}
 	resolved := planner.ResolvedPlan{Agents: []model.AgentID{model.AgentOpenCode}}
-	result := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, "", "", nil)
+	result := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, model.OpenCodeBackgroundOn, model.OpenCodeBackgroundOn, nil)
 	if result.Err == nil || !strings.Contains(result.Err.Error(), "read persisted install state") {
 		t.Fatalf("tuiExecute() error = %v, want state read failure", result.Err)
 	}
@@ -2693,7 +2615,7 @@ func codexServiceTierInstall(t *testing.T, home string, components []model.Compo
 	t.Helper()
 	selection := model.Selection{Agents: []model.AgentID{model.AgentCodex}, Components: components, CodexServiceTier: desired, CodexManagedServiceTier: managed}
 	resolved := planner.ResolvedPlan{Agents: selection.Agents, OrderedComponents: components}
-	if result := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, "", "", "", "", nil); result.Err != nil {
+	if result := tuiExecuteWithBackground(selection, resolved, system.DetectionResult{}, "", "", nil); result.Err != nil {
 		t.Fatalf("TUI install error = %v", result.Err)
 	}
 }
@@ -2839,30 +2761,4 @@ func writeFakeOpenCodeRuntime(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return binDir
-}
-
-func TestAntigravityModelAssignmentsOverridePersistAndRestore(t *testing.T) {
-	home := t.TempDir()
-	selection := model.Selection{}
-	applyOverrides(&selection, &model.SyncOverrides{
-		AntigravityModelAssignments: map[string]model.AntigravityModelTier{"jd-judge-a": model.AntigravityModelPro},
-	})
-	if err := persistAssignments(home, selection); err != nil {
-		t.Fatalf("persistAssignments: %v", err)
-	}
-	got, err := state.Read(home)
-	if err != nil || got.AntigravityModelAssignments["jd-judge-a"] != "pro" {
-		t.Fatalf("persisted Antigravity tiers = %#v, err %v", got.AntigravityModelAssignments, err)
-	}
-	restored := model.Selection{}
-	loadPersistedAssignments(home, &restored)
-	if restored.AntigravityModelAssignments["jd-judge-a"] != model.AntigravityModelPro {
-		t.Fatalf("restored Antigravity tiers = %#v", restored.AntigravityModelAssignments)
-	}
-	if err := persistAssignments(home, model.Selection{AntigravityModelAssignments: map[string]model.AntigravityModelTier{}}); err != nil {
-		t.Fatalf("persistAssignments clear: %v", err)
-	}
-	if got, _ := state.Read(home); got.AntigravityModelAssignments != nil {
-		t.Fatalf("empty override must reset Antigravity tiers, got %#v", got.AntigravityModelAssignments)
-	}
 }

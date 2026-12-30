@@ -45,8 +45,7 @@ RUN npm install --global opencode-ai@1.18.10 && \
     test "$opencode_version" = "1.18.10" && \
     npm install --global @anthropic-ai/claude-code@latest && \
     npm install --global @openai/codex@latest && \
-    npm install --global @google/gemini-cli@latest && \
-    npm install --global @qwen-code/qwen-code@latest
+    npm install --global @google/gemini-cli@latest
 
 # ---------------------------------------------------------------------------
 # Create non-root test user with passwordless sudo

@@ -534,9 +534,9 @@ func TestCheckStateJSON_AbsentAncestorChainKeepsSyncRemedy(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(homeDir, ".gentle-ai"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// windsurf lives two levels below home (~/.codeium/windsurf); neither
+	// opencode lives two levels below home (~/.config/opencode); neither
 	// level exists, so the path is genuinely missing and sync must stay.
-	if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(`{"installed_agents":["windsurf"]}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(homeDir, ".gentle-ai", "state.json"), []byte(`{"installed_agents":["opencode"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -1530,31 +1530,31 @@ func TestCheckToolBinaries_AgentNotInState_NotReported(t *testing.T) {
 	// appear in the report.
 	lookPathFn = func(string) (string, error) { return "", errors.New("not found") }
 
-	results := checkToolBinaries([]string{"/usr/local/bin"}, []string{"pi"})
+	results := checkToolBinaries([]string{"/usr/local/bin"}, []string{"gemini-cli"})
 
 	for _, r := range results {
 		if r.Name == "tool:opencode" {
-			t.Errorf("did not expect tool:opencode to appear when state lists only pi; got %+v", r)
+			t.Errorf("did not expect tool:opencode to appear when state lists only gemini-cli; got %+v", r)
 		}
 		if r.Name == "tool:claude" {
-			t.Errorf("did not expect tool:claude to appear when state lists only pi; got %+v", r)
+			t.Errorf("did not expect tool:claude to appear when state lists only gemini-cli; got %+v", r)
 		}
 	}
 
 	// Core tools must still be required.
-	var sawGentleAI, sawEngram, sawPi bool
+	var sawGentleAI, sawEngram, sawGemini bool
 	for _, r := range results {
 		switch r.Name {
 		case "tool:gentle-ai":
 			sawGentleAI = true
 		case "tool:engram":
 			sawEngram = true
-		case "tool:pi":
-			sawPi = true
+		case "tool:gemini":
+			sawGemini = true
 		}
 	}
-	if !sawGentleAI || !sawEngram || !sawPi {
-		t.Errorf("expected core+pi checks present; got sawGentleAI=%v sawEngram=%v sawPi=%v", sawGentleAI, sawEngram, sawPi)
+	if !sawGentleAI || !sawEngram || !sawGemini {
+		t.Errorf("expected core+gemini checks present; got sawGentleAI=%v sawEngram=%v sawGemini=%v", sawGentleAI, sawEngram, sawGemini)
 	}
 }
 
@@ -1702,18 +1702,14 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	piDir := filepath.Join(homeDir, ".pi")
-	if err := os.MkdirAll(piDir, 0o755); err != nil {
+	settings := filepath.Join(homeDir, ".gemini", "settings.json")
+	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	piMCPPath := filepath.Join(homeDir, ".pi", "agent", "mcp.json")
-	if err := os.MkdirAll(filepath.Dir(piMCPPath), 0o755); err != nil {
+	if err := os.WriteFile(settings, []byte(`{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(piMCPPath, []byte(`{"mcpServers":{"engram":{"command":"engram","args":["mcp","--tools=agent"]}}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	payload := `{"installed_agents":["pi"]}`
+	payload := `{"installed_agents":["gemini-cli"]}`
 	if err := os.WriteFile(filepath.Join(stateDir, "state.json"), []byte(payload), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -1745,11 +1741,11 @@ func TestRunDoctor_OnlySelectedAgentsAreRequired(t *testing.T) {
 	if strings.Contains(output, "tool:claude") {
 		t.Errorf("did not expect tool:claude in the rendered report when claude-code is not in state.json; got:\n%s", output)
 	}
-	if !strings.Contains(output, "tool:pi") {
-		t.Errorf("expected tool:pi in the rendered report; got:\n%s", output)
+	if !strings.Contains(output, "tool:gemini") {
+		t.Errorf("expected tool:gemini in the rendered report; got:\n%s", output)
 	}
 	if !strings.Contains(output, "Status:  healthy") {
-		t.Errorf("expected healthy status for pi-only install with all binaries present; got:\n%s", output)
+		t.Errorf("expected healthy status for gemini-only install with all binaries present; got:\n%s", output)
 	}
 }
 
@@ -1759,36 +1755,6 @@ func TestRenderDoctorReportDoesNotRenderRemedyMetadata(t *testing.T) {
 	want := "gentle-ai doctor — system health check\n=======================================\n\n  [xx]  disk:space                     cleanup needed\n       Remedy: Free disk space\n\nSummary: 0 passed, 1 failed, 0 warnings\nStatus:  unhealthy\n"
 	if got := buf.String(); got != want {
 		t.Fatalf("rendered report mismatch\ngot:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-// TestCheckEngramReachable_PiOnlyNativeEngramPasses covers a Pi-only host:
-// Engram on Pi runs through gentle-engram's native tools, not an MCP server,
-// so a missing Engram MCP entry is expected and 'gentle-ai sync' cannot and
-// should not create one.
-func TestCheckEngramReachable_PiOnlyNativeEngramPasses(t *testing.T) {
-	t.Setenv(engramHealthEnvVar, "")
-	probes := 0
-	orig := engramProbeStdioFn
-	engramProbeStdioFn = func(context.Context, time.Duration, string, ...string) error {
-		probes++
-		return nil
-	}
-	t.Cleanup(func() { engramProbeStdioFn = orig })
-
-	got := checkEngramReachable(context.Background(), t.TempDir(), []string{"pi"})
-
-	if got.Status != CheckStatusPass {
-		t.Fatalf("engram:reachable status = %q, detail = %q; want pass for Pi native Engram", got.Status, got.Detail)
-	}
-	if got.Remedy != nil {
-		t.Fatalf("engram:reachable remedy = %+v; want none for Pi native Engram", got.Remedy)
-	}
-	if !strings.Contains(got.Detail, "native") {
-		t.Fatalf("engram:reachable detail = %q; want it to explain Pi uses native Engram tools", got.Detail)
-	}
-	if probes != 0 {
-		t.Fatalf("stdio probe ran %d time(s); want 0 when no MCP configuration applies", probes)
 	}
 }
 

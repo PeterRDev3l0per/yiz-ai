@@ -7,12 +7,11 @@ import (
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/opencodeagents"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
 // removeOpenCodeGentleman is scoped to the persona component, independently
 // of whether the other components of this runtime are being removed.
-func removeOpenCodeGentleman(path string, agentID model.AgentID) operation {
+func removeOpenCodeGentleman(path string) operation {
 	return operation{typeID: opRewriteFile, path: path, apply: func(path string) (bool, bool, error) {
 		raw, err := os.ReadFile(path)
 		if os.IsNotExist(err) {
@@ -30,7 +29,7 @@ func removeOpenCodeGentleman(path string, agentID model.AgentID) operation {
 		if entry == nil {
 			return false, false, nil
 		}
-		owned, err := opencodeagents.GentlemanShape(agentID, entry)
+		owned, err := opencodeagents.GentlemanShape(entry)
 		if err != nil || !owned {
 			return false, false, err
 		}
@@ -46,7 +45,7 @@ func removeOpenCodeGentleman(path string, agentID model.AgentID) operation {
 
 // removeOpenCodeFamilyAgents rewrites only runtime-owned entries with a
 // managed shape or the legacy v3.7.0 ownership marker.
-func removeOpenCodeFamilyAgents(path string, agentID model.AgentID) operation {
+func removeOpenCodeFamilyAgents(path string) operation {
 	var notes []string
 	return operation{typeID: opRewriteFile, path: path, notes: func() []string { return notes }, apply: func(path string) (bool, bool, error) {
 		raw, err := os.ReadFile(path)
@@ -78,7 +77,7 @@ func removeOpenCodeFamilyAgents(path string, agentID model.AgentID) operation {
 					continue
 				}
 				// Mirror the migration ownership rules without requiring a sync.
-				if opencodeagents.LegacyOwned(agentID, name) {
+				if opencodeagents.LegacyOwned(name) {
 					delete(agents, name)
 					removed[name] = true
 				} else {
@@ -91,8 +90,8 @@ func removeOpenCodeFamilyAgents(path string, agentID model.AgentID) operation {
 			var err error
 			switch {
 			case name == "gentleman":
-				owned, err = opencodeagents.GentlemanShape(agentID, entry)
-			case opencodeagents.UninstallRole(agentID, name):
+				owned, err = opencodeagents.GentlemanShape(entry)
+			case opencodeagents.UninstallRole(name):
 				owned, err = opencodeagents.Shape(name, entry)
 			}
 			if err != nil {
@@ -107,7 +106,7 @@ func removeOpenCodeFamilyAgents(path string, agentID model.AgentID) operation {
 		orchestrator, _ := agents["gentle-orchestrator"].(map[string]any)
 		if orchestrator != nil {
 			permission, _ := orchestrator["permission"].(map[string]any)
-			questionOwned := installedQuestionShape(agentID, permission)
+			questionOwned := installedQuestionShape(permission)
 			task, _ := permission["task"].(map[string]any)
 			grantsRemoved := false
 			for name := range removed {
@@ -162,13 +161,13 @@ func removeOpenCodeFamilyAgents(path string, agentID model.AgentID) operation {
 // installedQuestionShape proves question "allow" is Gentle AI's only inside
 // the permission object install and v3.7.0 wrote: question plus a task map of
 // Gentle AI delegation grants, with no rule of the user's beside them.
-func installedQuestionShape(agentID model.AgentID, permission map[string]any) bool {
+func installedQuestionShape(permission map[string]any) bool {
 	task, ok := permission["task"].(map[string]any)
 	if permission["question"] != "allow" || !ok || len(task) == 0 || len(permission) != 2 {
 		return false
 	}
 	for target, effect := range task {
-		granted := effect == "allow" && (opencodeagents.LegacyOwned(agentID, target) || opencodeagents.UninstallRole(agentID, target))
+		granted := effect == "allow" && (opencodeagents.LegacyOwned(target) || opencodeagents.UninstallRole(target))
 		if !granted && (target != "*" || effect != "deny") {
 			return false
 		}

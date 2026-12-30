@@ -510,13 +510,11 @@ type ExecuteFunc func(
 	detection system.DetectionResult,
 	background model.OpenCodeBackgroundIntent,
 	backgroundPersist model.OpenCodeBackgroundIntent,
-	piBackground model.PiBackgroundIntent,
-	piBackgroundPersist model.PiBackgroundIntent,
 	onProgress pipeline.ProgressFunc,
 ) pipeline.ExecutionResult
 
 // ExecuteSDKFunc carries consent only from this install invocation.
-type ExecuteSDKFunc func(model.Selection, planner.ResolvedPlan, system.DetectionResult, model.OpenCodeBackgroundIntent, model.OpenCodeBackgroundIntent, model.PiBackgroundIntent, model.PiBackgroundIntent, pipeline.ProgressFunc, *cli.OpenCodeSDKConsent) pipeline.ExecutionResult
+type ExecuteSDKFunc func(model.Selection, planner.ResolvedPlan, system.DetectionResult, model.OpenCodeBackgroundIntent, model.OpenCodeBackgroundIntent, pipeline.ProgressFunc, *cli.OpenCodeSDKConsent) pipeline.ExecutionResult
 
 // RestoreFunc restores a backup from a manifest.
 type RestoreFunc func(manifest backup.Manifest) error
@@ -541,7 +539,6 @@ const (
 	ScreenPersona
 	ScreenPreset
 	ScreenClaudeModelPicker
-	ScreenKiroModelPicker
 	ScreenCodexModelPicker
 	ScreenCommunityTools
 	ScreenCommunityToolInstalling
@@ -550,7 +547,6 @@ const (
 	ScreenSkillPicker
 	ScreenReview
 	ScreenOpenCodeBackground
-	ScreenPiBackground
 	ScreenOpenCodeSDKConfirm
 	ScreenInstalling
 	ScreenModelPicker
@@ -583,7 +579,6 @@ const (
 	// at launch. No snooze or skip state is persisted — shown on every launch with
 	// a pending update. Keys: u=update+quit, c/Enter=keep→Welcome, v=view changes.
 	ScreenUpdatePrompt
-	ScreenAntigravityModelPicker
 )
 
 type Model struct {
@@ -610,8 +605,6 @@ type Model struct {
 	ModelPicker                    screens.ModelPickerState
 	runtimeCatalogDiscoveryRequest uint64
 	ClaudeModelPicker              screens.ClaudeModelPickerState
-	KiroModelPicker                screens.KiroModelPickerState
-	AntigravityModelPicker         screens.AntigravityModelPickerState
 	CodexModelPicker               screens.CodexModelPickerState
 	SkillPicker                    []model.SkillID
 	Err                            error
@@ -621,15 +614,6 @@ type Model struct {
 	BackgroundIntent         model.OpenCodeBackgroundIntent
 	BackgroundPersist        model.OpenCodeBackgroundIntent
 	backgroundPromptOriginal model.OpenCodeBackgroundIntent
-
-	// PiBackgroundIntent is the effective Pi background choice for the current
-	// install. PiBackgroundPersist is published only after success.
-	PiBackgroundIntent         model.PiBackgroundIntent
-	PiBackgroundPersist        model.PiBackgroundIntent
-	piBackgroundPromptOriginal model.PiBackgroundIntent
-	// piBackgroundDefaultOnApplied is the persisted state flag that a saved
-	// off was chosen after Pi background became on by default.
-	piBackgroundDefaultOnApplied bool
 
 	// SelectedBackup holds the manifest chosen on ScreenBackups, used by the
 	// restore confirmation and result screens.
@@ -813,9 +797,6 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 	agents := preselectedAgents(detection, s)
 	persona := installStatePersona(s.Persona)
 	components := componentsForPreset(model.PresetFullGentleman, persona)
-	if isPiOnlyAgents(agents) {
-		components = piOnlyComponents()
-	}
 
 	selection := model.Selection{
 		Agents:                      agents,
@@ -824,8 +805,6 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 		Components:                  components,
 		ClaudeModelAssignments:      installStateClaudeAssignments(s.ClaudeModelAssignments),
 		ClaudePhaseAssignments:      installStateClaudePhaseAssignments(s.ClaudePhaseAssignments),
-		KiroModelAssignments:        installStateKiroAssignments(s.KiroModelAssignments),
-		AntigravityModelAssignments: model.AntigravityModelTiersFromStrings(s.AntigravityModelAssignments),
 		ModelAssignments:            installStateModelAssignments(s.ModelAssignments),
 		CodexModelAssignments:       installStateCodexEfforts(s.CodexModelAssignments),
 		CodexOrchestratorAssignment: installStateCodexOrchestrator(s.CodexOrchestratorAssignment),
@@ -837,17 +816,15 @@ func NewModel(detection system.DetectionResult, version string, installState ...
 	}
 
 	return Model{
-		agentBuilderEngines:          detectAgentBuilderEngines(),
-		Screen:                       ScreenWelcome,
-		Version:                      version,
-		Selection:                    selection,
-		Detection:                    detection,
-		BackgroundIntent:             s.BackgroundIntent,
-		PiBackgroundIntent:           s.PiBackgroundIntent,
-		piBackgroundDefaultOnApplied: s.PiBackgroundDefaultOnApplied,
-		UninstallAgents:              agents,
-		UninstallComponents:          defaultUninstallComponents(),
-		UninstallEngramScope:         model.EngramUninstallScopeGlobal,
+		agentBuilderEngines:  detectAgentBuilderEngines(),
+		Screen:               ScreenWelcome,
+		Version:              version,
+		Selection:            selection,
+		Detection:            detection,
+		BackgroundIntent:     s.BackgroundIntent,
+		UninstallAgents:      agents,
+		UninstallComponents:  defaultUninstallComponents(),
+		UninstallEngramScope: model.EngramUninstallScopeGlobal,
 		Progress: NewProgressState([]string{
 			"Install dependencies",
 			"Configure selected agents",
@@ -963,17 +940,6 @@ func claudePhaseAssignmentsToLegacy(assignments map[string]model.ClaudePhaseAssi
 		if assignment.Model.Valid() {
 			out[phase] = assignment.Model
 		}
-	}
-	return out
-}
-
-func installStateKiroAssignments(assignments map[string]string) map[string]model.KiroModelAlias {
-	if len(assignments) == 0 {
-		return nil
-	}
-	out := make(map[string]model.KiroModelAlias, len(assignments))
-	for phase, alias := range assignments {
-		out[phase] = model.KiroModelAlias(alias)
 	}
 	return out
 }
@@ -1423,10 +1389,6 @@ func (m Model) View() string {
 		return screens.RenderPreset(m.Selection.Preset, m.Cursor)
 	case ScreenClaudeModelPicker:
 		return screens.RenderClaudeModelPicker(m.ClaudeModelPicker, m.Cursor, m.Height)
-	case ScreenKiroModelPicker:
-		return screens.RenderKiroModelPicker(m.KiroModelPicker, m.Cursor)
-	case ScreenAntigravityModelPicker:
-		return screens.RenderAntigravityModelPicker(m.AntigravityModelPicker, m.Cursor)
 	case ScreenCodexModelPicker:
 		return screens.RenderCodexModelPicker(m.CodexModelPicker, m.Cursor, m.Height)
 	case ScreenCommunityTools:
@@ -1454,8 +1416,6 @@ func (m Model) View() string {
 		return out
 	case ScreenOpenCodeBackground:
 		return screens.RenderOpenCodeBackground(m.Cursor)
-	case ScreenPiBackground:
-		return screens.RenderPiBackground(m.Cursor)
 	case ScreenOpenCodeSDKConfirm:
 		if m.sdkProposal != nil {
 			return screens.RenderOpenCodeSDKConfirm(m.sdkProposal.Dependency, m.sdkProposal.Manager, m.sdkProposal.ConfigDir, m.Cursor)
@@ -1554,65 +1514,6 @@ func (m Model) handleKeyPress(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 				} else if next, ok := m.pickerNextScreen(); ok {
 					return m, m.advanceToNextPickerScreen(next)
 				}
-			}
-			return m, nil
-		}
-	}
-
-	if m.Screen == ScreenKiroModelPicker {
-		wasInCustomMode := m.KiroModelPicker.InCustomMode
-		handled, updated := screens.HandleKiroModelPickerNav(keyStr, &m.KiroModelPicker, m.Cursor)
-		if handled {
-			if wasInCustomMode != m.KiroModelPicker.InCustomMode {
-				m.Cursor = 0
-			}
-			if updated != nil {
-				m.Selection.KiroModelAssignments = updated
-				if m.ModelConfigMode {
-					m.ModelConfigMode = false
-					m.PendingSyncOverrides = &model.SyncOverrides{
-						TargetAgents:         []model.AgentID{model.AgentKiroIDE},
-						KiroModelAssignments: updated,
-					}
-					m = m.withResetSyncState()
-					m.setScreen(ScreenSync)
-				} else if next, ok := m.pickerNextScreen(); ok {
-					return m, m.advanceToNextPickerScreen(next)
-				}
-			}
-			return m, nil
-		}
-	}
-
-	if m.Screen == ScreenAntigravityModelPicker {
-		wasInCustomMode := m.AntigravityModelPicker.InCustomMode
-		handled, updated := screens.HandleAntigravityModelPickerNav(keyStr, &m.AntigravityModelPicker, m.Cursor)
-		if handled {
-			if wasInCustomMode != m.AntigravityModelPicker.InCustomMode {
-				m.Cursor = 0
-			}
-			if updated != nil {
-				m.Selection.AntigravityModelAssignments = updated
-				if m.ModelConfigMode {
-					m.ModelConfigMode = false
-					m.PendingSyncOverrides = &model.SyncOverrides{
-						TargetAgents:                []model.AgentID{model.AgentAntigravity},
-						AntigravityModelAssignments: updated,
-					}
-					m = m.withResetSyncState()
-					m.setScreen(ScreenSync)
-					return m, nil
-				}
-				if next, ok := m.pickerNextScreen(); ok {
-					return m, m.advanceToNextPickerScreen(next)
-				}
-				// Custom preset: the Antigravity picker is the last installer step
-				// before optional community tools, skills, and review.
-				if m.shouldShowCommunityToolsScreen() {
-					m.setScreen(ScreenCommunityTools)
-					return m, nil
-				}
-				return m.continueAfterCommunityTools()
 			}
 			return m, nil
 		}
@@ -2220,20 +2121,12 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			}
 			m.setScreen(ScreenModelPicker)
 			return m, discoveryCmd
-		case 2: // Configure Kiro models
-			m.ModelConfigMode = true
-			m.KiroModelPicker = screens.NewKiroModelPickerStateFromAssignments(m.Selection.KiroModelAssignments)
-			m.setScreen(ScreenKiroModelPicker)
-		case 3: // Configure Codex models
+		case 2: // Configure Codex models
 			m.ModelConfigMode = true
 			discoveryCmd := m.enterCodexModelPicker()
 			m.setScreen(ScreenCodexModelPicker)
 			return m, discoveryCmd
-		case 4: // Configure Antigravity models
-			m.ModelConfigMode = true
-			m.AntigravityModelPicker = screens.NewAntigravityModelPickerStateFromAssignments(m.Selection.AntigravityModelAssignments)
-			m.setScreen(ScreenAntigravityModelPicker)
-		case 5: // Back
+		case 3: // Back
 			m.setScreen(ScreenWelcome)
 		}
 		return m, nil
@@ -2305,12 +2198,6 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		case m.Cursor < agentCount:
 			m.toggleCurrentAgent()
 		case m.Cursor == agentCount && len(m.Selection.Agents) > 0:
-			if isPiOnlyAgents(m.Selection.Agents) {
-				m.Selection.Components = piOnlyComponents()
-				m.buildDependencyPlan()
-				m.setScreen(ScreenDependencyTree)
-				return m, nil
-			}
 			m.setScreen(ScreenPersona)
 		case m.Cursor == agentCount+1:
 			m.setScreen(ScreenDetection)
@@ -2334,7 +2221,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.Selection.Components = componentsForPreset(options[m.Cursor], m.Selection.Persona)
 			// Enter the conditional picker chain through the single source of
 			// truth. pickerNextScreen(ScreenPreset) returns the first chain member
-			// for the current selection (Claude → Kiro → Codex);
+			// for the current selection (Claude → Codex);
 			// applyPickerEntry initializes picker state.
 			// DependencyTree is the initial component picker for Custom and the
 			// terminal anchor for every other preset.
@@ -2355,30 +2242,6 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		if !m.ClaudeModelPicker.InCustomMode && m.Cursor == screens.ClaudeModelPickerOptionCount(m.ClaudeModelPicker)-1 {
 			// "Back" option: in ModelConfigMode return to the config menu,
 			// otherwise use pickerPreviousScreen for unified reverse navigation.
-			if m.ModelConfigMode {
-				m.ModelConfigMode = false
-				m.setScreen(ScreenModelConfig)
-				return m, nil
-			}
-			if prev, ok := m.pickerPreviousScreen(); ok {
-				m.applyPickerEntry(prev)
-			}
-			return m, nil
-		}
-	case ScreenKiroModelPicker:
-		if !m.KiroModelPicker.InCustomMode && m.Cursor == screens.KiroModelPickerOptionCount(m.KiroModelPicker)-1 {
-			if m.ModelConfigMode {
-				m.ModelConfigMode = false
-				m.setScreen(ScreenModelConfig)
-				return m, nil
-			}
-			if prev, ok := m.pickerPreviousScreen(); ok {
-				m.applyPickerEntry(prev)
-			}
-			return m, nil
-		}
-	case ScreenAntigravityModelPicker:
-		if !m.AntigravityModelPicker.InCustomMode && m.Cursor == screens.AntigravityModelPickerOptionCount(m.AntigravityModelPicker)-1 {
 			if m.ModelConfigMode {
 				m.ModelConfigMode = false
 				m.setScreen(ScreenModelConfig)
@@ -2469,7 +2332,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			case m.Cursor == len(allComps):
 				m.buildDependencyPlan()
 				// Advance to the next screen in the picker slice.
-				// applyPickerEntry handles Claude/Kiro/Codex-first paths correctly,
+				// applyPickerEntry handles Claude/Codex-first paths correctly,
 				// initializing each picker's state regardless of which agent is first.
 				if next, ok := m.pickerNextScreen(); ok {
 					m.applyPickerEntry(next)
@@ -2501,12 +2364,9 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			m.setScreen(ScreenReview)
 			return m, nil
 		}
-		// Non-custom Back: mirrors goBack (Esc) — isPiOnlyAgents early check,
-		// then optional setup guards (outside the slice), then pickerPreviousScreen.
+		// Non-custom Back: mirrors goBack (Esc) — optional setup guards (outside the slice), then pickerPreviousScreen.
 		// INV-2: Enter-on-Back and Esc must produce identical results.
-		if isPiOnlyAgents(m.Selection.Agents) {
-			m.setScreen(ScreenAgents)
-		} else if m.shouldShowCommunityToolsScreen() {
+		if m.shouldShowCommunityToolsScreen() {
 			// CommunityTools sits between the picker chain and DependencyTree in
 			// the actual flow but is NOT in pickerFlowSlice. Check it so
 			// Enter-on-Back matches Esc behavior (INV-2).
@@ -2530,9 +2390,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 		default:
 			// "Back" — in custom preset, return to the screen that preceded SkillPicker.
 			if m.Selection.Preset == model.PresetCustom {
-				if m.shouldShowAntigravityModelPickerScreen() {
-					m.setScreen(ScreenAntigravityModelPicker)
-				} else if m.shouldShowClaudeModelPickerScreen() {
+				if m.shouldShowClaudeModelPickerScreen() {
 					m.setScreen(ScreenClaudeModelPicker)
 				} else {
 					m.setScreen(ScreenDependencyTree)
@@ -2564,7 +2422,7 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 				}
 				m.BackgroundPersist = resolution.Persist
 			}
-			return m.continueToPiBackgroundOrInstall()
+			return m.continueToSDKOrInstall()
 		}
 		// Back — in custom preset, walk back through the screens that were shown.
 		if m.Selection.Preset == model.PresetCustom {
@@ -2590,25 +2448,10 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 				m.BackgroundIntent = model.OpenCodeBackgroundOff
 			}
 			m.BackgroundPersist = m.BackgroundIntent
-			return m.continueToPiBackgroundOrInstall()
+			return m.continueToSDKOrInstall()
 		}
 		m.BackgroundIntent = m.backgroundPromptOriginal
 		m.BackgroundPersist = ""
-		m.Err = nil
-		m.setScreen(ScreenReview)
-	case ScreenPiBackground:
-		options := screens.PiBackgroundOptions()
-		if m.Cursor < len(options) {
-			if m.Cursor == 0 {
-				m.PiBackgroundIntent = model.PiBackgroundOn
-			} else {
-				m.PiBackgroundIntent = model.PiBackgroundOff
-			}
-			m.PiBackgroundPersist = m.PiBackgroundIntent
-			return m.continueToSDKOrInstall()
-		}
-		m.PiBackgroundIntent = m.piBackgroundPromptOriginal
-		m.PiBackgroundPersist = ""
 		m.Err = nil
 		m.setScreen(ScreenReview)
 	case ScreenOpenCodeSDKConfirm:
@@ -2737,33 +2580,6 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// continueToPiBackgroundOrInstall resolves the Pi background preference right
-// before the install transaction starts, prompting only when it is otherwise
-// unresolved. It mirrors the OpenCode gate and chains after it so both
-// prompts can appear in one review confirmation.
-func (m Model) continueToPiBackgroundOrInstall() (tea.Model, tea.Cmd) {
-	// A pending decision from this session (a prompt answer, or a decision an
-	// earlier pass already resolved to persist) is kept as is: re-resolving it
-	// against the init-time state flag would treat it as legacy state.
-	if m.shouldShowPiBackgroundScreen() && m.PiBackgroundPersist == "" {
-		resolution, err := cli.ResolvePiBackgroundInteractive(m.PiBackgroundIntent, m.piBackgroundDefaultOnApplied)
-		if err != nil {
-			m.Err = err
-			return m, nil
-		}
-		if resolution.NeedsPrompt {
-			m.piBackgroundPromptOriginal = m.PiBackgroundIntent
-			m.PiBackgroundPersist = ""
-			m.setScreen(ScreenPiBackground)
-			return m, nil
-		}
-		// Unmanaged auto stays auto: only managed on/off decisions project.
-		m.PiBackgroundIntent = resolution.Effective
-		m.PiBackgroundPersist = resolution.Persist
-	}
-	return m.continueToSDKOrInstall()
-}
-
 // openCodeSDKError marks errors produced by the OpenCode SDK proposal so the
 // Review screen labels only those, not unrelated background-resolution errors.
 type openCodeSDKError struct{ err error }
@@ -2833,8 +2649,6 @@ func (m Model) startInstalling() (tea.Model, tea.Cmd) {
 	detection := m.Detection
 	background := m.BackgroundIntent
 	backgroundPersist := m.BackgroundPersist
-	piBackground := m.PiBackgroundIntent
-	piBackgroundPersist := m.PiBackgroundPersist
 
 	pipelineCommand := func() tea.Msg {
 		onProgress := func(event pipeline.ProgressEvent) {
@@ -2843,9 +2657,9 @@ func (m Model) startInstalling() (tea.Model, tea.Cmd) {
 
 		var result pipeline.ExecutionResult
 		if executeSDKFn != nil {
-			result = executeSDKFn(selection, resolved, detection, background, backgroundPersist, piBackground, piBackgroundPersist, onProgress, consent)
+			result = executeSDKFn(selection, resolved, detection, background, backgroundPersist, onProgress, consent)
 		} else {
-			result = executeFn(selection, resolved, detection, background, backgroundPersist, piBackground, piBackgroundPersist, onProgress)
+			result = executeFn(selection, resolved, detection, background, backgroundPersist, onProgress)
 		}
 		progressRun.complete(result)
 		return nil
@@ -3373,13 +3187,6 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 		m.setScreen(ScreenReview)
 		return m
 	}
-	if m.Screen == ScreenPiBackground {
-		m.PiBackgroundIntent = m.piBackgroundPromptOriginal
-		m.PiBackgroundPersist = ""
-		m.Err = nil
-		m.setScreen(ScreenReview)
-		return m
-	}
 	if m.Screen == ScreenOpenCodeSDKConfirm {
 		m.sdkConsent = nil
 		m.sdkProposal = nil
@@ -3461,7 +3268,7 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 	}
 
 	// ModelConfigMode: pickers reached via Model Config shortcut return to ScreenModelConfig.
-	if m.ModelConfigMode && (m.Screen == ScreenClaudeModelPicker || m.Screen == ScreenKiroModelPicker || m.Screen == ScreenCodexModelPicker || m.Screen == ScreenAntigravityModelPicker || m.Screen == ScreenModelPicker) {
+	if m.ModelConfigMode && (m.Screen == ScreenClaudeModelPicker || m.Screen == ScreenCodexModelPicker || m.Screen == ScreenModelPicker) {
 		m.ModelConfigMode = false
 		m.setScreen(ScreenModelConfig)
 		return m
@@ -3471,11 +3278,7 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 	// In custom preset, agent pickers precede SkillPicker.
 	if m.Screen == ScreenSkillPicker {
 		if m.Selection.Preset == model.PresetCustom {
-			if m.shouldShowAntigravityModelPickerScreen() {
-				m.setScreen(ScreenAntigravityModelPicker)
-			} else if m.shouldShowKiroModelPickerScreen() {
-				m.setScreen(ScreenKiroModelPicker)
-			} else if m.shouldShowClaudeModelPickerScreen() {
+			if m.shouldShowClaudeModelPickerScreen() {
 				m.setScreen(ScreenClaudeModelPicker)
 			} else {
 				m.setScreen(ScreenDependencyTree)
@@ -3486,14 +3289,10 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 		return m
 	}
 
-	// Non-custom DependencyTree Esc: isPiOnlyAgents early check, then optional
-	// setup guards (outside the slice), then pickerPreviousScreen.
+	// Non-custom DependencyTree Esc: optional setup guards (outside the slice),
+	// then pickerPreviousScreen.
 	// INV-2: Esc and Enter-on-Back must produce identical results.
 	if m.Screen == ScreenDependencyTree && m.Selection.Preset != model.PresetCustom {
-		if isPiOnlyAgents(m.Selection.Agents) {
-			m.setScreen(ScreenAgents)
-			return m
-		}
 		if m.shouldShowCommunityToolsScreen() {
 			// CommunityTools sits between the picker chain and DependencyTree but
 			// is NOT in pickerFlowSlice; check it so Esc matches Enter-on-Back.
@@ -3518,14 +3317,7 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 		}
 	}
 
-	if m.Screen == ScreenKiroModelPicker {
-		if prev, ok := m.pickerPreviousScreen(); ok {
-			m.applyPickerEntry(prev)
-			return m
-		}
-	}
-
-	if m.Screen == ScreenCodexModelPicker || m.Screen == ScreenAntigravityModelPicker {
+	if m.Screen == ScreenCodexModelPicker {
 		if prev, ok := m.pickerPreviousScreen(); ok {
 			m.applyPickerEntry(prev)
 			return m
@@ -3689,10 +3481,6 @@ func (m Model) optionCount() int {
 		return len(screens.PresetOptions()) + 1
 	case ScreenClaudeModelPicker:
 		return screens.ClaudeModelPickerOptionCount(m.ClaudeModelPicker)
-	case ScreenKiroModelPicker:
-		return screens.KiroModelPickerOptionCount(m.KiroModelPicker)
-	case ScreenAntigravityModelPicker:
-		return screens.AntigravityModelPickerOptionCount(m.AntigravityModelPicker)
 	case ScreenCodexModelPicker:
 		return screens.CodexModelPickerOptionCount(m.CodexModelPicker)
 	case ScreenCommunityTools:
@@ -3717,8 +3505,6 @@ func (m Model) optionCount() int {
 		return len(screens.ReviewOptions())
 	case ScreenOpenCodeBackground:
 		return len(screens.OpenCodeBackgroundOptions()) + 1
-	case ScreenPiBackground:
-		return len(screens.PiBackgroundOptions()) + 1
 	case ScreenOpenCodeSDKConfirm:
 		return 2
 	case ScreenInstalling:
@@ -3964,16 +3750,8 @@ func (m Model) goBackFromCommunityTools() Model {
 		m.setScreen(ScreenWelcome)
 		return m
 	}
-	if m.shouldShowAntigravityModelPickerScreen() {
-		m.setScreen(ScreenAntigravityModelPicker)
-		return m
-	}
 	if m.shouldShowCodexModelPickerScreen() {
 		m.setScreen(ScreenCodexModelPicker)
-		return m
-	}
-	if m.shouldShowKiroModelPickerScreen() {
-		m.setScreen(ScreenKiroModelPicker)
 		return m
 	}
 	if m.shouldShowClaudeModelPickerScreen() {
@@ -4071,24 +3849,8 @@ func detectedAgentIDs(detection system.DetectionResult) []model.AgentID {
 			selected = append(selected, model.AgentOpenCode)
 		case string(model.AgentGeminiCLI):
 			selected = append(selected, model.AgentGeminiCLI)
-		case string(model.AgentCursor):
-			selected = append(selected, model.AgentCursor)
-		case string(model.AgentVSCodeCopilot):
-			selected = append(selected, model.AgentVSCodeCopilot)
-		case string(model.AgentGitHubCopilotCLI):
-			selected = append(selected, model.AgentGitHubCopilotCLI)
 		case string(model.AgentCodex):
 			selected = append(selected, model.AgentCodex)
-		case string(model.AgentAntigravity):
-			selected = append(selected, model.AgentAntigravity)
-		case string(model.AgentWindsurf):
-			selected = append(selected, model.AgentWindsurf)
-		case string(model.AgentQwenCode):
-			selected = append(selected, model.AgentQwenCode)
-		case string(model.AgentPi):
-			selected = append(selected, model.AgentPi)
-		case string(model.AgentHermes):
-			selected = append(selected, model.AgentHermes)
 		}
 	}
 	return selected
@@ -4098,14 +3860,6 @@ func detectedAgentIDs(detection system.DetectionResult) []model.AgentID {
 // It delegates to agentsToManage so that persisted state always wins over filesystem detection.
 func preselectedAgents(detection system.DetectionResult, installState state.InstallState) []model.AgentID {
 	return agentsToManage(installState, detectedAgentIDs(detection))
-}
-
-func isPiOnlyAgents(agents []model.AgentID) bool {
-	return len(agents) == 1 && agents[0] == model.AgentPi
-}
-
-func piOnlyComponents() []model.ComponentID {
-	return []model.ComponentID{model.ComponentEngram}
 }
 
 func defaultUninstallComponents() []model.ComponentID {
@@ -4171,30 +3925,12 @@ func (m Model) shouldShowOpenCodeBackgroundScreen() bool {
 	return m.Selection.HasAgent(model.AgentOpenCode)
 }
 
-// shouldShowPiBackgroundScreen gates only on the Pi agent: Pi's SDD stack is
-// provided by gentle-pi itself, so the pi-only flow (which skips the SDD
-// component) must still resolve the background preference.
-func (m Model) shouldShowPiBackgroundScreen() bool {
-	return m.Selection.HasAgent(model.AgentPi)
-}
-
 func (m Model) shouldShowClaudeModelPickerScreen() bool {
 	return m.ModelConfigMode // Never include phase pickers in the installer route.
 }
 
-func (m Model) shouldShowKiroModelPickerScreen() bool {
-	return m.ModelConfigMode
-}
-
 func (m Model) shouldShowCodexModelPickerScreen() bool {
 	return m.ModelConfigMode
-}
-
-// shouldShowAntigravityModelPickerScreen is the only phase picker kept in the
-// installer route: agy agent tiers are chosen when Antigravity is installed.
-// Configure models opens it directly instead of through this chain.
-func (m Model) shouldShowAntigravityModelPickerScreen() bool {
-	return m.Selection.HasAgent(model.AgentAntigravity)
 }
 
 // pickerFlowSlice returns the ordered conditional picker chain for the current
@@ -4215,14 +3951,8 @@ func (m Model) pickerFlowSlice() []Screen {
 	if m.shouldShowClaudeModelPickerScreen() {
 		s = append(s, ScreenClaudeModelPicker)
 	}
-	if m.shouldShowKiroModelPickerScreen() {
-		s = append(s, ScreenKiroModelPicker)
-	}
 	if m.shouldShowCodexModelPickerScreen() {
 		s = append(s, ScreenCodexModelPicker)
-	}
-	if m.shouldShowAntigravityModelPickerScreen() {
-		s = append(s, ScreenAntigravityModelPicker)
 	}
 	if !custom {
 		// Non-custom: DependencyTree is the last anchor.
@@ -4271,7 +4001,7 @@ func (m *Model) advanceToNextPickerScreen(next Screen) tea.Cmd {
 // applyPickerEntry initializes the target picker's state and transitions to it.
 // This is the single place that sets up picker-specific state (model selections,
 // presets) before calling setScreen. It handles every target a caller may
-// navigate to, including Kiro-first and Codex-first custom paths where Claude is
+// navigate to, including Codex-first custom paths where Claude is
 // absent and navigation comes directly from ScreenDependencyTree.
 func (m *Model) applyPickerEntry(next Screen) tea.Cmd {
 	var discoveryCmd tea.Cmd
@@ -4280,10 +4010,6 @@ func (m *Model) applyPickerEntry(next Screen) tea.Cmd {
 		m.ClaudeModelPicker = screens.NewClaudeModelPickerStateFromPhaseAssignments(
 			claudePickerAssignments(m.Selection.ClaudeModelAssignments, m.Selection.ClaudePhaseAssignments),
 		)
-	case ScreenKiroModelPicker:
-		m.KiroModelPicker = screens.NewKiroModelPickerStateFromAssignments(m.Selection.KiroModelAssignments)
-	case ScreenAntigravityModelPicker:
-		m.AntigravityModelPicker = screens.NewAntigravityModelPickerStateFromAssignments(m.Selection.AntigravityModelAssignments)
 	case ScreenCodexModelPicker:
 		discoveryCmd = m.enterCodexModelPicker()
 	case ScreenModelPicker:
@@ -4479,12 +4205,7 @@ func agentBuilderSkillsDir(agentID model.AgentID) (string, bool) {
 }
 
 // agentBuilderSkillsDirIn resolves the skills directory for agentID under the
-// given home directory. Kimi prefers the current kimi-code v0.11+ native
-// skills root (~/.kimi-code/skills) when the ~/.kimi-code directory exists,
-// and falls back to the shared legacy skills path. Only ENOENT/ENOTDIR mean
-// the current root is absent; any other stat failure leaves the layout
-// undeterminable and Kimi is omitted (ok=false) instead of silently being
-// routed to the legacy path.
+// given home directory.
 func agentBuilderSkillsDirIn(home string, agentID model.AgentID) (string, bool) {
 	switch agentID {
 	case model.AgentClaudeCode:
@@ -4495,15 +4216,6 @@ func agentBuilderSkillsDirIn(home string, agentID model.AgentID) (string, bool) 
 		return filepath.Join(home, ".gemini", "skills"), true
 	case model.AgentCodex:
 		return filepath.Join(system.CodexConfigDir(home), "skills"), true
-	case model.AgentKimi:
-		if info, err := osStatPathFn(filepath.Join(home, ".kimi-code")); err != nil {
-			if !os.IsNotExist(err) {
-				return "", false
-			}
-		} else if info.IsDir() {
-			return filepath.Join(home, ".kimi-code", "skills"), true
-		}
-		return filepath.Join(home, ".config", "agents", "skills"), true
 	default:
 		return "", false
 	}

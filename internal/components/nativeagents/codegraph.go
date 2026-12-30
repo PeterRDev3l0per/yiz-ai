@@ -10,12 +10,9 @@ import (
 
 // codeGraphShellTools lists the declared tools that can run the shell commands
 // the shared CodeGraph guidance orders: Claude Code names `Bash` (also scoped,
-// as in `Bash(git:*)`), Kiro names `shell`, and Kiro's `@builtin` grants its
-// built-in toolset, which includes shell execution.
+// as in `Bash(git:*)`).
 var codeGraphShellTools = map[string]struct{}{
-	"bash":     {},
-	"shell":    {},
-	"@builtin": {},
+	"bash": {},
 }
 
 // agentTools is what a rendered native agent's frontmatter `tools:` line
@@ -50,8 +47,7 @@ func injectCodeGraph(prompt string, agentID model.AgentID, guidance string) stri
 }
 
 // grantCodeGraphMCP parses the frontmatter `tools:` line once. It returns the
-// prompt with the CodeGraph MCP tool appended to a non-empty Claude or Kiro
-// list, and the agent's resulting CodeGraph capability. An explicitly empty
+// prompt with the CodeGraph MCP tool appended to a non-empty Claude list, and the agent's resulting CodeGraph capability. An explicitly empty
 // list (a tool-free reviewer) receives no grant.
 func grantCodeGraphMCP(prompt string, agentID model.AgentID) (string, agentTools) {
 	end := strings.Index(prompt, "\n---\n")
@@ -59,11 +55,8 @@ func grantCodeGraphMCP(prompt string, agentID model.AgentID) (string, agentTools
 		return prompt, agentTools{shell: true}
 	}
 	grant := ""
-	switch agentID {
-	case model.AgentClaudeCode:
+	if agentID == model.AgentClaudeCode {
 		grant = "mcp__codegraph__codegraph_explore"
-	case model.AgentKiroIDE:
-		grant = "@codegraph"
 	}
 	lines := strings.Split(prompt[:end], "\n")
 	for i, line := range lines {
@@ -86,13 +79,8 @@ func grantCodeGraphMCP(prompt string, agentID model.AgentID) (string, agentTools
 		case strings.Contains(line, grant):
 			tools.codeGraphMCP = true
 			return prompt, tools
-		case agentID == model.AgentClaudeCode:
-			lines[i] = line + ", " + grant
-		case strings.HasSuffix(line, "]"):
-			lines[i] = strings.TrimSuffix(line, "]") + `, "` + grant + `"]`
-		default:
-			return prompt, tools
 		}
+		lines[i] = line + ", " + grant
 		tools.codeGraphMCP = true
 		return strings.Join(lines, "\n") + prompt[end:], tools
 	}

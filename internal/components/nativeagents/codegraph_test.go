@@ -29,7 +29,6 @@ func TestInjectCodeGraphWithoutShellGivesOnlyTheMCPPart(t *testing.T) {
 	guidance := communitytool.CodeGraphGuidanceMarkdown()
 	for agentID, tc := range map[model.AgentID]struct{ tools, want string }{
 		model.AgentClaudeCode: {"tools: Read, Glob, Grep", "tools: Read, Glob, Grep, mcp__codegraph__codegraph_explore\n"},
-		model.AgentKiroIDE:    {`tools: ["read"]`, `tools: ["read", "@codegraph"]` + "\n"},
 	} {
 		got := injectCodeGraph("---\n"+tc.tools+"\n---\nbody\n", agentID, guidance)
 		if !strings.Contains(got, tc.want) || !strings.Contains(got, communitytool.CodeGraphMCPGuidanceMarkdown()) {

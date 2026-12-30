@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
 // leakMarkers are phrases of the removed receipt-driven review protocol. No
@@ -107,17 +106,11 @@ func TestRenderedRoutingAndOrchestratorsCarryNoLeakMarkers(t *testing.T) {
 			}
 			assertNoLeakMarkers(t, routing)
 
-			// Pi owns its prompt and Conductor has none.
-			if agent.ID == model.AgentPi || agent.ID == model.AgentConductor {
-				return
+			content, err := RenderOrchestrator(agent.ID)
+			if err != nil {
+				t.Fatalf("RenderOrchestrator(%q) error = %v", agent.ID, err)
 			}
-			for _, capability := range []string{"", "small"} {
-				content, err := RenderOrchestrator(agent.ID, capability)
-				if err != nil {
-					t.Fatalf("RenderOrchestrator(%q, %q) error = %v", agent.ID, capability, err)
-				}
-				assertNoLeakMarkers(t, content)
-			}
+			assertNoLeakMarkers(t, content)
 		})
 	}
 }

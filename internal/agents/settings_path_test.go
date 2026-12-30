@@ -29,7 +29,7 @@ func TestJSONSettingsPathKeepsOnlyJSONNativeSettings(t *testing.T) {
 			t.Fatalf("JSONSettingsPath(%s) = %q, want native %q", agent, got, native)
 		}
 	}
-	if want := []model.AgentID{model.AgentKimi, model.AgentHermes}; !slices.Equal(nonJSON, want) {
+	if want := []model.AgentID{}; !slices.Equal(nonJSON, want) {
 		t.Fatalf("non-JSON native settings = %v, want %v", nonJSON, want)
 	}
 }

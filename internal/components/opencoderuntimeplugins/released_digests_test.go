@@ -16,7 +16,7 @@ import (
 // registry (go generate ./internal/components/opencoderuntimeplugins/).
 func TestReleasedPluginDigestsCoverEmbeddedAssets(t *testing.T) {
 	var names []string
-	for _, agent := range []model.AgentID{model.AgentOpenCode, model.AgentKilocode} {
+	for _, agent := range []model.AgentID{model.AgentOpenCode} {
 		for _, name := range OpenCodePluginLifecycleNames(agent) {
 			if !slices.Contains(names, name) {
 				names = append(names, name)

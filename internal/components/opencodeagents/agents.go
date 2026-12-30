@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
 type Spec struct {
@@ -53,22 +52,11 @@ func IsReview(name string) bool {
 	return false
 }
 
-func Parity(agent model.AgentID) []Spec {
-	if agent == model.AgentOpenCode {
-		return append([]Spec(nil), parity...)
-	}
-	var specs []Spec
-	for _, spec := range parity {
-		if !strings.HasPrefix(spec.Name, "gentle-ai-") {
-			specs = append(specs, spec)
-		}
-	}
-	return specs
-}
+func Parity() []Spec { return append([]Spec(nil), parity...) }
 
-func Roles(agent model.AgentID) []string {
+func Roles() []string {
 	var names []string
-	for _, spec := range Parity(agent) {
+	for _, spec := range parity {
 		names = append(names, spec.Name)
 	}
 	return names
@@ -76,11 +64,11 @@ func Roles(agent model.AgentID) []string {
 
 // LegacyOwned reports the v3.7.0 marked roles the runtime installed or
 // explicitly retired during migration. Unknown marked names remain user data.
-func LegacyOwned(agent model.AgentID, name string) bool {
+func LegacyOwned(name string) bool {
 	if name == "gentle-orchestrator" || name == "general" || name == "explore" || strings.HasPrefix(name, "sdd-") {
 		return true
 	}
-	for _, role := range Roles(agent) {
+	for _, role := range Roles() {
 		if role == name {
 			return true
 		}
@@ -90,19 +78,13 @@ func LegacyOwned(agent model.AgentID, name string) bool {
 
 // UninstallRole recognizes current runtime roles and retired review roles.
 // Shape checks remain necessary before removing any unmarked entry.
-func UninstallRole(agent model.AgentID, name string) bool {
-	for _, role := range Roles(agent) {
+func UninstallRole(name string) bool {
+	for _, role := range Roles() {
 		if role == name {
 			return true
 		}
 	}
-	switch agent {
-	case model.AgentOpenCode:
-		return IsReview(name)
-	case model.AgentKilocode:
-		return IsReview(name) && name != "review-validator"
-	}
-	return false
+	return IsReview(name)
 }
 
 func Entry(spec Spec) (map[string]any, error) {
@@ -243,13 +225,10 @@ func legacyVerifyPrompt(prompt string) (string, error) {
 	return strings.ReplaceAll(prompt, method[:body], ""), nil
 }
 
-// GentlemanShape recognizes the persona overlay for this runtime, without
+// GentlemanShape recognizes the persona overlay, without
 // claiming a user-modified agent under the same name.
-func GentlemanShape(agent model.AgentID, entry map[string]any) (bool, error) {
+func GentlemanShape(entry map[string]any) (bool, error) {
 	want := map[string]any{"mode": "primary", "description": "Senior Architect mentor - helpful first, challenging when it matters", "prompt": "{file:./AGENTS.md}"}
-	if agent == model.AgentKilocode {
-		want["tools"] = map[string]any{"write": true, "edit": true}
-	}
 	comparable := make(map[string]any, len(entry))
 	for k, v := range entry {
 		if k != "model" && k != "variant" {

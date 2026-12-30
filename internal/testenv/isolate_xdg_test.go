@@ -14,6 +14,17 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
 )
 
+// isolateSentinelSubprocessEnv makes this test binary re-exec as the child
+// that resolves a config path under an inherited override.
+const isolateSentinelSubprocessEnv = "GENTLE_AI_TESTENV_ISOLATE_SUBPROCESS"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(isolateSentinelSubprocessEnv) == "xdg" {
+		runOpenCodeSentinelSubprocess()
+	}
+	os.Exit(m.Run())
+}
+
 // The child mocks the OS home before isolation, as affected package tests do.
 // Write through the real adapter path so a leaked XDG override damages only
 // the synthetic external sentinel, never an ambient OpenCode configuration.

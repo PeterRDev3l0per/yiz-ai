@@ -81,8 +81,7 @@ func assertSameManagedTree(t *testing.T, step string, before, after map[string]s
 // install layout.
 func TestInstallThenSyncConverges(t *testing.T) {
 	for _, agent := range []string{
-		"claude-code", "opencode", "gemini-cli", "codex", "cursor", "kiro-ide",
-		"kilocode", "hermes", "qwen-code", "vscode-copilot",
+		"claude-code", "opencode", "gemini-cli", "codex",
 	} {
 		t.Run(agent, func(t *testing.T) {
 			home := convergenceTestHome(t)
@@ -136,8 +135,6 @@ func TestCodeGraphInstallThenSyncConverges(t *testing.T) {
 		wantGuidance bool
 	}{
 		{model.AgentClaudeCode, true}, {model.AgentGeminiCLI, true}, {model.AgentCodex, true},
-		{model.AgentCursor, true}, {model.AgentKiroIDE, true}, {model.AgentHermes, true},
-		{model.AgentKilocode, false}, {model.AgentQwenCode, false}, {model.AgentVSCodeCopilot, false},
 	} {
 		agent := tt.agent
 		t.Run(string(agent), func(t *testing.T) {
@@ -159,7 +156,7 @@ func TestCodeGraphInstallThenSyncConverges(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			execution, _, _ := executeTUIInstall(home, selection, resolved, ResolveInstallProfile(system.DetectionResult{}), "", "", nil)
+			execution, _, _ := executeTUIInstall(home, selection, resolved, ResolveInstallProfile(system.DetectionResult{}), "", nil)
 			if execution.Err != nil {
 				t.Fatalf("TUI install error = %v", execution.Err)
 			}

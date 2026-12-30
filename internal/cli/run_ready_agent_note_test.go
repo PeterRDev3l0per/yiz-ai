@@ -45,14 +45,14 @@ func TestWithPostInstallNotesNamesOnlyTheInstalledRunnableAgents(t *testing.T) {
 }
 
 // TestWithPostInstallNotesFallsBackWhenNoRunnableAgentSelected proves an
-// install that selected neither of the two named runnable agents (e.g. an
-// IDE-integrated agent only) gets the generic ready message instead of naming
+// install that selected neither of the two named runnable agents (e.g. Gemini
+// only) gets the generic ready message instead of naming
 // an agent that was never installed.
 func TestWithPostInstallNotesFallsBackWhenNoRunnableAgentSelected(t *testing.T) {
 	t.Parallel()
 
 	report := verify.Report{Ready: true, FinalNote: verify.ReadyMessage}
-	resolved := planner.ResolvedPlan{Agents: []model.AgentID{model.AgentAntigravity}}
+	resolved := planner.ResolvedPlan{Agents: []model.AgentID{model.AgentGeminiCLI}}
 
 	updated := withPostInstallNotes(report, resolved, false)
 	if strings.Contains(updated.FinalNote, "claude") || strings.Contains(updated.FinalNote, "opencode") {

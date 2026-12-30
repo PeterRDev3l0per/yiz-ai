@@ -137,7 +137,7 @@ func requireFullRemovalKeepsEditedModule(t *testing.T, edited string) {
 	if !snapshots.existed[ledger] || !snapshots.existed[modified] {
 		t.Fatal("uninstall snapshot was taken after the pilot changed")
 	}
-	monolith, err := agentguidance.RenderOrchestrator(model.AgentClaudeCode, "")
+	monolith, err := agentguidance.RenderOrchestrator(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}

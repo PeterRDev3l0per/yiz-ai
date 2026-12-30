@@ -65,7 +65,7 @@ func retireGlobalModules(homeDir string, agent model.AgentID) (Result, error) {
 	if err != nil || !present {
 		return Result{}, err
 	}
-	monolith, err := RenderOrchestrator(agent, "")
+	monolith, err := RenderOrchestrator(agent)
 	if err != nil {
 		return Result{}, err
 	}

@@ -43,7 +43,7 @@ func buildTestModules(t *testing.T, agent model.AgentID) orchestratorModuleBundl
 
 func TestClaudeBuildsNoModuleAndKeepsTheFullRender(t *testing.T) {
 	bundle := buildTestModules(t, model.AgentClaudeCode)
-	public, err := RenderOrchestrator(model.AgentClaudeCode, "")
+	public, err := RenderOrchestrator(model.AgentClaudeCode)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestOrchestratorModulesRebuildProductionRender(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		public, err := RenderOrchestrator(agent, "")
+		public, err := RenderOrchestrator(agent)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -212,7 +212,7 @@ func TestBuildOrchestratorModulesRejectsUnsupportedBindings(t *testing.T) {
 		dir   string
 		want  error
 	}{
-		{"pi runtime", model.AgentPi, testModuleDir, errOrchestratorModulesUnsupported},
+
 		{"empty binding", model.AgentClaudeCode, "", errInvalidOrchestratorModuleDir},
 		{"blank binding", model.AgentClaudeCode, "   ", errInvalidOrchestratorModuleDir},
 		{"project-relative binding", model.AgentClaudeCode, ".claude/gentle-ai/orchestrator", errInvalidOrchestratorModuleDir},

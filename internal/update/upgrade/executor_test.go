@@ -554,8 +554,6 @@ func TestConfigPathsForBackup_CoversManagedAgentPaths(t *testing.T) {
 		".config/opencode/themes/gentleman-cute.json": `{"theme":{}}`,
 		".config/opencode/opencode.json":              `{"model":"claude"}`,
 		".gemini/GEMINI.md":                           "# Gemini",
-		".cursor/rules/gentle-ai.mdc":                 "# Cursor rules",
-		".kimi/agent-routing.md":                      "# Kimi orchestrator and routing",
 	}
 	unmanagedFile := filepath.Join(homeDir, ".claude", "conversation-transcript.md")
 
@@ -1054,46 +1052,6 @@ func TestEnumerateFilesInDir_NilExcludesWalksEverything(t *testing.T) {
 	}
 }
 
-// TestConfigPathsForBackup_ExcludesPiSessionRuntimeFile verifies that upgrade
-// backups preserve managed Pi config without capturing session data.
-func TestConfigPathsForBackup_ExcludesPiSessionRuntimeFile(t *testing.T) {
-	t.Setenv("PI_CODING_AGENT_DIR", "")
-	homeDir := t.TempDir()
-
-	managedPiSettings := filepath.Join(homeDir, ".pi", "agent", "settings.json")
-	managedPiMCP := filepath.Join(homeDir, ".pi", "agent", "mcp.json")
-	runtimeSession := filepath.Join(homeDir, ".pi", "agent", "sessions", "session.jsonl")
-	for _, path := range []string{managedPiSettings, managedPiMCP, runtimeSession} {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatalf("MkdirAll %s: %v", path, err)
-		}
-		if err := os.WriteFile(path, []byte("data"), 0o644); err != nil {
-			t.Fatalf("WriteFile %s: %v", path, err)
-		}
-	}
-
-	if err := state.Write(homeDir, state.InstallState{
-		InstalledAgents: []string{string(model.AgentPi)},
-	}); err != nil {
-		t.Fatalf("state.Write: %v", err)
-	}
-
-	paths := configPathsForBackup(homeDir)
-	pathSet := make(map[string]struct{}, len(paths))
-	for _, p := range paths {
-		pathSet[p] = struct{}{}
-	}
-
-	for _, managed := range []string{managedPiSettings, managedPiMCP} {
-		if _, ok := pathSet[managed]; !ok {
-			t.Errorf("configPathsForBackup missing Pi managed file %q", managed)
-		}
-	}
-	if _, ok := pathSet[runtimeSession]; ok {
-		t.Errorf("configPathsForBackup included Pi session runtime file %q", runtimeSession)
-	}
-}
-
 func TestConfigPathsForBackup_ExcludesRuntimeDirs(t *testing.T) {
 	homeDir := t.TempDir()
 
@@ -1516,29 +1474,6 @@ func TestManagedAgentBackupPathsOpenCodePluginsFollowXDGConfigHome(t *testing.T)
 	}
 }
 
-// The pre-upgrade snapshot covers exactly the plugin paths the managed plugin
-// install can write or retire, for every plugin-receiving agent.
-func TestManagedAgentBackupPathsKilocodePluginLifecycle(t *testing.T) {
-	homeDir := t.TempDir()
-	reg, err := agents.NewDefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	adapter, ok := reg.Get(model.AgentKilocode)
-	if !ok {
-		t.Fatal("kilocode adapter not found in registry")
-	}
-	paths := managedAgentBackupPaths(homeDir, adapter, log.Writer())
-	for _, want := range opencoderuntimeplugins.PluginPaths(homeDir, adapter) {
-		if !slices.Contains(paths, want) {
-			t.Errorf("backup paths miss Kilocode plugin %q", want)
-		}
-	}
-	if len(opencoderuntimeplugins.PluginPaths(homeDir, adapter)) == 0 {
-		t.Fatal("no Kilocode plugin paths")
-	}
-}
-
 // TestManagedAgentBackupPathsOpenCodeDefaultAgentOwnershipFollowsConfigDir
 // pins that the snapshot targets the default-agent ownership record beside the
 // effective OpenCode settings path, which honors an absolute
@@ -1578,7 +1513,7 @@ func TestManagedAgentBackupPathsIncludeRetiredSDDAgents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, agent := range []model.AgentID{model.AgentClaudeCode, model.AgentKiroIDE, model.AgentCursor, model.AgentKimi} {
+	for _, agent := range []model.AgentID{model.AgentClaudeCode} {
 		adapter, ok := reg.Get(agent)
 		if !ok {
 			t.Fatalf("default registry does not contain %s", agent)
@@ -1608,7 +1543,6 @@ func TestManagedAgentBackupPathsIncludeRetiredOpenCodeSDDSettings(t *testing.T) 
 			filepath.Join(homeDir, ".config", "opencode", "opencode.json"),
 			prompt,
 		},
-		model.AgentKilocode: {filepath.Join(homeDir, ".config", "kilo", "opencode.json")},
 	} {
 		adapter, ok := reg.Get(agent)
 		if !ok {
@@ -1652,8 +1586,7 @@ func TestManagedAgentBackupPathsIncludeRetiredSDDSkillsAndCommands(t *testing.T)
 			filepath.Join(homeDir, ".claude", "commands", "gentle-sdd-apply.md"),
 			filepath.Join(homeDir, ".claude", "commands", "sdd-apply.md"),
 		},
-		model.AgentCodex:    {filepath.Join(homeDir, ".codex", "skills", "sdd-verify", "references", "report-format.md")},
-		model.AgentQwenCode: {filepath.Join(homeDir, ".qwen", "commands", "sdd-init.md")},
+		model.AgentCodex: {filepath.Join(homeDir, ".codex", "skills", "sdd-verify", "references", "report-format.md")},
 	} {
 		adapter, ok := reg.Get(agent)
 		if !ok {
@@ -1725,10 +1658,7 @@ func TestManagedAgentBackupPathsIncludeRetiredCodexAndKimiSDDFiles(t *testing.T)
 			filepath.Join(homeDir, ".codex", "agents.md"),
 		},
 		// The current kimi-code root does not hide the legacy files.
-		model.AgentKimi: {
-			filepath.Join(homeDir, ".kimi", "sdd-orchestrator.md"),
-			filepath.Join(homeDir, ".kimi", "KIMI.md"),
-		},
+
 	} {
 		for _, path := range want {
 			writeRetiredFixture(t, path)
@@ -1765,7 +1695,6 @@ func TestManagedAgentBackupPathsOmitAbsentRetiredRuntimeFiles(t *testing.T) {
 			filepath.Join(homeDir, ".codex", "sdd-strong.config.toml"),
 			filepath.Join(homeDir, ".codex", "agents.md"),
 		},
-		model.AgentKimi: {filepath.Join(homeDir, ".kimi", "sdd-orchestrator.md")},
 	}
 	for agent, paths := range absent {
 		adapter, ok := reg.Get(agent)
@@ -1816,7 +1745,6 @@ func TestManagedAgentBackupPathsOmitPromptsBehindSymlinkedRuntimeDirs(t *testing
 	}
 	for agent, path := range map[model.AgentID]string{
 		model.AgentCodex: filepath.Join(homeDir, ".codex", "agents.md"),
-		model.AgentKimi:  filepath.Join(homeDir, ".kimi", "KIMI.md"),
 	} {
 		adapter, ok := reg.Get(agent)
 		if !ok {

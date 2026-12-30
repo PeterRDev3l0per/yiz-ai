@@ -110,14 +110,6 @@ func TestNewEngine_Unknown_ReturnsNil(t *testing.T) {
 	}
 }
 
-func TestNewEngine_Cursor_ReturnsNil(t *testing.T) {
-	// cursor, vscode-copilot, etc. are not supported generation engines.
-	engine := NewEngine(model.AgentCursor)
-	if engine != nil {
-		t.Errorf("expected nil engine for cursor (not a generation engine), got %v", engine)
-	}
-}
-
 // ─── Engine command construction tests ───────────────────────────────────────
 // These test the Agent() method (which identifies the CLI binary used)
 // without actually executing anything.

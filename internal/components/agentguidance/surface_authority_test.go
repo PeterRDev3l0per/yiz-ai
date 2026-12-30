@@ -7,7 +7,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/assets"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/catalog"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/agentguidance"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
 )
 
 // harness-continuity S5: the worker never authorizes itself. A necessary route
@@ -148,14 +147,10 @@ func TestInstalledAllowedEditSurfacesLetTheParentAdjudicateSameObjectiveRoutes(t
 	}
 
 	for _, agent := range catalog.AllAgents() {
-		if agent.ID == model.AgentPi || agent.ID == model.AgentConductor {
-			// Pi's prompt is owned by Gentle Shell; Conductor is catalog-only.
-			continue
-		}
 		t.Run(string(agent.ID), func(t *testing.T) {
 			t.Parallel()
 
-			rendered, err := agentguidance.RenderOrchestrator(agent.ID, "")
+			rendered, err := agentguidance.RenderOrchestrator(agent.ID)
 			if err != nil {
 				t.Fatalf("RenderOrchestratorWithSource(%q) error = %v", agent.ID, err)
 			}
@@ -214,13 +209,10 @@ func TestInstalledAllowedEditSurfacesKeepDerivationFirst(t *testing.T) {
 		"nothing beyond the delegated task — a surface wider than the task is the same defect as no surface at all",
 	}
 	for _, agent := range catalog.AllAgents() {
-		if agent.ID == model.AgentPi || agent.ID == model.AgentConductor {
-			continue
-		}
 		t.Run(string(agent.ID), func(t *testing.T) {
 			t.Parallel()
 
-			rendered, err := agentguidance.RenderOrchestrator(agent.ID, "")
+			rendered, err := agentguidance.RenderOrchestrator(agent.ID)
 			if err != nil {
 				t.Fatalf("RenderOrchestratorWithSource(%q) error = %v", agent.ID, err)
 			}

@@ -11,10 +11,7 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/codex"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/gemini"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/kilocode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/openclaw"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/opencode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/qwen"
 	runtimeopencode "github.com/gentleman-programming/gentle-ai/v5/internal/opencode"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/testenv"
 )
@@ -84,9 +81,6 @@ func TestMain(m *testing.M) {
 		claude.LookPathOverride = agentPresent
 		opencode.LookPathOverride = agentPresent
 		gemini.LookPathOverride = agentPresent
-		qwen.LookPathOverride = agentPresent
-		kilocode.LookPathOverride = agentPresent
-		openclaw.LookPathOverride = agentPresent
 		// The same routing app.RunArgs performs for the sync subcommand
 		// (internal/app/app.go: cli.RunSync(args[1:]) -- it cannot be imported
 		// here without an import cycle): strip the verb, reject anything else,
@@ -135,9 +129,6 @@ func TestMain(m *testing.M) {
 	claude.LookPathOverride = agentPresent
 	opencode.LookPathOverride = agentPresent
 	gemini.LookPathOverride = agentPresent
-	qwen.LookPathOverride = agentPresent
-	kilocode.LookPathOverride = agentPresent
-	openclaw.LookPathOverride = agentPresent
 
 	code := m.Run()
 	_ = os.RemoveAll(testHome)

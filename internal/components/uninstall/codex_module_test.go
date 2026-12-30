@@ -77,7 +77,7 @@ func TestCodexUninstallRetiresModulesOnlyOnFullRemoval(t *testing.T) {
 			t.Fatalf("module path %s was not removed and reported", path)
 		}
 	}
-	monolith, err := agentguidance.RenderOrchestrator(model.AgentCodex, "")
+	monolith, err := agentguidance.RenderOrchestrator(model.AgentCodex)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -5,10 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/kiro"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/trae"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/vscode"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/windsurf"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/gga"
 )
 
@@ -29,10 +25,6 @@ func TestProductConfigDirsMatchAdapterResolvers(t *testing.T) {
 				t.Setenv("APPDATA", appData)
 				want := []string{
 					gga.ConfigDir(home, "windows"),
-					kiro.UserDir(home, "windows"),
-					windsurf.UserDir(home, "windows"),
-					vscode.UserDir(home, "windows"),
-					trae.UserDir(home, "windows"),
 				}
 				if got := productConfigDirs(home); !slices.Equal(got, want) {
 					t.Fatalf("productConfigDirs() = %v, want %v", got, want)

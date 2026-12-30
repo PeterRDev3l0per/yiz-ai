@@ -103,14 +103,4 @@ Restart OpenCode after enabling managed activation. Start a new login shell so t
 | Claude Code | `%USERPROFILE%\.claude\` |
 | OpenCode | `%USERPROFILE%\.config\opencode\` |
 | Gemini CLI | `%USERPROFILE%\.gemini\` |
-| Cursor | `%USERPROFILE%\.cursor\` |
-| VS Code Copilot | `%APPDATA%\Code\User\` (settings, MCP, prompts) + `%USERPROFILE%\.copilot\` (skills) |
 | Codex | `%USERPROFILE%\.codex\` |
-| Windsurf | `%USERPROFILE%\.codeium\windsurf\` (skills, MCP, rules) + `%APPDATA%\Windsurf\User\` (settings) |
-| Kimi | `%USERPROFILE%\.kimi-code\` (kimi-code v0.11+: `config.toml`, `AGENTS.md` system prompt, skills, MCP) with legacy fallback to `%USERPROFILE%\.kimi\` (`config.toml`, `KIMI.md`, YAML agents) |
-| Antigravity | `%USERPROFILE%\.gemini\config\` (shared CLI/desktop root: skills, `mcp_config.json`) + `%USERPROFILE%\.gemini\antigravity-cli\settings.json` (private settings; `antigravity-desktop\settings.json` instead when that desktop directory exists) + `%USERPROFILE%\.gemini\GEMINI.md` (rules) |
-| Kiro IDE | `%USERPROFILE%\.kiro\steering\` (prompts) + `%USERPROFILE%\.kiro\skills\` (skills) + `%USERPROFILE%\.kiro\agents\` (Judgment Day agents) + `%APPDATA%\kiro\User\settings.json` (settings) + `%USERPROFILE%\.kiro\settings\mcp.json` (MCP) |
-| OpenClaw | `%USERPROFILE%\.openclaw\openclaw.json` (global MCP/settings) + active workspace from `agents.defaults.workspace` for `AGENTS.md` / `SOUL.md` / workspace-scoped skills |
-| Trae | `%USERPROFILE%\.trae\` (skills) + `%APPDATA%\Trae\User\user_rules.md` (rules) + `%APPDATA%\Trae\User\mcp.json` (MCP) |
-| Pi | `%USERPROFILE%\.pi\` (Pi config, project agents/chains, Gentle AI support assets) |
-| Hermes | `%HERMES_HOME%` when set, otherwise `%LOCALAPPDATA%\hermes\` (config.yaml, SOUL.md, skills/) |

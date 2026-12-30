@@ -35,8 +35,6 @@ func TestFreshSyncWritesNoRetiredWorkflowReferences(t *testing.T) {
 	var cases []syncCase
 	for _, agent := range catalog.AllAgents() {
 		switch agent.ID {
-		case model.AgentConductor:
-			continue // Catalog-only: sync has no target for it.
 		case model.AgentOpenCode:
 			cases = append(cases, syncCase{agent.ID, "1.18.30"}, syncCase{agent.ID, "2.0.23"})
 		default:

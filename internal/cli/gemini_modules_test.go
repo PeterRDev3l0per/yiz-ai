@@ -18,6 +18,52 @@ import (
 
 var geminiImportLine = regexp.MustCompile(`^@\./[A-Za-z0-9_.\-/]+\.md$`)
 
+const legacyGeminiUserContent = "# My own Gemini rules\n\nAlways cite sources.\n"
+
+// personaCopies counts persona bodies: the fingerprint appears once in every
+// generic persona asset and nowhere else in the managed guidance.
+func personaCopies(content string) int {
+	return strings.Count(content, `Never add "Co-Authored-By"`)
+}
+
+// stubGeminiHome fakes a home whose GEMINI.md still carries the sections an
+// older release appended.
+func stubGeminiHome(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	restoreHome, restoreCommand, restoreLookPath := osUserHomeDir, runCommand, cmdLookPath
+	t.Cleanup(func() { osUserHomeDir, runCommand, cmdLookPath = restoreHome, restoreCommand, restoreLookPath })
+	osUserHomeDir = func() (string, error) { return home, nil }
+	runCommand = func(string, ...string) error { return nil }
+	cmdLookPath = func(name string) (string, error) { return "/usr/local/bin/" + name, nil }
+	if err := os.MkdirAll(filepath.Join(home, ".gemini"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	legacy := filemerge.InjectMarkdownSection(legacyGeminiUserContent, "persona", "legacy gemini persona\n")
+	legacy = filemerge.InjectMarkdownSection(legacy, "engram-protocol", "legacy engram protocol\n")
+	if err := os.WriteFile(geminimodules.RootPath(home), []byte(legacy), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return home
+}
+
+func readString(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile(%q) error = %v", path, err)
+	}
+	return string(data)
+}
+
+type geminiTestStep struct {
+	id  string
+	run func() error
+}
+
+func (s geminiTestStep) ID() string { return s.id }
+func (s geminiTestStep) Run() error { return s.run() }
+
 // geminiImportTargets checks the import block of GEMINI.md against the Gemini
 // CLI import grammar: one `@./relative.md` token per line, outside code
 // fences, resolving under the directory of GEMINI.md to an existing file. It
@@ -72,7 +118,7 @@ func installGemini(t *testing.T, args ...string) {
 }
 
 func TestGeminiRootImportLinesMatchGeminiCLIImportGrammar(t *testing.T) {
-	home := stubAntigravityHome(t, true)
+	home := stubGeminiHome(t)
 	stray := "Use `foo to start.\n\n```sh\nunclosed fence\n\n" + readString(t, geminimodules.RootPath(home))
 	if err := os.WriteFile(geminimodules.RootPath(home), []byte(stray), 0o644); err != nil {
 		t.Fatal(err)
@@ -88,25 +134,8 @@ func TestGeminiRootImportLinesMatchGeminiCLIImportGrammar(t *testing.T) {
 	}
 }
 
-func TestRunInstallGeminiAndAntigravityKeepsTheGeminiRootSmall(t *testing.T) {
-	home := stubAntigravityHome(t, true)
-	installGemini(t, "--agent", "gemini-cli", "--agent", "antigravity", "--component", "persona", "--component", "engram", "--component", "context7")
-
-	root := readString(t, geminimodules.RootPath(home))
-	if len(root) >= 2048 {
-		t.Fatalf("GEMINI.md is %d bytes, want < 2 KB of user content and import lines:\n%s", len(root), root)
-	}
-	if _, user, _ := strings.Cut(root, "<!-- /gentle-ai:"+geminimodules.ImportSectionID+" -->\n"); user != legacyGeminiUserContent {
-		t.Fatalf("GEMINI.md after the import block = %q, want only the user content", user)
-	}
-	if n := personaCopies(root + importedGuidance(t, home)); n != 1 {
-		t.Fatalf("Gemini CLI guidance carries %d persona copies, want 1", n)
-	}
-	assertPublishedAntigravityRules(t, home, "persona", "engram-protocol")
-}
-
 func TestRunInstallGeminiMigratesMonolithicGEMINIMD(t *testing.T) {
-	home := stubAntigravityHome(t, true)
+	home := stubGeminiHome(t)
 	monolithic := assets.MustRead("generic/persona-gentleman.md") + "\n" +
 		filemerge.InjectMarkdownSection("", "engram-protocol", "engram guidance from an older release\n") + "\n# My notes\n"
 	if err := os.WriteFile(geminimodules.RootPath(home), []byte(monolithic), 0o600); err != nil {
@@ -136,8 +165,8 @@ func TestRunInstallGeminiMigratesMonolithicGEMINIMD(t *testing.T) {
 }
 
 func TestSyncGeminiModulesIsIdempotent(t *testing.T) {
-	home := stubAntigravityHome(t, true)
-	selection := model.Selection{Agents: []model.AgentID{model.AgentGeminiCLI, model.AgentAntigravity}, Components: []model.ComponentID{model.ComponentPersona}, Persona: model.PersonaGentleman}
+	home := stubGeminiHome(t)
+	selection := model.Selection{Agents: []model.AgentID{model.AgentGeminiCLI}, Components: []model.ComponentID{model.ComponentPersona}, Persona: model.PersonaGentleman}
 	if _, err := RunSyncWithSelection(home, selection); err != nil {
 		t.Fatalf("first sync error = %v", err)
 	}
@@ -153,14 +182,14 @@ func TestSyncGeminiModulesIsIdempotent(t *testing.T) {
 }
 
 func TestRunInstallGeminiRollbackLeavesNoNewModules(t *testing.T) {
-	home := stubAntigravityHome(t, true)
+	home := stubGeminiHome(t)
 	before := readString(t, geminimodules.RootPath(home))
 	previous := installStagePlan
 	t.Cleanup(func() { installStagePlan = previous })
 	published := false
 	installStagePlan = func(rt *installRuntime) pipeline.StagePlan {
 		plan := previous(rt)
-		plan.Apply = append(plan.Apply, antigravityTestStep{id: "test:break-staging", run: func() error {
+		plan.Apply = append(plan.Apply, geminiTestStep{id: "test:break-staging", run: func() error {
 			owned, _ := geminimodules.OwnedModulePaths(home)
 			published = len(owned) > 2
 			return os.Remove(geminimodules.StagingPath(home))

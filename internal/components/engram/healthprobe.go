@@ -21,7 +21,6 @@ import (
 	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/claude"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/components/filemerge"
 	"github.com/gentleman-programming/gentle-ai/v5/internal/model"
-	"gopkg.in/yaml.v3"
 )
 
 // ErrNotInstalled reports that the supported bare Engram command could not be
@@ -395,10 +394,6 @@ func ReadPersistedStdioCommands(homeDir string, installedAgentIDs []string) ([]S
 			// Claude Code reads user-scope MCP entries from ~/.claude.json.
 			paths = []string{claude.UserConfigPath(homeDir)}
 		}
-		if adapter.Agent() == model.AgentAntigravity {
-			// Antigravity Engram registration is plugin-owned (#797, #5607).
-			paths = append(paths, filepath.Join(AntigravityPluginDir(homeDir), "mcp_config.json"))
-		}
 
 		for _, path := range paths {
 			if path == "" {
@@ -445,12 +440,6 @@ func readPersistedStdioCommand(path string, agentID model.AgentID) (StdioCommand
 			return StdioCommand{}, false, fmt.Errorf("parse persisted engram MCP configuration %q: %w", path, err)
 		}
 		return command, found, nil
-	case ".yaml", ".yml":
-		command, found, err := readYAMLEngramCommand(raw)
-		if err != nil {
-			return StdioCommand{}, false, fmt.Errorf("parse persisted engram MCP configuration %q: %w", path, err)
-		}
-		return command, found, nil
 	default:
 		root, err := filemerge.UnmarshalJSONObject(raw)
 		if err != nil {
@@ -475,12 +464,8 @@ func engramServerFromJSON(root map[string]any, agentID model.AgentID) (map[strin
 
 	var server any
 	switch agentID {
-	case model.AgentOpenCode, model.AgentKilocode:
+	case model.AgentOpenCode:
 		server = nestedJSONObject(root["mcp"])["engram"]
-	case model.AgentOpenClaw:
-		server = nestedJSONObject(nestedJSONObject(root["mcp"])["servers"])["engram"]
-	case model.AgentVSCodeCopilot:
-		server = nestedJSONObject(root["servers"])["engram"]
 	default:
 		server = nestedJSONObject(root["mcpServers"])["engram"]
 	}
@@ -513,22 +498,6 @@ func readTOMLEngramCommand(raw string) (StdioCommand, bool, error) {
 		return StdioCommand{}, true, errors.New("command must be a non-empty string")
 	}
 	return StdioCommand{Command: server.Command, Args: server.Args}, true, nil
-}
-
-func readYAMLEngramCommand(raw []byte) (StdioCommand, bool, error) {
-	var root map[string]any
-	if err := yaml.Unmarshal(raw, &root); err != nil {
-		return StdioCommand{}, false, err
-	}
-	server := nestedJSONObject(nestedJSONObject(root["mcp_servers"])["engram"])
-	if server == nil {
-		return StdioCommand{}, false, nil
-	}
-	command, err := stdioCommandFromServer(server)
-	if err != nil {
-		return StdioCommand{}, false, err
-	}
-	return command, true, nil
 }
 
 func stdioCommandFromServer(server map[string]any) (StdioCommand, error) {

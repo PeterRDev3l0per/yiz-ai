@@ -365,8 +365,8 @@ func TestDiscoverSelected_HonoursSelectionInBothDirections(t *testing.T) {
 
 	opencodeDir := filepath.Join(home, ".config", "opencode")
 	codexDir := filepath.Join(home, ".codex")
-	cursorDir := filepath.Join(home, ".cursor")
-	for _, dir := range []string{opencodeDir, codexDir, cursorDir} {
+	geminiDir := filepath.Join(home, ".gemini")
+	for _, dir := range []string{opencodeDir, codexDir, geminiDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatalf("MkdirAll(%q): %v", dir, err)
 		}
@@ -377,7 +377,7 @@ func TestDiscoverSelected_HonoursSelectionInBothDirections(t *testing.T) {
 	reg := newStubRegistry(t,
 		stubAdapter{agent: model.AgentOpenCode, configDir: opencodeDir},
 		stubAdapter{agent: model.AgentCodex, configDir: codexDir},
-		stubAdapter{agent: model.AgentCursor, configDir: cursorDir},
+		stubAdapter{agent: model.AgentGeminiCLI, configDir: geminiDir},
 		stubAdapter{agent: model.AgentClaudeCode, configDir: filepath.Join(home, ".claude")},
 	)
 

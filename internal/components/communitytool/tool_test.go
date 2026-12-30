@@ -2,7 +2,6 @@ package communitytool
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -40,24 +39,6 @@ func TestMain(m *testing.M) {
 		return "/bin", nil
 	}
 	codeGraphCLIUsable = func(string) bool { return true }
-	piCodeGraphEffectiveMCPProbe = func(string) (PiCodeGraphMCPProbeResult, error) {
-		return PiCodeGraphMCPProbeResult{
-			AdapterAvailable: true,
-			Initialized:      true,
-			Tools: []PiCodeGraphMCPTool{{
-				Name: "codegraph_explore",
-				InputSchema: map[string]any{
-					"type": "object",
-					"properties": map[string]any{
-						"query":       map[string]any{"type": "string"},
-						"maxFiles":    map[string]any{"type": "integer"},
-						"projectPath": map[string]any{"type": "string"},
-					},
-					"required": []any{"query"},
-				},
-			}},
-		}, nil
-	}
 	os.Exit(m.Run())
 }
 
@@ -201,114 +182,6 @@ func TestInstallUsesPnpmWhenNpmIsUnavailable(t *testing.T) {
 	}
 	if !reflect.DeepEqual(commands, want) {
 		t.Fatalf("commands = %#v, want %#v", commands, want)
-	}
-}
-
-func TestInstallWithHomeReportsPiChildClassifications(t *testing.T) {
-	home := t.TempDir()
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "subagents", "worker.md"), "---\ntools: bash\n---\nwork\n")
-	installed := false
-	var commands []string
-	result, err := InstallWithHome(model.CommunityToolCodeGraph, "", home, RunnerFunc(func(name string, args ...string) error {
-		commands = append(commands, strings.Join(append([]string{name}, args...), " "))
-		installed = true
-		return nil
-	}), DetectorFunc(func(string) (string, error) {
-		if installed {
-			return "/bin/codegraph", nil
-		}
-		return "", errors.New("not found")
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.PiCodeGraph == nil || len(result.PiCodeGraph.Children) != 1 || result.PiCodeGraph.Children[0].Classification != PiChildCompatible {
-		t.Fatalf("PiCodeGraph classifications = %#v", result.PiCodeGraph)
-	}
-	if !reflect.DeepEqual(commands, []string{"npm install -g @colbymchenry/codegraph@latest"}) {
-		t.Fatalf("Pi-only commands = %#v, want package install without synthetic target", commands)
-	}
-}
-
-func TestInstallWithHomeReportsWorkspaceChildAndOwnershipTarget(t *testing.T) {
-	home := t.TempDir()
-	workspace := filepath.Join(home, "workspace")
-	target := filepath.Join(workspace, ".pi", "subagents", "worker.md")
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-	mustWrite(t, target, "---\ntools: bash\n---\nworkspace work\n")
-
-	installed := false
-	result, err := InstallWithHome(model.CommunityToolCodeGraph, workspace, home, RunnerFunc(func(string, ...string) error {
-		installed = true
-		return nil
-	}), DetectorFunc(func(string) (string, error) {
-		if installed {
-			return "/bin/codegraph", nil
-		}
-		return "", errors.New("not found")
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.PiCodeGraph == nil || len(result.PiCodeGraph.Children) != 1 || result.PiCodeGraph.Children[0].Target != target {
-		t.Fatalf("workspace Pi result = %#v, want target %q", result.PiCodeGraph, target)
-	}
-	manifestData, err := os.ReadFile(filepath.Join(home, ".gentle-ai", "pi-codegraph.json"))
-	var manifest piCodeGraphManifest
-	if err != nil || json.Unmarshal(manifestData, &manifest) != nil {
-		t.Fatalf("ownership manifest = %q, err=%v", manifestData, err)
-	}
-	if _, ok := manifest.Children[target]; !ok {
-		t.Fatalf("ownership manifest children = %v, want workspace target %q", manifest.Children, target)
-	}
-}
-
-func TestInstallWithHomeReportsEffectiveMCPAdapterSchema(t *testing.T) {
-	home := t.TempDir()
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "subagents", "worker.md"), "---\ntools: bash\n---\nwork\n")
-	installed := false
-	result, err := InstallWithHome(model.CommunityToolCodeGraph, "", home, RunnerFunc(func(string, ...string) error {
-		installed = true
-		return nil
-	}), DetectorFunc(func(string) (string, error) {
-		if installed {
-			return "/bin/codegraph", nil
-		}
-		return "", errors.New("not found")
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.PiCodeGraph == nil || !result.PiCodeGraph.MCP.Adapter || !result.PiCodeGraph.MCP.ReadOnlyExplore {
-		t.Fatalf("effective MCP verification = %#v, want adapter and read-only explore schema", result.PiCodeGraph)
-	}
-}
-
-// TestInstallWithHomeFailsClosedForEmptyPiSettingsWithoutMCPProcess verifies that
-// installation fails when Pi settings exist but the MCP process probe fails.
-func TestInstallWithHomeFailsClosedForEmptyPiSettingsWithoutMCPProcess(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("PATH", t.TempDir())
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "subagents", "worker.md"), "---\ntools: bash\n---\nwork\n")
-	previous := piCodeGraphEffectiveMCPProbe
-	piCodeGraphEffectiveMCPProbe = probePiCodeGraphMCP
-	t.Cleanup(func() { piCodeGraphEffectiveMCPProbe = previous })
-
-	installed := false
-	_, err := InstallWithHome(model.CommunityToolCodeGraph, "", home, RunnerFunc(func(string, ...string) error {
-		installed = true
-		return nil
-	}), DetectorFunc(func(string) (string, error) {
-		if installed {
-			return "/bin/codegraph", nil
-		}
-		return "", errors.New("not found")
-	}))
-	if err == nil || !strings.Contains(err.Error(), "capability probe") {
-		t.Fatalf("InstallWithHome() error = %v, want failed effective MCP capability probe", err)
 	}
 }
 
@@ -804,145 +677,6 @@ func TestInstallRunsCommandsAndReturnsLazyProjectIndexManualAction(t *testing.T)
 	}
 }
 
-func TestInstallLeavesPiPendingWhenAdapterHealthIsNotMachineVerifiable(t *testing.T) {
-	home := t.TempDir()
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-	previousProbe := piCodeGraphEffectiveMCPProbe
-	piCodeGraphEffectiveMCPProbe = func(path string) (PiCodeGraphMCPProbeResult, error) {
-		result, _ := piProbeForTest(path)
-		return result, ErrPiCodeGraphAdapterHealthUnavailable
-	}
-	t.Cleanup(func() {
-		piCodeGraphEffectiveMCPProbe = previousProbe
-	})
-
-	installed := false
-	result, err := InstallWithHome(model.CommunityToolCodeGraph, "", home, RunnerFunc(func(string, ...string) error {
-		installed = true
-		return nil
-	}), DetectorFunc(func(string) (string, error) {
-		if installed {
-			return "/bin/codegraph", nil
-		}
-		return "", errors.New("not found")
-	}))
-	if err != nil {
-		t.Fatalf("InstallWithHome() error = %v", err)
-	}
-	if result.PiCodeGraph == nil || len(result.PiCodeGraph.ManualActions) != 1 {
-		t.Fatalf("Pi result = %#v, want pending guidance", result.PiCodeGraph)
-	}
-	if !strings.Contains(result.PiCodeGraph.ManualActions[0], "pending") {
-		t.Fatalf("Pi manual action = %q, want pending state", result.PiCodeGraph.ManualActions[0])
-	}
-	pi := findAgentStatus(t, *result.StatusAfter, model.AgentPi)
-	if pi.Configured || pi.Status != "pending" {
-		t.Fatalf("Pi status = %#v, want unconfigured pending state", pi)
-	}
-	if detected, configured, missing := result.StatusAfter.DetectedConfiguredMissingCounts(); detected != 1 || configured != 0 || missing != 0 {
-		t.Fatalf("counts = (%d, %d, %d), want (1, 0, 0) for pending Pi", detected, configured, missing)
-	}
-	if !result.StatusAfter.CodeGraphReconcileSatisfied() {
-		t.Fatal("validated pending Pi must satisfy reconciliation")
-	}
-
-	calls := 0
-	rerun, err := InstallWithHome(model.CommunityToolCodeGraph, "", home, RunnerFunc(func(string, ...string) error {
-		calls++
-		return nil
-	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
-	if err != nil {
-		t.Fatalf("second InstallWithHome() error = %v", err)
-	}
-	if calls != 0 || len(rerun.CommandsRun) != 0 {
-		t.Fatalf("rerun calls = %d, commands = %v, want no install commands", calls, rerun.CommandsRun)
-	}
-	wantPending := "CodeGraph configuration is reconciled for all detected supported agents. Pi activation health remains pending."
-	if !slices.Contains(rerun.ManualActions, wantPending) {
-		t.Fatalf("rerun actions = %v, want %q", rerun.ManualActions, wantPending)
-	}
-	for _, action := range rerun.ManualActions {
-		if strings.Contains(action, "configured for all") || strings.Contains(action, "already available and MCP-configured") {
-			t.Fatalf("pending rerun falsely reports configured health: %q", action)
-		}
-	}
-	if rerun.PiCodeGraph == nil || !slices.Contains(rerun.ManualActions, piCodeGraphPendingAction) {
-		t.Fatalf("rerun = %#v, want pending health guidance preserved", rerun)
-	}
-	if rerun.StatusAfter == nil || findAgentStatus(t, *rerun.StatusAfter, model.AgentPi).Status != "pending" {
-		t.Fatalf("rerun status = %#v, want Pi still pending", rerun.StatusAfter)
-	}
-	mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
-	mustWrite(t, filepath.Join(home, ".claude", "CLAUDE.md"), "user guidance\n")
-	updated, err := InstallWithHome(model.CommunityToolCodeGraph, "", home, RunnerFunc(func(string, ...string) error {
-		calls++
-		return nil
-	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
-	if err != nil || calls != 0 || len(updated.CommandsRun) != 0 {
-		t.Fatalf("guidance refresh = %#v, err=%v, calls=%d, want no installer", updated, err, calls)
-	}
-	if !slices.Contains(updated.ManualActions, wantPending) || !slices.Contains(updated.ManualActions, piCodeGraphPendingAction) {
-		t.Fatalf("guidance refresh actions = %v, want reconciled pending guidance", updated.ManualActions)
-	}
-	if pi := findAgentStatus(t, *updated.StatusAfter, model.AgentPi); pi.Configured || pi.Status != AgentStatusPending {
-		t.Fatalf("refreshed Pi = %#v, want unconfigured pending", pi)
-	}
-	guidance, err := os.ReadFile(filepath.Join(home, ".claude", "CLAUDE.md"))
-	if err != nil || !strings.Contains(string(guidance), "gentle-ai:codegraph-guidance") {
-		t.Fatalf("Claude guidance = %q, err=%v, want newly reconciled guidance", guidance, err)
-	}
-}
-
-func TestDetectStatusDistinguishesPiPendingFromFailures(t *testing.T) {
-	for _, tc := range []struct {
-		name        string
-		probeErr    error
-		missingTool bool
-		brokenChild bool
-		want        AgentStatusKind
-	}{
-		{name: "verified capability pending", probeErr: ErrPiCodeGraphAdapterHealthUnavailable, want: "pending"},
-		{name: "genuine probe failure", probeErr: errors.New("probe failed"), want: AgentStatusMissing},
-		{name: "pending without capability", probeErr: ErrPiCodeGraphAdapterHealthUnavailable, missingTool: true, want: AgentStatusMissing},
-		{name: "pending with broken child", probeErr: ErrPiCodeGraphAdapterHealthUnavailable, brokenChild: true, want: AgentStatusMissing},
-		{name: "verified healthy", want: AgentStatusConfigured},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			home := t.TempDir()
-			mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-			child := filepath.Join(home, ".pi", "agent", "subagents", "worker.md")
-			mustWrite(t, child, "---\ntools: bash\n---\nwork\n")
-			if _, err := ReconcilePiCodeGraph(PiCodeGraphOptions{HomeDir: home, Selected: true}); err != nil {
-				t.Fatal(err)
-			}
-			if tc.brokenChild {
-				mustWrite(t, child, "---\ntools: bash\n---\nmissing managed guidance\n")
-			}
-			previous := piCodeGraphEffectiveMCPProbe
-			piCodeGraphEffectiveMCPProbe = func(path string) (PiCodeGraphMCPProbeResult, error) {
-				result, _ := piProbeForTest(path)
-				if tc.missingTool {
-					result.Tools = nil
-				}
-				return result, tc.probeErr
-			}
-			t.Cleanup(func() { piCodeGraphEffectiveMCPProbe = previous })
-			status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
-			pi := findAgentStatus(t, status, model.AgentPi)
-			if !pi.Detected || pi.Status != tc.want || pi.Configured != (tc.want == AgentStatusConfigured) {
-				t.Fatalf("Pi status = %#v, want %s", pi, tc.want)
-			}
-			if status.CodeGraphReconcileSatisfied() != (tc.want != AgentStatusMissing) {
-				t.Fatalf("reconciled = %v for %s", status.CodeGraphReconcileSatisfied(), tc.want)
-			}
-			configured, _ := PiCodeGraphConfigured(home, "")
-			if configured != (tc.want == AgentStatusConfigured) {
-				t.Fatalf("PiCodeGraphConfigured() = %v, want %v", configured, tc.want == AgentStatusConfigured)
-			}
-		})
-	}
-}
-
 func TestDetectStatusReportsCLIAndPerAgentWiring(t *testing.T) {
 	home := t.TempDir()
 	mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
@@ -1107,75 +841,6 @@ func TestReconcileOpenCodeCodeGraphUsesXDGConfigHome(t *testing.T) {
 	}
 }
 
-func TestInstallUsesUnifiedAntigravityConfigWithoutMigratedMarker(t *testing.T) {
-	home := t.TempDir()
-	unifiedPath := filepath.Join(home, ".gemini", "config", "mcp_config.json")
-	legacyPath := filepath.Join(home, ".gemini", "antigravity", "mcp_config.json")
-	absoluteCodeGraph := filepath.Join(home, "bin", "codegraph")
-	mustWrite(t, unifiedPath, `{"mcpServers":{"user":{"command":"other"}}}`)
-	mustWrite(t, filepath.Join(home, ".gemini", "antigravity-cli", "settings.json"), `{}`)
-
-	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(name string, args ...string) error {
-		command := strings.Join(append([]string{name}, args...), " ")
-		if command != "codegraph install --target antigravity,gemini --location global --yes" {
-			t.Fatalf("command = %q, want targeted Antigravity install", command)
-		}
-		mustWrite(t, unifiedPath, fmt.Sprintf(`{"mcpServers":{"user":{"command":"other"},"codegraph":{"command":%q,"args":["serve","--mcp"]}}}`, absoluteCodeGraph))
-		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		return nil
-	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
-	if err != nil {
-		t.Fatalf("InstallWithHome() error = %v", err)
-	}
-	if !reflect.DeepEqual(result.CommandsRun, []string{"codegraph install --target antigravity,gemini --location global --yes"}) {
-		t.Fatalf("CommandsRun = %#v, want targeted Antigravity install", result.CommandsRun)
-	}
-	antigravity := findAgentStatus(t, *result.StatusAfter, model.AgentAntigravity)
-	if !antigravity.Detected || !antigravity.Configured {
-		t.Fatalf("Antigravity status = %#v, want detected and configured", antigravity)
-	}
-	content, readErr := os.ReadFile(unifiedPath)
-	if readErr != nil || !strings.Contains(string(content), `"user"`) || !strings.Contains(string(content), `"codegraph"`) {
-		t.Fatalf("unified config = %q, error = %v; want preserved user and CodeGraph entries", content, readErr)
-	}
-	if _, statErr := os.Stat(legacyPath); !os.IsNotExist(statErr) {
-		t.Fatalf("legacy config should not be created, stat error = %v", statErr)
-	}
-}
-
-func TestInstallRepairsRelativeAntigravityCommand(t *testing.T) {
-	home := t.TempDir()
-	unifiedPath := filepath.Join(home, ".gemini", "config", "mcp_config.json")
-	mustWrite(t, unifiedPath, `{"mcpServers":{"user":{"command":"other"},"codegraph":{"command":"./codegraph","args":["serve","--mcp"]}}}`)
-	mustWrite(t, filepath.Join(home, ".gemini", "antigravity-cli", "settings.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-
-	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(name string, args ...string) error {
-		command := strings.Join(append([]string{name}, args...), " ")
-		if command != "codegraph install --target antigravity,gemini --location global --yes" {
-			t.Fatalf("command = %q, want targeted Antigravity repair", command)
-		}
-		mustWrite(t, unifiedPath, `{"mcpServers":{"user":{"command":"other"},"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		return nil
-	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
-	if err != nil {
-		t.Fatalf("InstallWithHome() error = %v", err)
-	}
-	before := findAgentStatus(t, *result.StatusBefore, model.AgentAntigravity)
-	if !before.Detected || before.Configured || before.Status != AgentStatusMissing {
-		t.Fatalf("Antigravity status before repair = %#v, want detected and missing", before)
-	}
-	wantCommands := []string{"codegraph install --target antigravity,gemini --location global --yes"}
-	if !reflect.DeepEqual(result.CommandsRun, wantCommands) {
-		t.Fatalf("CommandsRun = %#v, want repair command %#v", result.CommandsRun, wantCommands)
-	}
-	after := findAgentStatus(t, *result.StatusAfter, model.AgentAntigravity)
-	if !after.Detected || !after.Configured {
-		t.Fatalf("Antigravity status after repair = %#v, want detected and configured", after)
-	}
-}
-
 func TestInstallRecordsTargetedOpenCodeReconciliation(t *testing.T) {
 	home := t.TempDir()
 	settingsPath := filepath.Join(home, ".config", "opencode", "opencode.json")
@@ -1246,54 +911,6 @@ func TestDetectStatusReportsMissingCLIThroughMock(t *testing.T) {
 	}))
 	if status.CLI != AvailabilityMissing {
 		t.Fatalf("CLI = %s, want missing", status.CLI)
-	}
-}
-
-func TestDetectStatusReportsPiRuntimeMissingWhenAppendSystemHasNoMarker(t *testing.T) {
-	home := t.TempDir()
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-
-	status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(string) (string, error) {
-		return "/bin/codegraph", nil
-	}))
-	pi := findAgentStatus(t, status, model.AgentPi)
-	if !pi.Detected || pi.Configured || pi.Status != AgentStatusMissing {
-		t.Fatalf("Pi status = %#v, want detected missing", pi)
-	}
-	if pi.Path != filepath.Join(home, ".gentle-ai", "pi-codegraph.json") {
-		t.Fatalf("Pi path = %q, want ownership manifest path", pi.Path)
-	}
-}
-
-func TestDetectStatusRejectsPiParentMarkerAsCapabilityEvidence(t *testing.T) {
-	home := t.TempDir()
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "APPEND_SYSTEM.md"), strings.Join([]string{
-		"existing Pi guidance",
-		"<!-- gentle-ai:codegraph-guidance -->",
-		"CodeGraph guidance with `gentle-ai codegraph init --cwd <project-root>`",
-		"<!-- /gentle-ai:codegraph-guidance -->",
-	}, "\n"))
-
-	status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(string) (string, error) {
-		return "/bin/codegraph", nil
-	}))
-	pi := findAgentStatus(t, status, model.AgentPi)
-	if !pi.Detected || pi.Configured || pi.Status != AgentStatusMissing {
-		t.Fatalf("Pi status = %#v, want marker-only Pi missing", pi)
-	}
-}
-
-func TestDetectStatusReportsPiChildClassifications(t *testing.T) {
-	home := t.TempDir()
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "settings.json"), `{}`)
-	mustWrite(t, filepath.Join(home, ".pi", "agent", "subagents", "worker.md"), "---\ntools: bash\n---\nwork\n")
-	if _, err := ReconcilePiCodeGraph(PiCodeGraphOptions{HomeDir: home, Selected: true}); err != nil {
-		t.Fatal(err)
-	}
-	status := DetectStatus(model.CommunityToolCodeGraph, home, DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
-	pi := findAgentStatus(t, status, model.AgentPi)
-	if len(pi.Children) != 1 || pi.Children[0].Classification != PiChildCompatible {
-		t.Fatalf("Pi classifications = %#v", pi.Children)
 	}
 }
 
@@ -1711,7 +1328,7 @@ func TestInstallSuccessfulStaleUpgradeDoesNotAskForTheUpgradeAgain(t *testing.T)
 
 	result, err := InstallWithHome(model.CommunityToolCodeGraph, "/work/project", home, RunnerFunc(func(string, ...string) error {
 		mustWrite(t, filepath.Join(home, ".claude.json"), `{"mcpServers":{"codegraph":{"command":"codegraph","args":["serve","--mcp"]}}}`)
-		mustWrite(t, filepath.Join(home, ".cursor", "mcp.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
+		mustWrite(t, filepath.Join(home, ".gemini", "settings.json"), `{"mcpServers":{"codegraph":{"command":"codegraph"}}}`)
 		return nil
 	}), DetectorFunc(func(string) (string, error) { return "/bin/codegraph", nil }))
 	if err != nil {

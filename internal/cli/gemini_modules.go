@@ -17,8 +17,7 @@ func geminiLegacyRootSteps(id, homeDir, workspaceDir string, scope InstallScope,
 
 // geminiModulesSteps runs after every prompt writer when Gemini CLI is
 // selected: it publishes the staged guidance as modules that GEMINI.md
-// imports, so Antigravity, which loads GEMINI.md without expanding imports,
-// no longer receives a duplicated, truncated copy.
+// imports.
 func geminiModulesSteps(id, homeDir, workspaceDir string, scope InstallScope, agentIDs []model.AgentID, changedFiles *[]string) []pipeline.Step {
 	return geminiModulesStep(id, homeDir, workspaceDir, scope, agentIDs, changedFiles, geminimodules.Publish, "publish Gemini CLI guidance modules")
 }

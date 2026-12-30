@@ -5,10 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/antigravity"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/agents/trae"
-	"github.com/gentleman-programming/gentle-ai/v5/internal/system"
 )
 
 func TestRegenerateWritesRegistryAndCacheThenHitsCache(t *testing.T) {
@@ -233,221 +229,17 @@ description: OpenCode copy
 	}
 }
 
-func TestAntigravitySkillDiscoveryMatchesActiveVariant(t *testing.T) {
-	type fixtureSkill struct {
-		scope       string
-		path        string
-		name        string
-		description string
-	}
-	type expectedSkill struct {
-		scope       string
-		path        string
-		name        string
-		description string
-	}
-	tests := []struct {
-		name          string
-		skills        []fixtureSkill
-		want          []expectedSkill
-		activeVariant string
-	}{
-		{
-			name: "CLI only",
-			skills: []fixtureSkill{
-				{scope: "user", path: ".gemini/antigravity-cli/skills/cli-only/SKILL.md", name: "cli-only", description: "CLI only"},
-			},
-			want: []expectedSkill{
-				{scope: "user", path: ".gemini/antigravity-cli/skills/cli-only/SKILL.md", name: "cli-only", description: "CLI only"},
-			},
-			activeVariant: ".gemini/config/skills",
-		},
-		{
-			name: "Desktop only",
-			skills: []fixtureSkill{
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/desktop-only/SKILL.md", name: "desktop-only", description: "Desktop only"},
-			},
-			want: []expectedSkill{
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/desktop-only/SKILL.md", name: "desktop-only", description: "Desktop only"},
-			},
-			activeVariant: ".gemini/config/skills",
-		},
-		{
-			name: "both variants preserve compatibility roots and precedence",
-			skills: []fixtureSkill{
-				{scope: "user", path: ".gemini/antigravity-cli/skills/cli-only/SKILL.md", name: "cli-only", description: "CLI only"},
-				{scope: "user", path: ".gemini/antigravity-cli/skills/duplicate/SKILL.md", name: "duplicate", description: "CLI duplicate"},
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/desktop-only/SKILL.md", name: "desktop-only", description: "Desktop only"},
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/duplicate/SKILL.md", name: "duplicate", description: "Desktop duplicate"},
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/project-wins/SKILL.md", name: "project-wins", description: "Desktop user copy"},
-				{scope: "user", path: ".gemini/antigravity/skills/legacy-only/SKILL.md", name: "legacy-only", description: "Legacy only"},
-				{scope: "user", path: ".gemini/skills/shared-only/SKILL.md", name: "shared-only", description: "Shared only"},
-				{scope: "project", path: "skills/project-wins/SKILL.md", name: "project-wins", description: "Project copy"},
-			},
-			want: []expectedSkill{
-				{scope: "user", path: ".gemini/antigravity-cli/skills/cli-only/SKILL.md", name: "cli-only", description: "CLI only"},
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/desktop-only/SKILL.md", name: "desktop-only", description: "Desktop only"},
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/duplicate/SKILL.md", name: "duplicate", description: "Desktop duplicate"},
-				{scope: "user", path: ".gemini/antigravity/skills/legacy-only/SKILL.md", name: "legacy-only", description: "Legacy only"},
-				{scope: "project", path: "skills/project-wins/SKILL.md", name: "project-wins", description: "Project copy"},
-				{scope: "user", path: ".gemini/skills/shared-only/SKILL.md", name: "shared-only", description: "Shared only"},
-			},
-			activeVariant: ".gemini/config/skills",
-		},
-		{
-			name: "shared config root is discovered and wins over variant copies",
-			skills: []fixtureSkill{
-				{scope: "user", path: ".gemini/config/skills/shared-config/SKILL.md", name: "shared-config", description: "Shared config"},
-				{scope: "user", path: ".gemini/config/skills/duplicate/SKILL.md", name: "duplicate", description: "Shared config duplicate"},
-				{scope: "user", path: ".gemini/antigravity-desktop/skills/duplicate/SKILL.md", name: "duplicate", description: "Desktop duplicate"},
-				{scope: "user", path: ".gemini/antigravity-cli/skills/duplicate/SKILL.md", name: "duplicate", description: "CLI duplicate"},
-			},
-			want: []expectedSkill{
-				{scope: "user", path: ".gemini/config/skills/duplicate/SKILL.md", name: "duplicate", description: "Shared config duplicate"},
-				{scope: "user", path: ".gemini/config/skills/shared-config/SKILL.md", name: "shared-config", description: "Shared config"},
-			},
-			activeVariant: ".gemini/config/skills",
-		},
-		{
-			name: "missing variant directories preserve shared and legacy roots",
-			skills: []fixtureSkill{
-				{scope: "user", path: ".gemini/antigravity/skills/legacy-only/SKILL.md", name: "legacy-only", description: "Legacy only"},
-				{scope: "user", path: ".gemini/skills/shared-only/SKILL.md", name: "shared-only", description: "Shared only"},
-			},
-			want: []expectedSkill{
-				{scope: "user", path: ".gemini/antigravity/skills/legacy-only/SKILL.md", name: "legacy-only", description: "Legacy only"},
-				{scope: "user", path: ".gemini/skills/shared-only/SKILL.md", name: "shared-only", description: "Shared only"},
-			},
-			activeVariant: ".gemini/config/skills",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cwd := t.TempDir()
-			home := t.TempDir()
-			pathFor := func(scope, path string) string {
-				if scope == "project" {
-					return filepath.Join(cwd, filepath.FromSlash(path))
-				}
-				return filepath.Join(home, filepath.FromSlash(path))
-			}
-
-			all := make([]SkillEntry, len(tt.skills))
-			for i, skill := range tt.skills {
-				writeSkill(t, pathFor(skill.scope, skill.path), "---\nname: "+skill.name+"\ndescription: "+skill.description+"\n---\n")
-				all[i] = SkillEntry{
-					Name:        skill.name,
-					Path:        pathFor(skill.scope, skill.path),
-					Description: skill.description,
-				}
-			}
-
-			activeSkillsDir := antigravity.NewAdapter().SkillsDir(home)
-			if want := filepath.Join(home, filepath.FromSlash(tt.activeVariant)); activeSkillsDir != want {
-				t.Fatalf("active Antigravity skills dir = %q, want %q", activeSkillsDir, want)
-			}
-
-			want := make([]SkillEntry, len(tt.want))
-			for i, skill := range tt.want {
-				want[i] = SkillEntry{
-					Name:        skill.name,
-					Path:        pathFor(skill.scope, skill.path),
-					Description: skill.description,
-				}
-			}
-			t.Run("List", func(t *testing.T) {
-				assertSkillEntries(t, List(cwd, home), want)
-				assertSkillEntries(t, List(cwd, home), want)
-			})
-
-			t.Run("Regenerate", func(t *testing.T) {
-				first, err := Regenerate(cwd, home, false)
-				if err != nil {
-					t.Fatalf("Regenerate() error = %v", err)
-				}
-				if !first.Regenerated || first.SkillCount != len(want) || first.Reason != "content-changed" {
-					t.Fatalf("first result = %#v, want %d regenerated skills", first, len(want))
-				}
-				registry := readFile(t, filepath.Join(cwd, RegistryRelPath))
-				assertRegistrySkills(t, registry, want, all)
-
-				second, err := Regenerate(cwd, home, false)
-				if err != nil {
-					t.Fatalf("second Regenerate() error = %v", err)
-				}
-				if second.Regenerated || second.Reason != "unchanged" {
-					t.Fatalf("second result = %#v, want unchanged cache hit", second)
-				}
-				if got := readFile(t, filepath.Join(cwd, RegistryRelPath)); got != registry {
-					t.Fatal("registry changed on deterministic cache-hit run")
-				}
-
-				forced, err := Regenerate(cwd, home, true)
-				if err != nil {
-					t.Fatalf("forced Regenerate() error = %v", err)
-				}
-				if forced.Regenerated || forced.SkillCount != len(want) || forced.Reason != "unchanged" {
-					t.Fatalf("forced result = %#v, want %d unchanged skills", forced, len(want))
-				}
-				if got := readFile(t, filepath.Join(cwd, RegistryRelPath)); got != registry {
-					t.Fatal("registry changed on deterministic forced regeneration")
-				}
-			})
-		})
-	}
-}
-
-func TestTraeInstalledSkillDiscoveryPreservesExistingPrecedenceAndExclusions(t *testing.T) {
-	cwd := t.TempDir()
-	home := t.TempDir()
-	traeDir := trae.NewAdapter().SkillsDir(home)
-	writeSkill(t, filepath.Join(traeDir, "trae-only", "SKILL.md"), "---\nname: trae-only\ndescription: Trae installed\n---\n")
-	writeSkill(t, filepath.Join(traeDir, "dup", "SKILL.md"), "---\nname: dup\ndescription: Trae copy\n---\n")
-	writeSkill(t, filepath.Join(home, ".claude", "skills", "dup", "SKILL.md"), "---\nname: dup\ndescription: Claude copy\n---\n")
-	writeSkill(t, filepath.Join(traeDir, "sdd-apply", "SKILL.md"), "---\nname: sdd-apply\ndescription: retired\n---\n")
-
-	entries := List(cwd, home)
-	want := []SkillEntry{
-		{Name: "dup", Path: filepath.Join(home, ".claude", "skills", "dup", "SKILL.md"), Description: "Claude copy"},
-		{Name: "trae-only", Path: filepath.Join(traeDir, "trae-only", "SKILL.md"), Description: "Trae installed"},
-	}
-	assertSkillEntries(t, entries, want)
-	result, err := Regenerate(cwd, home, false)
-	if err != nil {
-		t.Fatalf("Regenerate() error = %v", err)
-	}
-	if result.SkillCount != len(want) {
-		t.Fatalf("Regenerate() skill count = %d, want %d", result.SkillCount, len(want))
-	}
-}
-
 func TestUserSkillDirsIncludesSupportedAgentSkillLocations(t *testing.T) {
 	home := t.TempDir()
 	dirs := UserSkillDirs(home)
 
 	for _, want := range []string{
 		filepath.Join(home, ".config", "opencode", "skills"),
-		filepath.Join(home, ".config", "kilo", "skills"),
 		filepath.Join(home, ".claude", "skills"),
 		filepath.Join(home, ".gemini", "skills"),
-		filepath.Join(home, ".gemini", "antigravity", "skills"),
-		filepath.Join(home, ".gemini", "antigravity-cli", "skills"),
-		filepath.Join(home, ".gemini", "antigravity-desktop", "skills"),
-		filepath.Join(home, ".cursor", "skills"),
-		filepath.Join(home, ".copilot", "skills"),
 		filepath.Join(home, ".codex", "skills"),
-		filepath.Join(home, ".codeium", "windsurf", "skills"),
 		filepath.Join(home, ".config", "agents", "skills"),
-		filepath.Join(home, ".kimi-code", "skills"),
-		filepath.Join(home, ".kimi", "skills"),
-		filepath.Join(home, ".qwen", "skills"),
-		filepath.Join(home, ".kiro", "skills"),
-		filepath.Join(home, ".openclaw", "skills"),
-		filepath.Join(home, ".pi", "agent", "skills"),
 		filepath.Join(home, ".agents", "skills"),
-		filepath.Join(system.HermesConfigDir(home), "skills"),
-		trae.NewAdapter().SkillsDir(home),
 	} {
 		if !containsPath(dirs, want) {
 			t.Fatalf("UserSkillDirs() missing %q in %#v", want, dirs)

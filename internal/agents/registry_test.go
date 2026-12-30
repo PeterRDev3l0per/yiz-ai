@@ -110,14 +110,8 @@ func TestDefaultRegistryIncludesAllAgents(t *testing.T) {
 		model.AgentClaudeCode,
 		model.AgentOpenCode,
 		model.AgentGeminiCLI,
-		model.AgentCursor,
-		model.AgentVSCodeCopilot,
+
 		model.AgentCodex,
-		model.AgentAntigravity,
-		model.AgentWindsurf,
-		model.AgentQwenCode,
-		model.AgentHermes,
-		model.AgentConductor,
 	} {
 		if _, ok := registry.Get(agent); !ok {
 			t.Fatalf("registry missing %s adapter", agent)

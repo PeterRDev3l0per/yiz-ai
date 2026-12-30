@@ -106,23 +106,6 @@ func TestDeliveryGuarantee_InstalledOutputs(t *testing.T) {
 		assertRejectsOppositeFailureContract(t, "claude CLAUDE.md (slim)", claudeMD, installedSlimFailureContract, slimPositiveFailureContract, slimOppositeFailureContract)
 	})
 
-	t.Run("antigravity-full", func(t *testing.T) {
-		home := t.TempDir()
-		engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
-
-		result, err := engram.Inject(home, antigravityAdapter())
-		if err != nil {
-			t.Fatalf("engram.Inject(antigravity) error = %v", err)
-		}
-		if !result.Changed {
-			t.Fatal("engram.Inject(antigravity) changed = false")
-		}
-
-		rulesFile := readTestFile(t, antigravityAdapter().SystemPromptFile(home))
-		assertDeliveryGuarantee(t, "antigravity staged prompt (full)", rulesFile, installedFullFailureContract)
-		assertRejectsOppositeFailureContract(t, "antigravity staged prompt (full)", rulesFile, installedFullFailureContract, fullPositiveFailureContract, fullOppositeFailureContract)
-	})
-
 	t.Run("codex-instructions", func(t *testing.T) {
 		home := t.TempDir()
 		engram.SetLookPathForTest(t, "/opt/homebrew/bin/engram", "")
