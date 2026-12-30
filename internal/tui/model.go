@@ -21,6 +21,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/communitytool"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/statusline"
 	componentuninstall "github.com/PeterRDev3l0per/yiz-ai/internal/components/uninstall"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
@@ -536,6 +537,8 @@ const (
 	// at launch. No snooze or skip state is persisted — shown on every launch with
 	// a pending update. Keys: u=update+quit, c/Enter=keep→Welcome, v=view changes.
 	ScreenUpdatePrompt
+	// ScreenCompact chooses when Claude Code compacts a conversation.
+	ScreenCompact
 )
 
 type Model struct {
@@ -653,6 +656,10 @@ type Model struct {
 
 	// UpgradeFn is injected at construction time and called to perform upgrades.
 	UpgradeFn UpgradeFunc
+
+	compactPercent int
+	compactSaved   bool
+	compactErr     error
 
 	// SyncFn is injected at construction time and called to perform config sync.
 	SyncFn         SyncFunc
@@ -1394,6 +1401,8 @@ func (m Model) screenView() string {
 		return screens.RenderRenameBackup(m.SelectedBackup, m.BackupRenameText, m.BackupRenamePos)
 	case ScreenCustomAgents:
 		return screens.RenderCustomAgents(m.CustomAgentsList, m.Cursor, m.CustomAgentsErr, m.hasAgentBuilderEngines())
+	case ScreenCompact:
+		return screens.RenderCompact(m.compactPercent, m.Cursor, m.compactSaved, m.compactErr)
 	case ScreenCustomAgentDelete:
 		return screens.RenderCustomAgentDelete(m.CustomAgentsList, m.CustomAgentDeleteSelected, m.Cursor)
 	case ScreenAgentBuilderEngine:
@@ -1851,9 +1860,22 @@ func (m Model) confirmSelection() (tea.Model, tea.Cmd) {
 			next++
 
 			if m.Cursor == next {
+				m.enterCompact()
+				return m, nil
+			}
+			next++
+
+			if m.Cursor == next {
 				return m, tea.Quit
 			}
 		}
+	case ScreenCompact:
+		if m.Cursor >= len(screens.CompactPercents) {
+			m.setScreen(ScreenWelcome)
+			return m, nil
+		}
+		m.saveCompact(screens.CompactPercents[m.Cursor])
+		return m, nil
 	case ScreenUninstallMode:
 		m.refreshUninstallEngramScope()
 		options := screens.UninstallModeOptions()
@@ -3224,6 +3246,35 @@ func (m Model) goBack(cmd *tea.Cmd) Model {
 	return m
 }
 
+func claudeSettingsPath() string {
+	return filepath.Join(homeDir(), ".claude", "settings.json")
+}
+
+func (m *Model) enterCompact() {
+	raw, err := os.ReadFile(claudeSettingsPath())
+	if os.IsNotExist(err) {
+		err = nil
+	}
+	if err == nil {
+		m.compactPercent, err = statusline.CompactPercent(raw)
+	}
+	m.compactSaved, m.compactErr = false, err
+	m.setScreen(ScreenCompact)
+	if index := slices.Index(screens.CompactPercents, m.compactPercent); index >= 0 {
+		m.Cursor = index
+	}
+}
+
+func (m *Model) saveCompact(percent int) {
+	_, m.compactErr = statusline.Edit(claudeSettingsPath(), func(raw []byte) ([]byte, bool, error) {
+		return statusline.SetCompactPercent(raw, percent)
+	})
+	m.compactSaved = m.compactErr == nil
+	if m.compactSaved {
+		m.compactPercent = percent
+	}
+}
+
 // singleAgentOffered reports that there is nothing to choose between agents,
 // so the screens that only choose one are skipped.
 func singleAgentOffered() bool {
@@ -3336,6 +3387,8 @@ func (m Model) optionCount() int {
 		return 0
 	}
 	switch m.Screen {
+	case ScreenCompact:
+		return len(screens.CompactPercents) + 1
 	case ScreenWelcome:
 		return len(screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, m.hasAgentBuilderEngines()))
 	case ScreenUpgrade:

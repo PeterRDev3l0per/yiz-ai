@@ -1186,7 +1186,7 @@ func TestComponentPathsVisualThemesMatchSelectedAdapter(t *testing.T) {
 		agent model.AgentID
 		want  []string
 	}{
-		{model.AgentClaudeCode, []string{filepath.Join(home, ".claude", "themes", "gentleman.json"), filepath.Join(home, ".claude", "themes", "gentleman-cute.json")}},
+		{model.AgentClaudeCode, []string{filepath.Join(home, ".claude", "themes", "yiz-acero.json"), filepath.Join(home, ".claude", "themes", "yiz-cromo.json"), filepath.Join(home, ".claude", "settings.json")}},
 		{model.AgentOpenCode, []string{filepath.Join(home, ".config", "opencode", "themes", "gentleman.json"), filepath.Join(home, ".config", "opencode", "themes", "gentleman-cute.json")}},
 	} {
 		paths := componentPathsWithWorkspaceScoped(home, "", ScopeGlobal, model.Selection{}, resolveAdapters([]model.AgentID{tt.agent}), model.ComponentClaudeTheme)

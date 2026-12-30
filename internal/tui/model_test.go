@@ -1772,12 +1772,12 @@ func TestWelcomeMenu_UninstallNavigation_WithOpenCodeDetected(t *testing.T) {
 	}
 }
 
-// TestWelcomeMenu_OptionCount verifies the 10 retained welcome options.
+// TestWelcomeMenu_OptionCount verifies the 11 retained welcome options.
 func TestWelcomeMenu_OptionCount(t *testing.T) {
 	m := NewModel(system.DetectionResult{}, "dev")
 	opts := screens.WelcomeOptions(m.UpdateResults, m.UpdateCheckDone, true)
-	if len(opts) != 10 {
-		t.Fatalf("WelcomeOptions() len = %d, want 10; got %v", len(opts), opts)
+	if len(opts) != 11 {
+		t.Fatalf("WelcomeOptions() len = %d, want 11; got %v", len(opts), opts)
 	}
 }
 
@@ -4197,18 +4197,20 @@ func TestComponentsForPreset_PersonaMatrix(t *testing.T) {
 		wantNil          bool
 	}{
 		{
-			name:        "full-gentleman + gentleman includes persona and safe agent visuals",
-			preset:      model.PresetFullGentleman,
-			persona:     model.PersonaGentleman,
-			wantPersona: true,
-			wantTheme:   false,
+			name:            "full-gentleman + gentleman includes persona and safe agent visuals",
+			preset:          model.PresetFullGentleman,
+			wantClaudeTheme: true,
+			persona:         model.PersonaGentleman,
+			wantPersona:     true,
+			wantTheme:       false,
 		},
 		{
-			name:        "full-gentleman + custom excludes persona but keeps safe agent visuals",
-			preset:      model.PresetFullGentleman,
-			persona:     model.PersonaCustom,
-			wantPersona: false,
-			wantTheme:   false,
+			name:            "full-gentleman + custom excludes persona but keeps safe agent visuals",
+			preset:          model.PresetFullGentleman,
+			wantClaudeTheme: true,
+			persona:         model.PersonaCustom,
+			wantPersona:     false,
+			wantTheme:       false,
 		},
 		{
 			name:        "minimal + gentleman includes persona",
@@ -4223,16 +4225,18 @@ func TestComponentsForPreset_PersonaMatrix(t *testing.T) {
 			wantPersona: false,
 		},
 		{
-			name:        "ecosystem-only + neutral includes persona",
-			preset:      model.PresetEcosystemOnly,
-			persona:     model.PersonaNeutral,
-			wantPersona: true,
+			name:            "ecosystem-only + neutral includes persona",
+			preset:          model.PresetEcosystemOnly,
+			wantClaudeTheme: true,
+			persona:         model.PersonaNeutral,
+			wantPersona:     true,
 		},
 		{
-			name:        "ecosystem-only + custom does not include persona",
-			preset:      model.PresetEcosystemOnly,
-			persona:     model.PersonaCustom,
-			wantPersona: false,
+			name:            "ecosystem-only + custom does not include persona",
+			preset:          model.PresetEcosystemOnly,
+			wantClaudeTheme: true,
+			persona:         model.PersonaCustom,
+			wantPersona:     false,
 		},
 		{
 			name:    "custom preset returns nil regardless of persona (gentleman)",

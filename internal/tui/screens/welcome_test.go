@@ -29,10 +29,10 @@ func TestWelcomeOptions_NoLegacyProfilesEntry(t *testing.T) {
 	}
 }
 
-// TestWelcomeOptions_OptionCount verifies 10 options when hasEngines=true.
+// TestWelcomeOptions_OptionCount verifies 11 options when hasEngines=true.
 func TestWelcomeOptions_OptionCount(t *testing.T) {
 	opts := screens.WelcomeOptions(nil, true, true)
-	want := 10
+	want := 11
 	if len(opts) != want {
 		t.Errorf("WelcomeOptions(hasEngines=true) = %d options, want %d; opts: %v", len(opts), want, opts)
 	}

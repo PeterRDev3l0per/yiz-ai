@@ -55,6 +55,7 @@ const (
 	ComponentPersona            ComponentID = "persona"
 	ComponentPermission         ComponentID = "permissions"
 	ComponentGGA                ComponentID = "gga"
+	ComponentStatusLine         ComponentID = "statusline"
 	ComponentTheme              ComponentID = "theme"
 	ComponentClaudeTheme        ComponentID = "claude-theme"
 	ComponentOpenCodeGentleLogo ComponentID = "opencode-gentle-logo"

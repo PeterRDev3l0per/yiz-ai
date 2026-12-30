@@ -99,6 +99,8 @@ func TestNormalizeInstallFlagsDefaults(t *testing.T) {
 			model.ComponentContext7,
 			model.ComponentPermission,
 			model.ComponentGGA,
+			model.ComponentStatusLine,
+			model.ComponentClaudeTheme,
 			model.ComponentPersona,
 		},
 	}

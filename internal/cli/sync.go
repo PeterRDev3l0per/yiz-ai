@@ -277,6 +277,7 @@ func BuildSyncSelection(flags SyncFlags, agentIDs []model.AgentID) model.Selecti
 		model.ComponentContext7,
 		model.ComponentGGA,
 		model.ComponentSkills,
+		model.ComponentStatusLine,
 	}
 
 	if flags.IncludePermissions {
@@ -920,7 +921,7 @@ func pathUnder(path, dir string) bool {
 // leaking writes into the user's home (issue #1074).
 func workspaceGlobalOnlyComponent(component model.ComponentID) bool {
 	switch component {
-	case model.ComponentGGA, model.ComponentClaudeTheme, model.ComponentOpenCodeGentleLogo:
+	case model.ComponentGGA, model.ComponentStatusLine, model.ComponentClaudeTheme, model.ComponentOpenCodeGentleLogo:
 		return true
 	}
 	return false
@@ -1418,6 +1419,18 @@ func (s componentSyncStep) Run() error {
 			ggaFiles = append(ggaFiles, res.AgentsFile)
 		}
 		s.countChanged(total, ggaFiles...)
+		return nil
+
+	case model.ComponentStatusLine:
+		for _, adapter := range adapters {
+			changed, err := installStatusLine(s.homeDir, adapter)
+			if err != nil {
+				return err
+			}
+			if changed {
+				s.countChanged(1, adapter.SettingsPath(s.homeDir))
+			}
+		}
 		return nil
 
 	case model.ComponentPermission:

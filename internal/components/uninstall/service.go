@@ -27,6 +27,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/statusline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
@@ -97,6 +98,7 @@ var (
 		model.ComponentEngram,
 		model.ComponentContext7,
 		model.ComponentPermission,
+		model.ComponentStatusLine,
 		model.ComponentSkills,
 		model.ComponentTheme,
 		model.ComponentClaudeTheme,
@@ -108,6 +110,7 @@ var (
 		model.ComponentEngram,
 		model.ComponentContext7,
 		model.ComponentPermission,
+		model.ComponentStatusLine,
 		model.ComponentSkills,
 		model.ComponentTheme,
 		model.ComponentClaudeTheme,
@@ -1064,6 +1067,12 @@ func (s *Service) componentOperations(adapter agents.Adapter, componentID model.
 				ops = append(ops, rewriteJSONFile(path, jsonPath{"general", "defaultApprovalMode"}))
 			}
 		}
+	case model.ComponentStatusLine:
+		if adapter.Agent() == model.AgentClaudeCode {
+			path := adapter.SettingsPath(homeDir)
+			targets = append(targets, path)
+			ops = append(ops, rewriteJSONFileWith(path, statusline.Remove))
+		}
 	case model.ComponentTheme:
 		for _, path := range settingsTargets(homeDir, adapter) {
 			targets = append(targets, path)
@@ -1076,6 +1085,11 @@ func (s *Service) componentOperations(adapter agents.Adapter, componentID model.
 		}
 		if paths := theme.VisualThemePaths(homeDir, adapter); len(paths) > 0 {
 			ops = append(ops, removeDirIfEmpty(filepath.Dir(paths[0])))
+		}
+		if adapter.Agent() == model.AgentClaudeCode {
+			path := adapter.SettingsPath(homeDir)
+			targets = append(targets, path)
+			ops = append(ops, rewriteJSONFileWith(path, theme.RemoveClaudeSelection))
 		}
 	case model.ComponentOpenCodeGentleLogo:
 		if adapter.Agent() != model.AgentOpenCode {

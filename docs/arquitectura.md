@@ -34,6 +34,7 @@ internal/
     permissions/
     persona/
     skills/
+    statusline/
     theme/
     uninstall/
   skillregistry/   Índice de skills por proyecto

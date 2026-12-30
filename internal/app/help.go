@@ -20,6 +20,8 @@ COMANDOS
   upgrade      Las instala
   restore      Regresa a un respaldo
   doctor       Revisa que todo esté en su lugar
+  compact [auto|10-100]
+               Muestra o cambia cuándo se compacta la conversación
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

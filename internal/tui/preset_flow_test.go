@@ -182,12 +182,14 @@ Marca o desmarca con espacio o enter.
     El tono con el que te habla
   [ ] Permisos
     Claude trabaja solo y te pregunta en lo delicado; bloquea llaves y contraseñas
+  [ ] Barra de estado
+    Modelo, contexto y uso de tu suscripción, bajo la caja de texto
   [ ] Revisión con GGA
     Revisa tus cambios antes de cada commit
   [ ] Tema de OpenCode
     Colores para OpenCode
-  [ ] Temas Gentleman
-    Los temas de color originales de Gentle AI
+  [ ] Temas yiz-ai
+    Acero y Cromo, dos temas de color para Claude Code
   [ ] Logo de OpenCode
     Cambia el logo de inicio de OpenCode
 

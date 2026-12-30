@@ -46,6 +46,7 @@ func MVPGraph() Graph {
 		model.ComponentPersona:            nil,
 		model.ComponentPermission:         nil,
 		model.ComponentGGA:                nil,
+		model.ComponentStatusLine:         nil,
 		model.ComponentTheme:              nil,
 		model.ComponentClaudeTheme:        nil,
 		model.ComponentOpenCodeGentleLogo: nil,

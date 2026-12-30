@@ -25,6 +25,7 @@ func TestWelcomeMenu_EveryOptionOpensItsOwnScreen(t *testing.T) {
 		{"Respaldos", ScreenBackups},
 		{"Desinstalar", ScreenUninstallMode},
 		{"Herramientas extra", ScreenCommunityTools},
+		{"Compactación", ScreenCompact},
 		{"Salir", ScreenWelcome},
 	}
 
