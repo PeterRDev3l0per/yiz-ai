@@ -188,6 +188,7 @@ func buildOpenCodeOverlayJSON() []byte {
 	}
 	deny("git -c core.hooksPath*")
 	ask("yiz-ai guardia off*")
+	ask("yiz-ai revisar aprobar *")
 	ask("npm publish")
 	ask("npm publish *")
 	// #4324 deny policy: the remote shell utilities are denied by default in

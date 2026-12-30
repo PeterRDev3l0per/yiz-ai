@@ -571,6 +571,16 @@ func sameFiles(a, b map[string]content) bool {
 	return b != nil && maps.EqualFunc(a, b, func(x, y content) bool { return string(x.data) == string(y.data) })
 }
 
+// IsCoreCopy reports whether a folder is a skill exactly as yiz-ai ships it.
+func IsCoreCopy(name, path string) bool {
+	core := coreFiles(name)
+	if core == nil {
+		return false
+	}
+	files, err := snapshot(path)
+	return err == nil && sameFiles(core, files)
+}
+
 // coreFiles returns the files of a skill yiz-ai ships, or nil.
 func coreFiles(name string) map[string]content {
 	root := skillsName + "/" + name

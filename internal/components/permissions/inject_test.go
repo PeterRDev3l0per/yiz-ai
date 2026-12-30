@@ -225,6 +225,8 @@ func TestOpenCodePermissionsMirrorPiSafetyModel(t *testing.T) {
 		{"bash", "git -c core.hooksPath=/dev/null commit -m x", "deny"},
 		{"bash", "git commit --amend --no-edit", "allow"},
 		{"bash", "yiz-ai guardia off", "ask"},
+		{"bash", "yiz-ai revisar aprobar 0123456789ab", "ask"},
+		{"bash", "yiz-ai revisar npm:x@1.0.0", "allow"},
 		{"bash", "git config --local core.hooksPath /dev/null", "ask"},
 		{"bash", "rm -rf ~", "deny"},
 		{"bash", "rm -rf ~/projects", "deny"},

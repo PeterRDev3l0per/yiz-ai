@@ -87,7 +87,8 @@ var claudeCodeOverlayJSON = []byte(`{
       "Bash(terraform apply *)",
       "Bash(terraform destroy *)",
       "Bash(yiz-ai guardia off*)",
-      "Bash(git config *core.hooksPath*)"
+      "Bash(git config *core.hooksPath*)",
+      "Bash(yiz-ai revisar aprobar *)"
     ],
     "deny": [
       "Bash(rm -rf /)",
@@ -130,7 +131,7 @@ var claudeCodeOverlayJSON = []byte(`{
 // default, that is, while the user did not narrow it. One of these rules removed
 // from such a list comes back: there is no record of that choice.
 var addedClaudeCodeRules = map[string][]string{
-	"ask": {"Bash(yiz-ai guardia off*)", "Bash(git config *core.hooksPath*)"},
+	"ask": {"Bash(yiz-ai guardia off*)", "Bash(git config *core.hooksPath*)", "Bash(yiz-ai revisar aprobar *)"},
 	"deny": {
 		"Bash(git * --no-verify*)", "Bash(git commit -n*)", "Bash(git commit * -n)", "Bash(git commit * -n *)",
 		"Bash(git commit -an*)", "Bash(git -c core.hooksPath*)",

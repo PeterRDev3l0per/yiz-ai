@@ -27,6 +27,11 @@ COMANDOS
   guardia [on|off|status]
                Revisa los cambios listos para commit, o enciende o apaga en
                este proyecto la revisión de cada commit y cada push
+  revisar [origen]
+               Dice si una skill, un plugin o un paquete es seguro antes de
+               instalarlo; sin origen, revisa los que ya tienes
+  revisar aprobar <huella>
+               Registra que aceptas una extensión ya revisada
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

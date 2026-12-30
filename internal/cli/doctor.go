@@ -115,6 +115,9 @@ func RunDoctor(ctx context.Context, w io.Writer) error {
 	if result := checkPreferences(homeDir); result != nil {
 		checks = append(checks, doctor.Check{ID: doctor.CheckPreferences, Run: func(context.Context) doctor.Result { return *result }})
 	}
+	if result := checkExtensions(homeDir); result != nil {
+		checks = append(checks, doctor.Check{ID: doctor.CheckExtensions, Run: func(context.Context) doctor.Result { return *result }})
+	}
 	if installedState.BackgroundIntent == model.OpenCodeBackgroundOn && doctorGOOS != "windows" {
 		checks = append(checks, doctor.Check{ID: doctor.CheckOpenCodeProfile, Run: func(context.Context) doctor.Result {
 			return checkOpenCodeProfile(homeDir, pathDirs)
