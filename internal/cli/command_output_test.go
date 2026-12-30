@@ -87,7 +87,7 @@ func TestRenderUninstallReportIncludesManualCleanup(t *testing.T) {
 	report := RenderUninstallReport(componentuninstall.Result{
 		RemovedDirectories: []string{"/tmp/agent-skills"},
 		ManualActions: []string{
-			"Remove manually if no longer needed: /tmp/skills (directory still contains non-managed files)",
+			"Si ya no la usas, bórrala a mano: /tmp/skills (la carpeta tiene archivos tuyos)",
 		},
 	})
 

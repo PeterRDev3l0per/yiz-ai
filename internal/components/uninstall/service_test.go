@@ -731,7 +731,7 @@ func TestCompleteUninstallKeepsExecutableRemovalAction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "To completely remove yiz-ai from your system, delete the executable (e.g., rm -f $(which yiz-ai))"
+	want := "Para quitar también el programa, borra el ejecutable: rm -f $(which yiz-ai)"
 	if !slices.Contains(result.ManualActions, want) {
 		t.Fatalf("ManualActions = %v, want %q", result.ManualActions, want)
 	}

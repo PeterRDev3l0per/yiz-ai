@@ -13,7 +13,7 @@ func TestRenderUninstallResultIncludesManualCleanup(t *testing.T) {
 	out := RenderUninstallResult(componentuninstall.Result{
 		RemovedDirectories: []string{"/tmp/skills"},
 		ManualActions: []string{
-			"Remove manually if no longer needed: /tmp/skills (directory still contains non-managed files)",
+			"Si ya no la usas, bórrala a mano: /tmp/skills (la carpeta tiene archivos tuyos)",
 		},
 	}, nil, "", model.BrainUninstallScopeGlobal, false, nil, nil)
 

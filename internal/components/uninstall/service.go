@@ -430,7 +430,7 @@ func (s *Service) CompleteUninstall() (Result, error) {
 		return result, err
 	}
 
-	result.ManualActions = append(result.ManualActions, "To completely remove yiz-ai from your system, delete the executable (e.g., rm -f $(which yiz-ai))")
+	result.ManualActions = append(result.ManualActions, "Para quitar también el programa, borra el ejecutable: rm -f $(which yiz-ai)")
 	return result, nil
 }
 
@@ -850,7 +850,7 @@ func reportOrchestratorModuleRetirement(result *Result, agent model.AgentID, pat
 			}
 		case statErr == nil:
 			result.ManualActions = append(result.ManualActions, fmt.Sprintf(
-				"Remove manually if no longer needed: %s (orchestrator module modified or not owned by yiz-ai, kept)", path))
+				"Si ya no lo usas, bórralo a mano: %s (se conserva porque lo modificaste o no es de yiz-ai)", path))
 		}
 	}
 	return nil
@@ -946,7 +946,7 @@ func manualActionForNonEmptyDirectory(path string) (string, bool) {
 	if len(entries) == 0 {
 		return "", false
 	}
-	return fmt.Sprintf("Remove manually if no longer needed: %s (directory still contains non-managed files)", path), true
+	return fmt.Sprintf("Si ya no la usas, bórrala a mano: %s (la carpeta tiene archivos tuyos)", path), true
 }
 
 func dedupeSortedStrings(items []string) []string {
