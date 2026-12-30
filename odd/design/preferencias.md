@@ -18,7 +18,7 @@ Las reglas y skills propias deben vivir en una carpeta del dueño, con historial
 - Editor de preferencias en el menú o en el panel.
 - Subir la carpeta a GitHub. Nace local; publicarla es otra decisión.
 - El conocimiento de cada proyecto: se queda en su repositorio y en yiz-brain.
-- La sugerencia de ODD o SDD, que es otra tarea del backlog.
+- SDD: el dueño canceló ese trabajo el 30 de diciembre de 2026. Las mediciones están en `odd/archive/odd-sdd-benchmark.md`.
 - Los agentes y comandos propios de Claude (`~/.claude/agents`, `~/.claude/commands`).
 
 ## Cómo está hoy
@@ -123,9 +123,9 @@ Se hace una sola vez, a mano y con respaldo previo. No necesita código propio.
 
 ## Qué pasa con las reglas de SDD
 
-No conviene esperar al híbrido. Las reglas actuales ya no se pueden cumplir: las skills de la cadena SDD no están instaladas y `sdd-attempt` no existe en yiz-ai. Aun así se cargan en cada sesión y contradicen a ODD.
+Las reglas actuales ya no se pueden cumplir: las skills de la cadena SDD no están instaladas y `sdd-attempt` no existe en yiz-ai. Aun así se cargan en cada sesión y contradicen a ODD.
 
-El híbrido será una pieza del núcleo que **sugiere** y deja decidir al dueño. Si SDD se elige para una tarea, sus instrucciones se cargarán solo entonces.
+yiz-ai sigue solo con ODD. Si algún día se retoma SDD, sus instrucciones se cargarán únicamente cuando se elija para una tarea.
 
 | Regla actual | Bytes | Propuesta |
 | --- | ---: | --- |
@@ -144,7 +144,7 @@ Las demás reglas no son de SDD: español de México, evidencia, decisiones con 
 
 En las skills:
 
-- `model-audit` y `sdd-qa-auto-test` dependen de las fases de SDD. Pasan a `archivo/` y sirven de material para el híbrido.
+- `model-audit` y `sdd-qa-auto-test` dependen de las fases de SDD. Pasan a `archivo/`.
 - `artifact-catchup`, `commit-documentado`, `project-knowledge-base`, `database-change-governance` y `security-audit-gate` se adaptan a ODD y yiz-brain.
 - Las referencias a skills o textos del núcleo se escriben por nombre, no por ruta, para que funcionen desde cualquier carpeta.
 
