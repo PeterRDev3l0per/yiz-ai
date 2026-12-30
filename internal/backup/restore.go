@@ -11,6 +11,7 @@ import (
 	"syscall"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/preferences"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
@@ -164,6 +165,14 @@ func canonicalPath(path string) string {
 		return clean
 	}
 	return filepath.Join(resolved, rest)
+}
+
+// leadsToOwnersFolder reports whether path sits behind a link into ~/yiz. That
+// folder keeps its own history: a backup taken before the link existed must
+// not overwrite or delete anything there.
+func leadsToOwnersFolder(path string) bool {
+	home, err := UserHomeDirFn()
+	return err == nil && sameOrWithin(canonicalPath(filepath.Dir(path)), canonicalPath(preferences.Dir(home)))
 }
 
 // sameOrWithin reports whether path is dir or lies inside it. Rel is
@@ -346,6 +355,9 @@ func (s RestoreService) restoreCompressed(manifest Manifest) error {
 		if !filepath.IsAbs(entry.OriginalPath) || !isPathUnderRoots(entry.OriginalPath, roots) {
 			return invalidOriginalPathErr(entry.OriginalPath, roots)
 		}
+		if leadsToOwnersFolder(entry.OriginalPath) {
+			continue
+		}
 
 		switch {
 		case entry.Kind == PathKindDirectory && entry.Existed:
@@ -455,6 +467,9 @@ func (s RestoreService) restorePlain(manifest Manifest) error {
 		// Existed and !Existed branches share the same containment check.
 		if !filepath.IsAbs(entry.OriginalPath) || !isPathUnderRoots(entry.OriginalPath, roots) {
 			return invalidOriginalPathErr(entry.OriginalPath, roots)
+		}
+		if leadsToOwnersFolder(entry.OriginalPath) {
+			continue
 		}
 
 		switch {

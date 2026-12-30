@@ -19,8 +19,8 @@ The approved design is `docs/design/preferencias.md`; the user-facing strings ar
 
 ## Tasks
 
-- [ ] P1 (S2, S3, S5, S9) Package that plans and applies the connection. Inline.
-- [ ] P2 (S1, S4, S8) Core protection: skill writer, backup, restore, uninstall. Inline.
+- [x] P1 (S2, S3, S5, S9) Package that plans and applies the connection. Inline.
+- [x] P2 (S1, S4, S8) Core protection: skill writer, backup, restore, uninstall. Inline.
 - [ ] P3 (S2, S3, S5) Install and sync steps, with rollback and messages. Inline.
 - [ ] P4 (S6, S7) Command, doctor, help and docs. Inline.
 - [ ] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).

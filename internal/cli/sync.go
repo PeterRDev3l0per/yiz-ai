@@ -853,7 +853,7 @@ func syncAdapterSkillBackupTargetsScoped(homeDir, workspaceDir string, scope Ins
 			if skillDir == "" {
 				continue
 			}
-			ordinary, err := skills.DirectoryPaths(skillDir, selectedSkillIDs(selection), "")
+			ordinary, err := skills.DirectoryPaths(skillDir, skills.Unlinked(skillDir, selectedSkillIDs(selection)), "")
 			if err != nil {
 				return nil, fmt.Errorf("enumerate %s skill backup targets: %w", adapter.Agent(), err)
 			}

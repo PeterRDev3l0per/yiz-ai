@@ -2456,7 +2456,7 @@ func adapterSkillBackupTargets(homeDir, workspaceDir string, scope InstallScope,
 			continue
 		}
 		if slices.Contains(selection.Components, model.ComponentSkills) {
-			ordinary, err := skills.DirectoryPaths(skillDir, selectedSkillIDs(selection), "")
+			ordinary, err := skills.DirectoryPaths(skillDir, skills.Unlinked(skillDir, selectedSkillIDs(selection)), "")
 			if err != nil {
 				return nil, fmt.Errorf("enumerate %s skill backup targets: %w", adapter.Agent(), err)
 			}

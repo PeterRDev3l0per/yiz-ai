@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
@@ -18,6 +20,21 @@ import (
 // They are never installed, regardless of the requested capability.
 func IsSDDSkill(id model.SkillID) bool {
 	return strings.HasPrefix(string(id), "sdd-")
+}
+
+// Unlinked leaves out the skills whose folder in skillDir is a link. It belongs
+// to whoever made the link, such as the owner's ~/yiz: installing must never
+// write through it.
+func Unlinked(skillDir string, skillIDs []model.SkillID) []model.SkillID {
+	return slices.DeleteFunc(slices.Clone(skillIDs), func(id model.SkillID) bool {
+		return IsLinked(filepath.Join(skillDir, string(id)))
+	})
+}
+
+// IsLinked reports whether path is itself a symbolic link.
+func IsLinked(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode()&os.ModeSymlink != 0
 }
 
 type InjectionResult struct {
@@ -41,7 +58,7 @@ func InjectWithCapability(homeDir string, adapter agents.Adapter, skillIDs []mod
 			return InjectionResult{}, err
 		}
 	}
-	result, err := InjectDirectoryWithCapability(skillDir, skillIDs, capability)
+	result, err := InjectDirectoryWithCapability(skillDir, Unlinked(skillDir, skillIDs), capability)
 	if err != nil {
 		return InjectionResult{}, err
 	}

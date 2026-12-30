@@ -25,6 +25,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/opencoderuntimeplugins"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/persona"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/preferences"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/skills"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/statusline"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/theme"
@@ -428,6 +429,21 @@ func (s *Service) buildPlan(agentIDs []model.AgentID, componentIDs []model.Compo
 	if removesAllAgentComponents(componentIDs) {
 		for _, agentID := range agentIDs {
 			adapter, _ := s.registry.Get(agentID)
+			if adapter.SupportsSkills() {
+				dir := adapter.SkillsDir(s.homeDir)
+				for _, link := range preferences.Links(s.homeDir, dir) {
+					op := removeLink(link)
+					op.agents = []model.AgentID{agentID}
+					operationsByKey[operationKey(op)] = op
+				}
+				for _, dir := range []string{filepath.Join(dir, "_shared"), dir} {
+					op := removeDirIfEmpty(dir)
+					op.agents = []model.AgentID{agentID}
+					if _, ok := operationsByKey[operationKey(op)]; !ok {
+						operationsByKey[operationKey(op)] = op
+					}
+				}
+			}
 			if !adapter.SupportsSystemPrompt() {
 				continue
 			}
@@ -1019,6 +1035,9 @@ func skillDirOperations(skillDir string) ([]operation, []string, error) {
 			continue
 		}
 		dirPath := filepath.Join(skillDir, entry.Name())
+		if skills.IsLinked(dirPath) {
+			continue // Not installed by yiz-ai; the owner's links are removed apart.
+		}
 		targets = append(targets, dirPath)
 		ops = append(ops, removeTree(dirPath), removeDirIfEmpty(skillDir))
 	}
@@ -1670,6 +1689,23 @@ func removeFile(path string) operation {
 	}
 }
 
+// removeLink removes a link and never what it points to.
+func removeLink(path string) operation {
+	return operation{
+		typeID: opRemoveFile,
+		path:   path,
+		apply: func(path string) (bool, bool, error) {
+			if !skills.IsLinked(path) {
+				return false, false, nil
+			}
+			if err := os.Remove(path); err != nil {
+				return false, false, err
+			}
+			return true, true, nil
+		},
+	}
+}
+
 func removeTree(path string) operation {
 	return operation{
 		typeID: opRemoveTree,
@@ -1943,7 +1979,9 @@ func updateStateAfterUninstall(homeDir string, toRemove []model.AgentID) ([]mode
 // installation writes to the system prompt.
 func removeAlwaysInstalledGuidance(path string) operation {
 	return rewriteMarkdownFile(path, func(content string) (string, bool) {
-		return removeMarkdownSections(content, agentguidance.OrchestratorSectionID, agentguidance.RoutingSectionID, agentguidance.RemoteAuthorizationSectionID)
+		kept := preferences.Remove(content)
+		updated, changed := removeMarkdownSections(kept, agentguidance.OrchestratorSectionID, agentguidance.RoutingSectionID, agentguidance.RemoteAuthorizationSectionID)
+		return updated, changed || kept != content
 	})
 }
 
