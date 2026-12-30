@@ -1,8 +1,25 @@
-# yiz-ai
+<h1 align="center"><img src="docs/img/banner.webp" alt="yiz-ai: tu arnés de desarrollo con IA" width="100%"></h1>
 
-Arnés personal de desarrollo con IA. Configura Claude Code para que trabaje con método, recuerde lo importante y respete tus reglas en cada proyecto.
+Configura Claude Code para que trabaje con método, recuerde lo importante y respete tus reglas en cada proyecto. Todo vive en tu equipo.
 
-Está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 5.4.0, de Gentleman Programming. No es un producto oficial de ese proyecto ni tiene su respaldo.
+[![Presentación de yiz-ai](docs/img/presentacion.jpg)](docs/img/presentacion.mp4)
+
+<p align="center"><a href="docs/img/presentacion.mp4">Ver la presentación</a> · <a href="#instalación">Instalar</a> · <a href="docs/uso.md">Uso y comandos</a></p>
+
+## Tu trabajo, en vivo
+
+`yiz-ai panel` abre una página local que se actualiza sola: qué hace cada sesión de Claude Code, cuáles te esperan, el avance de cada proyecto y cuánto llevas de tu suscripción.
+
+![El panel mientras una sesión termina una tarea y guarda una memoria](docs/img/panel.webp)
+
+| Tablero | Memoria |
+| --- | --- |
+| ![Tablero con las tareas en Backlog, En curso, Te toca a ti y Listo](docs/img/tablero.jpg) | ![Memorias conectadas, con una abierta](docs/img/memorias.jpg) |
+| Las tarjetas se mueven solas conforme avanza el trabajo. | Decisiones y hallazgos de todos tus proyectos, con buscador. |
+
+La barra de Claude Code te da lo esencial sin salir de la conversación:
+
+![Barra con el modelo, el contexto y el uso de la suscripción](docs/img/barra.png)
 
 ## Qué instala
 
@@ -19,6 +36,10 @@ Está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 
 
 yiz-ai no envía telemetría.
 
+La memoria también se consulta desde la terminal, con `yiz-brain tui`:
+
+![yiz-brain en la terminal, con una memoria abierta](docs/img/yiz-brain.png)
+
 ## Instalación
 
 Necesitas Go 1.25 o posterior, Git y Claude Code.
@@ -34,6 +55,8 @@ El script compila `yiz-ai` y su memoria, `yiz-brain`, y los deja en `~/.local/bi
 ```bash
 yiz-ai
 ```
+
+![El instalador, con el plan completo antes de confirmar](docs/img/instalador.png)
 
 Si prefieres hacerlo sin menús:
 
@@ -70,5 +93,7 @@ Esta versión trabaja solo con Claude Code. El código de OpenCode, Gemini CLI y
 - [Arquitectura y desarrollo](docs/arquitectura.md)
 
 ## Créditos y licencia
+
+yiz-ai está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 5.4.0, de Gentleman Programming. No es un producto oficial de ese proyecto ni tiene su respaldo.
 
 Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). La memoria, `yiz-brain`, está basada en Engram de Alan Buscaglia (MIT). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).
