@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>yiz-ai</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-v="vivo">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" style="stop-color:var(--s2)"/><stop offset="1" style="stop-color:var(--mid)"/></linearGradient><radialGradient id="cor"><stop offset=".68" style="stop-color:var(--ac)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--ac)" stop-opacity="0"/></radialGradient></defs>
+<symbol id="g0" viewBox="0 0 24 24"><path d="M12 12c0-4 6-5 8-1 2 5-3 10-9 9M12 12c0 4-6 5-8 1C2 8 7 3 13 4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol><symbol id="g1" viewBox="0 0 24 24"><path d="M7 14l10-4c1 5-3 10-9 10M17 10L7 14C6 9 10 4 16 4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol><symbol id="g2" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10.5" ry="4" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></symbol>
+<symbol id="g3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></symbol><symbol id="k0" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/></symbol><symbol id="k1" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></symbol><symbol id="k2" viewBox="0 0 24 24"><path d="M12 20.500l9.500-16.500h-19z"/></symbol><symbol id="k3" viewBox="0 0 24 24"><path d="M12 2.500l8.300 4.750v9.500L12 21.500l-8.300-4.750v-9.500z"/></symbol><symbol id="k4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/></symbol>
+<symbol id="c0" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol><symbol id="c1" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="c2" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="c3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol><symbol id="c4" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol></svg>
+<div id="sky"><canvas id="cv" tabindex="0" role="img" aria-label="yiz-brain: una neurona viva. Cada rama es un proyecto, cada punto es una memoria y cada fibra que baja es una sesión de Claude Code. Arrastra para girar, usa la rueda para acercar y las flechas para moverte."></canvas><i id="lead" hidden></i><div id="tags"></div><div id="names"></div></div>
+<header class="bar glass" data-x="8">
+ <h1 class="logo" aria-label="yiz-ai"><canvas id="lg0" aria-hidden="true"></canvas></h1>
+ <nav aria-label="Vistas"><button data-v="vivo">En vivo</button><button data-v="tablero">Tablero</button><button data-v="memoria">Memoria</button></nav>
+ <div class="find"><input id="q" role="combobox" aria-expanded="false" aria-controls="pop" aria-label="Buscar" placeholder="Busca una sesión, tarea o memoria" autocomplete="off" spellcheck="false"><kbd>Ctrl K</kbd><ul class="pop" id="pop" role="listbox" hidden></ul></div>
+ <button class="btn" id="bell"></button><time id="clock" class="s"></time>
+</header>
+<main>
+ <aside id="inbox" class="glass" aria-label="Tu suscripción y lo que te espera"></aside>
+ <div class="win"></div>
+ <section id="feed" aria-label="Actividad de la memoria"></section>
+ <div id="cam" class="glass" role="group" aria-label="Mover la vista"><button data-c="pan" aria-pressed="false" aria-label="Arrastrar mueve en lugar de girar" title="Mover al arrastrar"><svg class="g"><use href="#c0"/></svg></button><button data-c="in" aria-label="Acercar" title="Acercar"><svg class="g"><use href="#c1"/></svg></button><button data-c="out" aria-label="Alejar" title="Alejar"><svg class="g"><use href="#c2"/></svg></button><button data-c="fit" aria-label="Centrar" title="Centrar"><svg class="g"><use href="#c3"/></svg></button><button data-c="still" id="still" aria-pressed="false" aria-label="Congelar la escena" title="Congelar"><svg class="g"><use href="#c4"/></svg></button></div>
+ <section class="live" id="live" aria-label="Proyectos en curso"></section>
+ <div class="memv" id="memv" hidden><div class="mtop"><div class="seg" id="mproj" role="group" aria-label="Proyecto"></div></div><section class="shelf glass"><header><h2>Memorias</h2><input id="mq" type="search" aria-label="Buscar en las memorias" placeholder="Una palabra o un tema"><div class="seg" id="mseg"></div><small id="mcount" aria-live="polite"></small></header><ul id="mlist"></ul></section><section id="mcard" class="glass" aria-live="polite" hidden></section></div>
+ <section class="board" id="board" hidden></section>
+</main>
+<aside id="sesd" aria-label="Sesión de Claude Code" hidden></aside>
+<div id="toast" class="shine" role="status"></div><div id="ring"></div><div id="intro" aria-hidden="true"><canvas></canvas></div>
+<div id="off" role="status" hidden><p><b>El panel se desconectó</b>Vuelve solo en cuanto responda. Si tarda, corre yiz-ai panel en tu terminal.</p></div>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
