@@ -15494,3 +15494,6 @@ func (s *Store) ListObservationSyncPayloads() ([]any, error) {
 	}
 	return payloads, nil
 }
+
+// SchemaVersion is the newest database schema this binary can migrate.
+func SchemaVersion() int { return schemaVersion }

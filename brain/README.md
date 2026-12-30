@@ -27,6 +27,7 @@ Para Claude Code se requieren `jq` y `curl`. `setup` escribe el marketplace loca
 | `yiz-brain search`, `save`, `context`, `timeline`, `stats`, `delete` | Trabajar con las memorias |
 | `yiz-brain sync` | Sincronizar con la carpeta `.yiz-brain/` del proyecto (Git) |
 | `yiz-brain export`, `import` | Respaldo en JSON |
+| `yiz-brain import-engram [--from <carpeta>] [--dry-run]` | Copiar las memorias de Engram (por omisión `~/.engram`) sin modificarlas; se puede repetir |
 | `yiz-brain projects`, `conflicts`, `doctor` | Mantenimiento y diagnóstico |
 | `yiz-brain obsidian-export` | Exportar a una bóveda de Obsidian |
 | `yiz-brain setup <agente>` | Conectar un agente |

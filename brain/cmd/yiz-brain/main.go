@@ -414,6 +414,8 @@ func main() {
 		}
 	case "import":
 		cmdImport(cfg)
+	case "import-engram":
+		cmdImportEngram(cfg)
 	case "sync":
 		cmdSync(cfg)
 	case "obsidian-export":
@@ -3214,6 +3216,9 @@ Commands:
   export [file] [--project PROJECT|--all]
                      Export memories to JSON (default: yiz-brain-export.json)
   import <file>      Import memories from a JSON export file
+  import-engram [--from <dir>] [--dry-run]
+                     Copy the memories of an Engram install (default: ~/.engram) without
+                     modifying it; safe to run again
   init [name]        Initialize a yiz-brain project (.yiz-brain/config.json) in current directory
                        --force, -f   Overwrite existing .yiz-brain/config.json
   hook resolve-hook-project
