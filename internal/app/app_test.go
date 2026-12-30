@@ -17,6 +17,7 @@ import (
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/codex"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/backup"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/cli"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	opencodeactivation "github.com/PeterRDev3l0per/yiz-ai/internal/opencode"
@@ -1466,6 +1467,29 @@ func TestTUIExecuteReturnsStatePersistenceFailure(t *testing.T) {
 	}
 	if string(finalState) != string(originalState) {
 		t.Fatalf("state after failed TUI install changed:\n got %s\nwant %s", finalState, originalState)
+	}
+}
+
+// The menu installer records its own version over that of an older program, or
+// doctor reports a fresh install as outdated.
+func TestTUIExecuteRecordsTheInstallingVersion(t *testing.T) {
+	home := t.TempDir()
+	setupMockHome(t, home)
+	previous := cli.AppVersion
+	cli.AppVersion = "0.2.0"
+	t.Cleanup(func() { cli.AppVersion = previous })
+	if err := state.Write(home, state.InstallState{InstalledBinaryVersion: "0.1.0"}); err != nil {
+		t.Fatal(err)
+	}
+	if result := tuiExecuteWithBackground(model.Selection{}, planner.ResolvedPlan{}, system.DetectionResult{}, "", "", nil); result.Err != nil {
+		t.Fatalf("TUI install error = %v", result.Err)
+	}
+	got, err := state.Read(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.InstalledBinaryVersion != "0.2.0" {
+		t.Fatalf("recorded version = %q, want 0.2.0", got.InstalledBinaryVersion)
 	}
 }
 

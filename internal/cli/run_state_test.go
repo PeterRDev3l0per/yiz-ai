@@ -303,3 +303,59 @@ func TestRunInstallFailsHonestlyWhenExistingStateIsCorruptDuringExplicitAgentIns
 		t.Fatal("RunInstall() error = nil, want an error naming the unreadable install state instead of a silent success")
 	}
 }
+
+// An install that rewrote everything recorded in the state says which program
+// did it; one that touched only a part leaves the older version standing, so
+// doctor still asks for a sync.
+func TestPersistInstallStateRecordsTheInstallingVersion(t *testing.T) {
+	const older, current = "0.1.0", "0.2.0"
+	recorded := func(agents ...string) *state.InstallState {
+		return &state.InstallState{InstalledAgents: agents, InstalledBinaryVersion: older, SelectionConfigured: true,
+			Components: []model.ComponentID{model.ComponentPersona}, Skills: []model.SkillID{model.SkillCommentWriter}}
+	}
+	tests := []struct {
+		name       string
+		existing   *state.InstallState
+		components []model.ComponentID
+		skills     []model.SkillID
+		flags      InstallFlags
+		want       string
+	}{
+		{name: "first full install", want: current},
+		{name: "full install over an older one", existing: recorded("claude-code"), want: current},
+		{name: "full install after an uninstall", existing: recorded(), want: current},
+		{name: "first install of one agent", flags: InstallFlags{Agents: []string{"claude-code"}}, want: current},
+		{name: "one agent, the only one installed", existing: recorded("claude-code"), flags: InstallFlags{Agents: []string{"claude-code"}}, want: current},
+		{name: "one agent of two", existing: recorded("claude-code", "opencode"), flags: InstallFlags{Agents: []string{"claude-code"}}, want: older},
+		{name: "one agent without a recorded component", existing: recorded("claude-code"), components: []model.ComponentID{model.ComponentPermission}, flags: InstallFlags{Agents: []string{"claude-code"}}, want: older},
+		{name: "one agent without a recorded skill", existing: recorded("claude-code"), skills: []model.SkillID{model.SkillSDDInit}, flags: InstallFlags{Agents: []string{"claude-code"}}, want: older},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			if tt.existing != nil {
+				if err := state.Write(home, *tt.existing); err != nil {
+					t.Fatal(err)
+				}
+			}
+			fresh := *recorded("claude-code")
+			fresh.InstalledBinaryVersion = current
+			if tt.components != nil {
+				fresh.Components = tt.components
+			}
+			if tt.skills != nil {
+				fresh.Skills = tt.skills
+			}
+			if err := persistInstallState(home, fresh, []string{"claude-code"}, tt.flags, "writer"); err != nil {
+				t.Fatal(err)
+			}
+			got, err := state.Read(home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.InstalledBinaryVersion != tt.want {
+				t.Fatalf("recorded version = %q, want %q", got.InstalledBinaryVersion, tt.want)
+			}
+		})
+	}
+}

@@ -351,6 +351,7 @@ func persistInstallState(homeDir string, newState state.InstallState, agentIDs [
 func mergeFullInstallState(existing, fresh state.InstallState) state.InstallState {
 	merged := existing
 	merged.InstalledAgents = fresh.InstalledAgents
+	merged.InstalledBinaryVersion = fresh.InstalledBinaryVersion
 	merged.SelectionConfigured, merged.Components, merged.Skills = fresh.SelectionConfigured, fresh.Components, fresh.Skills
 	merged.Preset, merged.SDDMode, merged.StrictTDD = fresh.Preset, fresh.SDDMode, false
 	merged.CommunityTools, merged.CommunityToolsConfigured = fresh.CommunityTools, fresh.CommunityToolsConfigured
@@ -435,7 +436,18 @@ func mergeExplicitAgentInstallState(homeDir string, newState state.InstallState,
 	if newState.BackgroundIntent != "" {
 		merged.BackgroundIntent = newState.BackgroundIntent
 	}
+	// The version vouches for everything the state records, so a run that left
+	// some of it untouched keeps the older one and doctor still asks for a sync.
+	if containsAll(newState.InstalledAgents, merged.InstalledAgents) &&
+		containsAll(newState.Components, merged.Components) &&
+		containsAll(newState.Skills, merged.Skills) {
+		merged.InstalledBinaryVersion = newState.InstalledBinaryVersion
+	}
 	return merged, nil
+}
+
+func containsAll[T comparable](all, some []T) bool {
+	return !slices.ContainsFunc(some, func(item T) bool { return !slices.Contains(all, item) })
 }
 
 func withPostInstallNotes(report verify.Report, resolved planner.ResolvedPlan) verify.Report {

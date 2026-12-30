@@ -453,6 +453,7 @@ func tuiExecuteWithSDK(
 				return fmt.Errorf("read persisted install state: %w", readErr)
 			}
 			installState.InstalledAgents = agentIDs
+			installState.InstalledBinaryVersion = cli.AppVersion
 			installState.CommunityTools = appCommunityToolIDsToStrings(selection.CommunityTools)
 			installState.CommunityToolsConfigured = true
 			installState.ClaudeModelAssignments = claudeLegacyAssignmentsForState(selection.ClaudeModelAssignments, claudePhaseState)
