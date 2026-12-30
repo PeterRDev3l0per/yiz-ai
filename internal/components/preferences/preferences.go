@@ -17,6 +17,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/dirlink"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
 
@@ -370,7 +371,7 @@ func planSkills(home string, target Target) ([]change, []Problem, error) {
 			return nil
 		case err != nil:
 			return err
-		case info.Mode()&os.ModeSymlink != 0:
+		case dirlink.Is(path):
 			destination, err := os.Readlink(path)
 			if err != nil {
 				return err
@@ -438,7 +439,7 @@ func planSkills(home string, target Target) ([]change, []Problem, error) {
 				if err := os.Remove(path); err != nil {
 					return err
 				}
-				c.undo = append(c.undo, func() error { return os.Symlink(destination, path) })
+				c.undo = append(c.undo, func() error { return dirlink.Make(destination, path) })
 				return nil
 			}})
 		}
@@ -489,7 +490,7 @@ func (c *Connection) link(source, path string) error {
 	if err := c.makeDir(filepath.Dir(path)); err != nil {
 		return err
 	}
-	if err := os.Symlink(source, path); err != nil {
+	if err := dirlink.Make(source, path); err != nil {
 		return err
 	}
 	c.undo = append(c.undo, func() error { return os.Remove(path) })
@@ -535,7 +536,7 @@ func (c *Connection) remove(path string, files map[string]content, info fs.FileI
 // snapshot reads a file or a folder. It returns nil when something in it is
 // not a plain file, because that cannot be compared or put back.
 func snapshot(root string) (map[string]content, error) {
-	resolved, err := filepath.EvalSymlinks(root)
+	resolved, err := dirlink.Resolve(root)
 	if err != nil {
 		return nil, err
 	}

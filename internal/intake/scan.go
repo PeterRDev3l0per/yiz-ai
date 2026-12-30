@@ -24,6 +24,8 @@ import (
 	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/PeterRDev3l0per/yiz-ai/internal/dirlink"
 )
 
 // Level orders what a finding does to the verdict.
@@ -250,7 +252,7 @@ func Scan(root string) (Report, error) { return scan(root, false, false, false) 
 // what its author runs before publishing.
 func scan(root string, published, library, runs bool) (Report, error) {
 	report := Report{until: time.Now().Add(maxTime), library: library}
-	root, err := filepath.EvalSymlinks(root)
+	root, err := dirlink.Resolve(root)
 	if err != nil {
 		return report, errRead
 	}
@@ -385,7 +387,7 @@ func (r *Report) sort() {
 
 // leaves reports whether a link leads out of root, or nowhere.
 func leaves(root, link string) bool {
-	target, err := filepath.EvalSymlinks(link)
+	target, err := dirlink.Resolve(link)
 	return err != nil || target != root && !strings.HasPrefix(target, root+string(filepath.Separator))
 }
 
@@ -835,12 +837,14 @@ func oddName(part string) bool {
 	return !safeName.MatchString(part) || strings.ContainsFunc(part, isFiller) || len(words) > 7
 }
 
+var drive = regexp.MustCompile(`^[A-Za-z]:$`)
+
 // place names a file and a line. A name can also carry an order, so a part
 // with spaces, strange characters or many words is replaced.
 func place(name string, at int) string {
 	parts := strings.Split(name, "/")
 	for i, part := range parts {
-		if part != "" && oddName(part) {
+		if part != "" && oddName(part) && !(i == 0 && drive.MatchString(part)) {
 			parts[i] = "(nombre raro)"
 		}
 	}

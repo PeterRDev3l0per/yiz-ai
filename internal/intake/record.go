@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/dirlink"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/filelock"
 )
 
@@ -77,13 +78,13 @@ func isMark(name, file string) bool {
 
 // Loose reports whether a link leads out of the folder.
 func Loose(root string) bool {
-	root, err := filepath.EvalSymlinks(root)
+	root, err := dirlink.Resolve(root)
 	if err != nil {
 		return true
 	}
 	loose := false
 	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
-		if err == nil && entry.Type()&fs.ModeSymlink != 0 && leaves(root, file) {
+		if err == nil && entry.Type()&(fs.ModeSymlink|fs.ModeIrregular) != 0 && leaves(root, file) {
 			loose = true
 			return filepath.SkipAll
 		}
@@ -94,7 +95,7 @@ func Loose(root string) bool {
 
 // Fingerprint changes when any file of the folder changes, appears or goes.
 func Fingerprint(root string) (string, error) {
-	root, err := filepath.EvalSymlinks(root)
+	root, err := dirlink.Resolve(root)
 	if err != nil {
 		return "", err
 	}
@@ -352,7 +353,7 @@ func Installed(home string, skillDirs []string, skip func(*Extension) bool) ([]E
 		}
 		for _, entry := range entries {
 			path := filepath.Join(dir, entry.Name())
-			real, err := filepath.EvalSymlinks(path)
+			real, err := dirlink.Resolve(path)
 			if err != nil {
 				continue // A broken link loads nothing.
 			}

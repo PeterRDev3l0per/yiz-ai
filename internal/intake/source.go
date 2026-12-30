@@ -28,6 +28,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/PeterRDev3l0per/yiz-ai/internal/dirlink"
 )
 
 // These change only in tests.
@@ -203,8 +205,8 @@ func fetchGit(ctx context.Context, address, ref, inside, dir string) (Source, er
 		source.Root = filepath.Join(dir, filepath.FromSlash(inside))
 		source.Name += "/" + inside
 		// A link here could lead out of the download.
-		real, err := filepath.EvalSymlinks(source.Root)
-		base, baseErr := filepath.EvalSymlinks(dir)
+		real, err := dirlink.Resolve(source.Root)
+		base, baseErr := dirlink.Resolve(dir)
 		if err != nil || baseErr != nil || !strings.HasPrefix(real, base+string(filepath.Separator)) {
 			return Source{}, fmt.Errorf("%s no tiene la carpeta %s", address, inside)
 		}

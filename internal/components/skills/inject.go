@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/assets"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/filemerge"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/dirlink"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/system"
 )
@@ -31,11 +31,8 @@ func Unlinked(skillDir string, skillIDs []model.SkillID) []model.SkillID {
 	})
 }
 
-// IsLinked reports whether path is itself a symbolic link.
-func IsLinked(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && info.Mode()&os.ModeSymlink != 0
-}
+// IsLinked reports whether path is itself a link.
+func IsLinked(path string) bool { return dirlink.Is(path) }
 
 type InjectionResult struct {
 	Changed bool

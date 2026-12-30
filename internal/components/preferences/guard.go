@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/PeterRDev3l0per/yiz-ai/internal/dirlink"
 )
 
 // Guard knows where the owner's files really are. The owner may link ~/yiz, or
@@ -23,14 +25,14 @@ type held struct{ real, link string }
 func NewGuard(home string) (Guard, error) {
 	var guard Guard
 	follow := func(path string) error {
-		real, err := filepath.EvalSymlinks(path)
+		real, err := dirlink.Resolve(path)
 		if errors.Is(err, fs.ErrPermission) {
 			return err
 		}
 		// A link that leads nowhere holds no files.
 		if err == nil && !guard.holds(real) {
 			found := held{real: real}
-			if info, err := os.Lstat(path); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			if dirlink.Is(path) {
 				found.link = path
 			}
 			guard.places = append(guard.places, found)
@@ -50,7 +52,7 @@ func NewGuard(home string) (Guard, error) {
 				return err
 			case entry.IsDir() && entry.Name() == ".git":
 				return filepath.SkipDir
-			case entry.Type()&fs.ModeSymlink != 0:
+			case !entry.IsDir() && !entry.Type().IsRegular() && dirlink.Is(path):
 				return follow(path)
 			}
 			return nil
@@ -143,7 +145,7 @@ func Canonical(path string) string {
 		}
 		existing = parent
 	}
-	resolved, err := filepath.EvalSymlinks(existing)
+	resolved, err := dirlink.Resolve(existing)
 	if err != nil {
 		return clean
 	}
