@@ -10,7 +10,8 @@ trap 'exit 130' INT TERM
 [ $# -gt 0 ] || set -- ./...
 # Windows names these folders in its own way.
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
-  home=$(cygpath -w "$scratch/h") temp=$(cygpath -w "$scratch")
+  # Long names: the programs compare real paths, and TEMP may hold a short one.
+  home=$(cygpath -wl "$scratch/h") temp=$(cygpath -wl "$scratch")
   export USERPROFILE="$home" APPDATA="$home\\AppData\\Roaming" LOCALAPPDATA="$home\\AppData\\Local" TMP="$temp" TEMP="$temp" ;;
 esac
 env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u CLAUDE_CONFIG_DIR \

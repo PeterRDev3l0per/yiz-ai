@@ -682,7 +682,7 @@ func TestProbeStdio_ClassifiesCommandNotFound(t *testing.T) {
 	}{
 		{name: "bare yiz-brain name", command: "yiz-brain", wantNotInstalled: true},
 		{name: "Windows bare executable", command: "yiz-brain.exe", wantNotInstalled: runtime.GOOS == "windows"},
-		{name: "Windows case-insensitive bare executable", command: "EnGrAm.ExE", wantNotInstalled: runtime.GOOS == "windows"},
+		{name: "Windows case-insensitive bare executable", command: "YiZ-BrAiN.ExE", wantNotInstalled: runtime.GOOS == "windows"},
 		{name: "relative path", command: `./yiz-brain`},
 		{name: "nested relative path", command: `bin/yiz-brain`},
 		{name: "Windows drive path", command: `C:\yiz-brain\yiz-brain.exe`},

@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -252,17 +253,17 @@ func TestSnapshotOfAHome(t *testing.T) {
 	project := filepath.Join(home, "work", "tienda")
 	put(t, filepath.Join(project, "odd/tasks/cobro.md"), "- [x] T1 uno\n- [ ] T2 dos\n")
 	put(t, filepath.Join(home, ".claude/settings.json"), `{"autoCompactWindow":400000}`)
-	put(t, filepath.Join(home, ".claude/sessions/10.json"), `{"pid":10,"sessionId":"viva","cwd":"`+project+`","name":"cobros","status":"busy","statusUpdatedAt":1798545600000}`)
-	put(t, filepath.Join(home, ".claude/sessions/11.json"), `{"pid":11,"sessionId":"cortada","cwd":"`+project+`","name":"b","status":"busy","statusUpdatedAt":1798545600000}`)
-	put(t, filepath.Join(home, ".claude/sessions/12.json"), `{"pid":12,"sessionId":"cerrada","cwd":"`+project+`","name":"c","status":"idle","statusUpdatedAt":1798545600000}`)
+	put(t, filepath.Join(home, ".claude/sessions/10.json"), `{"pid":10,"sessionId":"viva","cwd":`+quoted(project)+`,"name":"cobros","status":"busy","statusUpdatedAt":1798545600000}`)
+	put(t, filepath.Join(home, ".claude/sessions/11.json"), `{"pid":11,"sessionId":"cortada","cwd":`+quoted(project)+`,"name":"b","status":"busy","statusUpdatedAt":1798545600000}`)
+	put(t, filepath.Join(home, ".claude/sessions/12.json"), `{"pid":12,"sessionId":"cerrada","cwd":`+quoted(project)+`,"name":"c","status":"idle","statusUpdatedAt":1798545600000}`)
 	put(t, filepath.Join(home, ".claude/projects", notInFolder.ReplaceAllString(project, "-"), "viva.jsonl"),
-		`{"type":"assistant","cwd":"`+project+`","timestamp":"2026-12-29T10:00:00Z","message":{"model":"claude-opus-5-6","usage":{"input_tokens":100000},"content":[]}}`+"\n")
+		`{"type":"assistant","cwd":`+quoted(project)+`,"timestamp":"2026-12-29T10:00:00Z","message":{"model":"claude-opus-5-6","usage":{"input_tokens":100000},"content":[]}}`+"\n")
 	// A project from long ago is still a project.
 	old := filepath.Join(home, "work", "vieja")
 	put(t, filepath.Join(old, "odd/tasks/cobro.md"), "Panel: Cobro\n- [x] T1 uno\n")
 	put(t, filepath.Join(old, "odd/backlog.md"), "- [x] Cobro: ya tiene hoja\n- [ ] Otra: sin hoja\n")
 	talk := filepath.Join(home, ".claude/projects/vieja/x.jsonl")
-	put(t, talk, `{"type":"assistant","cwd":"`+old+`","timestamp":"2025-01-02T10:00:00Z","message":{"content":[]}}`+"\n")
+	put(t, talk, `{"type":"assistant","cwd":`+quoted(old)+`,"timestamp":"2025-01-02T10:00:00Z","message":{"content":[]}}`+"\n")
 	age(t, talk, noon.AddDate(-2, 0, 0))
 
 	c := newCollector(home, "v")
@@ -302,4 +303,10 @@ func TestModelName(t *testing.T) {
 			t.Errorf("modelName(%q) = %q, want %q", id, got, want)
 		}
 	}
+}
+
+// quoted writes a path as JSON does, because those of Windows have backslashes.
+func quoted(path string) string {
+	raw, _ := json.Marshal(path)
+	return string(raw)
 }

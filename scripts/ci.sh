@@ -2,6 +2,7 @@
 # The checks that GitHub runs on every push, which also run on any computer:
 #   scripts/ci.sh codigo            format, vet for Linux and Windows, scripts
 #   scripts/ci.sh secretos <base>   secrets in the commits after <base>
+#   scripts/ci.sh pruebas <module>  the tests of yiz-ai or of yiz-brain
 #   scripts/ci.sh recorrido         installs, uses and uninstalls yiz-ai
 #   scripts/ci.sh paquetes <folder> the programs of a release, for each system
 set -euo pipefail
@@ -31,6 +32,19 @@ secretos() {
   echo "refs/heads/x $head refs/heads/x $base" | go run ./cmd/yiz-ai guardia push origin
 }
 
+pruebas() {
+  local module="${1:?falta el módulo: yiz-ai o yiz-brain}"
+  local options=(-timeout 40m)
+  [ "$module" = yiz-ai ] || cd brain
+  if [ -n "$windows" ] && [ "$module" = yiz-brain ]; then
+    # yiz-ai does not offer Codex yet, and its adapters need their own tools.
+    options+=(-skip '^TestCodex')
+    CODEX_TEST_TRUSTED_BASH="$(cygpath -m "$(command -v bash)")"
+    export CODEX_TEST_TRUSTED_BASH="${CODEX_TEST_TRUSTED_BASH%.exe}.exe"
+  fi
+  "$root/scripts/test.sh" "${options[@]}" ./...
+}
+
 recorrido() {
   scratch="$(mktemp -d)"
   trap 'rm -rf "$scratch" 2>/dev/null || true' EXIT
@@ -39,7 +53,7 @@ recorrido() {
   export HOME="$scratch/home"
   mkdir -p "$HOME/yiz/reglas" "$HOME/yiz/skills/mia" "$HOME/.claude" "$HOME/.gemini/config/rules"
   if [ -n "$windows" ]; then
-    export USERPROFILE="$(cygpath -w "$HOME")"
+    export USERPROFILE="$(cygpath -wl "$HOME")"
     export APPDATA="$USERPROFILE\\AppData\\Roaming" LOCALAPPDATA="$USERPROFILE\\AppData\\Local"
   fi
   export YIZ_AI_BIN_DIR="$scratch/bin" PATH="$scratch/bin:$PATH"
@@ -116,6 +130,6 @@ paquetes() {
 
 case "${1:-}" in
   codigo|recorrido) "$1" ;;
-  secretos|paquetes) "$1" "${2:-}" ;;
-  *) echo "Uso: scripts/ci.sh codigo | secretos <commit base> | recorrido | paquetes <carpeta>" >&2; exit 2 ;;
+  secretos|pruebas|paquetes) "$1" "${2:-}" ;;
+  *) echo "Uso: scripts/ci.sh codigo | secretos <commit base> | pruebas <módulo> | recorrido | paquetes <carpeta>" >&2; exit 2 ;;
 esac

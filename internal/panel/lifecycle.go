@@ -111,7 +111,15 @@ func Remove(home string) error {
 	if err := takeDown(home); err != nil {
 		return err
 	}
-	return os.RemoveAll(dir(home))
+	// Windows keeps the log of the panel until its process ends.
+	var err error
+	for range 50 {
+		if err = os.RemoveAll(dir(home)); err == nil {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return err
 }
 
 func takeDown(home string) error {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -154,7 +155,7 @@ func TestImportCopiesEverythingAndLeavesTheSourceUntouched(t *testing.T) {
 		t.Fatalf("search after import = %v, %v", results, err)
 	}
 	info, err := os.Stat(filepath.Join(dest, "yiz-brain.db"))
-	if err != nil || info.Mode().Perm()&0o077 != 0 {
+	if err != nil || runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
 		t.Fatalf("database permissions = %v, %v", info.Mode(), err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dest, "tmp", "import-*")); len(left) != 0 {

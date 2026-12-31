@@ -34,13 +34,12 @@ func TestClaudeWindowsPromptCLIProcess(t *testing.T) {
 		}
 		return
 	}
-	// TestMain strips the ambient Pi marker before starting any tests.
 	os.Args = append([]string{"yiz-brain", "hook", "claude-windows-user-prompt-submit"}, os.Args[3:]...)
 	main()
 	os.Exit(0)
 }
 
-func newClaudeWindowsPromptCommand(t *testing.T, root, pi string, args ...string) *exec.Cmd {
+func newClaudeWindowsPromptCommand(t *testing.T, root string, args ...string) *exec.Cmd {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
@@ -49,7 +48,6 @@ func newClaudeWindowsPromptCommand(t *testing.T, root, pi string, args ...string
 	cmd.Env = append(os.Environ(),
 		"YIZ_BRAIN_TEST_CLAUDE_WINDOWS_PROMPT_PROCESS=1",
 		"YIZ_BRAIN_TEST_CLAUDE_PROMPT_RESERVATION=",
-		"YIZ_BRAIN_TEST_CLAUDE_WINDOWS_PROMPT_PI="+pi,
 		"YIZ_BRAIN_DATA_DIR="+filepath.Join(root, "must-not-exist"),
 		"YIZ_BRAIN_URL=http://127.0.0.1:1",
 		"YIZ_BRAIN_SOCKET="+filepath.Join(root, "unused.sock"),
@@ -60,7 +58,7 @@ func newClaudeWindowsPromptCommand(t *testing.T, root, pi string, args ...string
 
 func TestClaudeWindowsPromptCheckCLI(t *testing.T) {
 	root := t.TempDir()
-	cmd := newClaudeWindowsPromptCommand(t, root, "1", "--check")
+	cmd := newClaudeWindowsPromptCommand(t, root, "--check")
 	// Leave the writer open to catch an accidental read of hook input.
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -87,7 +85,7 @@ func TestClaudeWindowsPromptCheckCLI(t *testing.T) {
 func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 	root := t.TempDir()
 	if runtime.GOOS != "windows" {
-		cmd := newClaudeWindowsPromptCommand(t, root, "")
+		cmd := newClaudeWindowsPromptCommand(t, root)
 		output, err := cmd.Output()
 		var exitErr *exec.ExitError
 		if !errors.As(err, &exitErr) || exitErr.ExitCode() != 1 || len(output) != 0 {
@@ -95,9 +93,9 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 		}
 		return
 	}
-	run := func(t *testing.T, input, pi string) string {
+	run := func(t *testing.T, input string) string {
 		t.Helper()
-		cmd := newClaudeWindowsPromptCommand(t, root, pi)
+		cmd := newClaudeWindowsPromptCommand(t, root)
 		cmd.Stdin = strings.NewReader(input)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
@@ -128,14 +126,9 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 	}
 
 	const input = `{"session_id":"7ab8c413-5f2e-4f5f-b283-c402f0538469","prompt":"fixture"}`
-	t.Run("Pi leaves first prompt available", func(t *testing.T) {
-		if got := run(t, input, "1"); got != "" {
-			t.Fatalf("Pi hook returned %q", got)
-		}
-	})
 	t.Run("bootstrap then silence", func(t *testing.T) {
-		assertBootstrap(t, run(t, input, ""))
-		if got := run(t, input, ""); got != "{}" {
+		assertBootstrap(t, run(t, input))
+		if got := run(t, input); got != "{}" {
 			t.Fatalf("second prompt returned %q", got)
 		}
 	})
@@ -144,7 +137,7 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(root, "yiz-brain-claude-"+id+"-tools-loaded"), nil, 0600); err != nil {
 			t.Fatal(err)
 		}
-		if got := run(t, `{"session_id":"`+id+`"}`, ""); got != "{}" {
+		if got := run(t, `{"session_id":"`+id+`"}`); got != "{}" {
 			t.Fatalf("existing marker returned %q", got)
 		}
 	})
@@ -158,19 +151,19 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 		if err := reader.Close(); err != nil {
 			t.Fatal(err)
 		}
-		cmd := newClaudeWindowsPromptCommand(t, root, "")
+		cmd := newClaudeWindowsPromptCommand(t, root)
 		cmd.Stdin = strings.NewReader(failedInput)
 		cmd.Stdout = writer
 		if err := cmd.Run(); err != nil {
 			t.Fatalf("native prompt hook with closed stdout: %v", err)
 		}
-		assertBootstrap(t, run(t, failedInput, ""))
-		if got := run(t, failedInput, ""); got != "{}" {
+		assertBootstrap(t, run(t, failedInput))
+		if got := run(t, failedInput); got != "{}" {
 			t.Fatalf("subsequent prompt returned %q", got)
 		}
 	})
 	t.Run("malformed input still gets local bootstrap", func(t *testing.T) {
-		assertBootstrap(t, run(t, `{"session_id":`, ""))
+		assertBootstrap(t, run(t, `{"session_id":`))
 	})
 	t.Run("unlocked reservation leaves first prompt available", func(t *testing.T) {
 		const id = "a3a6310c-b54c-47f2-b963-39490785abba"
@@ -179,11 +172,11 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 			t.Fatal(err)
 		}
 		input := `{"session_id":"` + id + `"}`
-		assertBootstrap(t, run(t, input, ""))
+		assertBootstrap(t, run(t, input))
 		if content, err := os.ReadFile(pending); err != nil || string(content) != "fixture" {
 			t.Fatalf("unowned reservation = %q, %v", content, err)
 		}
-		if got := run(t, input, ""); got != "{}" {
+		if got := run(t, input); got != "{}" {
 			t.Fatalf("subsequent prompt returned %q", got)
 		}
 	})
@@ -191,7 +184,7 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 		const id = "e188e4f2-6c40-4b7f-8c68-efc06336e2a4"
 		marker := claudeWindowsPromptMarkerPath(root, id)
 		pending := marker + ".pending"
-		holder := newClaudeWindowsPromptCommand(t, root, "")
+		holder := newClaudeWindowsPromptCommand(t, root)
 		holder.Env = append(holder.Env, "YIZ_BRAIN_TEST_CLAUDE_PROMPT_RESERVATION="+pending)
 		stdout, err := holder.StdoutPipe()
 		if err != nil {
@@ -216,7 +209,7 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 			t.Fatalf("reservation holder readiness = %q, %v", ready, err)
 		}
 		input := `{"session_id":"` + id + `"}`
-		if got := run(t, input, ""); got != "{}" {
+		if got := run(t, input); got != "{}" {
 			t.Fatalf("prompt while another process holds the reservation = %q", got)
 		}
 		if _, err := os.Stat(marker); !os.IsNotExist(err) {
@@ -232,8 +225,8 @@ func TestClaudeWindowsPromptBootstrapCLI(t *testing.T) {
 		if _, err := os.Stat(pending); !os.IsNotExist(err) {
 			t.Fatalf("reservation survived process termination: %v", err)
 		}
-		assertBootstrap(t, run(t, input, ""))
-		if got := run(t, input, ""); got != "{}" {
+		assertBootstrap(t, run(t, input))
+		if got := run(t, input); got != "{}" {
 			t.Fatalf("subsequent prompt = %q", got)
 		}
 	})

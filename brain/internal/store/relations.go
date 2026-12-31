@@ -1287,16 +1287,17 @@ func relationCountSource(opts ListRelationsOptions) (string, []any) {
 	day := since.Format(time.DateOnly)
 	prev := since.AddDate(0, 0, -1).Format(time.DateOnly)
 	older := since.AddDate(0, 0, -2).Format(time.DateOnly)
-	return `WITH bounds(lo, hi) AS (
-		VALUES ('', '0'), (?, ?), (?, ?), (?, ?), (?, char(0x10ffff))
-	)
-	SELECT count(*) FROM bounds CROSS JOIN memory_relations r
-		ON r.created_at >= bounds.lo AND r.created_at < bounds.hi`, []any{
+	args := []any{
 		day, day + " 0",
 		prev + "T", prev + "U",
 		older + "T", older + "U",
 		since.Format(time.DateTime),
 	}
+	return `WITH bounds(lo, hi) AS (
+		VALUES ('', '0'), (?, ?), (?, ?), (?, ?), (?, char(0x10ffff))
+	)
+	SELECT count(*) FROM bounds CROSS JOIN memory_relations r
+		ON r.created_at >= bounds.lo AND r.created_at < bounds.hi`, args
 }
 
 // buildRelationsQuery constructs the SQL for ListRelations and CountRelations.

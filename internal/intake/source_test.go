@@ -307,7 +307,7 @@ func TestKnownFlawsOfDependencies(t *testing.T) {
 
 	useLocalGit(t)
 	repo := gitRepo(t, files)
-	_, report, _, err = Review(context.Background(), "file://"+repo, t.TempDir())
+	_, report, _, err = Review(context.Background(), fileURL(repo), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +321,7 @@ func TestKnownFlawsOfDependencies(t *testing.T) {
 	}
 
 	answers["/osv"] = says("no")
-	if _, report, _, err := Review(context.Background(), "file://"+repo, t.TempDir()); err != nil || !strings.Contains(strings.Join(report.Unread, " "), "osv.dev") {
+	if _, report, _, err := Review(context.Background(), fileURL(repo), t.TempDir()); err != nil || !strings.Contains(strings.Join(report.Unread, " "), "osv.dev") {
 		t.Fatalf("a service that fails is not mentioned: %+v, %v", report, err)
 	}
 }
@@ -330,6 +330,11 @@ func useLocalGit(t *testing.T) {
 	t.Helper()
 	gitProtocol = "file"
 	t.Cleanup(func() { gitProtocol = "https" })
+}
+
+// fileURL is the address of a folder, also with the drive of Windows.
+func fileURL(dir string) string {
+	return "file:///" + strings.TrimPrefix(filepath.ToSlash(dir), "/")
 }
 
 func gitRepo(t *testing.T, files map[string]string) string {
@@ -349,13 +354,13 @@ func TestGitDownloadsRunNothing(t *testing.T) {
 	// A filter and a hook of this computer would run on a normal download.
 	mark := filepath.Join(t.TempDir(), "ran")
 	config := filepath.Join(t.TempDir(), "gitconfig")
-	if err := os.WriteFile(config, []byte("[filter \"x\"]\n\tsmudge = touch "+mark+" && cat\n[init]\n\ttemplateDir = "+filepath.Dir(config)+"\n"), 0o600); err != nil {
+	if err := os.WriteFile(config, []byte("[filter \"x\"]\n\tsmudge = touch "+filepath.ToSlash(mark)+" && cat\n[init]\n\ttemplateDir = "+filepath.ToSlash(filepath.Dir(config))+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	repo := gitRepo(t, map[string]string{"skills/uno/SKILL.md": "a\n", "skills/dos/SKILL.md": "b\n", ".gitattributes": "* filter=x\n"})
 	t.Setenv("GIT_CONFIG_GLOBAL", config)
 	dir := t.TempDir()
-	source, report, _, err := Review(context.Background(), "file://"+repo+"#v1", dir)
+	source, report, _, err := Review(context.Background(), fileURL(repo)+"#v1", dir)
 	if err != nil || len(source.Pin) != 40 || report.Verdict() != Pass || report.Files != 3 {
 		t.Fatalf("source %+v, report %+v, %v", source, report, err)
 	}
@@ -371,7 +376,7 @@ func TestGitDownloadsRunNothing(t *testing.T) {
 		t.Fatalf("a skill copied from the repository has another fingerprint: %v, %v", units, err)
 	}
 
-	for _, spec := range []string{"file://" + repo + "#--upload-pack=x", "file://" + repo + "#no-existe", "http://x.dev/a", "ssh://git@x.dev/a", "git@github.com:a/b", "ext::sh -c x", "no-existe", "npm:x@^1.0.0", "npm:../x"} {
+	for _, spec := range []string{fileURL(repo) + "#--upload-pack=x", fileURL(repo) + "#no-existe", "http://x.dev/a", "ssh://git@x.dev/a", "git@github.com:a/b", "ext::sh -c x", "no-existe", "npm:x@^1.0.0", "npm:../x"} {
 		if _, err := Fetch(context.Background(), spec, t.TempDir()); err == nil {
 			t.Errorf("%q was accepted", spec)
 		}
@@ -388,7 +393,7 @@ func TestDownloadsHaveLimits(t *testing.T) {
 	}
 	repo := gitRepo(t, files)
 	dir := t.TempDir()
-	if _, err := Fetch(context.Background(), "file://"+repo, dir); err != errTooBig || size(dir) > 10<<20 {
+	if _, err := Fetch(context.Background(), fileURL(repo), dir); err != errTooBig || size(dir) > 10<<20 {
 		t.Fatalf("err = %v, %d bytes on disk", err, size(dir))
 	}
 
@@ -482,7 +487,7 @@ func TestTreesWithoutEndAreRefusedSoon(t *testing.T) {
 	}
 	git("", "tag", "bomba", git("", "commit-tree", tree, "-m", "x"))
 	start := time.Now()
-	if _, err := Fetch(context.Background(), "file://"+repo+"#bomba", t.TempDir()); err != errTooBig || time.Since(start) > 5*time.Second {
+	if _, err := Fetch(context.Background(), fileURL(repo)+"#bomba", t.TempDir()); err != errTooBig || time.Since(start) > 5*time.Second {
 		t.Fatalf("err = %v after %s", err, time.Since(start))
 	}
 }

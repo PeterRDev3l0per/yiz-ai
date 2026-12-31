@@ -62,8 +62,11 @@ jobs:
           git fetch -q --no-tags --depth 1 "$REPO" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
       - name: Pruebas
-        working-directory: ${{ matrix.modulo == 'yiz-brain' && 'brain' || '.' }}
-        run: '"$GITHUB_WORKSPACE/scripts/test.sh" -timeout 40m ./...'
+        run: scripts/ci.sh pruebas ${{ matrix.modulo }}
+      - name: Diagnóstico temporal
+        if: always() && matrix.sistema == 'windows-latest' && matrix.modulo == 'yiz-brain'
+        shell: pwsh
+        run: cd brain; go test -run "SharingViolation|GenerationStatMetadata" ./internal/identityfile ./internal/store
 
   recorrido:
     name: Instalar y usar en ${{ matrix.sistema }}

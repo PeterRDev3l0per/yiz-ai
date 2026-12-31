@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
@@ -47,7 +48,12 @@ func writeGraph(ctx context.Context, path string, out io.Writer) error {
 		}
 		return err
 	}
-	dsn := url.URL{Scheme: "file", Path: filepath.ToSlash(path), RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}
+	// A leading slash keeps the drive of Windows in the path, not the authority.
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	dsn := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}
 	db, err := sql.Open("sqlite", dsn.String())
 	if err != nil {
 		return err

@@ -103,7 +103,7 @@ Cada push corre en GitHub lo mismo que puedes correr en tu equipo:
 | --- | --- |
 | Formato, análisis de Go para Linux y Windows, y scripts | `scripts/ci.sh codigo` |
 | Secretos en los commits nuevos, con el guardia de yiz-ai | `scripts/ci.sh secretos main` |
-| Pruebas de yiz-ai y de yiz-brain, en Linux y en Windows | `scripts/test.sh` |
+| Pruebas de yiz-ai y de yiz-brain, en Linux y en Windows | `scripts/ci.sh pruebas yiz-ai` y `scripts/ci.sh pruebas yiz-brain` |
 | Instalar, usar y desinstalar, en Linux y en Windows | `scripts/ci.sh recorrido` |
 
 No usa IA ni piezas de terceros: solo git, Go y los scripts del repositorio. `yiz-ai revisar` marcó «NO PASA» a la pieza que se usa normalmente para traer el código, así que se hace con git.

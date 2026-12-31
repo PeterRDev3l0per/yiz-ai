@@ -623,6 +623,15 @@ func (s *runtimeState) compatibilityChangedFiles() []string {
 	return s.compatibilityTransaction.ChangedFiles()
 }
 
+// sharedSkillTargets is what the transaction of Windows writes by itself, so
+// the backup targets do not list it.
+func (s *runtimeState) sharedSkillTargets(homeDir string) []string {
+	if s == nil || s.compatibilityTransaction == nil {
+		return nil
+	}
+	return []string{filepath.Join(homeDir, ".agents", "skills")}
+}
+
 func newInstallRuntime(homeDir string, scope InstallScope, selection model.Selection, resolved planner.ResolvedPlan, profile system.PlatformProfile) (*installRuntime, error) {
 	backupRoot := state.BackupsDir(homeDir)
 	compatibilityTransaction, err := newCompatibilityRefreshTransaction(homeDir, resolved.OrderedComponents, selection)
@@ -672,7 +681,7 @@ func (r *installRuntime) stagePlan() pipeline.StagePlan {
 	}
 	// Check prerequisites before any SDK package-manager operation.
 	prepare = append([]pipeline.Step{checkDependenciesStep{id: "prepare:check-dependencies", profile: r.profile, homeDir: r.homeDir, selection: r.selection, resolved: r.resolved}}, prepare...)
-	prepare = append(ownersFolderSteps(r.homeDir, r.resolved.Agents, targets), prepare...)
+	prepare = append(ownersFolderSteps(r.homeDir, r.resolved.Agents, append(r.state.sharedSkillTargets(r.homeDir), targets...)), prepare...)
 	// The read-only settings refusal is prepended last so it runs first in the
 	// prepare stage (issue #5035): an unsafe selected settings document must
 	// fail before the SDK dependency install, plugin, Persona,
