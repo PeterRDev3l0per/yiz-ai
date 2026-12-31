@@ -105,7 +105,8 @@ def session(number, sid, project, name, branch, status, tokens, steps, ask="", m
     cwd = str(HOME / "Proyectos" / project)
     at = NOW - timedelta(minutes=minutes)
     write(HOME / ".claude/sessions" / f"{number}.json", json.dumps({
-        "pid": 1, "sessionId": sid, "cwd": cwd, "name": name, "kind": "bg", "status": status, "statusUpdatedAt": int(at.timestamp() * 1000)}))
+        "pid": 1, "sessionId": sid, "cwd": cwd, "name": name, "kind": "bg", "status": status, "statusUpdatedAt": int(at.timestamp() * 1000),
+        "bridgeSessionId": f"session_demo{number}"}))
     write(HOME / ".claude/jobs" / sid / "state.json", json.dumps({
         "sessionId": sid, "cwd": cwd, "name": name, "state": "blocked" if ask else "working", "needs": ask, "updatedAt": at.isoformat()}))
     blocks = [{"type": "tool_use", "name": "Bash", "input": {"description": s}} for s in steps]
