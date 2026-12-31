@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--k1:#070c13;--k2:#0f1926;--k3:#243a52;--mid:#6a98c6;--soft:#b3c7dc;--ink:#f2f7fc;--s2:#cbdcec;--s3:#86a6c6;--ac:#a5d3f8;--pan:#080e17d1;--in:#9cc6f01a;--in2:#9cc6f02e;--ln:#a5d3f83d;--head:'Zen Dots',sans-serif;--mono:'M PLUS 1 Code',monospace;--gap:20px;--leaf:3px 18px 3px 18px;--out:0 0 4px #000,0 0 10px #000,0 0 2px #000}
+:root{color-scheme:dark;--k1:#070c13;--k2:#0f1926;--k3:#243a52;--mid:#6a98c6;--soft:#b3c7dc;--ink:#f2f7fc;--s2:#cbdcec;--s3:#86a6c6;--ac:#a5d3f8;--p0:#6db9ff;--p1:#e8bd7c;--p2:#b59aff;--pan:#080e17d1;--in:#9cc6f01a;--in2:#9cc6f02e;--ln:#a5d3f83d;--head:'Zen Dots',sans-serif;--mono:'M PLUS 1 Code',monospace;--gap:20px;--leaf:3px 18px 3px 18px;--out:0 0 4px #000,0 0 10px #000,0 0 2px #000}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#000;color:var(--ink);font:500 15px/1.5 'Zen Kaku Gothic New',sans-serif;overflow-x:clip}
 h1,h2,h3,h4,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}h1,h2,h3{font-weight:900;line-height:1.25}.proj h3,.tagp b{font-family:var(--head);font-weight:400}
@@ -27,10 +27,13 @@ nav button[aria-current=page]{color:var(--ink)}nav button[aria-current=page]::af
 
 main{position:relative;z-index:2;pointer-events:none}main>*>*,#inbox,#cam,#mcard,.shelf,.col,.side{pointer-events:auto}
 .live,.board,.memv,.mtop,#feed,#feed *{pointer-events:none}.mtop>*{pointer-events:auto}
+/* the colours of tempered steel tell the three projects apart; on a light surface the sign keeps the ink */
+.g.p0,.p0>.g{color:var(--p0)}.g.p1,.p1>.g{color:var(--p1)}.g.p2,.p2>.g{color:var(--p2)}.shine .g,[aria-pressed=true]>.g{color:inherit}
+.ml.p0{color:color-mix(in srgb,var(--p0) 28%,#fff)}.ml.p1{color:color-mix(in srgb,var(--p1) 28%,#fff)}.ml.p2{color:color-mix(in srgb,var(--p2) 28%,#fff)}
 .tagp{position:absolute;left:0;top:0;z-index:2;text-align:left;display:grid;grid-template-columns:auto auto;gap:0 9px;align-items:center;text-shadow:var(--out);white-space:nowrap}
 .tagp b{font:400 15.5px/1.35 var(--head)}.tagp small{grid-column:2;color:#fff}.tagp:hover b{text-decoration:underline;text-underline-offset:5px}
 .ml{position:absolute;left:0;top:0;z-index:2;max-width:150px;text-align:center;text-wrap:balance;font-size:13.5px;line-height:1.25;font-weight:700;text-shadow:var(--out);transition:opacity .25s;min-height:24px}
-.ml.dim{opacity:.7;font-weight:500}.ml.hot{font-size:15px}.ml:hover{text-decoration:underline;text-underline-offset:3px}
+.ml.dim{opacity:.7;font-weight:500}.ml.far{opacity:.32}.ml.hot{font-size:15px}.ml:hover{text-decoration:underline;text-underline-offset:3px}
 #lead{position:absolute;left:0;top:0;height:1px;transform-origin:0 0;background:linear-gradient(90deg,#fff,var(--mid));pointer-events:none}
 
 /* what the memory is doing right now */

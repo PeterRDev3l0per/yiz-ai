@@ -1,6 +1,7 @@
 # Antigravity live in the panel
 
 Objective: the panel shows the projects, tasks and sessions of Antigravity as it does with Claude Code. Branch: `feature/antigravity-live`, from version 0.3.0. Delivery: commits on the branch, checked on Linux and Windows. Tests: `scripts/test.sh` and `scripts/ci.sh recorrido`.
+Panel: Antigravity en vivo en el panel
 
 ## Specs
 

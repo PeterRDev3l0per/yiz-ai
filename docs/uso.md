@@ -331,6 +331,8 @@ yiz-ai panel status
 - **Tablero:** tus tareas en Backlog, En curso, Te toca a ti y Listo. Las tarjetas se mueven solas.
 - **Memoria:** lo que guarda yiz-brain, con sus conexiones y un buscador.
 
+La neurona muestra tres proyectos, cada uno con su color. Señala un proyecto o una memoria y lo demás se oscurece. La forma de cada punto dice qué guarda: decisión, regla, hallazgo, patrón o contexto. Un proyecto conserva su color en ese navegador mientras siga entre los tres.
+
 De dónde salen las tarjetas de un proyecto:
 
 | Archivo | Tarjeta |
