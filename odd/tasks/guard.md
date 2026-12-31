@@ -25,7 +25,7 @@ Panel: Guardia propio de yiz-ai
 - [x] G4 (S8) Security rules for every agent. Inline.
 - [x] G5 (S9, S10) Missed keys and the push hook. Inline.
 - [x] G6 (S11) Permissions, help and docs. Inline.
-- [ ] G7 Turn it on in yiz-ai, El Mandado and Silver Surfer, with the owner's OK. Not in Mangekyo.
+- [x] G7 Turn it on in yiz-ai, El Mandado and Silver Surfer, with the owner's OK. Not in Mangekyo.
 
 ## Log
 

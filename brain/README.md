@@ -20,7 +20,7 @@ Para Claude Code se requieren `jq` y `curl`. `setup` escribe el marketplace loca
 
 | Comando | Qué hace |
 | --- | --- |
-| `yiz-brain mcp [--tools=agent]` | Servidor MCP por stdio |
+| `yiz-brain mcp [--tools=agent] [--workspace=required]` | Servidor MCP por stdio. Con `--workspace=required`, cada llamada dice su carpeta o proyecto |
 | `yiz-brain serve [puerto]` | API HTTP local |
 | `yiz-brain run -d`, `ps`, `stop`, `restart`, `logs` | Daemon local |
 | `yiz-brain tui` | Interfaz de terminal |
