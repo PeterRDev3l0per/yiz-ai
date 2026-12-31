@@ -229,7 +229,7 @@ func parseVersionParts(version string) [3]int {
 func RenderDependencyReport(report DependencyReport) string {
 	var b strings.Builder
 
-	b.WriteString("Dependencies:\n")
+	b.WriteString("Dependencias:\n")
 
 	for _, dep := range report.Dependencies {
 		status := "NO ENCONTRADA"
@@ -238,7 +238,7 @@ func RenderDependencyReport(report DependencyReport) string {
 			marker = "v"
 			status = dep.Version
 			if status == "" {
-				status = "found"
+				status = "encontrada"
 			}
 		}
 

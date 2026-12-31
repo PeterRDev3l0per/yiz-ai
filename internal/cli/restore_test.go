@@ -399,9 +399,9 @@ func TestRunRestore_InvalidFlagsDoNotRestore(t *testing.T) {
 		flag string
 		err  string
 	}{
-		{flag: "--yes=invalid", err: `invalid boolean value "invalid" for -yes: parse error`},
-		{flag: "--list=invalid", err: `invalid boolean value "invalid" for -list: parse error`},
-		{flag: "--unknown", err: "flag provided but not defined: -unknown"},
+		{flag: "--yes=invalid", err: `la opción -yes solo acepta true o false, no "invalid"`},
+		{flag: "--list=invalid", err: `la opción -list solo acepta true o false, no "invalid"`},
+		{flag: "--unknown", err: "no existe la opción -unknown"},
 	} {
 		for _, afterTarget := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/afterTarget=%t", test.flag, afterTarget), func(t *testing.T) {

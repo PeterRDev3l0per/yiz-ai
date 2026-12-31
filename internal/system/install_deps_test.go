@@ -249,7 +249,7 @@ func TestInstallCommandsForDepSilverblueUsesRpmOstree(t *testing.T) {
 func TestFormatMissingDepsMessageAllPresent(t *testing.T) {
 	report := DependencyReport{AllPresent: true}
 	msg := FormatMissingDepsMessage(report)
-	if !strings.Contains(msg, "All required dependencies are present") {
+	if !strings.Contains(msg, "Tienes todas las dependencias requeridas") {
 		t.Fatalf("unexpected message for all present: %q", msg)
 	}
 }

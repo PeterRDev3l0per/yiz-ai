@@ -44,7 +44,7 @@ func parseInstallScope(raw string) (InstallScope, error) {
 	case ScopeGlobal, ScopeWorkspace:
 		return InstallScope(raw), nil
 	default:
-		return "", fmt.Errorf("unsupported scope %q (valid: global, workspace)", raw)
+		return "", fmt.Errorf("alcance no soportado %q; usa global o workspace, por ejemplo: yiz-ai install --scope=global", raw)
 	}
 }
 

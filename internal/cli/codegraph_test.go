@@ -32,10 +32,10 @@ func TestRunCodeGraphHelpAndInvalidArgumentsDoNotInitialize(t *testing.T) {
 			if err := RunCodeGraph(args, &output); err != nil {
 				t.Fatalf("RunCodeGraph(%v) error = %v", args, err)
 			}
-			if !strings.Contains(output.String(), "USAGE\n  yiz-ai codegraph init --cwd <project-root>\n") {
+			if !strings.Contains(output.String(), "USO\n  yiz-ai codegraph init --cwd <proyecto>\n") {
 				t.Fatalf("missing help in stdout: %q", output.String())
 			}
-			if !strings.Contains(output.String(), "adds .codegraph/ to the worktree's local Git exclude file") {
+			if !strings.Contains(output.String(), ".codegraph/ se agrega a los archivos que Git ignora solo en tu equipo") {
 				t.Fatalf("help does not describe the local exclusion: %q", output.String())
 			}
 		})
@@ -48,7 +48,7 @@ func TestRunCodeGraphHelpAndInvalidArgumentsDoNotInitialize(t *testing.T) {
 		t.Run("invalid/"+strings.Join(args, " "), func(t *testing.T) {
 			var output bytes.Buffer
 			err := RunCodeGraph(args, &output)
-			if err == nil || err.Error() != "usage: yiz-ai codegraph init --cwd <project-root>" {
+			if err == nil || err.Error() != "uso: yiz-ai codegraph init --cwd <proyecto>" {
 				t.Fatalf("error = %v, want exact usage error", err)
 			}
 			if output.Len() != 0 {
@@ -239,7 +239,7 @@ func TestRunCodeGraphInitDoesNotCrossNestedWorkspaceBoundary(t *testing.T) {
 
 	var output bytes.Buffer
 	err := RunCodeGraph([]string{"init", "--cwd", nested}, &output)
-	if want := fmt.Sprintf("unsafe CodeGraph root %q", nested); err == nil || err.Error() != want {
+	if want := fmt.Sprintf("%q no sirve para el mapa del código: no puede ser tu carpeta personal, una temporal ni una subcarpeta. Usa la raíz de un proyecto: yiz-ai codegraph init --cwd <proyecto>", nested); err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %s", err, want)
 	}
 	if calls != 0 || output.Len() != 0 {
@@ -255,7 +255,7 @@ func TestRunCodeGraphInitDoesNotCrossNestedWorkspaceBoundary(t *testing.T) {
 	if err := RunCodeGraph([]string{"init", "--cwd", nested}, &output); err != nil {
 		t.Fatal(err)
 	}
-	if calls != 1 || output.String() != "CodeGraph initialized: "+initializedRoot+"\n" {
+	if calls != 1 || output.String() != "Mapa del código creado: "+initializedRoot+"\n" {
 		t.Fatalf("initialized target: calls=%d stdout=%q", calls, output.String())
 	}
 	if content, err := os.ReadFile(marker); err != nil || string(content) != "parent index unchanged" {
@@ -289,7 +289,7 @@ func TestRunCodeGraphInitExcludesIndexLocally(t *testing.T) {
 			if err := RunCodeGraph([]string{"init", "--cwd", linked}, &output); err != nil {
 				t.Fatalf("run %d: RunCodeGraph() error = %v", run, err)
 			}
-			if want := "CodeGraph initialized: " + canonicalCodeGraphTestPath(t, linked) + "\n"; output.String() != want {
+			if want := "Mapa del código creado: " + canonicalCodeGraphTestPath(t, linked) + "\n"; output.String() != want {
 				t.Fatalf("run %d: stdout = %q, want %q", run, output.String(), want)
 			}
 		}
@@ -382,10 +382,10 @@ func TestRunCodeGraphInitReportsAndContinuesWhenIndexCannotBeExcluded(t *testing
 			if err := RunCodeGraph([]string{"init", "--cwd", root}, &output); err != nil {
 				t.Fatalf("RunCodeGraph() error = %v, want init to continue", err)
 			}
-			if want := "CodeGraph initialized: " + canonicalCodeGraphTestPath(t, root) + "\n"; output.String() != want {
+			if want := "Mapa del código creado: " + canonicalCodeGraphTestPath(t, root) + "\n"; output.String() != want {
 				t.Fatalf("stdout = %q, want %q", output.String(), want)
 			}
-			if !strings.HasPrefix(warnings.String(), "WARNING: could not exclude .codegraph/ from git locally: ") {
+			if !strings.HasPrefix(warnings.String(), "AVISO: no pude pedirle a Git que ignore .codegraph/ en tu equipo: ") {
 				t.Fatalf("warnings = %q, want the exclusion failure reported", warnings.String())
 			}
 			if _, err := os.Stat(filepath.Join(root, ".git")); !os.IsNotExist(err) {

@@ -33,19 +33,19 @@ func RunCodeGraph(args []string, stdout io.Writer) error {
 		return nil
 	}
 	if len(args) != 3 || args[0] != "init" || args[1] != "--cwd" || strings.TrimSpace(args[2]) == "" {
-		return fmt.Errorf("usage: yiz-ai codegraph init --cwd <project-root>")
+		return fmt.Errorf("uso: yiz-ai codegraph init --cwd <proyecto>")
 	}
 	root, err := canonicalCodeGraphProjectRoot(args[2])
 	if err != nil {
 		return err
 	}
 	if err := codeGraphInit("codegraph", "init", root); err != nil {
-		return fmt.Errorf("initialize CodeGraph at %q: %w", root, err)
+		return fmt.Errorf("crear el mapa del código en %q: %w", root, err)
 	}
 	if err := excludeCodeGraphIndexLocally(root); err != nil {
-		_, _ = fmt.Fprintf(codeGraphWarnings, "WARNING: could not exclude .codegraph/ from git locally: %v\n", err)
+		_, _ = fmt.Fprintf(codeGraphWarnings, "AVISO: no pude pedirle a Git que ignore .codegraph/ en tu equipo: %v\n", err)
 	}
-	_, _ = fmt.Fprintf(stdout, "CodeGraph initialized: %s\n", root)
+	_, _ = fmt.Fprintf(stdout, "Mapa del código creado: %s\n", root)
 	return nil
 }
 
@@ -58,16 +58,16 @@ const codeGraphExcludeEntry = ".codegraph/"
 func excludeCodeGraphIndexLocally(root string) error {
 	output, err := exec.Command("git", "-C", root, "rev-parse", "--is-inside-work-tree", "--show-toplevel", "--git-path", "info/exclude").Output()
 	if err != nil {
-		return fmt.Errorf("resolve git exclude file: %w", err)
+		return fmt.Errorf("buscar la lista local de archivos ignorados: %w", err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
 	if len(lines) != 3 || lines[0] != "true" {
 		// refusal:by-design world-action: only a warning; initialization continues and there is no worktree whose exclude file could change.
-		return fmt.Errorf("%q is not a git work tree", root)
+		return fmt.Errorf("%q no es una carpeta de trabajo de Git", root)
 	}
 	if topLevel, err := filepath.EvalSymlinks(lines[1]); err != nil || topLevel != root {
 		// refusal:by-design world-action: only a warning; initialization continues and an enclosing repository's exclude file must not change.
-		return fmt.Errorf("%q is not the git work tree root", root)
+		return fmt.Errorf("%q no es la raíz del proyecto de Git", root)
 	}
 	exclude := lines[2]
 	if !filepath.IsAbs(exclude) {
@@ -102,47 +102,47 @@ func excludeCodeGraphIndexLocally(root string) error {
 	return file.Close()
 }
 
-const codeGraphHelp = `yiz-ai codegraph — Initialize a project's CodeGraph index
+const codeGraphHelp = `yiz-ai codegraph: crea el mapa del código de un proyecto con CodeGraph
 
-USAGE
-  yiz-ai codegraph init --cwd <project-root>
+USO
+  yiz-ai codegraph init --cwd <proyecto>
 
-OPTIONS
-  --cwd <project-root>  Existing Git project directory (required for initialization)
-  --help, -h            Show this help without initializing an index
+OPCIONES
+  --cwd <proyecto>  Carpeta de un proyecto con Git; es obligatoria para crear el mapa
+  --help, -h        Muestra esta ayuda sin crear nada
 
-Running 'yiz-ai codegraph' or 'yiz-ai codegraph init' without arguments shows this help.
-Only 'init --cwd <project-root>' is supported; other CodeGraph commands are not forwarded.
-Initialization adds .codegraph/ to the worktree's local Git exclude file (never .gitignore)
-so the index stays out of git status; a failure there is reported and initialization continues.
+'yiz-ai codegraph' y 'yiz-ai codegraph init' sin más datos muestran esta ayuda.
+Solo existe 'init --cwd <proyecto>'; los demás comandos de CodeGraph se usan con su propio programa.
+Al crear el mapa, .codegraph/ se agrega a los archivos que Git ignora solo en tu equipo, nunca a
+.gitignore. Si eso falla, se avisa y el mapa se crea de todos modos.
 `
 
 func canonicalCodeGraphProjectRoot(candidate string) (string, error) {
 	canonicalCandidate, err := filepath.EvalSymlinks(candidate)
 	if err != nil {
-		return "", fmt.Errorf("resolve CodeGraph root %q: %w", candidate, err)
+		return "", fmt.Errorf("abrir la carpeta %q: %w", candidate, err)
 	}
 	canonicalCandidate, err = filepath.Abs(canonicalCandidate)
 	if err != nil {
-		return "", fmt.Errorf("resolve CodeGraph root %q: %w", candidate, err)
+		return "", fmt.Errorf("abrir la carpeta %q: %w", candidate, err)
 	}
 	if isUnsafeCodeGraphRoot(canonicalCandidate) {
-		return "", fmt.Errorf("unsafe CodeGraph root %q", candidate)
+		return "", fmt.Errorf("%q no sirve para el mapa del código: no puede ser tu carpeta personal, una temporal ni una subcarpeta. Usa la raíz de un proyecto: yiz-ai codegraph init --cwd <proyecto>", candidate)
 	}
 	gitRoot, err := codeGraphGitTopLevel(canonicalCandidate)
 	if err != nil {
-		return "", fmt.Errorf("CodeGraph root %q is not a recognized project: %w", candidate, err)
+		return "", fmt.Errorf("%q no es un proyecto de Git: %w", candidate, err)
 	}
 	canonicalRoot, err := filepath.EvalSymlinks(strings.TrimSpace(gitRoot))
 	if err != nil {
-		return "", fmt.Errorf("resolve project root %q: %w", gitRoot, err)
+		return "", fmt.Errorf("abrir la raíz del proyecto %q: %w", gitRoot, err)
 	}
 	canonicalRoot, err = filepath.Abs(canonicalRoot)
 	if err != nil {
-		return "", fmt.Errorf("resolve project root %q: %w", gitRoot, err)
+		return "", fmt.Errorf("abrir la raíz del proyecto %q: %w", gitRoot, err)
 	}
 	if canonicalRoot != canonicalCandidate || isUnsafeCodeGraphRoot(canonicalRoot) {
-		return "", fmt.Errorf("unsafe CodeGraph root %q", candidate)
+		return "", fmt.Errorf("%q no sirve para el mapa del código: no puede ser tu carpeta personal, una temporal ni una subcarpeta. Usa la raíz de un proyecto: yiz-ai codegraph init --cwd <proyecto>", candidate)
 	}
 	return canonicalRoot, nil
 }

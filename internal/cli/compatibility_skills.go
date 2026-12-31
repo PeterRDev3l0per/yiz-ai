@@ -137,7 +137,7 @@ func validateCompatibilityDestinations(root string, destinations []string) error
 	for _, destination := range destinations {
 		relative, err := filepath.Rel(root, destination)
 		if err != nil || relative == "." || filepath.IsAbs(relative) || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-			return fmt.Errorf("compatibility destination %q escapes %q; remove the escaping destination, then rerun yiz-ai install or yiz-ai sync", destination, root)
+			return fmt.Errorf("%q queda fuera de %q; quítalo y repite yiz-ai install o yiz-ai sync", destination, root)
 		}
 		current := root
 		for _, part := range strings.Split(filepath.Dir(relative), string(filepath.Separator)) {
@@ -153,12 +153,12 @@ func validateCompatibilityDestinations(root string, destinations []string) error
 				return fmt.Errorf("stat compatibility destination ancestor %q: %w", current, err)
 			}
 			if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
-				return fmt.Errorf("compatibility destination ancestor %q must be a physical directory; replace it with a physical directory, then rerun yiz-ai install or yiz-ai sync", current)
+				return fmt.Errorf("%q debe ser una carpeta real, no un enlace; cámbialo por una carpeta y repite yiz-ai install o yiz-ai sync", current)
 			}
 		}
 		info, err := lstatCompatibilityDestination(destination)
 		if err == nil && (info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular()) {
-			return fmt.Errorf("compatibility destination %q must be a regular file; replace it with a regular file or remove it, then rerun yiz-ai install or yiz-ai sync", destination)
+			return fmt.Errorf("%q debe ser un archivo normal; cámbialo por uno o quítalo y repite yiz-ai install o yiz-ai sync", destination)
 		}
 		if err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("stat compatibility destination %q: %w", destination, err)

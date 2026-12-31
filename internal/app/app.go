@@ -255,7 +255,7 @@ func hasHelpFlag(args []string) bool {
 
 func runSkillRegistry(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: yiz-ai skill-registry <refresh|list> [flags]")
+		return fmt.Errorf("uso: yiz-ai skill-registry <refresh|list> [opciones]")
 	}
 	switch args[0] {
 	case "refresh":
@@ -263,7 +263,7 @@ func runSkillRegistry(args []string, stdout io.Writer) error {
 	case "list":
 		return runSkillRegistryList(args[1:], stdout)
 	default:
-		return fmt.Errorf("unknown skill-registry command %q (want refresh or list)", args[0])
+		return fmt.Errorf("comando de skill-registry desconocido %q (usa refresh o list)", args[0])
 	}
 }
 
@@ -306,12 +306,12 @@ func runSkillRegistryRefresh(args []string, stdout io.Writer) error {
 			ensureGitignore = false
 		case "--cwd":
 			if i+1 >= len(args) {
-				return fmt.Errorf("--cwd requires a value")
+				return fmt.Errorf("--cwd necesita la carpeta de un proyecto")
 			}
 			cwd = args[i+1]
 			i++
 		default:
-			return fmt.Errorf("unknown skill-registry refresh argument %q", args[i])
+			return fmt.Errorf("opción de skill-registry refresh desconocida %q", args[i])
 		}
 	}
 	cwd, home, err := resolveSkillRegistryDirs(cwd)
@@ -324,7 +324,7 @@ func runSkillRegistryRefresh(args []string, stdout io.Writer) error {
 	// (a startup hook must not scream) and with a one-line notice otherwise.
 	if reason := skillregistry.RefreshSkip(cwd, home); reason != skillregistry.SkipNone {
 		if !quiet {
-			_, _ = fmt.Fprintf(stdout, "Skill registry refresh skipped (%s): %s is not a project root; run it from a project directory (one containing .git or .atl), or create the project first.\n", reason, cwd)
+			_, _ = fmt.Fprintf(stdout, "No actualicé el índice de skills: %s no es la raíz de un proyecto. Ejecuta el comando en una carpeta que tenga .git o .atl, o crea antes el proyecto.\n", cwd)
 		}
 		return nil
 	}
@@ -339,9 +339,9 @@ func runSkillRegistryRefresh(args []string, stdout io.Writer) error {
 	}
 	if !quiet {
 		if result.Regenerated {
-			_, _ = fmt.Fprintf(stdout, "Skill registry refreshed (%d skills): %s\n", result.SkillCount, result.Registry)
+			_, _ = fmt.Fprintf(stdout, "Índice de skills actualizado (%d): %s\n", result.SkillCount, result.Registry)
 		} else {
-			_, _ = fmt.Fprintf(stdout, "Skill registry up to date (%s): %s\n", result.Reason, result.Registry)
+			_, _ = fmt.Fprintf(stdout, "El índice de skills ya estaba al día: %s\n", result.Registry)
 		}
 	}
 	return nil
@@ -356,12 +356,12 @@ func runSkillRegistryList(args []string, stdout io.Writer) error {
 			asJSON = true
 		case "--cwd":
 			if i+1 >= len(args) {
-				return fmt.Errorf("--cwd requires a value")
+				return fmt.Errorf("--cwd necesita la carpeta de un proyecto")
 			}
 			cwd = args[i+1]
 			i++
 		default:
-			return fmt.Errorf("unknown skill-registry list argument %q", args[i])
+			return fmt.Errorf("opción de skill-registry list desconocida %q", args[i])
 		}
 	}
 	cwd, home, err := resolveSkillRegistryDirs(cwd)
@@ -395,7 +395,7 @@ func runSkillRegistryList(args []string, stdout io.Writer) error {
 	}
 
 	if len(entries) == 0 {
-		_, _ = fmt.Fprintln(stdout, "No skills found.")
+		_, _ = fmt.Fprintln(stdout, "No hay skills.")
 		return nil
 	}
 	for _, e := range entries {

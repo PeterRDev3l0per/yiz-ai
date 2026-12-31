@@ -235,14 +235,14 @@ func installCommandsGo(profile PlatformProfile) [][]string {
 // FormatMissingDepsMessage creates a human-readable message about missing dependencies.
 func FormatMissingDepsMessage(report DependencyReport) string {
 	if report.AllPresent {
-		return "All required dependencies are present."
+		return "Tienes todas las dependencias requeridas."
 	}
 
-	msg := fmt.Sprintf("Missing %d required dependency(ies): %s\n",
+	msg := fmt.Sprintf("Dependencias requeridas que faltan (%d): %s\n",
 		len(report.MissingRequired),
 		joinStrings(report.MissingRequired))
 
-	msg += "\nInstall hints:\n"
+	msg += "\nCómo instalarlas:\n"
 	for _, dep := range report.Dependencies {
 		if !dep.Installed && dep.Required {
 			msg += fmt.Sprintf("  %s: %s\n", dep.Name, dep.InstallHint)
@@ -254,7 +254,7 @@ func FormatMissingDepsMessage(report DependencyReport) string {
 
 func joinStrings(values []string) string {
 	if len(values) == 0 {
-		return "none"
+		return "ninguna"
 	}
 
 	result := values[0]

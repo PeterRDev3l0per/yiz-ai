@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -43,12 +44,15 @@ func ParseInstallFlags(args []string) (InstallFlags, error) {
 	fs.StringVar(&opts.Persona, "persona", "", "persona a aplicar")
 	fs.StringVar(&opts.Preset, "preset", "", "paquete a aplicar")
 	fs.StringVar(&opts.Scope, "scope", "", "alcance de la instalación: global (por defecto) o workspace — env: YIZ_AI_INSTALL_SCOPE")
-	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
+	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; las versiones compatibles usan un lanzador administrado")
 	fs.BoolVar(&opts.ClaudeOrchestratorModules, "claude-orchestrator-modules", false, "sin efecto, se conserva para scripts existentes: Claude global ya carga el ciclo de revisión bajo demanda")
 	fs.BoolVar(&opts.ForceCommunityTools, "force-community-tools", false, "reinstala las herramientas de comunidad elegidas en @latest y repite su conciliación aunque la CLI instalada esté al día")
 	fs.BoolVar(&opts.DryRun, "dry-run", false, "muestra el plan sin ejecutarlo")
 
 	if err := fs.Parse(args); err != nil {
+		if !errors.Is(err, flag.ErrHelp) {
+			err = fmt.Errorf("%w — ejecuta `yiz-ai install --help` para ver las opciones soportadas", spanishFlagError(err))
+		}
 		return InstallFlags{}, err
 	}
 
@@ -90,7 +94,7 @@ func (f csvListFlag) Set(value string) error {
 }
 
 func registerListFlag(fs *flag.FlagSet, name string, values *[]string) {
-	fs.Var(csvListFlag{values: values}, name, "comma-separated list")
+	fs.Var(csvListFlag{values: values}, name, "`lista` separada por comas")
 }
 
 type ioDiscard struct{}

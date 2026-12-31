@@ -461,7 +461,7 @@ func TestParseSyncFlagsMistypedFlagNamesTheSupportedFlags(t *testing.T) {
 		t.Fatal("ParseSyncFlags() error = nil, want an error for the undefined -sdd flag")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, "flag provided but not defined: -sdd") {
+	if !strings.Contains(msg, "no existe la opción -sdd") {
 		t.Fatalf("error = %q, want it to preserve the original flag package error", msg)
 	}
 	if !strings.Contains(msg, "yiz-ai sync --help") {

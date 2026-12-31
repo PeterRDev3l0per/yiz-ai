@@ -53,7 +53,7 @@ func TestRunSyncRejectsUnsupportedScope(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunSync(--scope repo) error = nil, want unsupported scope refusal")
 	}
-	if !strings.Contains(err.Error(), "unsupported scope") {
+	if !strings.Contains(err.Error(), "alcance no soportado") {
 		t.Fatalf("RunSync(--scope repo) error = %v, want it to name the unsupported scope", err)
 	}
 }
@@ -530,7 +530,7 @@ func TestRunSyncWithSelectionScopeRejectsInvalidScope(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunSyncWithSelectionScope(scope \"repo\") error = nil, want unsupported scope refusal")
 	}
-	if !strings.Contains(err.Error(), "unsupported scope") {
+	if !strings.Contains(err.Error(), "alcance no soportado") {
 		t.Fatalf("RunSyncWithSelectionScope(scope \"repo\") error = %v, want it to name the unsupported scope", err)
 	}
 }

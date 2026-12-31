@@ -50,10 +50,10 @@ func TestSkillRegistryRefreshSkipsFilesystemRootWithNotice(t *testing.T) {
 		t.Fatalf("refresh --cwd %s must skip with a notice, got error: %v", filesystemRoot(), err)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "skipped") {
+	if !strings.Contains(out, "No actualicé") {
 		t.Fatalf("non-quiet skip must name the skip, got %q", out)
 	}
-	if !strings.Contains(out, "project") {
+	if !strings.Contains(out, "proyecto") {
 		t.Fatalf("non-quiet skip must name the runnable continuation (run from a project root), got %q", out)
 	}
 	if strings.Count(out, "\n") != 1 {

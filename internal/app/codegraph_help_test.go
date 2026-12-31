@@ -9,19 +9,19 @@ import (
 // The help text pins the full contract, including the local Git exclusion
 // init adds so the index never leaks into diffs (C7).
 func TestRunArgsCodeGraphHelp(t *testing.T) {
-	const want = `yiz-ai codegraph — Initialize a project's CodeGraph index
+	const want = `yiz-ai codegraph: crea el mapa del código de un proyecto con CodeGraph
 
-USAGE
-  yiz-ai codegraph init --cwd <project-root>
+USO
+  yiz-ai codegraph init --cwd <proyecto>
 
-OPTIONS
-  --cwd <project-root>  Existing Git project directory (required for initialization)
-  --help, -h            Show this help without initializing an index
+OPCIONES
+  --cwd <proyecto>  Carpeta de un proyecto con Git; es obligatoria para crear el mapa
+  --help, -h        Muestra esta ayuda sin crear nada
 
-Running 'yiz-ai codegraph' or 'yiz-ai codegraph init' without arguments shows this help.
-Only 'init --cwd <project-root>' is supported; other CodeGraph commands are not forwarded.
-Initialization adds .codegraph/ to the worktree's local Git exclude file (never .gitignore)
-so the index stays out of git status; a failure there is reported and initialization continues.
+'yiz-ai codegraph' y 'yiz-ai codegraph init' sin más datos muestran esta ayuda.
+Solo existe 'init --cwd <proyecto>'; los demás comandos de CodeGraph se usan con su propio programa.
+Al crear el mapa, .codegraph/ se agrega a los archivos que Git ignora solo en tu equipo, nunca a
+.gitignore. Si eso falla, se avisa y el mapa se crea de todos modos.
 `
 	for _, args := range [][]string{
 		{"codegraph"},

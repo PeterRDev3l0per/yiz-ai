@@ -469,7 +469,7 @@ func TestCompatibilityRefreshRejectsNonRegularFinalDestinationWithoutMutation(t 
 		selection:  model.Selection{Skills: []model.SkillID{model.SkillGoTesting}},
 	}
 	err := step.Run()
-	if err == nil || !strings.Contains(err.Error(), "must be a regular file") {
+	if err == nil || !strings.Contains(err.Error(), "debe ser un archivo normal") {
 		t.Fatalf("Run() error = %v, want non-regular destination refusal", err)
 	}
 	for _, path := range []string{marker, staleReference} {

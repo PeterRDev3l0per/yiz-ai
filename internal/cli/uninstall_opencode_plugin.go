@@ -52,7 +52,7 @@ func ParseUninstallOpenCodePluginFlags(args []string) (UninstallOpenCodePluginFl
 	fs.SetOutput(ioDiscard{})
 
 	if err := fs.Parse(rest); err != nil {
-		return UninstallOpenCodePluginFlags{}, err
+		return UninstallOpenCodePluginFlags{}, spanishFlagError(err)
 	}
 	if fs.NArg() != 1 {
 		return UninstallOpenCodePluginFlags{}, fmt.Errorf("uso: yiz-ai uninstall opencode-plugin <id> [--yes]")
@@ -84,7 +84,7 @@ func hoistBoolFlag(args []string, name string) (bool, []string, error) {
 		if strings.HasPrefix(arg, name+"=") {
 			value, err := strconv.ParseBool(strings.TrimPrefix(arg, name+"="))
 			if err != nil {
-				return false, nil, fmt.Errorf("invalid value for %s: %w", name, err)
+				return false, nil, fmt.Errorf("la opción %s solo acepta true o false: %w", name, err)
 			}
 			found = found || value
 			continue

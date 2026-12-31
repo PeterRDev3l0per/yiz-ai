@@ -244,11 +244,10 @@ func isParseRejection(err error) bool {
 	}
 	message := err.Error()
 	for _, signature := range []string{
-		"flag provided but not defined",
-		"unknown command",
-		"unknown review command",
-		"unknown review mode command",
-		"unexpected review",
+		"no existe la opción",
+		"comando desconocido",
+		"comando de skill-registry desconocido",
+		"opción de skill-registry",
 	} {
 		if strings.Contains(message, signature) {
 			return true

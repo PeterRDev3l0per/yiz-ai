@@ -186,7 +186,7 @@ func ParseSyncFlags(args []string) (SyncFlags, error) {
 	fs.BoolVar(&opts.IncludePermissions, "include-permissions", false, "incluye el componente de permisos en la sincronización")
 	fs.BoolVar(&opts.IncludeTheme, "include-theme", false, "incluye el componente de tema en la sincronización")
 	fs.StringVar(&opts.Scope, "scope", "", "alcance de la sincronización: global (por defecto) o workspace — env: YIZ_AI_INSTALL_SCOPE")
-	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; eligible versions use a managed launcher")
+	fs.StringVar(&opts.OpenCodeBackgroundSubagents, "opencode-background-subagents", "", "--opencode-background-subagents=auto|on|off; env: YIZ_AI_OPENCODE_BACKGROUND_SUBAGENTS; las versiones compatibles usan un lanzador administrado")
 	fs.BoolVar(&opts.DryRun, "dry-run", false, "muestra el plan sin ejecutarlo")
 
 	spanishUsage(fs)
@@ -199,6 +199,7 @@ func ParseSyncFlags(args []string) (SyncFlags, error) {
 			usageText = usageText[idx:]
 		}
 		usageText = strings.TrimRight(usageText, "\n")
+		err = spanishFlagError(err)
 		if usageText != "" {
 			return SyncFlags{}, fmt.Errorf("%w — ejecuta `yiz-ai sync --help` para ver las opciones soportadas:\n%s", err, usageText)
 		}
