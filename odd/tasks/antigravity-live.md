@@ -20,7 +20,8 @@ Panel: Antigravity en vivo en el panel
 - [x] T2 (S2, S3, S4, S7) The panel reads them, and the state of a pending step. Inline.
 - [x] T2b (S8) The note on the page. Inline.
 - [x] T3 (S5, S6) Installer, help, documents and the walk of `scripts/ci.sh`. Inline.
-- [ ] T4 (S2, S3, S4) Look at the real page, and the owner's trial. Inline.
+- [x] T4 (S2, S3, S4) Look at the real page. Inline.
+- [ ] T5 (S2, S3, S4) The owner's trial with Antigravity, on Linux and on Windows.
 
 ## Log
 
@@ -33,3 +34,5 @@ Panel: Antigravity en vivo en el panel
 - **L7 Request (2026-12-30, owner, verbatim)**: "si pues robustesamoslo lo mas que se pueda, tampoco nos metamos en problemas ni causemos conflictos en windows,linux con antigravity, solo hasta donde podamos hacerlo, sin embargo hacer ese disclaimer de que si se peude ver y que no pra que l usuario lo vea, claro unicamente cuando use antigravity." Added S7 and S8.
 - **L8 Built (2026-12-30)**: `PreInvocation` and `Stop` run `yiz-ai panel aviso`, and the review leaves its notice after answering. The panel keeps them in `~/.yiz-ai/panel/antigravity`, only while it is on. `yiz-brain antigravity-waiting` reads the state of the last steps, so no dependency was added. The words of each step are the short summary that Antigravity writes for its own page, or the name of the file.
 - **L9 Measured with the real programs in an isolated home, on Linux**: ten notices took 9 to 13 ms each; a look of the panel with one session, 13 to 33 ms. With a step in state 9 the session waits with the reason of yiz-ai, with state 2 it works, and once its process ends the session goes and the project stays. The page was rendered at 1440x860. Not measured: Antigravity itself running these notices, on Linux or Windows, and versions before 2.43.
+- **L10 The page (2026-12-30)**: seen with the invented data of `scripts/demo.py`, which now include a session of Antigravity: it works, asks and its card goes to "Te toca a ti". The owner asked to push the branch "para que se pruebe en windows" and will install it from `main`: "instalare desde la rama main ya que haya quedado el releease final".
+- **L11 Documents reviewed for 0.4.0**: README, the guides in `docs/` and their pictures and video, the README of yiz-brain, AGENTS.md, the backlog and the sheets with open tasks. Corrected: README, `uso.md`, `piezas.md`, the pictures, the video, the backlog and the sheets of the panel and of the automatic checks. The repository has no database, API or server documents of its own.
