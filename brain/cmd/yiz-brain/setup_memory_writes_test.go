@@ -80,7 +80,7 @@ func TestSetupMemoryWritesDefaultEOFAndHelp(t *testing.T) {
 				if !strings.Contains(out, "--allow-memory-writes") || reads != 0 {
 					t.Fatalf("help output=%s reads=%d", out, reads)
 				}
-			} else if !strings.Contains(out, "Skipped") || reads != 1 {
+			} else if !strings.Contains(out, "Sin cambios") || reads != 1 {
 				t.Fatalf("EOF output=%s reads=%d", out, reads)
 			}
 		})
@@ -104,7 +104,7 @@ func TestSetupMemoryWritesOptIn(t *testing.T) {
 			scanInputLine = func(...any) (int, error) { t.Fatal("opt-in read stdin"); return 0, nil }
 			withArgs(t, append([]string{"yiz-brain", "setup"}, args...)...)
 			out, errOut := captureOutput(t, func() { cmdSetup(cfg) })
-			if installs != 1 || grants != 1 || errOut != "" || !strings.Contains(out, "memory-write permissions") {
+			if installs != 1 || grants != 1 || errOut != "" || !strings.Contains(out, "ya puede guardar memorias") {
 				t.Fatalf("installs=%d grants=%d stdout=%s stderr=%s", installs, grants, out, errOut)
 			}
 		})
@@ -151,7 +151,7 @@ func TestSetupMemoryWritesFailuresDoNotReportSuccess(t *testing.T) {
 			if stage == "settings" {
 				want = 1
 			}
-			if _, ok := recovered.(exitCode); !ok || calls != want || stderr == "" || strings.Contains(out, "memory-write permissions added") {
+			if _, ok := recovered.(exitCode); !ok || calls != want || stderr == "" || strings.Contains(out, "ya puede guardar memorias") {
 				t.Fatalf("calls=%d panic=%v stdout=%s stderr=%s", calls, recovered, out, stderr)
 			}
 		})

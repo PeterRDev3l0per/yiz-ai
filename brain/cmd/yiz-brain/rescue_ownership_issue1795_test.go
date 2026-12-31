@@ -33,8 +33,8 @@ func TestCmdProjectsRescueOwnershipClassifiesBeforeNextCLIInvocation(t *testing.
 			exitFunc = func(code int) { exits = append(exits, code) }
 			t.Cleanup(func() { exitFunc = oldExit })
 			want := []string{
-				"Rescued ownership into \"target\": 1 sessions, 0 observations, 0 prompts\nEverything selected now belongs to the target project.\n",
-				"Rescued ownership into \"target\": 0 sessions, 0 observations, 0 prompts\nEverything selected now belongs to the target project.\n",
+				"Ahora son de \"target\": sesiones 1, memorias 0, mensajes 0\nTodo lo que elegiste ya es de ese proyecto.\n",
+				"Ahora son de \"target\": sesiones 0, memorias 0, mensajes 0\nTodo lo que elegiste ya es de ese proyecto.\n",
 			}
 			for i := range want {
 				withArgs(t, "yiz-brain", "projects", "rescue-ownership", "--project", "target", "--session", tc.id)

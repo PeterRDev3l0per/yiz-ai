@@ -69,7 +69,7 @@ func llmBuildPrompt(a, b store.ObservationSnippet) string {
 func resolveAgentRunner() (store.SemanticRunner, error) {
 	name := os.Getenv("YIZ_BRAIN_AGENT_CLI")
 	if name == "" {
-		return nil, errors.New("YIZ_BRAIN_AGENT_CLI is not set; required for --semantic scan (set to 'claude' or 'opencode')")
+		return nil, errors.New("falta YIZ_BRAIN_AGENT_CLI para usar --semantic (claude u opencode)")
 	}
 	return agentRunnerFactory(name)
 }

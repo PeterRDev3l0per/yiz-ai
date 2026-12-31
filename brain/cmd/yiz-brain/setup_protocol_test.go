@@ -36,7 +36,7 @@ func TestCmdSetupHelpAnyPositionShowsProtocolFlagAndSkipsStdin(t *testing.T) {
 		if recovered != nil || stderr != "" {
 			t.Fatalf("args=%v: setup --help should exit cleanly, panic=%v stderr=%q", args, recovered, stderr)
 		}
-		if !strings.Contains(stdout, "Claude Code: already-installed yiz-brain@yiz-brain is updated at user scope; update failures fail setup.") {
+		if !strings.Contains(stdout, "Si Claude Code ya tiene el plugin yiz-brain@yiz-brain, lo actualiza; si eso falla, se detiene.") {
 			t.Fatalf("args=%v: usage output missing the exact plugin update scope: %q", args, stdout)
 		}
 		if !strings.Contains(stdout, "--protocol") {
@@ -45,7 +45,7 @@ func TestCmdSetupHelpAnyPositionShowsProtocolFlagAndSkipsStdin(t *testing.T) {
 		if !strings.Contains(stdout, "--native-windows-prompt=enable|disable") {
 			t.Fatalf("args=%v: usage output missing managed native Claude setup: %q", args, stdout)
 		}
-		if !strings.Contains(stdout, "plugin >= 0.1.1") {
+		if !strings.Contains(stdout, "el plugin 0.1.1 o posterior") {
 			t.Fatalf("args=%v: usage output missing Claude Code plugin floor: %q", args, stdout)
 		}
 	}
@@ -104,7 +104,7 @@ func TestCmdSetupNativePromptWithExtendedGuardDispatch(t *testing.T) {
 	}
 	withArgs(t, "yiz-brain", "setup", "claude-code", "--windows-pretooluse=extended", "--native-windows-prompt=enable")
 	stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdSetup(cfg) })
-	if calls != 1 || recovered != nil || stderr != "" || !strings.Contains(stdout, "extended PreToolUse deadline enabled") {
+	if calls != 1 || recovered != nil || stderr != "" || !strings.Contains(stdout, "plazo ampliado de PreToolUse encendidos") {
 		t.Fatalf("extended guard setup = (%d calls, %q, %q, %v)", calls, stdout, stderr, recovered)
 	}
 }
@@ -141,7 +141,7 @@ func TestCmdSetupNativePromptDispatch(t *testing.T) {
 					t.Fatalf("setter failure = (%q, %q, %v)", stdout, stderr, recovered)
 				}
 			} else if recovered != nil || stderr != "" ||
-				stdout != "Claude Code Windows native prompt hook "+tc.mode+"d.\n" {
+				stdout != "Claude Code en Windows: aviso nativo de mensajes "+map[string]string{"enable": "encendido", "disable": "apagado"}[tc.mode]+".\n" {
 				t.Fatalf("setter success = (%q, %q, %v)", stdout, stderr, recovered)
 			}
 		})
@@ -224,7 +224,7 @@ func TestPrintPostInstallClaudeCodeReportsMCPStatus(t *testing.T) {
 
 	t.Run("configured", func(t *testing.T) {
 		t.Setenv("CLAUDE_CONFIG_DIR", "")
-		expected := "Claude CLI registered the user MCP server in " + setup.ClaudeCodeUserMCPPath()
+		expected := "Claude registró el servidor MCP en " + setup.ClaudeCodeUserMCPPath()
 		stdout, stderr := captureOutput(t, func() {
 			printPostInstall(&setup.Result{Agent: "claude-code", MCPConfigured: true})
 		})
@@ -236,7 +236,7 @@ func TestPrintPostInstallClaudeCodeReportsMCPStatus(t *testing.T) {
 	t.Run("configured with CLAUDE_CONFIG_DIR override", func(t *testing.T) {
 		dir := t.TempDir()
 		t.Setenv("CLAUDE_CONFIG_DIR", dir)
-		expected := "Claude CLI registered the user MCP server in " + filepath.Join(dir, ".claude.json")
+		expected := "Claude registró el servidor MCP en " + filepath.Join(dir, ".claude.json")
 		stdout, stderr := captureOutput(t, func() {
 			printPostInstall(&setup.Result{Agent: "claude-code", MCPConfigured: true})
 		})
@@ -247,11 +247,11 @@ func TestPrintPostInstallClaudeCodeReportsMCPStatus(t *testing.T) {
 
 	t.Run("not configured", func(t *testing.T) {
 		t.Setenv("CLAUDE_CONFIG_DIR", "")
-		notExpected := "Claude CLI registered the user MCP server in " + setup.ClaudeCodeUserMCPPath()
+		notExpected := "Claude registró el servidor MCP en " + setup.ClaudeCodeUserMCPPath()
 		stdout, stderr := captureOutput(t, func() {
 			printPostInstall(&setup.Result{Agent: "claude-code"})
 		})
-		if stderr != "" || !strings.Contains(stdout, "MCP configuration was not written") || !strings.Contains(stdout, "Re-run 'yiz-brain setup claude-code'") {
+		if stderr != "" || !strings.Contains(stdout, "No se escribió la configuración MCP") || !strings.Contains(stdout, "repite: yiz-brain setup claude-code") {
 			t.Fatalf("unconfigured output stdout=%q stderr=%q", stdout, stderr)
 		}
 		if strings.Contains(stdout, notExpected) {
@@ -301,13 +301,13 @@ func TestCmdSetupClaudeCodeSlimWarningPersistsMode(t *testing.T) {
 	if recovered != nil {
 		t.Fatalf("slim capability warning must not fail setup, panic=%v", recovered)
 	}
-	if !strings.Contains(stdout, "Installed claude-code plugin") {
+	if !strings.Contains(stdout, "claude-code quedó conectado") {
 		t.Fatalf("setup should still succeed: %q", stdout)
 	}
-	if !strings.Contains(stderr, "requires plugin 0.1.1+") || !strings.Contains(stderr, "--plugin-dir") {
+	if !strings.Contains(stderr, "requiere el plugin 0.1.1 o posterior") || !strings.Contains(stderr, "--plugin-dir") {
 		t.Fatalf("expected actionable slim capability warning, got %q", stderr)
 	}
-	if strings.Contains(stderr, "slim will remain full") {
+	if strings.Contains(stderr, "slim seguirá como full") {
 		t.Fatalf("plugin capability warning must not include a binary-version warning: %q", stderr)
 	}
 	if got := setup.ReadProtocolMode(cfg.DataDir, "claude-code"); got != setup.ProtocolModeSlim {
@@ -446,7 +446,7 @@ func TestCmdSetupUnknownFlagFallbackForwardsParsedProtocolMode(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Installing opencode plugin") {
+	if !strings.Contains(stdout, "Conectando opencode") {
 		t.Fatalf("expected interactive install flow: %q", stdout)
 	}
 	if got := setup.ReadProtocolMode(cfg.DataDir, "opencode"); got != setup.ProtocolModeSlim {
@@ -481,7 +481,7 @@ func TestCmdSetupUnknownFlagBeforeProtocolStillForwardsMode(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Installing opencode plugin") {
+	if !strings.Contains(stdout, "Conectando opencode") {
 		t.Fatalf("expected interactive install flow: %q", stdout)
 	}
 	if got := setup.ReadProtocolMode(cfg.DataDir, "opencode"); got != setup.ProtocolModeSlim {
@@ -508,7 +508,7 @@ func TestCmdSetupProtocolSpaceFormDoesNotSwallowNextFlag(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "usage:") {
+	if !strings.Contains(stdout, "uso:") {
 		t.Fatalf("expected usage output, got %q", stdout)
 	}
 }
@@ -523,7 +523,7 @@ func TestCmdSetupSecondBareTokenIsUsageError(t *testing.T) {
 	if _, ok := recovered.(exitCode); !ok {
 		t.Fatalf("expected exit on second bare token, panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stderr, "usage") {
+	if !strings.Contains(stderr, "uso:") {
 		t.Fatalf("expected usage error on stderr, got %q", stderr)
 	}
 }
@@ -542,10 +542,10 @@ func TestCmdSetupUnknownProtocolValueDefaultsFullWithWarning(t *testing.T) {
 	if recovered != nil {
 		t.Fatalf("unknown --protocol value must not fail setup, panic=%v", recovered)
 	}
-	if !strings.Contains(stderr, "warning") {
+	if !strings.Contains(stderr, "aviso") {
 		t.Fatalf("expected stderr warning for unknown --protocol value, got %q", stderr)
 	}
-	if !strings.Contains(stdout, "Installed myagent plugin") {
+	if !strings.Contains(stdout, "myagent quedó conectado") {
 		t.Fatalf("setup should still succeed: %q", stdout)
 	}
 	if got := setup.ReadProtocolMode(cfg.DataDir, "myagent"); got != setup.ProtocolModeFull {
@@ -571,10 +571,10 @@ func TestCmdSetupProtocolDanglingFlagDefaultsFullWithWarning(t *testing.T) {
 	if recovered != nil {
 		t.Fatalf("dangling --protocol must not fail setup, panic=%v", recovered)
 	}
-	if !strings.Contains(stderr, "warning") {
+	if !strings.Contains(stderr, "aviso") {
 		t.Fatalf("expected stderr warning for dangling --protocol, got %q", stderr)
 	}
-	if !strings.Contains(stdout, "Installed myagent plugin") {
+	if !strings.Contains(stdout, "myagent quedó conectado") {
 		t.Fatalf("setup should still succeed: %q", stdout)
 	}
 	if got := setup.ReadProtocolMode(cfg.DataDir, "myagent"); got != setup.ProtocolModeFull {
@@ -630,7 +630,7 @@ func TestCmdSetupSlugThenUnknownFlagFallsBackToInteractive(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Which agent do you want to set up?") {
+	if !strings.Contains(stdout, "¿Qué asistente quieres conectar?") {
 		t.Fatalf("expected interactive menu, got %q", stdout)
 	}
 	if installedAgent != "opencode" {
@@ -661,7 +661,7 @@ func TestCmdSetupNoSlugWithProtocolAppliesToSelectedAgent(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Installing opencode plugin") {
+	if !strings.Contains(stdout, "Conectando opencode") {
 		t.Fatalf("expected interactive install flow: %q", stdout)
 	}
 	if got := setup.ReadProtocolMode(cfg.DataDir, "opencode"); got != setup.ProtocolModeSlim {
@@ -878,10 +878,10 @@ func TestApplyProtocolModeWarnsOnlyWhenSlimCannotActivate(t *testing.T) {
 	}{
 		{"supported release", "1.4.0", setup.ProtocolModeSlim, ""},
 		{"full mode", "dev", setup.ProtocolModeFull, ""},
-		{"below-floor release", "1.3.9", setup.ProtocolModeSlim, "below 1.4.0"},
-		{"development build", "dev", setup.ProtocolModeSlim, "not a clean tagged release"},
-		{"Go pseudo-version", "v1.4.0-0.20260102030405-abcdef012345", setup.ProtocolModeSlim, "not a clean tagged release"},
-		{"dirty build", "1.4.0-dirty", setup.ProtocolModeSlim, "not a clean tagged release"},
+		{"below-floor release", "1.3.9", setup.ProtocolModeSlim, "anterior a la 1.4.0"},
+		{"development build", "dev", setup.ProtocolModeSlim, "no es una versión publicada"},
+		{"Go pseudo-version", "v1.4.0-0.20260102030405-abcdef012345", setup.ProtocolModeSlim, "no es una versión publicada"},
+		{"dirty build", "1.4.0-dirty", setup.ProtocolModeSlim, "no es una versión publicada"},
 	}
 
 	for _, tt := range tests {
@@ -899,7 +899,7 @@ func TestApplyProtocolModeWarnsOnlyWhenSlimCannotActivate(t *testing.T) {
 				if stderr != "" {
 					t.Fatalf("stderr = %q, want no warning", stderr)
 				}
-			} else if !strings.Contains(stderr, tt.wantWarning) || !strings.Contains(stderr, "install a clean tagged release") {
+			} else if !strings.Contains(stderr, tt.wantWarning) || !strings.Contains(stderr, "instala una") {
 				t.Fatalf("stderr = %q, want actionable warning containing %q", stderr, tt.wantWarning)
 			}
 			if got := setup.ReadProtocolMode(cfg.DataDir, "claude-code"); got != tt.mode {

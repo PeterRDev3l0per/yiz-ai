@@ -19,8 +19,8 @@ func TestProjectsMergeSpaceNativeCLI(t *testing.T) {
 		wantOutput         string
 	}{
 		{"refusal", "unrelated", "--dry-run", 1, "must be a distinct legacy"},
-		{"preview", "plugin-obsidian", "--dry-run", 0, "No changes made"},
-		{"apply", "plugin-obsidian", "--apply", 0, "observations 1"},
+		{"preview", "plugin-obsidian", "--dry-run", 0, "No se cambió nada"},
+		{"apply", "plugin-obsidian", "--apply", 0, "memorias 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

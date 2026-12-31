@@ -16,7 +16,7 @@ func TestCmdInit(t *testing.T) {
 	}{
 		{"explicit name", "workspace", "", "{\n  \"project_name\": \"my-project\"\n}\n", "", []string{"yiz-brain", "init", "my-project"}},
 		{"directory basename", "workspace-alpha", "", "{\n  \"project_name\": \"workspace-alpha\"\n}\n", "", []string{"yiz-brain", "init"}},
-		{"refuses existing", "workspace", `{"project_name":"old"}`, `{"project_name":"old"}`, "already exists", []string{"yiz-brain", "init", "new"}},
+		{"refuses existing", "workspace", `{"project_name":"old"}`, `{"project_name":"old"}`, "ya existe", []string{"yiz-brain", "init", "new"}},
 		{"force replaces", "workspace", `{"project_name":"old"}`, "{\n  \"project_name\": \"new\"\n}\n", "", []string{"yiz-brain", "init", "new", "--force"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -102,7 +102,7 @@ func TestWriteInitConfigRejectsStaticSymlinks(t *testing.T) {
 			if err := os.Symlink(linkTarget, link); err != nil {
 				t.Skipf("symlinks unavailable: %v", err)
 			}
-			if err := writeInitConfig(workDir, []byte("new"), true); err == nil || !strings.Contains(err.Error(), "symlink") {
+			if err := writeInitConfig(workDir, []byte("new"), true); err == nil || !strings.Contains(err.Error(), "enlace") {
 				t.Fatalf("symlink error = %v", err)
 			}
 			if got, _ := os.ReadFile(targetConfig); string(got) != "preserved" {

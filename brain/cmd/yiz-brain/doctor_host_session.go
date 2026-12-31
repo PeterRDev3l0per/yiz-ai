@@ -10,13 +10,13 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
-const doctorHostSessionUsage = "usage: yiz-brain doctor host-session --pid PID [--json]"
+const doctorHostSessionUsage = "uso: yiz-brain doctor host-session --pid PID [--json]"
 
 func cmdDoctorHostSession(cfg store.Config, args []string) {
 	flags := flag.NewFlagSet("yiz-brain doctor host-session", flag.ContinueOnError)
 	flags.Usage = func() { _, _ = fmt.Fprintln(flags.Output(), doctorHostSessionUsage) }
 	pid := flags.Int("pid", 0, "live local Claude host PID")
-	jsonOut := flags.Bool("json", false, "write the diagnostic report as JSON")
+	jsonOut := flags.Bool("json", false, "escribe el resultado en JSON")
 	if err := flags.Parse(args); err != nil {
 		if err != flag.ErrHelp {
 			exitFunc(1)

@@ -17,24 +17,24 @@ func TestDoctorRepairArgsCLIContract(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"empty", nil, "--project is required"},
-		{"project value", []string{"--project"}, "--project requires a value"},
-		{"check value", []string{"--check"}, "--check requires a value"},
-		{"source value", []string{"--source-id"}, "--source-id requires a value"},
-		{"replacement value", []string{"--replacement-id"}, "--replacement-id requires a value"},
-		{"unknown", []string{"--unknown"}, `unknown doctor repair argument "--unknown"`},
-		{"project before check", []string{"--apply"}, "--project is required"},
-		{"missing check", []string{"--project", "alpha", "--apply"}, "--check is required"},
-		{"mode before unknown check", []string{"--project", "alpha", "--check", "unknown"}, "exactly one of --plan, --dry-run, or --apply is required"},
-		{"repeated mode", []string{"--check", "sync_mutation_required_fields", "--plan", "--plan"}, "exactly one of --plan, --dry-run, or --apply is required"},
-		{"empty irrelevant identity", []string{"--check", "sync_mutation_required_fields", "--source-id", ""}, "identity flags require --check invalid_session_identity"},
-		{"empty source selected", []string{"--project", "alpha", "--check", "invalid_session_identity", "--plan", "--source-id", ""}, "--source-id requires --replacement-id"},
-		{"unknown check", []string{"--project", "alpha", "--check", "unknown", "--plan"}, "unsupported repair check unknown"},
+		{"empty", nil, "falta --project"},
+		{"project value", []string{"--project"}, "--project necesita un valor"},
+		{"check value", []string{"--check"}, "--check necesita un valor"},
+		{"source value", []string{"--source-id"}, "--source-id necesita un valor"},
+		{"replacement value", []string{"--replacement-id"}, "--replacement-id necesita un valor"},
+		{"unknown", []string{"--unknown"}, `opción de doctor repair desconocida "--unknown"`},
+		{"project before check", []string{"--apply"}, "falta --project"},
+		{"missing check", []string{"--project", "alpha", "--apply"}, "falta --check"},
+		{"mode before unknown check", []string{"--project", "alpha", "--check", "unknown"}, "indica --plan, --dry-run o --apply, solo uno"},
+		{"repeated mode", []string{"--check", "sync_mutation_required_fields", "--plan", "--plan"}, "indica --plan, --dry-run o --apply, solo uno"},
+		{"empty irrelevant identity", []string{"--check", "sync_mutation_required_fields", "--source-id", ""}, "--replacement-id y --source-id solo sirven con --check invalid_session_identity"},
+		{"empty source selected", []string{"--project", "alpha", "--check", "invalid_session_identity", "--plan", "--source-id", ""}, "--source-id necesita --replacement-id"},
+		{"unknown check", []string{"--project", "alpha", "--check", "unknown", "--plan"}, "no hay reparación para unknown"},
 		{"early help", []string{"--help", "--unknown"}, ""},
 		{"help after incomplete semantic options", []string{"--apply", "-h"}, ""},
 		{"help alias", []string{"help"}, ""},
-		{"error before help", []string{"--unknown", "--help"}, `unknown doctor repair argument "--unknown"`},
-		{"help consumed as value", []string{"--project", "--help"}, "--check is required"},
+		{"error before help", []string{"--unknown", "--help"}, `opción de doctor repair desconocida "--unknown"`},
+		{"help consumed as value", []string{"--project", "--help"}, "falta --check"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			oldStore, oldExit := storeNew, exitFunc
@@ -47,14 +47,14 @@ func TestDoctorRepairArgsCLIContract(t *testing.T) {
 			exitFunc = func(code int) { exitCode = code }
 			withArgs(t, append([]string{"yiz-brain", "doctor", "repair"}, tc.args...)...)
 			stdout, stderr := captureOutput(t, func() { cmdDoctorRepair(store.Config{}) })
-			if !strings.Contains(stdout, "usage: yiz-brain doctor") {
+			if !strings.Contains(stdout, "uso: yiz-brain doctor") {
 				t.Fatalf("missing usage: %q", stdout)
 			}
 			if tc.want == "" {
 				if exitCode != 0 || stderr != "" {
 					t.Fatalf("help: exit=%d stderr=%q", exitCode, stderr)
 				}
-			} else if exitCode != 1 || stderr != "yiz-brain doctor repair failed: "+tc.want+"\n" {
+			} else if exitCode != 1 || stderr != "yiz-brain doctor repair no pudo terminar: "+tc.want+"\n" {
 				t.Fatalf("exit=%d stderr=%q want=%q", exitCode, stderr, tc.want)
 			}
 		})

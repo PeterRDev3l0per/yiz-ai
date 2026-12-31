@@ -42,7 +42,7 @@ func testProjectsMergeCanonicalization(t *testing.T, source string) {
 	}
 	withArgs(t, "yiz-brain", "projects", "merge", "--from", source, "--to", "acme-api", "--dry-run")
 	out, stderr := captureOutput(t, func() { cmdProjects(cfg) })
-	want := "[dry-run] Source \"Acme-api\" -> target \"acme-api\": observations 1, sessions 1, prompts 0. Sync identity changes: false. No changes made. Point-in-time preview; apply revalidates and counts may differ.\n"
+	want := "[simulación] \"Acme-api\" -> \"acme-api\": memorias 1, sesiones 1, mensajes 0. Cambia la identidad de sincronización: false. No se cambió nada. Al aplicarlo se revisa otra vez y los números pueden variar.\n"
 	if out != want || stderr != "" {
 		t.Fatalf("stdout=%q stderr=%q", out, stderr)
 	}
@@ -67,7 +67,7 @@ func testProjectsMergeCanonicalization(t *testing.T, source string) {
 	}
 	withArgs(t, "yiz-brain", "projects", "merge", "--from", source, "--to", "acme-api", "--apply")
 	out, stderr = captureOutput(t, func() { cmdProjects(cfg) })
-	want = "Merged source \"Acme-api\" into target \"acme-api\": observations 1, sessions 1, prompts 0. Sync identity may also change.\n"
+	want = "\"Acme-api\" quedó unido a \"acme-api\": memorias 1, sesiones 1, mensajes 0. También puede cambiar la identidad de sincronización.\n"
 	if out != want || stderr != "" {
 		t.Fatalf("stdout=%q stderr=%q", out, stderr)
 	}

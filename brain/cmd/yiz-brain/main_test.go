@@ -462,9 +462,9 @@ func TestTruncate(t *testing.T) {
 
 func TestPrintPostInstall(t *testing.T) {
 	const (
-		mcpConfiguredMessage = "Configuration written: the OpenCode plugin and yiz-brain MCP registration."
-		mcpManualMessage     = "Plugin written, but yiz-brain MCP registration needs the manual configuration shown above."
-		toolGuidance         = "confirm it can use an `yiz-brain_mem_*` tool before relying on yiz-brain."
+		mcpConfiguredMessage = "Se escribió la configuración: el plugin de OpenCode y el registro MCP de yiz-brain."
+		mcpManualMessage     = "Se escribió el plugin, pero falta registrar el MCP de yiz-brain a mano, como se indica arriba."
+		toolGuidance         = "confirma que puede usar una herramienta `yiz-brain_mem_*`"
 	)
 
 	tests := []struct {
@@ -476,78 +476,78 @@ func TestPrintPostInstall(t *testing.T) {
 		{
 			name:       "opencode with subagent monitor enabled",
 			result:     &setup.Result{Agent: "opencode", MCPConfigured: true, TUIPluginEnabled: true},
-			expects:    []string{mcpConfiguredMessage, "opencode mcp list", toolGuidance, "cannot verify tool exposure", "opencode-subagent-statusline", "auto-starts"},
+			expects:    []string{mcpConfiguredMessage, "opencode mcp list", toolGuidance, "no puede comprobar qué herramientas ve la sesión", "opencode-subagent-statusline", "enciende el servidor"},
 			notExpects: []string{mcpManualMessage, "yiz-brain serve &"},
 		},
 		{
 			name:       "opencode with MCP configured and subagent monitor disabled",
 			result:     &setup.Result{Agent: "opencode", MCPConfigured: true, TUIPluginEnabled: false},
-			expects:    []string{mcpConfiguredMessage, "opencode mcp list", toolGuidance, "cannot verify tool exposure", "auto-starts"},
+			expects:    []string{mcpConfiguredMessage, "opencode mcp list", toolGuidance, "no puede comprobar qué herramientas ve la sesión", "enciende el servidor"},
 			notExpects: []string{mcpManualMessage, "opencode-subagent-statusline", "yiz-brain serve &"},
 		},
 		{
 			name:       "opencode with incomplete MCP registration and subagent monitor enabled",
 			result:     &setup.Result{Agent: "opencode", MCPConfigured: false, TUIPluginEnabled: true},
-			expects:    []string{mcpManualMessage, "opencode mcp list", toolGuidance, "cannot verify tool exposure", "opencode-subagent-statusline", "auto-starts"},
+			expects:    []string{mcpManualMessage, "opencode mcp list", toolGuidance, "no puede comprobar qué herramientas ve la sesión", "opencode-subagent-statusline", "enciende el servidor"},
 			notExpects: []string{mcpConfiguredMessage, "yiz-brain serve &"},
 		},
 		{
 			name:       "opencode with incomplete MCP registration",
 			result:     &setup.Result{Agent: "opencode", MCPConfigured: false, TUIPluginEnabled: false},
-			expects:    []string{mcpManualMessage, "opencode mcp list", toolGuidance, "cannot verify tool exposure", "auto-starts"},
+			expects:    []string{mcpManualMessage, "opencode mcp list", toolGuidance, "no puede comprobar qué herramientas ve la sesión", "enciende el servidor"},
 			notExpects: []string{mcpConfiguredMessage, "opencode-subagent-statusline", "yiz-brain serve &"},
 		},
 		{
 			name:    "gemini-cli",
 			result:  &setup.Result{Agent: "gemini-cli"},
-			expects: []string{"Restart Gemini CLI", "~/.gemini/settings.json"},
+			expects: []string{"Reinicia Gemini CLI", "~/.gemini/settings.json"},
 		},
 		{
 			name:    "codex",
 			result:  &setup.Result{Agent: "codex"},
-			expects: []string{"Restart Codex", "~/.codex/config.toml"},
+			expects: []string{"Reinicia Codex", "~/.codex/config.toml"},
 		},
 		{
 			name:    "antigravity-cli",
 			result:  &setup.Result{Agent: "antigravity-cli"},
-			expects: []string{"Restart Antigravity", "~/.gemini/config/mcp_config.json", "~/.gemini/GEMINI.md"},
+			expects: []string{"Reinicia Antigravity", "~/.gemini/config/mcp_config.json", "~/.gemini/GEMINI.md"},
 		},
 		{
 			name:    "windsurf",
 			result:  &setup.Result{Agent: "windsurf"},
-			expects: []string{"Restart Windsurf", "~/.codeium/windsurf/mcp_config.json"},
+			expects: []string{"Reinicia Windsurf", "~/.codeium/windsurf/mcp_config.json"},
 		},
 		{
 			name:    "qwen",
 			result:  &setup.Result{Agent: "qwen"},
-			expects: []string{"Restart Qwen Code", "~/.qwen/settings.json"},
+			expects: []string{"Reinicia Qwen Code", "~/.qwen/settings.json"},
 		},
 		{
 			name:    "kiro",
 			result:  &setup.Result{Agent: "kiro"},
-			expects: []string{"Restart Kiro", "~/.kiro/settings/mcp.json"},
+			expects: []string{"Reinicia Kiro", "~/.kiro/settings/mcp.json"},
 		},
 		{
 			name:    "cursor",
 			result:  &setup.Result{Agent: "cursor"},
-			expects: []string{"Restart Cursor", "~/.cursor/mcp.json", "yiz-brain-memory-protocol.md", "User Rules"},
+			expects: []string{"Reinicia Cursor", "~/.cursor/mcp.json", "yiz-brain-memory-protocol.md", "User Rules"},
 		},
 		{
 			name:    "vscode-copilot",
 			result:  &setup.Result{Agent: "vscode-copilot"},
-			expects: []string{"Restart VS Code", "servers.yiz-brain", "yiz-brain.instructions.md"},
+			expects: []string{"Reinicia VS Code", "servers.yiz-brain", "yiz-brain.instructions.md"},
 		},
 		{
 			name:    "kilocode",
 			result:  &setup.Result{Agent: "kilocode"},
-			expects: []string{"Restart Kilo Code", "~/.config/kilo/opencode.json"},
+			expects: []string{"Reinicia Kilo Code", "~/.config/kilo/opencode.json"},
 		},
 		// kimi lives in TestPrintPostInstallKimiUsesEffectivePaths: its steps
 		// depend on KIMI_CODE_HOME, so the expectations need explicit env control.
 		{
 			name:    "commandcode",
 			result:  &setup.Result{Agent: "commandcode"},
-			expects: []string{"Restart the CommandCode session", "~/.commandcode/mcp.json", "~/.commandcode/AGENTS.md"},
+			expects: []string{"Reinicia la sesión de CommandCode", "~/.commandcode/mcp.json", "~/.commandcode/AGENTS.md"},
 		},
 		{
 			name:   "unknown",
@@ -596,7 +596,7 @@ func TestPrintPostInstallKimiUsesEffectivePaths(t *testing.T) {
 
 		stdout := kimiSteps(t)
 		for _, expected := range []string{
-			"Restart Kimi Code",
+			"Reinicia Kimi Code",
 			filepath.Join(".kimi-code", "mcp.json"),
 			filepath.Join(".kimi-code", "AGENTS.md"),
 		} {
@@ -636,7 +636,7 @@ func TestPrintPostInstallClaudeCodeAllowlist(t *testing.T) {
 
 		scanInputLine = func(a ...any) (int, error) {
 			ptr := a[0].(*string)
-			*ptr = "y"
+			*ptr = "s"
 			return 1, nil
 		}
 		allowlistCalled := false
@@ -649,10 +649,10 @@ func TestPrintPostInstallClaudeCodeAllowlist(t *testing.T) {
 		if !allowlistCalled {
 			t.Fatalf("expected AddClaudeCodeAllowlist to be called")
 		}
-		if !strings.Contains(stdout, "tools added to allowlist") {
+		if !strings.Contains(stdout, "agregadas a los permisos") {
 			t.Fatalf("expected success message, got: %q", stdout)
 		}
-		if !strings.Contains(stdout, "Restart Claude Code") {
+		if !strings.Contains(stdout, "Reinicia Claude Code") {
 			t.Fatalf("expected next steps, got: %q", stdout)
 		}
 	})
@@ -680,7 +680,7 @@ func TestPrintPostInstallClaudeCodeAllowlist(t *testing.T) {
 		if allowlistCalled {
 			t.Fatalf("expected AddClaudeCodeAllowlist NOT to be called")
 		}
-		if !strings.Contains(stdout, "Skipped") {
+		if !strings.Contains(stdout, "Sin cambios") {
 			t.Fatalf("expected skip message, got: %q", stdout)
 		}
 	})
@@ -703,7 +703,7 @@ func TestPrintPostInstallClaudeCodeAllowlist(t *testing.T) {
 		}
 
 		_, stderr := captureOutput(t, func() { printPostInstall(&setup.Result{Agent: "claude-code"}) })
-		if !strings.Contains(stderr, "warning") {
+		if !strings.Contains(stderr, "aviso") {
 			t.Fatalf("expected warning in stderr, got: %q", stderr)
 		}
 	})
@@ -736,11 +736,11 @@ func TestParseSaveArgs(t *testing.T) {
 			args: []string{"--project", "myproject", "--", "--title", "--content"},
 			want: saveArgs{title: "--title", content: "--content", typ: "manual", projectName: "myproject", scope: "project"},
 		},
-		{name: "missing flag value", args: []string{"title", "content", "--project"}, wantErr: "--project requires a value"},
-		{name: "flag cannot consume following flag", args: []string{"--project", "--scope", "global", "title", "content"}, wantErr: "--project requires a value"},
-		{name: "unknown flag", args: []string{"title", "content", "--unknown"}, wantErr: "unknown save flag: --unknown"},
-		{name: "missing positionals", args: []string{"--project", "myproject"}, wantErr: "save requires exactly two positional arguments"},
-		{name: "extra positional", args: []string{"title", "content", "extra"}, wantErr: "save requires exactly two positional arguments"},
+		{name: "missing flag value", args: []string{"title", "content", "--project"}, wantErr: "--project necesita un valor"},
+		{name: "flag cannot consume following flag", args: []string{"--project", "--scope", "global", "title", "content"}, wantErr: "--project necesita un valor"},
+		{name: "unknown flag", args: []string{"title", "content", "--unknown"}, wantErr: "opción de save desconocida: --unknown"},
+		{name: "missing positionals", args: []string{"--project", "myproject"}, wantErr: "save necesita un título y un contenido"},
+		{name: "extra positional", args: []string{"title", "content", "extra"}, wantErr: "save necesita un título y un contenido"},
 	}
 
 	for _, tc := range tests {
@@ -771,7 +771,7 @@ func TestCmdSaveRejectsFlagOnlyArgumentsBeforeOpeningStore(t *testing.T) {
 	if _, ok := recovered.(exitCode); !ok {
 		t.Fatalf("cmdSave panic = %v, want exitCode", recovered)
 	}
-	if !strings.Contains(stderr, "usage: yiz-brain save") || !strings.Contains(stderr, "save requires exactly two positional arguments") {
+	if !strings.Contains(stderr, "uso: yiz-brain save") || !strings.Contains(stderr, "save necesita un título y un contenido") {
 		t.Fatalf("cmdSave stderr = %q, want usage error", stderr)
 	}
 	if _, err := os.Stat(filepath.Join(cfg.DataDir, "yiz-brain.db")); !errors.Is(err, os.ErrNotExist) {
@@ -794,7 +794,7 @@ func TestCmdSaveAndSearch(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Memory saved:") || !strings.Contains(stdout, "my-title") {
+	if !strings.Contains(stdout, "Memoria guardada:") || !strings.Contains(stdout, "my-title") {
 		t.Fatalf("unexpected save output: %q", stdout)
 	}
 
@@ -803,7 +803,7 @@ func TestCmdSaveAndSearch(t *testing.T) {
 	if searchErr != "" {
 		t.Fatalf("expected no stderr from search, got: %q", searchErr)
 	}
-	if !strings.Contains(searchOut, "Found 1 memories") || !strings.Contains(searchOut, "my-title") {
+	if !strings.Contains(searchOut, "Memorias encontradas: 1") || !strings.Contains(searchOut, "my-title") {
 		t.Fatalf("unexpected search output: %q", searchOut)
 	}
 
@@ -812,7 +812,7 @@ func TestCmdSaveAndSearch(t *testing.T) {
 	partialOut, _ := captureOutput(t, func() { cmdSearch(cfg) })
 	withArgs(t, "yiz-brain", "search", "my-content", "zzzz", "--project", "alpha", "--match", "all")
 	strictOut, _ := captureOutput(t, func() { cmdSearch(cfg) })
-	if !strings.Contains(partialOut, "my-title") || !strings.Contains(strictOut, "No memories found") {
+	if !strings.Contains(partialOut, "my-title") || !strings.Contains(strictOut, "No hay memorias con") {
 		t.Fatalf("default = %q, --match all = %q", partialOut, strictOut)
 	}
 
@@ -821,7 +821,7 @@ func TestCmdSaveAndSearch(t *testing.T) {
 	if noneErr != "" {
 		t.Fatalf("expected no stderr from empty search, got: %q", noneErr)
 	}
-	if !strings.Contains(noneOut, "No memories found") {
+	if !strings.Contains(noneOut, "No hay memorias con") {
 		t.Fatalf("expected empty search message, got: %q", noneOut)
 	}
 }
@@ -832,10 +832,10 @@ func TestCmdSaveReportsContentTruncation(t *testing.T) {
 	withArgs(t, "yiz-brain", "save", "oversized-title", content, "--project", "alpha")
 
 	stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-	if !strings.Contains(stdout, "Memory saved:") {
+	if !strings.Contains(stdout, "Memoria guardada:") {
 		t.Fatalf("save output = %q, want success", stdout)
 	}
-	wantWarning := fmt.Sprintf("WARNING: Content was truncated from %d to %d bytes", len(content), cfg.MaxObservationLength)
+	wantWarning := fmt.Sprintf("AVISO: el texto era de %d bytes y se recortó a %d.", len(content), cfg.MaxObservationLength)
 	if !strings.Contains(stderr, wantWarning) {
 		t.Fatalf("save stderr = %q, want truncation warning %q", stderr, wantWarning)
 	}
@@ -887,7 +887,7 @@ func TestCmdSaveResolvesConfiguredProjectWithoutFlag(t *testing.T) {
 	withArgs(t, "yiz-brain", "save", "resolved-title", "resolved-content")
 
 	stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "Memory saved:") {
+	if stderr != "" || !strings.Contains(stdout, "Memoria guardada:") {
 		t.Fatalf("cmdSave output = stdout %q stderr %q", stdout, stderr)
 	}
 
@@ -916,7 +916,7 @@ func assertCmdSaveOwnedBy(t *testing.T, cfg store.Config, rawProject, wantProjec
 	t.Helper()
 	stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
 	wantWarning := fmt.Sprintf("Project name normalized: %q → %q", rawProject, wantProject)
-	if !strings.Contains(stdout, "Memory saved:") || !strings.Contains(stderr, wantWarning) {
+	if !strings.Contains(stdout, "Memoria guardada:") || !strings.Contains(stderr, wantWarning) {
 		t.Fatalf("cmdSave output = stdout %q stderr %q, want %q", stdout, stderr, wantWarning)
 	}
 
@@ -985,7 +985,7 @@ func TestCmdSaveResolvesConfiguredOrgWithoutFlag(t *testing.T) {
 	withArgs(t, "yiz-brain", "save", "resolved-title", "resolved-content")
 
 	stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "Memory saved:") {
+	if stderr != "" || !strings.Contains(stdout, "Memoria guardada:") {
 		t.Fatalf("cmdSave output = stdout %q stderr %q", stdout, stderr)
 	}
 
@@ -1018,7 +1018,7 @@ func TestCmdSaveExplicitOrgFlagBeatsConfig(t *testing.T) {
 	withArgs(t, "yiz-brain", "save", "resolved-title", "resolved-content", "--org", "globex-inc")
 
 	stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "Memory saved:") {
+	if stderr != "" || !strings.Contains(stdout, "Memoria guardada:") {
 		t.Fatalf("cmdSave output = stdout %q stderr %q", stdout, stderr)
 	}
 
@@ -1043,7 +1043,7 @@ func TestCmdSaveRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "save", "a-title", "a-content", "--org")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdSave(cfg) })
-		if exitCode != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", exitCode, stderr)
 		}
 	})
@@ -1052,7 +1052,7 @@ func TestCmdSaveRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "save", "a-title", "a-content", "--org", "--scope", "personal")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdSave(cfg) })
-		if exitCode != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", exitCode, stderr)
 		}
 	})
@@ -1061,7 +1061,7 @@ func TestCmdSaveRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "save", "a-title", "a-content", "--org", "acme-corp")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdSave(cfg) })
-		if exitCode != 0 || strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 0 || strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want a normal save", exitCode, stderr)
 		}
 	})
@@ -1098,7 +1098,7 @@ func TestCmdSearchRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "search", "content", "--org")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdSearch(cfg) })
-		if exitCode != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", exitCode, stderr)
 		}
 	})
@@ -1107,7 +1107,7 @@ func TestCmdSearchRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "search", "content", "--org", "--scope", "personal")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdSearch(cfg) })
-		if exitCode != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", exitCode, stderr)
 		}
 	})
@@ -1116,7 +1116,7 @@ func TestCmdSearchRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "search", "content", "--org", "acme-corp")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdSearch(cfg) })
-		if exitCode != 0 || strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 0 || strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want a normal search run", exitCode, stderr)
 		}
 	})
@@ -1175,7 +1175,7 @@ func TestCmdProjectsListFiltersByOrg(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Projects (1) — org: acme-corp") {
+	if !strings.Contains(stdout, "Proyectos (1) — org: acme-corp") {
 		t.Fatalf("expected org-scoped header, got: %q", stdout)
 	}
 	if !strings.Contains(stdout, "acme-project") || strings.Contains(stdout, "globex-project") {
@@ -1190,7 +1190,7 @@ func TestCmdProjectsListRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "projects", "list", "--org")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdProjectsList(cfg) })
-		if exitCode != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", exitCode, stderr)
 		}
 	})
@@ -1199,7 +1199,7 @@ func TestCmdProjectsListRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "projects", "list", "--org", "--all")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdProjectsList(cfg) })
-		if exitCode != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", exitCode, stderr)
 		}
 	})
@@ -1208,7 +1208,7 @@ func TestCmdProjectsListRejectsInvalidOrgValue(t *testing.T) {
 		cfg := testConfig(t)
 		withArgs(t, "yiz-brain", "projects", "list", "--org", "acme-corp")
 		_, stderr, exitCode := captureExitPanic(t, func() { cmdProjectsList(cfg) })
-		if exitCode != 0 || strings.Contains(stderr, "--org requires a value") {
+		if exitCode != 0 || strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want a normal listing run", exitCode, stderr)
 		}
 	})
@@ -1235,7 +1235,7 @@ func TestCmdSaveUsesDetectionSeamAndPrintsNormalizationWarning(t *testing.T) {
 	t.Cleanup(func() { detectProjectFull = originalDetectProjectFull })
 
 	stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdSave(cfg) })
-	if recovered != nil || !strings.Contains(stdout, "Memory saved:") {
+	if recovered != nil || !strings.Contains(stdout, "Memoria guardada:") {
 		t.Fatalf("cmdSave result = stdout %q stderr %q panic %v", stdout, stderr, recovered)
 	}
 	if !strings.Contains(stderr, `Project name normalized: " Configured--Project " → "configured-project"`) {
@@ -1270,7 +1270,7 @@ func TestCmdSaveRejectsUnresolvableProjectBeforeOpeningStore(t *testing.T) {
 	if _, ok := recovered.(exitCode); !ok {
 		t.Fatalf("expected fatal exit, got %v", recovered)
 	}
-	if !strings.Contains(stderr, "cannot save without an unambiguous project identity") {
+	if !strings.Contains(stderr, "no se puede guardar sin saber de qué proyecto es") {
 		t.Fatalf("unexpected rejection: %q", stderr)
 	}
 	if _, err := os.Stat(filepath.Join(cfg.DataDir, "yiz-brain.db")); !errors.Is(err, os.ErrNotExist) {
@@ -1290,10 +1290,10 @@ func TestCmdTimeline(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Session:") || !strings.Contains(stdout, ">>> #"+strconv.FormatInt(focusID, 10)) {
+	if !strings.Contains(stdout, "Sesión:") || !strings.Contains(stdout, ">>> #"+strconv.FormatInt(focusID, 10)) {
 		t.Fatalf("timeline output missing expected focus/session info: %q", stdout)
 	}
-	if !strings.Contains(stdout, "Before") || !strings.Contains(stdout, "After") {
+	if !strings.Contains(stdout, "─── Antes ───") || !strings.Contains(stdout, "─── Después ───") {
 		t.Fatalf("timeline output missing before/after sections: %q", stdout)
 	}
 }
@@ -1306,7 +1306,7 @@ func TestCmdContextAndStats(t *testing.T) {
 	if emptyCtxErr != "" {
 		t.Fatalf("expected no stderr for empty context, got: %q", emptyCtxErr)
 	}
-	if !strings.Contains(emptyCtxOut, "No previous session memories found") {
+	if !strings.Contains(emptyCtxOut, "Todavía no hay memorias de otras sesiones") {
 		t.Fatalf("unexpected empty context output: %q", emptyCtxOut)
 	}
 
@@ -1336,7 +1336,7 @@ func TestCmdContextAndStats(t *testing.T) {
 	if statsErr != "" {
 		t.Fatalf("expected no stderr from stats, got: %q", statsErr)
 	}
-	if !strings.Contains(statsOut, "yiz-brain Memory Stats") || !strings.Contains(statsOut, "project-x") {
+	if !strings.Contains(statsOut, "Tu memoria en números") || !strings.Contains(statsOut, "project-x") {
 		t.Fatalf("unexpected stats output: %q", statsOut)
 	}
 }
@@ -1354,7 +1354,7 @@ func TestCmdExportAndImport(t *testing.T) {
 	if exportErr != "" {
 		t.Fatalf("expected no stderr from export, got: %q", exportErr)
 	}
-	if !strings.Contains(exportOut, "Exported to "+exportPath) {
+	if !strings.Contains(exportOut, "Exportado a "+exportPath) {
 		t.Fatalf("unexpected export output: %q", exportOut)
 	}
 
@@ -1363,13 +1363,13 @@ func TestCmdExportAndImport(t *testing.T) {
 	if importErr != "" {
 		t.Fatalf("expected no stderr from import, got: %q", importErr)
 	}
-	if !strings.Contains(importOut, "Imported from "+exportPath) {
+	if !strings.Contains(importOut, "Importado de "+exportPath) {
 		t.Fatalf("unexpected import output: %q", importOut)
 	}
 	for _, want := range []string{
-		"  Sessions:",
-		"  Observations: 1 imported, 0 updated, 0 skipped stale",
-		"  Prompts:",
+		"  Sesiones:",
+		"  Memorias:  1 nuevas, 0 actualizadas, 0 omitidas por ser más viejas",
+		"  Mensajes:",
 	} {
 		if !strings.Contains(importOut, want) {
 			t.Fatalf("import output missing %q: %q", want, importOut)
@@ -1405,7 +1405,7 @@ func TestCmdSyncStatusExportAndImport(t *testing.T) {
 	if statusErr != "" {
 		t.Fatalf("expected no stderr from status, got: %q", statusErr)
 	}
-	if !strings.Contains(statusOut, "Sync status:") {
+	if !strings.Contains(statusOut, "Sincronización:") {
 		t.Fatalf("unexpected status output: %q", statusOut)
 	}
 
@@ -1414,7 +1414,7 @@ func TestCmdSyncStatusExportAndImport(t *testing.T) {
 	if exportErr != "" {
 		t.Fatalf("expected no stderr from sync export, got: %q", exportErr)
 	}
-	if !strings.Contains(exportOut, "Created chunk") {
+	if !strings.Contains(exportOut, "Parte creada") {
 		t.Fatalf("unexpected sync export output: %q", exportOut)
 	}
 
@@ -1423,7 +1423,7 @@ func TestCmdSyncStatusExportAndImport(t *testing.T) {
 	if importErr != "" {
 		t.Fatalf("expected no stderr from sync import, got: %q", importErr)
 	}
-	if !strings.Contains(importOut, "Imported 1 new chunk(s)") {
+	if !strings.Contains(importOut, "Partes nuevas importadas de .yiz-brain/: 1") {
 		t.Fatalf("unexpected sync import output: %q", importOut)
 	}
 
@@ -1432,7 +1432,7 @@ func TestCmdSyncStatusExportAndImport(t *testing.T) {
 	if noopErr != "" {
 		t.Fatalf("expected no stderr from second sync import, got: %q", noopErr)
 	}
-	if !strings.Contains(noopOut, "No new chunks to import") {
+	if !strings.Contains(noopOut, "No hay nada nuevo que importar") {
 		t.Fatalf("unexpected second sync import output: %q", noopOut)
 	}
 }
@@ -1453,10 +1453,10 @@ func TestCmdSyncDefaultProjectNoData(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, `Exporting memories for project "repo-name"`) {
+	if !strings.Contains(stdout, `Exportando las memorias de "repo-name"`) {
 		t.Fatalf("expected default project message, got: %q", stdout)
 	}
-	if !strings.Contains(stdout, `Nothing new to sync for project "repo-name"`) {
+	if !strings.Contains(stdout, `No hay nada nuevo de "repo-name"`) {
 		t.Fatalf("expected no-data sync message, got: %q", stdout)
 	}
 }
@@ -1473,7 +1473,7 @@ func TestCmdSyncHonorsProcessProjectOverride(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("stderr = %q", stderr)
 	}
-	if !strings.Contains(stdout, `Exporting memories for project "override-project"`) {
+	if !strings.Contains(stdout, `Exportando las memorias de "override-project"`) {
 		t.Fatalf("sync did not use process override: %q", stdout)
 	}
 }
@@ -1486,18 +1486,18 @@ func TestMainExportImportHelp(t *testing.T) {
 		present  bool
 		want     []string
 	}{
-		{command: "export", want: []string{"Usage: yiz-brain export", "--project", "--all"}},
-		{command: "export", present: true, want: []string{"Usage: yiz-brain export", "--project", "--all"}},
-		{command: "export", trailing: true, want: []string{"Usage: yiz-brain export", "--project", "--all"}},
-		{command: "export", trailing: true, present: true, want: []string{"Usage: yiz-brain export", "--project", "--all"}},
-		{command: "export", trailing: true, extra: true, want: []string{"Usage: yiz-brain export", "--project", "--all"}},
-		{command: "export", trailing: true, extra: true, present: true, want: []string{"Usage: yiz-brain export", "--project", "--all"}},
-		{command: "import", want: []string{"Usage: yiz-brain import <file.json>", "Options:", "--help"}},
-		{command: "import", present: true, want: []string{"Usage: yiz-brain import <file.json>", "Options:", "--help"}},
-		{command: "import", trailing: true, want: []string{"Usage: yiz-brain import <file.json>", "Options:", "--help"}},
-		{command: "import", trailing: true, present: true, want: []string{"Usage: yiz-brain import <file.json>", "Options:", "--help"}},
-		{command: "import", trailing: true, extra: true, want: []string{"Usage: yiz-brain import <file.json>", "Options:", "--help"}},
-		{command: "import", trailing: true, extra: true, present: true, want: []string{"Usage: yiz-brain import <file.json>", "Options:", "--help"}},
+		{command: "export", want: []string{"Uso: yiz-brain export", "--project", "--all"}},
+		{command: "export", present: true, want: []string{"Uso: yiz-brain export", "--project", "--all"}},
+		{command: "export", trailing: true, want: []string{"Uso: yiz-brain export", "--project", "--all"}},
+		{command: "export", trailing: true, present: true, want: []string{"Uso: yiz-brain export", "--project", "--all"}},
+		{command: "export", trailing: true, extra: true, want: []string{"Uso: yiz-brain export", "--project", "--all"}},
+		{command: "export", trailing: true, extra: true, present: true, want: []string{"Uso: yiz-brain export", "--project", "--all"}},
+		{command: "import", want: []string{"Uso: yiz-brain import <archivo.json>", "Opciones:", "--help"}},
+		{command: "import", present: true, want: []string{"Uso: yiz-brain import <archivo.json>", "Opciones:", "--help"}},
+		{command: "import", trailing: true, want: []string{"Uso: yiz-brain import <archivo.json>", "Opciones:", "--help"}},
+		{command: "import", trailing: true, present: true, want: []string{"Uso: yiz-brain import <archivo.json>", "Opciones:", "--help"}},
+		{command: "import", trailing: true, extra: true, want: []string{"Uso: yiz-brain import <archivo.json>", "Opciones:", "--help"}},
+		{command: "import", trailing: true, extra: true, present: true, want: []string{"Uso: yiz-brain import <archivo.json>", "Opciones:", "--help"}},
 	} {
 		name := tc.command + "/absent"
 		if tc.present {
@@ -1621,9 +1621,9 @@ func TestMainVersionAndHelpAliases(t *testing.T) {
 		{name: "version", arg: "version", contains: "yiz-brain 9.9.9-test", notStderr: true},
 		{name: "version short", arg: "-v", contains: "yiz-brain 9.9.9-test", notStderr: true},
 		{name: "version long", arg: "--version", contains: "yiz-brain 9.9.9-test", notStderr: true},
-		{name: "help", arg: "help", contains: "Usage:", notStderr: true},
-		{name: "help short", arg: "-h", contains: "Commands:", notStderr: true},
-		{name: "help long", arg: "--help", contains: "Environment:", notStderr: true},
+		{name: "help", arg: "help", contains: "USO", notStderr: true},
+		{name: "help short", arg: "-h", contains: "TUS MEMORIAS", notStderr: true},
+		{name: "help long", arg: "--help", contains: "VARIABLES DE ENTORNO", notStderr: true},
 	}
 
 	for _, tc := range tests {
@@ -1652,8 +1652,8 @@ func TestMainExitPaths(t *testing.T) {
 		expectedStderr  string
 		expectedExitOne bool
 	}{
-		{name: "no args", helperCase: "no-args", expectedOutput: "Usage:", expectedExitOne: true},
-		{name: "unknown command", helperCase: "unknown", expectedOutput: "Usage:", expectedStderr: "unknown command:", expectedExitOne: true},
+		{name: "no args", helperCase: "no-args", expectedOutput: "USO", expectedExitOne: true},
+		{name: "unknown command", helperCase: "unknown", expectedOutput: "USO", expectedStderr: "comando desconocido:", expectedExitOne: true},
 	}
 
 	for _, tc := range tests {
@@ -1711,7 +1711,7 @@ func TestCmdSearchLocalMode(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Found") && !strings.Contains(stdout, "local-result") {
+	if !strings.Contains(stdout, "Memorias encontradas") && !strings.Contains(stdout, "local-result") {
 		t.Fatalf("expected local search results, got: %q", stdout)
 	}
 }
@@ -1719,10 +1719,10 @@ func TestCmdSearchLocalMode(t *testing.T) {
 func TestUsageAdvertisesAllProjectReadSelectors(t *testing.T) {
 	stdout, _ := captureOutput(t, func() { printUsage() })
 	for _, want := range []string{
-		"search <query>     Search memories [--type TYPE] [--project PROJECT|--all]",
-		"timeline <obs_id>  Show chronological context around an observation [--before N] [--after N] [--project PROJECT|--all]",
+		"search <texto>     Busca memorias [--type TYPE] [--project PROJECT|--all]",
+		"timeline <id>      Muestra qué pasó antes y después de una memoria [--before N] [--after N] [--project PROJECT|--all]",
 		"stats [--project PROJECT|--all]",
-		"export [file] [--project PROJECT|--all]",
+		"export [archivo] [--project PROJECT|--all]",
 		"obsidian-export [--project PROJECT|--all]",
 	} {
 		if !strings.Contains(stdout, want) {
@@ -1752,7 +1752,7 @@ func TestCmdStatsAndExportProjectScopeSkipGlobalLoads(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "stats", "--project", "alpha")
 	stdout, stderr := captureOutput(t, func() { cmdStats(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "Observations: 1") {
+	if stderr != "" || !strings.Contains(stdout, "Memorias:  1") {
 		t.Fatalf("project stats must avoid the global loader: stdout=%q stderr=%q", stdout, stderr)
 	}
 
@@ -1797,7 +1797,7 @@ func TestCmdTimelineStatsAndExportRejectInvalidProjectValues(t *testing.T) {
 				if _, ok := recovered.(exitCode); !ok {
 					t.Fatalf("expected invalid --project to exit, got %v", recovered)
 				}
-				if !strings.Contains(stderr, "--project requires a non-empty value") {
+				if !strings.Contains(stderr, "--project necesita el nombre de un proyecto") {
 					t.Fatalf("invalid --project error = %q", stderr)
 				}
 			})
@@ -1838,12 +1838,12 @@ func TestProjectScopedCLIReadFamiliesUseCurrentAndExplicitAll(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "stats")
 	stats, stderr := captureOutput(t, func() { cmdStats(cfg) })
-	if stderr != "" || !strings.Contains(stats, "Observations: 1") || strings.Contains(stats, "beta") {
+	if stderr != "" || !strings.Contains(stats, "Memorias:  1") || strings.Contains(stats, "beta") {
 		t.Fatalf("current stats must be alpha-only: stdout=%q stderr=%q", stats, stderr)
 	}
 	withArgs(t, "yiz-brain", "stats", "--all")
 	stats, stderr = captureOutput(t, func() { cmdStats(cfg) })
-	if stderr != "" || !strings.Contains(stats, "Observations: 2") || !strings.Contains(stats, "beta") {
+	if stderr != "" || !strings.Contains(stats, "Memorias:  2") || !strings.Contains(stats, "beta") {
 		t.Fatalf("all stats must include both projects: stdout=%q stderr=%q", stats, stderr)
 	}
 
@@ -1918,7 +1918,7 @@ func TestCmdContextRejectsConflictingProjectSelectors(t *testing.T) {
 	} {
 		withArgs(t, args...)
 		_, stderr, recovered := captureOutputAndRecover(t, func() { cmdContext(cfg) })
-		if recovered == nil || !strings.Contains(stderr, "project selector") {
+		if recovered == nil || !strings.Contains(stderr, "proyecto") {
 			t.Fatalf("args %v must reject conflicting selectors: stderr=%q panic=%v", args, stderr, recovered)
 		}
 	}
@@ -1932,7 +1932,7 @@ func TestProjectsMergeDryRunAndApply(t *testing.T) {
 	for _, tc := range []struct {
 		mode string
 		want string
-	}{{"--dry-run", "No changes made"}, {"--apply", "observations 1"}} {
+	}{{"--dry-run", "No se cambió nada"}, {"--apply", "memorias 1"}} {
 		withArgs(t, "yiz-brain", "projects", "merge", "--from", "acmeapi", "--to", "acme-api", tc.mode)
 		out, stderr := captureOutput(t, func() { cmdProjects(cfg) })
 		if stderr != "" || !strings.Contains(out, tc.want) {
@@ -1967,7 +1967,7 @@ func TestProjectsMergeRequiresExplicitMode(t *testing.T) {
 	} {
 		withArgs(t, args...)
 		_, stderr, recovered := captureOutputAndRecover(t, func() { cmdProjects(cfg) })
-		if recovered == nil || !strings.Contains(stderr, "usage:") {
+		if recovered == nil || !strings.Contains(stderr, "uso:") {
 			t.Fatalf("args %v: stderr=%q panic=%v", args, stderr, recovered)
 		}
 	}
@@ -2021,7 +2021,7 @@ func TestProjectsMergeSyncOnly(t *testing.T) {
 	if err := s.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for _, tc := range []struct{ mode, want string }{{"--dry-run", "Sync identity changes: true"}, {"--apply", "Sync identity may also change"}} {
+	for _, tc := range []struct{ mode, want string }{{"--dry-run", "Cambia la identidad de sincronización: true"}, {"--apply", "También puede cambiar la identidad de sincronización"}} {
 		withArgs(t, "yiz-brain", "projects", "merge", "--from", "foo-bar", "--to", "foo_bar", tc.mode)
 		out, stderr := captureOutput(t, func() { cmdProjects(cfg) })
 		if stderr != "" || !strings.Contains(out, tc.want) {
@@ -2078,7 +2078,7 @@ func TestProjectsMergeInvalidFlagsDoNotWrite(t *testing.T) {
 			t.Cleanup(func() { exitFunc = oldExit })
 			withArgs(t, append([]string{"yiz-brain", "projects", "merge"}, tc.args...)...)
 			_, stderr, recovered := captureOutputAndRecover(t, func() { cmdProjects(cfg) })
-			if recovered == nil || !strings.Contains(stderr, "usage:") {
+			if recovered == nil || !strings.Contains(stderr, "uso:") {
 				t.Fatalf("stderr=%q panic=%v", stderr, recovered)
 			}
 			s, err := store.New(cfg)
@@ -2105,7 +2105,7 @@ func TestCmdProjectsListEmpty(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "No projects found") {
+	if !strings.Contains(stdout, "No hay proyectos") {
 		t.Fatalf("expected empty projects message, got: %q", stdout)
 	}
 }
@@ -2123,7 +2123,7 @@ func TestCmdProjectsList(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Projects (2)") {
+	if !strings.Contains(stdout, "Proyectos (2)") {
 		t.Fatalf("expected 'Projects (2)', got: %q", stdout)
 	}
 	if !strings.Contains(stdout, "alpha") || !strings.Contains(stdout, "beta") {
@@ -2143,7 +2143,7 @@ func TestCmdProjectsRoutesSubcommands(t *testing.T) {
 	// "list" subcommand
 	withArgs(t, "yiz-brain", "projects", "list")
 	stdout, _ := captureOutput(t, func() { cmdProjects(cfg) })
-	if !strings.Contains(stdout, "No projects found") && !strings.Contains(stdout, "Projects") {
+	if !strings.Contains(stdout, "No hay proyectos") && !strings.Contains(stdout, "Proyectos") {
 		t.Fatalf("expected projects list output, got: %q", stdout)
 	}
 
@@ -2227,7 +2227,7 @@ func TestCmdProjectsRescueOwnershipReportsWhatWasLeftBehind(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "projects", "rescue-ownership", "--project", "target", "--session", "legacy-session")
 	stdout, _ := captureOutput(t, func() { cmdProjects(cfg) })
-	if !strings.Contains(stdout, "left behind") {
+	if !strings.Contains(stdout, "Quedaron sin pasar") {
 		t.Fatalf("expected the partial outcome to be named, got: %q", stdout)
 	}
 	if !strings.Contains(stdout, "legacy-session") {
@@ -2245,7 +2245,7 @@ func TestCmdProjectsRescueOwnershipRequiresScope(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "projects", "rescue-ownership", "--project", "target")
 	_, stderr := captureOutput(t, func() { cmdProjects(cfg) })
-	if !strings.Contains(stderr, "usage:") {
+	if !strings.Contains(stderr, "uso:") {
 		t.Fatalf("expected usage on missing scope, got: %q", stderr)
 	}
 	if !exited {
@@ -2276,7 +2276,7 @@ func TestCmdProjectsConsolidateNoSimilar(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "No similar") {
+	if !strings.Contains(stdout, "nombres parecidos") {
 		t.Fatalf("expected no-similar message, got: %q", stdout)
 	}
 }
@@ -2307,7 +2307,7 @@ func TestCmdProjectsConsolidateRejectsWeakCandidates(t *testing.T) {
 			if stderr != "" {
 				t.Fatalf("expected no stderr, got: %q", stderr)
 			}
-			if !strings.Contains(stdout, "No similar") {
+			if !strings.Contains(stdout, "nombres parecidos") {
 				t.Fatalf("expected no-candidate message, got: %q", stdout)
 			}
 		})
@@ -2340,7 +2340,7 @@ func TestCmdProjectsConsolidateDryRun(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "[dry-run] Would merge 1 project(s)") {
+	if !strings.Contains(stdout, "[simulación]") {
 		t.Fatalf("expected selected dry-run plan, got: %q", stdout)
 	}
 	// Verify no actual merge happened.
@@ -2384,10 +2384,10 @@ func TestCmdProjectsConsolidateDryRunRequiresSelection(t *testing.T) {
 	if exitCode != 1 {
 		t.Fatalf("exit code = %d, want 1", exitCode)
 	}
-	if !strings.Contains(stderr, "dry-run requires a confirmed selection") {
+	if !strings.Contains(stderr, "la simulación necesita que elijas algo") {
 		t.Fatalf("expected selection error, got: %q", stderr)
 	}
-	if strings.Contains(stdout, "[dry-run] Would merge") {
+	if strings.Contains(stdout, "[simulación]") {
 		t.Fatalf("dry-run emitted an unselected merge plan: %q", stdout)
 	}
 
@@ -2432,7 +2432,7 @@ func TestCmdProjectsConsolidateSingleProject(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, `Merged 1 project(s) into "yiz-brain"`) {
+	if !strings.Contains(stdout, `Listo. Proyectos unidos a "yiz-brain": 1`) {
 		t.Fatalf("expected merge result, got: %q", stdout)
 	}
 
@@ -2471,10 +2471,10 @@ func TestCmdProjectsConsolidateAllDryRun(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "dry-run") || !strings.Contains(stdout, "Group") {
+	if !strings.Contains(stdout, "simulación") || !strings.Contains(stdout, "Grupo") {
 		t.Fatalf("expected dry-run group output, got: %q", stdout)
 	}
-	if !strings.Contains(stdout, `Would merge into "yiz-brain"`) {
+	if !strings.Contains(stdout, `Se uniría a "yiz-brain"`) {
 		t.Fatalf("expected normalized canonical in dry-run output, got: %q", stdout)
 	}
 
@@ -2551,7 +2551,7 @@ func TestCmdProjectsPrunePathsOnly(t *testing.T) {
 	if strings.Contains(stdout, "ordinary-empty") || strings.Contains(stdout, "active-project") {
 		t.Fatalf("paths-only output included a retained project: %q", stdout)
 	}
-	if !strings.Contains(stdout, "Pruned 2 project(s): 2 sessions, 2 prompts removed.") {
+	if !strings.Contains(stdout, "Proyectos quitados: 2 (sesiones 2, mensajes 2)") {
 		t.Fatalf("prune result = %q", stdout)
 	}
 
@@ -2624,10 +2624,10 @@ func TestCmdProjectsPruneReportsOnlySuccessfulProjects(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "projects", "prune")
 	stdout, stderr := captureOutput(t, func() { cmdProjectsPrune(cfg) })
-	if !strings.Contains(stderr, `Error pruning "failure-empty": forced failure`) {
+	if !strings.Contains(stderr, `No se pudo quitar "failure-empty": forced failure`) {
 		t.Fatalf("stderr = %q", stderr)
 	}
-	if !strings.Contains(stdout, "Pruned 1 project(s): 1 sessions, 0 prompts removed.") {
+	if !strings.Contains(stdout, "Proyectos quitados: 1 (sesiones 1, mensajes 0)") {
 		t.Fatalf("stdout = %q", stdout)
 	}
 }
@@ -2661,7 +2661,7 @@ func TestCmdProjectsConsolidateAllRenameMigratesMergedIdentity(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Merged") {
+	if !strings.Contains(stdout, "Unidos: ") {
 		t.Fatalf("expected merge output, got: %q", stdout)
 	}
 	if !strings.Contains(stdout, `"yiz-brain core"`) {
@@ -2695,7 +2695,7 @@ func TestCmdProjectsAllRejectsWeakAndTransitiveGroups(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "No similar") {
+	if !strings.Contains(stdout, "nombres parecidos") {
 		t.Fatalf("expected no weak-edge group, got: %q", stdout)
 	}
 }
@@ -2777,10 +2777,10 @@ func TestCmdProjectsConsolidateCaseOnlyVariantReportsMovedRecords(t *testing.T) 
 	}
 
 	for _, want := range []string{
-		`Done! Merged 1 project(s) into "yiz-brain"`,
-		"Observations: 1",
-		"Sessions:     1",
-		"Prompts:      1",
+		`Listo. Proyectos unidos a "yiz-brain": 1`,
+		"Memorias:  1",
+		"Sesiones:  1",
+		"Mensajes:  1",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Fatalf("expected %q in merge report, got: %q", want, stdout)
@@ -2827,7 +2827,7 @@ func TestCmdProjectsConsolidateReportsNothingMergedWhenNoRecordsMove(t *testing.
 	if strings.Contains(stdout, "Done!") {
 		t.Fatalf("completion reported without moving records: %q", stdout)
 	}
-	if !strings.Contains(stdout, "Nothing merged") {
+	if !strings.Contains(stdout, "No se unió nada") {
 		t.Fatalf("expected an honest no-op report, got: %q", stdout)
 	}
 
@@ -2859,7 +2859,7 @@ func TestCmdProjectsConsolidateAllCaseOnlyVariantReportsMovedRecords(t *testing.
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Merged: 1 obs, 1 sessions, 1 prompts") {
+	if !strings.Contains(stdout, "Unidos: memorias 1, sesiones 1, mensajes 1") {
 		t.Fatalf("expected counts matching the moved records, got: %q", stdout)
 	}
 	if obs, sessions, prompts := projectRecordCounts(t, cfg, "YIZ-BRAIN"); obs+sessions+prompts != 0 {
@@ -2895,7 +2895,7 @@ func TestCmdProjectsConsolidateAllReportsNothingMergedWhenNoRecordsMove(t *testi
 	if strings.Contains(stdout, "Merged:") {
 		t.Fatalf("merge reported without moving records: %q", stdout)
 	}
-	if !strings.Contains(stdout, "Nothing merged") {
+	if !strings.Contains(stdout, "No se unió nada") {
 		t.Fatalf("expected an honest no-op report, got: %q", stdout)
 	}
 	if obs, sessions, _ := projectRecordCounts(t, cfg, " yiz-brain "); obs != 1 || sessions != 1 {
@@ -2928,10 +2928,10 @@ func TestCmdProjectsConsolidateAllNamesSourcesTheStoreLeftUntouched(t *testing.T
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "Merged: 1 obs, 1 sessions, 0 prompts") {
+	if !strings.Contains(stdout, "Unidos: memorias 1, sesiones 1, mensajes 0") {
 		t.Fatalf("expected counts for the single moved source, got: %q", stdout)
 	}
-	if !strings.Contains(stdout, "Not merged (no records moved):  yiz-brain ") {
+	if !strings.Contains(stdout, "Sin unir (no había nada que mover):  yiz-brain ") {
 		t.Fatalf("expected the untouched source to be named, got: %q", stdout)
 	}
 	if obs, sessions, _ := projectRecordCounts(t, cfg, " yiz-brain "); obs != 1 || sessions != 1 {
@@ -2979,7 +2979,7 @@ func TestCmdProjectsConsolidateLeavesFuzzyMatchesUnmerged(t *testing.T) {
 				if stderr != "" {
 					t.Fatalf("%v: expected no stderr, got: %q", args, stderr)
 				}
-				if !strings.Contains(stdout, "No similar") {
+				if !strings.Contains(stdout, "nombres parecidos") {
 					t.Fatalf("%v: fuzzy candidate offered for merge: %q", args, stdout)
 				}
 				for _, project := range []string{tt.canonical, tt.candidate} {
@@ -3205,7 +3205,7 @@ func TestCmdSyncFailsClosedWhenFullProjectDetectionFails(t *testing.T) {
 			if exportCalled {
 				t.Fatal("cmdSync invoked syncExport after project detection failed")
 			}
-			if strings.Contains(stdout, "Exporting memories") {
+			if strings.Contains(stdout, "Exportando las memorias") {
 				t.Fatalf("cmdSync emitted export output after project detection failed: %q", stdout)
 			}
 		})
@@ -3321,12 +3321,12 @@ func TestObsidianExportReportErrorsExitNonzero(t *testing.T) {
 		if exitCode != 1 {
 			t.Fatalf("exit code = %d, want 1", exitCode)
 		}
-		for _, line := range []string{"Created: 0", "Updated: 0", "Deleted: 0", "Skipped: 0", "Hubs:    0"} {
+		for _, line := range []string{"Creadas:      0", "Actualizadas: 0", "Borradas:     0", "Sin cambios:  0", "Índices:      0"} {
 			if !strings.Contains(stdout, line) {
 				t.Fatalf("stdout missing %q: %q", line, stdout)
 			}
 		}
-		if !strings.Contains(stderr, "Errors: 1") || !strings.Contains(stderr, "write") {
+		if !strings.Contains(stderr, "Errores:      1") || !strings.Contains(stderr, "write") {
 			t.Fatalf("stderr = %q, want one write error", stderr)
 		}
 	})
@@ -3345,7 +3345,7 @@ func TestObsidianExportReportErrorsExitNonzero(t *testing.T) {
 		if stderr != "" {
 			t.Fatalf("stderr = %q, want empty", stderr)
 		}
-		if !strings.Contains(stdout, "Created: 1") || !strings.Contains(stdout, "Hubs:    1") {
+		if !strings.Contains(stdout, "Creadas:      1") || !strings.Contains(stdout, "Índices:      1") {
 			t.Fatalf("stdout = %q, want successful report counts", stdout)
 		}
 	})
@@ -3424,16 +3424,16 @@ func TestDoctorHelpNamesRepairSubcommand(t *testing.T) {
 
 	blockText := block.String()
 	for _, want := range []string{
-		"Run read-only operational diagnostics [--json] [--project P] [--check CODE]",
+		"Revisa la memoria sin cambiar nada [--json] [--project P] [--check CODE]",
 		"repair --project P --check CODE (--plan|--dry-run|--apply)",
-		"repair mutates state: only --apply writes.",
+		"repair solo escribe con --apply",
 	} {
 		if !strings.Contains(blockText, want) {
 			t.Fatalf("expected doctor help block to mention %q, got: %q", want, blockText)
 		}
 	}
-	if strings.Contains(blockText, "default --dry-run") ||
-		strings.Contains(blockText, "default: --dry-run") {
+	if strings.Contains(blockText, "por defecto --dry-run") ||
+		strings.Contains(blockText, "por defecto: --dry-run") {
 		t.Fatalf("doctor help must not advertise a default mode for all repair checks: %q", blockText)
 	}
 }
@@ -3500,7 +3500,7 @@ func TestObsidianExportRejectsInvalidOrgValue(t *testing.T) {
 		vaultDir := t.TempDir()
 		withArgs(t, "yiz-brain", "obsidian-export", "--vault", vaultDir, "--org")
 		_, stderr, code := captureExitPanic(t, func() { cmdObsidianExport(cfg) })
-		if code != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if code != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", code, stderr)
 		}
 	})
@@ -3510,7 +3510,7 @@ func TestObsidianExportRejectsInvalidOrgValue(t *testing.T) {
 		vaultDir := t.TempDir()
 		withArgs(t, "yiz-brain", "obsidian-export", "--vault", vaultDir, "--org", "--all")
 		_, stderr, code := captureExitPanic(t, func() { cmdObsidianExport(cfg) })
-		if code != 1 || !strings.Contains(stderr, "--org requires a value") {
+		if code != 1 || !strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want exit 1 and a clear --org error", code, stderr)
 		}
 	})
@@ -3521,7 +3521,7 @@ func TestObsidianExportRejectsInvalidOrgValue(t *testing.T) {
 		mustSeedObservation(t, cfg, "obsidian-org-flag", "obsidian-org-flag", "bugfix", "Org flag export", "content", "project")
 		withArgs(t, "yiz-brain", "obsidian-export", "--vault", vaultDir, "--project", "obsidian-org-flag", "--org", "acme-corp")
 		_, stderr, code := captureExitPanic(t, func() { cmdObsidianExport(cfg) })
-		if code != 0 || strings.Contains(stderr, "--org requires a value") {
+		if code != 0 || strings.Contains(stderr, "--org necesita un valor") {
 			t.Fatalf("exitCode=%d stderr=%q, want a normal export run", code, stderr)
 		}
 	})
@@ -3718,7 +3718,7 @@ func TestCmdDeleteSoftDeleteSuccess(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "quitada") {
 		t.Fatalf("expected deletion confirmation, got: %q", stdout)
 	}
 	if !strings.Contains(stdout, strconv.FormatInt(id, 10)) {
@@ -3735,7 +3735,7 @@ func TestCmdDeleteHardDeleteSuccess(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "borrada para siempre") {
 		t.Fatalf("expected deletion confirmation, got: %q", stdout)
 	}
 	if !strings.Contains(stdout, strconv.FormatInt(id, 10)) {
@@ -3757,7 +3757,7 @@ func TestCmdDeleteNonExistentID(t *testing.T) {
 	if !exited {
 		t.Fatalf("expected exitFunc to be called for non-existent observation")
 	}
-	if !strings.Contains(stderr, "not found") && !strings.Contains(stderr, "observation") {
+	if !strings.Contains(stderr, "no existe") && !strings.Contains(stderr, "observation") {
 		t.Fatalf("expected not-found error in stderr, got: %q", stderr)
 	}
 }
@@ -3776,7 +3776,7 @@ func TestCmdDeleteMissingIDArg(t *testing.T) {
 	if !exited {
 		t.Fatalf("expected exitFunc to be called when no ID arg provided")
 	}
-	if !strings.Contains(stderr, "usage") {
+	if !strings.Contains(stderr, "uso:") {
 		t.Fatalf("expected usage message in stderr, got: %q", stderr)
 	}
 }
@@ -3795,7 +3795,7 @@ func TestCmdDeleteInvalidIDArg(t *testing.T) {
 	if !exited {
 		t.Fatalf("expected exitFunc to be called for invalid id")
 	}
-	if !strings.Contains(stderr, "invalid") {
+	if !strings.Contains(stderr, "no es el número") {
 		t.Fatalf("expected invalid id error in stderr, got: %q", stderr)
 	}
 }
@@ -3848,7 +3848,7 @@ func TestCmdDeleteSessionSuccess(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "borrada") {
 		t.Fatalf("expected deletion confirmation in stdout, got: %q", stdout)
 	}
 }
@@ -3866,7 +3866,7 @@ func TestCmdDeleteSessionNotFound(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called for not-found session")
 	}
-	if !strings.Contains(stderr, "not found") && !strings.Contains(stderr, "session") {
+	if !strings.Contains(stderr, "no existe") && !strings.Contains(stderr, "session") {
 		t.Fatalf("expected not-found error in stderr, got: %q", stderr)
 	}
 }
@@ -3884,7 +3884,7 @@ func TestCmdDeleteSessionMissingID(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called when session id is missing")
 	}
-	if !strings.Contains(stderr, "usage") {
+	if !strings.Contains(stderr, "uso:") {
 		t.Fatalf("expected usage message in stderr, got: %q", stderr)
 	}
 }
@@ -3900,7 +3900,7 @@ func TestCmdDeletePromptSuccess(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "borrado") {
 		t.Fatalf("expected deletion confirmation in stdout, got: %q", stdout)
 	}
 }
@@ -3918,7 +3918,7 @@ func TestCmdDeletePromptNotFound(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called for not-found prompt")
 	}
-	if !strings.Contains(stderr, "not found") && !strings.Contains(stderr, "prompt") {
+	if !strings.Contains(stderr, "no existe") && !strings.Contains(stderr, "prompt") {
 		t.Fatalf("expected not-found error in stderr, got: %q", stderr)
 	}
 }
@@ -3936,7 +3936,7 @@ func TestCmdDeletePromptMissingID(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called when prompt id is missing")
 	}
-	if !strings.Contains(stderr, "usage") {
+	if !strings.Contains(stderr, "uso:") {
 		t.Fatalf("expected usage message in stderr, got: %q", stderr)
 	}
 }
@@ -3954,7 +3954,7 @@ func TestCmdDeletePromptInvalidID(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called for invalid prompt id")
 	}
-	if !strings.Contains(stderr, "invalid") {
+	if !strings.Contains(stderr, "no es el número") {
 		t.Fatalf("expected invalid id error in stderr, got: %q", stderr)
 	}
 }
@@ -3970,7 +3970,7 @@ func TestCmdDeleteProjectSuccess(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "Se borró para siempre") {
 		t.Fatalf("expected deletion confirmation in stdout, got: %q", stdout)
 	}
 }
@@ -3984,7 +3984,7 @@ func TestCmdDeleteProjectSoftDefault(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr (soft), got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "Se quitó") {
 		t.Fatalf("expected deletion confirmation in stdout, got: %q", stdout)
 	}
 }
@@ -4002,7 +4002,7 @@ func TestCmdDeleteProjectNotFound(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called for not-found project")
 	}
-	if !strings.Contains(stderr, "not found") && !strings.Contains(stderr, "project") {
+	if !strings.Contains(stderr, "no existe") && !strings.Contains(stderr, "project") {
 		t.Fatalf("expected not-found error in stderr, got: %q", stderr)
 	}
 }
@@ -4020,7 +4020,7 @@ func TestCmdDeleteProjectMissingName(t *testing.T) {
 	if !exited {
 		t.Fatal("expected exitFunc to be called when project name is missing")
 	}
-	if !strings.Contains(stderr, "usage") {
+	if !strings.Contains(stderr, "uso:") {
 		t.Fatalf("expected usage message in stderr, got: %q", stderr)
 	}
 }
@@ -4036,7 +4036,7 @@ func TestCmdDeleteObservationBackwardCompat(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("expected no stderr, got: %q", stderr)
 	}
-	if !strings.Contains(stdout, "deleted") {
+	if !strings.Contains(stdout, "quitada") {
 		t.Fatalf("expected deletion confirmation, got: %q", stdout)
 	}
 }

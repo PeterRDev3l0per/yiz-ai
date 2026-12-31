@@ -31,7 +31,7 @@ func cmdDoctor(cfg store.Config) {
 			jsonOut = true
 		case "--project":
 			if i+1 >= len(os.Args) {
-				fmt.Fprintln(os.Stderr, "error: --project requires a value")
+				fmt.Fprintln(os.Stderr, "error: --project necesita el nombre de un proyecto")
 				exitFunc(1)
 				return
 			}
@@ -39,7 +39,7 @@ func cmdDoctor(cfg store.Config) {
 			i++
 		case "--check":
 			if i+1 >= len(os.Args) {
-				fmt.Fprintln(os.Stderr, "error: --check requires a value")
+				fmt.Fprintln(os.Stderr, "error: --check necesita un valor")
 				exitFunc(1)
 				return
 			}
@@ -49,7 +49,7 @@ func cmdDoctor(cfg store.Config) {
 			printDoctorUsage()
 			return
 		default:
-			fmt.Fprintf(os.Stderr, "error: unknown doctor argument %q\n", os.Args[i])
+			fmt.Fprintf(os.Stderr, "error: opción de doctor desconocida %q\n", os.Args[i])
 			printDoctorUsage()
 			exitFunc(1)
 			return
@@ -79,7 +79,7 @@ func cmdDoctor(cfg store.Config) {
 		if jsonOut {
 			writeDoctorJSON(report)
 		} else {
-			fmt.Fprintf(os.Stderr, "yiz-brain doctor failed: %s\n", err)
+			fmt.Fprintf(os.Stderr, "yiz-brain doctor no pudo terminar: %s\n", err)
 		}
 		if errors.Is(err, diagnostic.ErrInvalidCheck) {
 			exitFunc(1)
@@ -92,9 +92,9 @@ func cmdDoctor(cfg store.Config) {
 		if inspectErr != nil {
 			report.Checks = append(report.Checks, diagnostic.CheckResult{
 				CheckID: "mcp_inspection_error", Result: "error", Severity: "error",
-				ReasonCode: "mcp_inspection_error", Message: "Could not inspect generic MCP registrations: " + inspectErr.Error(),
-				Why:          "Client configuration could not be read safely.",
-				SafeNextStep: "Review the client configuration and rerun yiz-brain doctor.",
+				ReasonCode: "mcp_inspection_error", Message: "No se pudieron revisar los registros MCP: " + inspectErr.Error(),
+				Why:          "No se pudo leer la configuración de un asistente.",
+				SafeNextStep: "Revisa la configuración del asistente y repite: yiz-brain doctor",
 			})
 			report.Summary.Total++
 			report.Summary.Errors++
@@ -104,9 +104,9 @@ func cmdDoctor(cfg store.Config) {
 			for _, item := range stale {
 				next := "yiz-brain setup " + item.Slug
 				evidence, _ := json.Marshal(item)
-				findings = append(findings, diagnostic.Finding{CheckID: "stale_mcp_command", Severity: "warning", ReasonCode: "stale_mcp_command", Message: item.Slug + " yiz-brain MCP executable path is missing", Why: "The configured absolute command no longer exists.", Evidence: evidence, SafeNextStep: next, RequiresConfirmation: false})
+				findings = append(findings, diagnostic.Finding{CheckID: "stale_mcp_command", Severity: "warning", ReasonCode: "stale_mcp_command", Message: item.Slug + ": ya no existe el programa que indica su registro MCP", Why: "El programa que está en la configuración ya no existe.", Evidence: evidence, SafeNextStep: next, RequiresConfirmation: false})
 			}
-			report.Checks = append(report.Checks, diagnostic.CheckResult{CheckID: "stale_mcp_command", Result: "warning", Severity: "warning", ReasonCode: "stale_mcp_command", Message: "Generic MCP registrations reference missing yiz-brain binaries.", Why: "A configured absolute command no longer exists.", SafeNextStep: "Run yiz-brain setup <slug> for each affected client.", Findings: findings})
+			report.Checks = append(report.Checks, diagnostic.CheckResult{CheckID: "stale_mcp_command", Result: "warning", Severity: "warning", ReasonCode: "stale_mcp_command", Message: "Hay registros MCP que apuntan a un yiz-brain que ya no existe.", Why: "El programa que está en la configuración ya no existe.", SafeNextStep: "Ejecuta yiz-brain setup <agente> por cada asistente afectado.", Findings: findings})
 			report.Summary.Total++
 			report.Summary.Warnings++
 			if report.Status == "ok" {
@@ -123,27 +123,27 @@ func cmdDoctor(cfg store.Config) {
 
 func printDoctorUsage() {
 	_, _ = fmt.Fprintln(os.Stdout, doctorHostSessionUsage)
-	_, _ = fmt.Fprintln(os.Stdout, "note: project mismatch evidence includes local aliases; repair rereads aliases to veto contradictory moves.")
+	_, _ = fmt.Fprintln(os.Stdout, "nota: la evidencia de proyectos que no coinciden incluye tus alias; repair los vuelve a leer para no hacer cambios que los contradigan.")
 	_, _ = fmt.Fprintln(os.Stdout, discardPromptUsage)
-	fmt.Fprintln(os.Stdout, "usage: yiz-brain doctor [--json] [--project PROJECT] [--check CODE]")
+	fmt.Fprintln(os.Stdout, "uso: yiz-brain doctor [--json] [--project PROJECT] [--check CODE]")
 	fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair --project PROJECT --check CODE (--plan|--dry-run|--apply)")
-	fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair [--project PROJECT] --check "+diagnostic.CheckSyncMutationRequiredFields+" [--plan|--dry-run|--apply] (default: --dry-run)")
+	fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair [--project PROJECT] --check "+diagnostic.CheckSyncMutationRequiredFields+" [--plan|--dry-run|--apply] (por defecto: --dry-run)")
 	_, _ = fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair --project PROJECT --check invalid_session_identity --replacement-id ID [--source-id SOURCE] (--plan|--dry-run|--apply)")
-	_, _ = fmt.Fprintln(os.Stdout, "note: --project is required for every repair check except "+diagnostic.CheckSyncMutationRequiredFields+", where it optionally scopes title repair, supersession, quarantine, and source-title repair, and "+diagnostic.CheckOrphanedPendingRelations+", which spans all projects because both-endpoints-absent relations belong to no project.")
-	_, _ = fmt.Fprintln(os.Stdout, "note: source_unrepairable lists source fields requiring manual investigation; repair cannot reconstruct missing type or content.")
+	_, _ = fmt.Fprintln(os.Stdout, "nota: --project es obligatorio en todas las reparaciones, excepto "+diagnostic.CheckSyncMutationRequiredFields+", donde es opcional y limita la reparación a ese proyecto, y "+diagnostic.CheckOrphanedPendingRelations+", que abarca todos los proyectos porque esas relaciones no son de ninguno.")
+	_, _ = fmt.Fprintln(os.Stdout, "nota: source_unrepairable lista los campos que debes revisar a mano; repair no puede reconstruir un tipo o un contenido que falta.")
 	fmt.Fprintln(os.Stdout, "checks: "+strings.Join(diagnostic.RegisteredCodes(), ", "))
-	_, _ = fmt.Fprintln(os.Stdout, "diagnostic-only checks with no repair: "+strings.Join(diagnosticOnlyCheckCodes(), ", "))
+	_, _ = fmt.Fprintln(os.Stdout, "revisiones que solo informan, sin reparación: "+strings.Join(diagnosticOnlyCheckCodes(), ", "))
 }
 
 func printDoctorRepairUsage() {
-	_, _ = fmt.Fprintln(os.Stdout, "note: project aliases veto contradictory reclassification; aliases never authorize historical moves.")
-	_, _ = fmt.Fprintln(os.Stdout, "usage: yiz-brain doctor repair --project PROJECT --check CODE (--plan|--dry-run|--apply)")
-	_, _ = fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair [--project PROJECT] --check "+diagnostic.CheckSyncMutationRequiredFields+" [--plan|--dry-run|--apply] (default: --dry-run)")
+	_, _ = fmt.Fprintln(os.Stdout, "nota: un alias puede impedir un cambio de proyecto, pero nunca lo autoriza.")
+	_, _ = fmt.Fprintln(os.Stdout, "uso: yiz-brain doctor repair --project PROJECT --check CODE (--plan|--dry-run|--apply)")
+	_, _ = fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair [--project PROJECT] --check "+diagnostic.CheckSyncMutationRequiredFields+" [--plan|--dry-run|--apply] (por defecto: --dry-run)")
 	_, _ = fmt.Fprintln(os.Stdout, "       yiz-brain doctor repair --project PROJECT --check invalid_session_identity --replacement-id ID [--source-id SOURCE] (--plan|--dry-run|--apply)")
-	_, _ = fmt.Fprintln(os.Stdout, "note: --project is required for every repair check except "+diagnostic.CheckSyncMutationRequiredFields+", where it optionally scopes title repair, supersession, quarantine, and source-title repair, and "+diagnostic.CheckOrphanedPendingRelations+", which spans all projects because both-endpoints-absent relations belong to no project.")
-	_, _ = fmt.Fprintln(os.Stdout, "note: source_unrepairable lists source fields requiring manual investigation; repair cannot reconstruct missing type or content.")
+	_, _ = fmt.Fprintln(os.Stdout, "nota: --project es obligatorio en todas las reparaciones, excepto "+diagnostic.CheckSyncMutationRequiredFields+", donde es opcional y limita la reparación a ese proyecto, y "+diagnostic.CheckOrphanedPendingRelations+", que abarca todos los proyectos porque esas relaciones no son de ninguno.")
+	_, _ = fmt.Fprintln(os.Stdout, "nota: source_unrepairable lista los campos que debes revisar a mano; repair no puede reconstruir un tipo o un contenido que falta.")
 	_, _ = fmt.Fprintln(os.Stdout, "repairable checks: "+strings.Join(diagnostic.RepairableCodes(), ", "))
-	_, _ = fmt.Fprintln(os.Stdout, "diagnostic-only checks with no repair: "+strings.Join(diagnosticOnlyCheckCodes(), ", "))
+	_, _ = fmt.Fprintln(os.Stdout, "revisiones que solo informan, sin reparación: "+strings.Join(diagnosticOnlyCheckCodes(), ", "))
 }
 
 func diagnosticOnlyCheckCodes() []string {
@@ -336,7 +336,7 @@ func cmdDoctorRepair(cfg store.Config) {
 }
 
 func failDoctorRepair(message string) {
-	fmt.Fprintln(os.Stderr, "yiz-brain doctor repair failed: "+message)
+	fmt.Fprintln(os.Stderr, "yiz-brain doctor repair no pudo terminar: "+message)
 	printDoctorRepairUsage()
 	exitFunc(1)
 }
@@ -360,26 +360,32 @@ func writeDoctorJSON(report diagnostic.Report) {
 }
 
 func renderDoctorText(report diagnostic.Report) {
-	fmt.Printf("yiz-brain Doctor: %s\n", report.Status)
+	fmt.Printf("Revisión de yiz-brain: %s\n", report.Status)
 	if report.Project != "" {
-		fmt.Printf("Project: %s\n", report.Project)
+		fmt.Printf("Proyecto: %s\n", report.Project)
 	}
-	fmt.Printf("Checks: %d ok=%d warnings=%d blocked=%d errors=%d\n\n", report.Summary.Total, report.Summary.OK, report.Summary.Warnings, report.Summary.Blocked, report.Summary.Errors)
+	fmt.Printf("Revisiones: %d correctas=%d avisos=%d bloqueadas=%d errores=%d\n\n", report.Summary.Total, report.Summary.OK, report.Summary.Warnings, report.Summary.Blocked, report.Summary.Errors)
 	for _, check := range report.Checks {
+		// The report text is shared with the assistants, in English. A check that
+		// passed has nothing to explain to a person.
+		if check.Result == "ok" && len(check.Findings) == 0 {
+			fmt.Printf("[ok] %s: sin problemas\n", check.CheckID)
+			continue
+		}
 		fmt.Printf("[%s] %s — %s\n", check.Result, check.CheckID, check.Message)
 		if check.Why != "" {
-			fmt.Printf("  why: %s\n", check.Why)
+			fmt.Printf("  por qué: %s\n", check.Why)
 		}
 		if check.SafeNextStep != "" {
-			fmt.Printf("  next: %s\n", check.SafeNextStep)
+			fmt.Printf("  qué hacer: %s\n", check.SafeNextStep)
 		}
 		for _, finding := range check.Findings {
 			fmt.Printf("  - %s: %s\n", finding.ReasonCode, finding.Message)
 			if finding.SafeNextStep != "" {
-				fmt.Printf("    next: %s\n", finding.SafeNextStep)
+				fmt.Printf("    qué hacer: %s\n", finding.SafeNextStep)
 			}
 			if len(finding.Evidence) > 0 {
-				fmt.Printf("    evidence: %s\n", string(finding.Evidence))
+				fmt.Printf("    evidencia: %s\n", string(finding.Evidence))
 			}
 		}
 	}

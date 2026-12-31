@@ -16,7 +16,7 @@ const StartLockName = "serve.lock"
 // ErrStartLockHeld reports that the per-data-dir start lock is held by
 // another process: another `yiz-brain run -d` is mid-start on the same data
 // directory.
-var ErrStartLockHeld = errors.New("daemon: another start is in progress on this data directory")
+var ErrStartLockHeld = errors.New("el servicio ya se está encendiendo desde otro lugar; espera un momento y repite")
 
 // startLockRetryInterval is the acquisition retry cadence while waiting for
 // a concurrent starter to finish.

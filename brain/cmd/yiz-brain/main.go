@@ -194,7 +194,7 @@ func resolveCLIProject(s *store.Store, explicit string, requireKnownOverrides bo
 func resolveCLIProjectScope(s *store.Store, explicit string, all, requireKnownOverrides bool) (string, error) {
 	if all {
 		if strings.TrimSpace(explicit) != "" {
-			return "", fmt.Errorf("--all and --project cannot be used together")
+			return "", fmt.Errorf("--all y --project no se pueden usar juntos")
 		}
 		resolved, err := project.Resolve(project.ResolutionOptions{Mode: project.ResolutionAll})
 		return resolved.Project, err
@@ -204,11 +204,11 @@ func resolveCLIProjectScope(s *store.Store, explicit string, all, requireKnownOv
 
 func requiredProjectValue(args []string, index int) (string, error) {
 	if index+1 >= len(args) {
-		return "", fmt.Errorf("--project requires a non-empty value")
+		return "", fmt.Errorf("--project necesita el nombre de un proyecto")
 	}
 	value := strings.TrimSpace(args[index+1])
 	if value == "" || strings.HasPrefix(value, "-") {
-		return "", fmt.Errorf("--project requires a non-empty value")
+		return "", fmt.Errorf("--project necesita el nombre de un proyecto")
 	}
 	return value, nil
 }
@@ -266,9 +266,9 @@ func main() {
 				continue
 			}
 			if os.Args[1] == "export" {
-				fmt.Println("Usage: yiz-brain export [file.json] [--project NAME | --all]\n\nOptions:\n  --project NAME  Export one project (default: current project)\n  --all           Export every project\n  --help          Show this help")
+				fmt.Println("Uso: yiz-brain export [archivo.json] [--project NOMBRE | --all]\n\nOpciones:\n  --project NOMBRE  Exporta un proyecto (por defecto, el actual)\n  --all             Exporta todos los proyectos\n  --help            Muestra esta ayuda")
 			} else {
-				fmt.Println("Usage: yiz-brain import <file.json>\n\nOptions:\n  --help          Show this help")
+				fmt.Println("Uso: yiz-brain import <archivo.json>\n\nOpciones:\n  --help          Muestra esta ayuda")
 			}
 			return
 		}
@@ -320,7 +320,7 @@ func main() {
 		// that os.UserHomeDir() might have missed (e.g. MCP subprocesses on
 		// Windows where %USERPROFILE% is not propagated).
 		if home := resolveHomeFallback(); home != "" {
-			log.Printf("[yiz-brain] UserHomeDir failed, using fallback: %s", home)
+			log.Printf("[yiz-brain] no encontré tu carpeta personal; uso: %s", home)
 			cfg = store.FallbackConfig(filepath.Join(home, ".yiz-brain"))
 		} else {
 			fatal(cfgErr)
@@ -435,7 +435,7 @@ func main() {
 	case "help", "--help", "-h":
 		printUsage()
 	default:
-		fmt.Fprintf(os.Stderr, "unknown command: %s\n\n", os.Args[1])
+		fmt.Fprintf(os.Stderr, "comando desconocido: %s\n\n", os.Args[1])
 		printUsage()
 		exitFunc(1)
 	}
@@ -564,7 +564,7 @@ func serveWith(cfg store.Config, options serveOptions) error {
 		srv.SetOnReady(func(addr net.Addr) error {
 			select {
 			case <-parentEOF:
-				return fmt.Errorf("session-owned parent closed before readiness")
+				return fmt.Errorf("el programa que lo abrió se cerró antes de tiempo")
 			default:
 			}
 			return emitOwnedReadiness(addr, s.InstanceID(), ownedListener != nil)
@@ -610,9 +610,9 @@ func serveWith(cfg store.Config, options serveOptions) error {
 	case <-serveGenerationInvalidated(srv):
 		terminal = store.ErrDatabaseGenerationChanged
 	case <-parentEOF:
-		log.Println("[yiz-brain] session owner disconnected; shutting down...")
+		log.Println("[yiz-brain] se cerró el programa que lo abrió; apagando...")
 	case <-sigCh:
-		log.Println("[yiz-brain] shutting down...")
+		log.Println("[yiz-brain] apagando...")
 	case serveErr = <-serveResult:
 		// Preserve the serving result while sharing cleanup and the late generation check.
 	}
@@ -635,7 +635,7 @@ func serveWith(cfg store.Config, options serveOptions) error {
 		}
 	}
 	if terminal != nil {
-		log.Println("[yiz-brain] database generation changed; stopping server; restart yiz-brain")
+		log.Println("[yiz-brain] la base de datos cambió; el servidor se detiene. Vuelve a abrir yiz-brain")
 	}
 	if terminal != nil {
 		return terminal
@@ -671,27 +671,27 @@ func resolveServeOptions(args []string) (serveOptions, error) {
 		switch {
 		case arg == "--socket":
 			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
-				return serveOptions{}, fmt.Errorf("--socket requires a path")
+				return serveOptions{}, fmt.Errorf("--socket necesita una ruta")
 			}
 			i++
 			options.socketPath = strings.TrimSpace(args[i])
 		case strings.HasPrefix(arg, "--socket="):
 			options.socketPath = strings.TrimSpace(strings.TrimPrefix(arg, "--socket="))
 			if options.socketPath == "" {
-				return serveOptions{}, fmt.Errorf("--socket requires a path")
+				return serveOptions{}, fmt.Errorf("--socket necesita una ruta")
 			}
 		default:
 			if n, err := strconv.Atoi(arg); err == nil {
 				options.port = n
 				portExplicit = true
 			} else {
-				return serveOptions{}, fmt.Errorf("unknown serve argument: %s", arg)
+				return serveOptions{}, fmt.Errorf("opción de serve desconocida: %s", arg)
 			}
 		}
 	}
 
 	if options.socketPath != "" && portExplicit {
-		return serveOptions{}, fmt.Errorf("socket transport cannot be combined with an explicit TCP port")
+		return serveOptions{}, fmt.Errorf("no se puede usar un socket y un puerto a la vez")
 	}
 	return options, nil
 }
@@ -719,15 +719,15 @@ func cmdMCP(cfg store.Config) {
 		} else if strings.HasPrefix(os.Args[i], "--project=") {
 			projectOverride = strings.TrimSpace(strings.TrimPrefix(os.Args[i], "--project="))
 			if projectOverride == "" {
-				fatal(fmt.Errorf("--project requires a value"))
+				fatal(fmt.Errorf("--project necesita el nombre de un proyecto"))
 			}
 		} else if os.Args[i] == "--project" {
 			if i+1 >= len(os.Args) {
-				fatal(fmt.Errorf("--project requires a value"))
+				fatal(fmt.Errorf("--project necesita el nombre de un proyecto"))
 			}
 			projectOverride = strings.TrimSpace(os.Args[i+1])
 			if projectOverride == "" {
-				fatal(fmt.Errorf("--project requires a value"))
+				fatal(fmt.Errorf("--project necesita el nombre de un proyecto"))
 			}
 			i++
 		}
@@ -801,7 +801,7 @@ func runMCPStdio(server *mcpserver.MCPServer, _ ...mcpserver.StdioOption) error 
 		defer close(watcherDone)
 		select {
 		case <-sigCh:
-			log.Println("[yiz-brain] shutting down...")
+			log.Println("[yiz-brain] apagando...")
 			shutdownTransport()
 		case <-done:
 		}
@@ -878,7 +878,7 @@ func cmdTUI(cfg store.Config) {
 
 func cmdSearch(cfg store.Config) {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain search <query> [--type TYPE] [--project PROJECT|--all] [--scope SCOPE] [--org ORG] [--limit N] [--match all|any]")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain search <texto> [--type TYPE] [--project PROJECT|--all] [--scope SCOPE] [--org ORG] [--limit N] [--match all|any]")
 		exitFunc(1)
 	}
 
@@ -920,7 +920,7 @@ func cmdSearch(cfg store.Config) {
 			}
 		case "--org":
 			if i+1 >= len(os.Args) || strings.HasPrefix(os.Args[i+1], "-") {
-				fmt.Fprintln(os.Stderr, "error: --org requires a value")
+				fmt.Fprintln(os.Stderr, "error: --org necesita un valor")
 				exitFunc(1)
 				return
 			}
@@ -933,7 +933,7 @@ func cmdSearch(cfg store.Config) {
 
 	query := strings.Join(queryParts, " ")
 	if query == "" {
-		fmt.Fprintln(os.Stderr, "error: search query is required")
+		fmt.Fprintln(os.Stderr, "error: falta el texto que quieres buscar")
 		exitFunc(1)
 	}
 
@@ -957,15 +957,15 @@ func cmdSearch(cfg store.Config) {
 	}
 
 	if len(results) == 0 {
-		fmt.Printf("No memories found for: %q\n", query)
+		fmt.Printf("No hay memorias con: %q\n", query)
 		return
 	}
 
-	fmt.Printf("Found %d memories:\n\n", len(results))
+	fmt.Printf("Memorias encontradas: %d\n\n", len(results))
 	for i, r := range results {
 		project := ""
 		if r.Project != nil {
-			project = fmt.Sprintf(" | project: %s", *r.Project)
+			project = fmt.Sprintf(" | proyecto: %s", *r.Project)
 		}
 		org := ""
 		if r.Org != nil {
@@ -978,7 +978,7 @@ func cmdSearch(cfg store.Config) {
 	}
 }
 
-const saveUsage = "usage: yiz-brain save <title> <content> [--type TYPE] [--project PROJECT] [--scope SCOPE] [--topic TOPIC_KEY] [--org ORG]\nUntracked folders inside a HOME Git repository require --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name."
+const saveUsage = "uso: yiz-brain save <título> <contenido> [--type TYPE] [--project PROJECT] [--scope SCOPE] [--topic TOPIC_KEY] [--org ORG]\nSi tu carpeta personal es un repositorio de Git, una carpeta sin registrar en él necesita --project, YIZ_BRAIN_PROJECT o project_name en .yiz-brain/config.json."
 
 type saveArgs struct {
 	title       string
@@ -1005,10 +1005,10 @@ func parseSaveArgs(args []string) (saveArgs, error) {
 		}
 		if !endOfOptions && strings.HasPrefix(arg, "-") {
 			if arg != "--type" && arg != "--project" && arg != "--scope" && arg != "--topic" && arg != "--org" {
-				return saveArgs{}, fmt.Errorf("unknown save flag: %s", arg)
+				return saveArgs{}, fmt.Errorf("opción de save desconocida: %s", arg)
 			}
 			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "-") {
-				return saveArgs{}, fmt.Errorf("%s requires a value", arg)
+				return saveArgs{}, fmt.Errorf("%s necesita un valor", arg)
 			}
 			i++
 			switch arg {
@@ -1027,12 +1027,12 @@ func parseSaveArgs(args []string) (saveArgs, error) {
 		}
 		positionals = append(positionals, arg)
 		if len(positionals) > 2 {
-			return saveArgs{}, errors.New("save requires exactly two positional arguments")
+			return saveArgs{}, errors.New("save necesita un título y un contenido")
 		}
 	}
 
 	if len(positionals) != 2 {
-		return saveArgs{}, errors.New("save requires exactly two positional arguments")
+		return saveArgs{}, errors.New("save necesita un título y un contenido")
 	}
 	parsed.title = positionals[0]
 	parsed.content = positionals[1]
@@ -1075,7 +1075,7 @@ func cmdSave(cfg store.Config) {
 		},
 	})
 	if preflightErr != nil {
-		fatal(fmt.Errorf("cannot save without an unambiguous project identity: %w; use --project <name>", preflightErr))
+		fatal(fmt.Errorf("no se puede guardar sin saber de qué proyecto es: %w; usa --project <nombre>", preflightErr))
 		return
 	}
 	s, err := storeNew(cfg)
@@ -1096,9 +1096,9 @@ func cmdSave(cfg store.Config) {
 	})
 	if resolveErr != nil || strings.TrimSpace(resolved.Project) == "" {
 		if resolveErr != nil {
-			fatal(fmt.Errorf("cannot save without an unambiguous project identity: %w; use --project <name>", resolveErr))
+			fatal(fmt.Errorf("no se puede guardar sin saber de qué proyecto es: %w; usa --project <nombre>", resolveErr))
 		} else {
-			fatal(errors.New("cannot save without an unambiguous project identity; use --project <name>"))
+			fatal(errors.New("no se puede guardar sin saber de qué proyecto es; usa --project <nombre>"))
 		}
 		return
 	}
@@ -1116,7 +1116,7 @@ func cmdSave(cfg store.Config) {
 		fmt.Fprintln(os.Stderr, warning)
 	}
 	if strings.TrimSpace(projectName) == "" {
-		fatal(errors.New("cannot save without an unambiguous project identity; use --project <name>"))
+		fatal(errors.New("no se puede guardar sin saber de qué proyecto es; usa --project <nombre>"))
 		return
 	}
 
@@ -1162,18 +1162,18 @@ func cmdSave(cfg store.Config) {
 		fatal(err)
 	}
 
-	fmt.Printf("Memory saved: #%d %q (%s)\n", id, title, typ)
+	fmt.Printf("Memoria guardada: #%d %q (%s)\n", id, title, typ)
 	if truncation.Truncated {
-		fmt.Fprintf(os.Stderr, "⚠ WARNING: Content was truncated from %d to %d bytes. Consider splitting into smaller observations.\n", truncation.OriginalBytes, truncation.LimitBytes)
+		fmt.Fprintf(os.Stderr, "⚠ AVISO: el texto era de %d bytes y se recortó a %d. Divídelo en memorias más cortas.\n", truncation.OriginalBytes, truncation.LimitBytes)
 	}
 }
 
 func cmdDelete(cfg store.Config) {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain delete <observation_id> [--hard]")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain delete <id_memoria> [--hard]")
 		fmt.Fprintln(os.Stderr, "       yiz-brain delete session  <id>")
 		fmt.Fprintln(os.Stderr, "       yiz-brain delete prompt   <id>")
-		fmt.Fprintln(os.Stderr, "       yiz-brain delete project  <name> [--hard]")
+		fmt.Fprintln(os.Stderr, "       yiz-brain delete project  <nombre> [--hard]")
 		exitFunc(1)
 		return
 	}
@@ -1217,8 +1217,8 @@ func parseDeleteTrailingArgs(args []string, usage string, supported ...string) (
 		unexpected = append(unexpected, fmt.Sprintf("%q", arg))
 	}
 	if len(unexpected) > 0 {
-		fmt.Fprintf(os.Stderr, "error: unexpected argument(s): %s\n", strings.Join(unexpected, " "))
-		fmt.Fprintln(os.Stderr, "usage: "+usage)
+		fmt.Fprintf(os.Stderr, "error: no se esperaba: %s\n", strings.Join(unexpected, " "))
+		fmt.Fprintln(os.Stderr, "uso: "+usage)
 		exitFunc(1)
 		return nil, false
 	}
@@ -1230,26 +1230,26 @@ func rejectDeleteHelpTarget(target, usage string) bool {
 	if target != "--help" && target != "-h" {
 		return false
 	}
-	fmt.Fprintln(os.Stderr, "usage: "+usage)
+	fmt.Fprintln(os.Stderr, "uso: "+usage)
 	exitFunc(1)
 	return true
 }
 
 func cmdDeleteObservation(cfg store.Config) {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain delete <observation_id> [--hard]")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain delete <id_memoria> [--hard]")
 		exitFunc(1)
 		return
 	}
 
 	id, err := strconv.ParseInt(os.Args[2], 10, 64)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: invalid observation id %q\n", os.Args[2])
+		fmt.Fprintf(os.Stderr, "error: %q no es el número de una memoria\n", os.Args[2])
 		exitFunc(1)
 		return
 	}
 
-	flags, ok := parseDeleteTrailingArgs(os.Args[3:], "yiz-brain delete <observation_id> [--hard]", "--hard")
+	flags, ok := parseDeleteTrailingArgs(os.Args[3:], "yiz-brain delete <id_memoria> [--hard]", "--hard")
 	if !ok {
 		return
 	}
@@ -1267,16 +1267,16 @@ func cmdDeleteObservation(cfg store.Config) {
 		return
 	}
 
-	kind := "soft-deleted"
+	kind := "quitada (se puede recuperar)"
 	if hard {
-		kind = "hard-deleted"
+		kind = "borrada para siempre"
 	}
-	fmt.Printf("Observation #%d %s\n", id, kind)
+	fmt.Printf("Memoria #%d %s\n", id, kind)
 }
 
 func cmdDeleteSession(cfg store.Config) {
 	if len(os.Args) < 4 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain delete session <id>")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain delete session <id>")
 		exitFunc(1)
 		return
 	}
@@ -1301,19 +1301,19 @@ func cmdDeleteSession(cfg store.Config) {
 		fatal(err)
 		return
 	}
-	fmt.Printf("Session %q deleted\n", id)
+	fmt.Printf("Sesión %q borrada\n", id)
 }
 
 func cmdDeletePrompt(cfg store.Config) {
 	if len(os.Args) < 4 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain delete prompt <id>")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain delete prompt <id>")
 		exitFunc(1)
 		return
 	}
 
 	id, err := strconv.ParseInt(os.Args[3], 10, 64)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: invalid prompt id %q\n", os.Args[3])
+		fmt.Fprintf(os.Stderr, "error: %q no es el número de un mensaje\n", os.Args[3])
 		exitFunc(1)
 		return
 	}
@@ -1333,22 +1333,22 @@ func cmdDeletePrompt(cfg store.Config) {
 		fatal(err)
 		return
 	}
-	fmt.Printf("Prompt #%d deleted\n", id)
+	fmt.Printf("Mensaje #%d borrado\n", id)
 }
 
 func cmdDeleteProject(cfg store.Config) {
 	if len(os.Args) < 4 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain delete project <name> [--hard]")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain delete project <nombre> [--hard]")
 		exitFunc(1)
 		return
 	}
 
 	name := os.Args[3]
-	if rejectDeleteHelpTarget(name, "yiz-brain delete project <name> [--hard]") {
+	if rejectDeleteHelpTarget(name, "yiz-brain delete project <nombre> [--hard]") {
 		return
 	}
 
-	flags, ok := parseDeleteTrailingArgs(os.Args[4:], "yiz-brain delete project <name> [--hard]", "--hard")
+	flags, ok := parseDeleteTrailingArgs(os.Args[4:], "yiz-brain delete project <nombre> [--hard]", "--hard")
 	if !ok {
 		return
 	}
@@ -1367,23 +1367,23 @@ func cmdDeleteProject(cfg store.Config) {
 		return
 	}
 
-	kind := "soft-deleted"
+	kind := "Se quitó (se puede recuperar)"
 	if hard {
-		kind = "hard-deleted"
+		kind = "Se borró para siempre"
 	}
-	fmt.Printf("Project %q %s: %d observation(s), %d prompt(s), %d session(s)\n",
+	fmt.Printf("Proyecto %q. %s: memorias %d, mensajes %d, sesiones %d\n",
 		result.Project, kind, result.ObservationsDeleted, result.PromptsDeleted, result.SessionsDeleted)
 }
 
 func cmdTimeline(cfg store.Config) {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain timeline <observation_id> [--before N] [--after N] [--project PROJECT|--all]")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain timeline <id_memoria> [--before N] [--after N] [--project PROJECT|--all]")
 		exitFunc(1)
 	}
 
 	obsID, err := strconv.ParseInt(os.Args[2], 10, 64)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: invalid observation id %q\n", os.Args[2])
+		fmt.Fprintf(os.Stderr, "error: %q no es el número de una memoria\n", os.Args[2])
 		exitFunc(1)
 	}
 
@@ -1436,7 +1436,7 @@ func cmdTimeline(cfg store.Config) {
 			return
 		}
 		if focus.Project == nil || !strings.EqualFold(strings.TrimSpace(*focus.Project), resolved) {
-			fatal(errors.New("observation not found in resolved project"))
+			fatal(errors.New("esa memoria no es de este proyecto; usa --project <nombre> o --all"))
 			return
 		}
 	}
@@ -1452,13 +1452,13 @@ func cmdTimeline(cfg store.Config) {
 		if result.SessionInfo.Summary != nil {
 			summary = fmt.Sprintf(" — %s", truncate(*result.SessionInfo.Summary, 100))
 		}
-		fmt.Printf("Session: %s (%s)%s\n", result.SessionInfo.Project, result.SessionInfo.StartedAt, summary)
-		fmt.Printf("Total observations in session: %d\n\n", result.TotalInRange)
+		fmt.Printf("Sesión: %s (%s)%s\n", result.SessionInfo.Project, result.SessionInfo.StartedAt, summary)
+		fmt.Printf("Memorias en la sesión: %d\n\n", result.TotalInRange)
 	}
 
 	// Before
 	if len(result.Before) > 0 {
-		fmt.Println("─── Before ───")
+		fmt.Println("─── Antes ───")
 		for _, e := range result.Before {
 			fmt.Printf("  #%d [%s] %s — %s\n", e.ID, e.Type, e.Title, truncate(e.Content, 150))
 		}
@@ -1472,7 +1472,7 @@ func cmdTimeline(cfg store.Config) {
 
 	// After
 	if len(result.After) > 0 {
-		fmt.Println("─── After ───")
+		fmt.Println("─── Después ───")
 		for _, e := range result.After {
 			fmt.Printf("  #%d [%s] %s — %s\n", e.ID, e.Type, e.Title, truncate(e.Content, 150))
 		}
@@ -1497,11 +1497,11 @@ func cmdContext(cfg store.Config) {
 			olderHistory = true
 		case "--project":
 			if i+1 >= len(os.Args) || strings.TrimSpace(os.Args[i+1]) == "" {
-				fatal(errors.New("context project selector requires a value"))
+				fatal(errors.New("--project necesita el nombre de un proyecto"))
 				return
 			}
 			if projectFlagSeen {
-				fatal(errors.New("context project selector may only be specified once"))
+				fatal(errors.New("indica un solo proyecto"))
 				return
 			}
 			projectName = os.Args[i+1]
@@ -1509,7 +1509,7 @@ func cmdContext(cfg store.Config) {
 			i++
 		case "--all":
 			if allProjects {
-				fatal(errors.New("context all-project selector may only be specified once"))
+				fatal(errors.New("indica --all una sola vez"))
 				return
 			}
 			allProjects = true
@@ -1520,22 +1520,22 @@ func cmdContext(cfg store.Config) {
 			}
 		default:
 			if strings.HasPrefix(os.Args[i], "-") {
-				fatal(fmt.Errorf("unknown context flag: %s", os.Args[i]))
+				fatal(fmt.Errorf("opción de context desconocida: %s", os.Args[i]))
 				return
 			}
 			if legacyProject != "" {
-				fatal(errors.New("context project selector may only be specified once"))
+				fatal(errors.New("indica un solo proyecto"))
 				return
 			}
 			legacyProject = os.Args[i]
 		}
 	}
 	if projectFlagSeen && legacyProject != "" {
-		fatal(errors.New("context project selector cannot combine legacy positional project with --project"))
+		fatal(errors.New("indica el proyecto una sola vez, con --project o sin él"))
 		return
 	}
 	if allProjects && (projectFlagSeen || legacyProject != "") {
-		fatal(errors.New("context all-project selector cannot be combined with a project selector"))
+		fatal(errors.New("--all y un proyecto no se pueden usar juntos"))
 		return
 	}
 	if legacyProject != "" {
@@ -1564,7 +1564,7 @@ func cmdContext(cfg store.Config) {
 	}
 
 	if ctx == "" {
-		fmt.Println("No previous session memories found.")
+		fmt.Println("Todavía no hay memorias de otras sesiones.")
 		return
 	}
 
@@ -1609,17 +1609,17 @@ func cmdStats(cfg store.Config) {
 		fatal(err)
 	}
 
-	projects := "none yet"
+	projects := "ninguno todavía"
 	if len(stats.Projects) > 0 {
 		projects = strings.Join(stats.Projects, ", ")
 	}
 
-	fmt.Printf("yiz-brain Memory Stats\n")
-	fmt.Printf("  Sessions:     %d\n", stats.TotalSessions)
-	fmt.Printf("  Observations: %d\n", stats.TotalObservations)
-	fmt.Printf("  Prompts:      %d\n", stats.TotalPrompts)
-	fmt.Printf("  Projects:     %s\n", projects)
-	fmt.Printf("  Database:     %s/yiz-brain.db\n", cfg.DataDir)
+	fmt.Printf("Tu memoria en números\n")
+	fmt.Printf("  Sesiones:  %d\n", stats.TotalSessions)
+	fmt.Printf("  Memorias:  %d\n", stats.TotalObservations)
+	fmt.Printf("  Mensajes:  %d\n", stats.TotalPrompts)
+	fmt.Printf("  Proyectos: %s\n", projects)
+	fmt.Printf("  Archivo:   %s/yiz-brain.db\n", cfg.DataDir)
 }
 
 func cmdExport(cfg store.Config) (string, error) {
@@ -1673,16 +1673,16 @@ func cmdExport(cfg store.Config) (string, error) {
 		return "", fmt.Errorf("write %s: %w", outFile, err)
 	}
 
-	fmt.Printf("Exported to %s\n", outFile)
-	fmt.Printf("  Sessions:     %d\n", len(data.Sessions))
-	fmt.Printf("  Observations: %d\n", len(data.Observations))
-	fmt.Printf("  Prompts:      %d\n", len(data.Prompts))
+	fmt.Printf("Exportado a %s\n", outFile)
+	fmt.Printf("  Sesiones:  %d\n", len(data.Sessions))
+	fmt.Printf("  Memorias:  %d\n", len(data.Observations))
+	fmt.Printf("  Mensajes:  %d\n", len(data.Prompts))
 	return outFile, nil
 }
 
 func cmdImport(cfg store.Config) {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain import <file.json>")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain import <archivo.json>")
 		exitFunc(1)
 	}
 
@@ -1708,16 +1708,16 @@ func cmdImport(cfg store.Config) {
 		fatal(err)
 	}
 
-	fmt.Printf("Imported from %s\n", inFile)
-	fmt.Printf("  Sessions:     %d\n", result.SessionsImported)
-	fmt.Printf("  Observations: %d imported, %d updated, %d skipped stale\n", result.ObservationsImported, result.ObservationsUpdated, result.ObservationsSkippedStale)
-	fmt.Printf("  Prompts:      %d\n", result.PromptsImported)
+	fmt.Printf("Importado de %s\n", inFile)
+	fmt.Printf("  Sesiones:  %d\n", result.SessionsImported)
+	fmt.Printf("  Memorias:  %d nuevas, %d actualizadas, %d omitidas por ser más viejas\n", result.ObservationsImported, result.ObservationsUpdated, result.ObservationsSkippedStale)
+	fmt.Printf("  Mensajes:  %d\n", result.PromptsImported)
 }
 
 func printImportRelationCounts(result *yizBrainsync.ImportResult) {
-	fmt.Printf("  Relations replayed: %d\n", result.RelationsReplayed)
-	fmt.Printf("  Relations deferred: %d\n", result.RelationsDeferred)
-	fmt.Printf("  Relations dead:     %d\n", result.RelationsDead)
+	fmt.Printf("  Relaciones aplicadas:   %d\n", result.RelationsReplayed)
+	fmt.Printf("  Relaciones en espera:   %d\n", result.RelationsDeferred)
+	fmt.Printf("  Relaciones descartadas: %d\n", result.RelationsDead)
 }
 
 // storeAdapter wraps *store.Store to satisfy obsidian.StoreReader.
@@ -1743,7 +1743,7 @@ func (a *storeAdapter) Stats() *store.Stats {
 func validateObsidianExportLimit(args []string) error {
 	for i := 0; i < len(args); i++ {
 		if args[i] == "--limit" || strings.HasPrefix(args[i], "--limit=") {
-			return errors.New("--limit is not supported by obsidian-export; omit it to export all matching observations")
+			return errors.New("obsidian-export no acepta --limit; quítalo para exportar todo")
 		}
 		switch args[i] {
 		case "--vault", "--project", "--since", "--graph-config", "--interval":
@@ -1791,7 +1791,7 @@ func cmdObsidianExport(cfg store.Config) {
 			}
 		case "--org":
 			if i+1 >= len(os.Args) || strings.HasPrefix(os.Args[i+1], "-") {
-				fmt.Fprintln(os.Stderr, "error: --org requires a value")
+				fmt.Fprintln(os.Stderr, "error: --org necesita un valor")
 				exitFunc(1)
 				return
 			}
@@ -1819,13 +1819,13 @@ func cmdObsidianExport(cfg store.Config) {
 				i++
 			}
 		default:
-			fmt.Fprintf(os.Stderr, "yiz-brain: unknown flag: %s\n", os.Args[i])
+			fmt.Fprintf(os.Stderr, "yiz-brain: opción desconocida: %s\n", os.Args[i])
 			exitFunc(1)
 		}
 	}
 
 	if vault == "" {
-		fmt.Fprintln(os.Stderr, "error: flag --vault is required")
+		fmt.Fprintln(os.Stderr, "error: falta --vault con la carpeta de tu bóveda de Obsidian")
 		exitFunc(1)
 	}
 
@@ -1836,13 +1836,13 @@ func cmdObsidianExport(cfg store.Config) {
 
 	graphMode, err := obsidian.ParseGraphConfigMode(graphConfig)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: invalid --graph-config value: %s (accepted: preserve, force, skip)\n", graphConfig)
+		fmt.Fprintf(os.Stderr, "error: --graph-config no acepta %s; usa preserve, force o skip\n", graphConfig)
 		exitFunc(1)
 	}
 
 	// Validate --interval requires --watch
 	if interval != "" && !watch {
-		fmt.Fprintln(os.Stderr, "error: --interval requires --watch")
+		fmt.Fprintln(os.Stderr, "error: --interval solo sirve con --watch")
 		exitFunc(1)
 	}
 
@@ -1855,11 +1855,11 @@ func cmdObsidianExport(cfg store.Config) {
 		}
 		d, parseErr := time.ParseDuration(intervalStr)
 		if parseErr != nil {
-			fmt.Fprintf(os.Stderr, "error: invalid --interval value %q: %v\n", intervalStr, parseErr)
+			fmt.Fprintf(os.Stderr, "error: --interval no acepta %q: %v\n", intervalStr, parseErr)
 			exitFunc(1)
 		}
 		if d < time.Minute {
-			fmt.Fprintf(os.Stderr, "error: --interval must be at least 1m (minimum), got %v\n", d)
+			fmt.Fprintf(os.Stderr, "error: --interval debe ser de 1m o más, no de %v\n", d)
 			exitFunc(1)
 		}
 		watchInterval = d
@@ -1884,7 +1884,7 @@ func cmdObsidianExport(cfg store.Config) {
 			}
 		}
 		if parseErr != nil {
-			fmt.Fprintf(os.Stderr, "error: invalid --since value %q (expected YYYY-MM-DD or RFC3339)\n", since)
+			fmt.Fprintf(os.Stderr, "error: --since no acepta %q; usa AAAA-MM-DD o RFC3339\n", since)
 			exitFunc(1)
 		}
 		exportCfg.Since = sinceTime
@@ -1918,9 +1918,9 @@ func cmdObsidianExport(cfg store.Config) {
 
 		if w != nil {
 			if runErr := w.Run(ctx); runErr != nil {
-				log.Printf("[yiz-brain] shutting down watch mode: %v", runErr)
+				log.Printf("[yiz-brain] terminando la exportación continua: %v", runErr)
 			} else {
-				log.Printf("[yiz-brain] shutting down watch mode")
+				log.Printf("[yiz-brain] terminando la exportación continua")
 			}
 		}
 		exitFunc(0)
@@ -1932,14 +1932,14 @@ func cmdObsidianExport(cfg store.Config) {
 		fatal(err)
 	}
 
-	fmt.Printf("Obsidian export complete\n")
-	fmt.Printf("  Created: %d\n", result.Created)
-	fmt.Printf("  Updated: %d\n", result.Updated)
-	fmt.Printf("  Deleted: %d\n", result.Deleted)
-	fmt.Printf("  Skipped: %d\n", result.Skipped)
-	fmt.Printf("  Hubs:    %d\n", result.HubsCreated)
+	fmt.Printf("Exportación a Obsidian terminada\n")
+	fmt.Printf("  Creadas:      %d\n", result.Created)
+	fmt.Printf("  Actualizadas: %d\n", result.Updated)
+	fmt.Printf("  Borradas:     %d\n", result.Deleted)
+	fmt.Printf("  Sin cambios:  %d\n", result.Skipped)
+	fmt.Printf("  Índices:      %d\n", result.HubsCreated)
 	if len(result.Errors) > 0 {
-		fmt.Fprintf(os.Stderr, "  Errors: %d\n", len(result.Errors))
+		fmt.Fprintf(os.Stderr, "  Errores:      %d\n", len(result.Errors))
 		for _, e := range result.Errors {
 			fmt.Fprintf(os.Stderr, "    - %v\n", e)
 		}
@@ -1967,7 +1967,7 @@ func cmdProjects(cfg store.Config) {
 	case "list", "":
 		cmdProjectsList(cfg)
 	default:
-		fmt.Fprintf(os.Stderr, "unknown projects subcommand: %s\n", subCmd)
+		fmt.Fprintf(os.Stderr, "comando de projects desconocido: %s\n", subCmd)
 		printProjectsUsage()
 		exitFunc(1)
 	}
@@ -1975,11 +1975,11 @@ func cmdProjects(cfg store.Config) {
 
 func printProjectsUsage() {
 	fmt.Fprint(os.Stderr, projectAliasUsage)
-	fmt.Fprintln(os.Stderr, "usage: yiz-brain projects list")
-	fmt.Fprintln(os.Stderr, "       yiz-brain projects merge --from <source> --to <canonical> (--dry-run|--apply)")
+	fmt.Fprintln(os.Stderr, "uso: yiz-brain projects list")
+	fmt.Fprintln(os.Stderr, "       yiz-brain projects merge --from <origen> --to <destino> (--dry-run|--apply)")
 	fmt.Fprintln(os.Stderr, "       yiz-brain projects consolidate [--all] [--dry-run]")
 	fmt.Fprintln(os.Stderr, "       yiz-brain projects prune [--dry-run] [--paths-only]")
-	fmt.Fprintln(os.Stderr, "       yiz-brain projects rescue-ownership --project <name> [--session <id>]... [--observation <id>]... [--prompt <id>]...")
+	fmt.Fprintln(os.Stderr, "       yiz-brain projects rescue-ownership --project <nombre> [--session <id>]... [--observation <id>]... [--prompt <id>]...")
 }
 
 func cmdProjectsMerge(cfg store.Config) {
@@ -2035,7 +2035,7 @@ func cmdProjectsMerge(cfg store.Config) {
 		return
 	}
 	if dryRun {
-		fmt.Printf("[dry-run] Source %q -> target %q: observations %d, sessions %d, prompts %d. Sync identity changes: %t. No changes made. Point-in-time preview; apply revalidates and counts may differ.\n", preview.Source, preview.Canonical, preview.ObservationsUpdated, preview.SessionsUpdated, preview.PromptsUpdated, preview.SyncIdentityChanges)
+		fmt.Printf("[simulación] %q -> %q: memorias %d, sesiones %d, mensajes %d. Cambia la identidad de sincronización: %t. No se cambió nada. Al aplicarlo se revisa otra vez y los números pueden variar.\n", preview.Source, preview.Canonical, preview.ObservationsUpdated, preview.SessionsUpdated, preview.PromptsUpdated, preview.SyncIdentityChanges)
 		return
 	}
 	result, err := s.MergeExplicitProjectVariants([]string{from}, to)
@@ -2043,7 +2043,7 @@ func cmdProjectsMerge(cfg store.Config) {
 		fatal(err)
 		return
 	}
-	fmt.Printf("Merged source %q into target %q: observations %d, sessions %d, prompts %d. Sync identity may also change.\n", preview.Source, result.Canonical, result.ObservationsUpdated, result.SessionsUpdated, result.PromptsUpdated)
+	fmt.Printf("%q quedó unido a %q: memorias %d, sesiones %d, mensajes %d. También puede cambiar la identidad de sincronización.\n", preview.Source, result.Canonical, result.ObservationsUpdated, result.SessionsUpdated, result.PromptsUpdated)
 }
 
 // cmdProjectsRescueOwnership assigns explicit ownership to legacy rows that
@@ -2073,7 +2073,7 @@ func cmdProjectsRescueOwnership(cfg store.Config) {
 			if value, ok := next(); ok {
 				id, err := strconv.ParseInt(value, 10, 64)
 				if err != nil {
-					fatal(fmt.Errorf("invalid --observation id %q: %w", value, err))
+					fatal(fmt.Errorf("--observation no acepta %q: %w", value, err))
 					return
 				}
 				params.ObservationIDs = append(params.ObservationIDs, id)
@@ -2082,7 +2082,7 @@ func cmdProjectsRescueOwnership(cfg store.Config) {
 			if value, ok := next(); ok {
 				id, err := strconv.ParseInt(value, 10, 64)
 				if err != nil {
-					fatal(fmt.Errorf("invalid --prompt id %q: %w", value, err))
+					fatal(fmt.Errorf("--prompt no acepta %q: %w", value, err))
 					return
 				}
 				params.PromptIDs = append(params.PromptIDs, id)
@@ -2091,13 +2091,13 @@ func cmdProjectsRescueOwnership(cfg store.Config) {
 	}
 
 	if strings.TrimSpace(params.TargetProject) == "" {
-		fmt.Fprintln(os.Stderr, "--project <name> is required")
+		fmt.Fprintln(os.Stderr, "falta --project <nombre>")
 		printProjectsUsage()
 		exitFunc(1)
 		return
 	}
 	if len(params.SessionIDs) == 0 && len(params.ObservationIDs) == 0 && len(params.PromptIDs) == 0 {
-		fmt.Fprintln(os.Stderr, "select at least one --session, --observation, or --prompt to rescue")
+		fmt.Fprintln(os.Stderr, "indica al menos un --session, --observation o --prompt")
 		printProjectsUsage()
 		exitFunc(1)
 		return
@@ -2116,22 +2116,22 @@ func cmdProjectsRescueOwnership(cfg store.Config) {
 		return
 	}
 
-	fmt.Printf("Rescued ownership into %q: %d sessions, %d observations, %d prompts\n",
+	fmt.Printf("Ahora son de %q: sesiones %d, memorias %d, mensajes %d\n",
 		params.TargetProject, result.RescuedSessions, result.RescuedObservations, result.RescuedPrompts)
 	if result.Complete {
-		fmt.Println("Everything selected now belongs to the target project.")
+		fmt.Println("Todo lo que elegiste ya es de ese proyecto.")
 	} else {
-		fmt.Printf("%d selected item(s) were left behind:\n", len(result.Blocked))
+		fmt.Printf("Quedaron sin pasar: %d\n", len(result.Blocked))
 		for _, blocked := range result.Blocked {
 			owner := blocked.OwnedBy
 			if owner == "" {
 				owner = "-"
 			}
-			fmt.Printf("  %-11s %-24s %s (owner: %s)\n", blocked.Kind, blocked.ID, blocked.Reason, owner)
+			fmt.Printf("  %-11s %-24s %s (dueño: %s)\n", blocked.Kind, blocked.ID, blocked.Reason, owner)
 		}
 	}
 	if result.Journaled {
-		fmt.Println("Local sync journal updated.")
+		fmt.Println("Se actualizó el registro local de sincronización.")
 	}
 }
 
@@ -2141,7 +2141,7 @@ func cmdProjectsList(cfg store.Config) {
 		switch os.Args[i] {
 		case "--org":
 			if i+1 >= len(os.Args) || strings.HasPrefix(os.Args[i+1], "-") {
-				fmt.Fprintln(os.Stderr, "error: --org requires a value")
+				fmt.Fprintln(os.Stderr, "error: --org necesita un valor")
 				exitFunc(1)
 				return
 			}
@@ -2162,25 +2162,25 @@ func cmdProjectsList(cfg store.Config) {
 	}
 
 	if len(projects) == 0 {
-		fmt.Println("No projects found.")
+		fmt.Println("No hay proyectos.")
 		return
 	}
 
 	if org != "" {
-		fmt.Printf("Projects (%d) — org: %s\n", len(projects), org)
+		fmt.Printf("Proyectos (%d) — org: %s\n", len(projects), org)
 	} else {
-		fmt.Printf("Projects (%d):\n", len(projects))
+		fmt.Printf("Proyectos (%d):\n", len(projects))
 	}
 	for _, p := range projects {
-		sessionWord := "sessions"
+		sessionWord := "sesiones"
 		if p.SessionCount == 1 {
-			sessionWord = "session"
+			sessionWord = "sesión"
 		}
-		promptWord := "prompts"
+		promptWord := "mensajes"
 		if p.PromptCount == 1 {
-			promptWord = "prompt"
+			promptWord = "mensaje"
 		}
-		fmt.Printf("  %-30s %4d obs   %3d %-9s  %3d %s\n",
+		fmt.Printf("  %-30s %4d memorias  %3d %-9s %3d %s\n",
 			p.Name,
 			p.ObservationCount,
 			p.SessionCount, sessionWord,
@@ -2243,7 +2243,7 @@ func findNormalizationEquivalentProjects(name string, existing []string) []proje
 		}
 		matches = append(matches, project.ProjectMatch{
 			Name:      candidate,
-			MatchType: "normalization-equivalent",
+			MatchType: "mismo nombre, escrito distinto",
 		})
 	}
 	return matches
@@ -2287,7 +2287,7 @@ func reportUnmergedSources(sources []string, result *store.MergeResult) {
 	if len(skipped) == 0 {
 		return
 	}
-	fmt.Printf("  Not merged (no records moved): %s\n", strings.Join(skipped, ", "))
+	fmt.Printf("  Sin unir (no había nada que mover): %s\n", strings.Join(skipped, ", "))
 }
 
 func cmdProjectsConsolidate(cfg store.Config) {
@@ -2335,7 +2335,7 @@ func cmdProjectsConsolidate(cfg store.Config) {
 			}
 		}
 		if !canonicalExists {
-			fmt.Printf("Note: %q has no existing memories. Merging will move memories into this new project name.\n", canonical)
+			fmt.Printf("Nota: %q todavía no tiene memorias. Al unir, pasarán a ese nombre nuevo.\n", canonical)
 		}
 
 		// Only normalization-equivalent legacy names are safe automatic candidates.
@@ -2348,40 +2348,40 @@ func cmdProjectsConsolidate(cfg store.Config) {
 		}
 
 		if len(similar) == 0 {
-			fmt.Printf("No similar project names found for %q. Nothing to consolidate.\n", canonical)
+			fmt.Printf("No hay nombres parecidos a %q. No hay nada que unir.\n", canonical)
 			return
 		}
 
-		fmt.Printf("Detected project: %q\n\n", canonical)
-		fmt.Printf("Found similar project names:\n")
+		fmt.Printf("Proyecto detectado: %q\n\n", canonical)
+		fmt.Printf("Nombres parecidos:\n")
 		for i, sm := range similar {
 			obs := 0
 			if ps, ok := statsMap[sm.Name]; ok {
 				obs = ps.ObservationCount
 			}
-			fmt.Printf("  [%d] %-30s %3d obs  (%s)\n", i+1, sm.Name, obs, sm.MatchType)
+			fmt.Printf("  [%d] %-30s %3d memorias  (%s)\n", i+1, sm.Name, obs, sm.MatchType)
 		}
 
-		fmt.Printf("\nSelect which to merge into %q (comma-separated numbers, 'all', or 'none'): ", canonical)
+		fmt.Printf("\n¿Cuáles unes a %q? (números separados por comas, «todos» o «ninguno»): ", canonical)
 		var answer string
 		if n, err := scanInputLine(&answer); err != nil && dryRun && n == 0 {
-			fatal(fmt.Errorf("dry-run requires a confirmed selection: %w", err))
+			fatal(fmt.Errorf("la simulación necesita que elijas algo: %w", err))
 			return
 		}
-		answer = strings.TrimSpace(strings.ToLower(answer))
+		answer = normalizeAnswer(answer)
 
 		if answer == "none" || answer == "n" || answer == "" {
 			if dryRun && answer == "" {
-				fatal(errors.New("dry-run requires a confirmed selection"))
+				fatal(errors.New("la simulación necesita que elijas algo"))
 				return
 			}
-			fmt.Println("Cancelled.")
+			fmt.Println("Cancelado.")
 			return
 		}
 
 		plan := planDetectedProjectConsolidation(canonical, similar, answer)
 		if len(plan.invalidSelections) > 0 {
-			fmt.Fprintf(os.Stderr, "Invalid selection: %q (expected 1-%d)\n", plan.invalidSelections[0], len(similar))
+			fmt.Fprintf(os.Stderr, "%q no es una opción (elige de 1 a %d)\n", plan.invalidSelections[0], len(similar))
 			if dryRun {
 				exitFunc(1)
 			}
@@ -2389,30 +2389,30 @@ func cmdProjectsConsolidate(cfg store.Config) {
 		}
 		sources := plan.sources
 		if len(sources) == 0 {
-			fmt.Println("Nothing selected.")
+			fmt.Println("No elegiste nada.")
 			return
 		}
 		if dryRun {
-			fmt.Printf("\n[dry-run] Would merge %d project(s) into %q\n", len(sources), canonical)
+			fmt.Printf("\n[simulación] Proyectos que se unirían a %[2]q: %[1]d\n", len(sources), canonical)
 			return
 		}
 
-		fmt.Printf("\nMerging %d project(s) into %q...\n", len(sources), canonical)
+		fmt.Printf("\nProyectos que se unen a %[2]q: %[1]d\n", len(sources), canonical)
 		result, err := s.MergeProjects(sources, canonical)
 		if err != nil {
 			fatal(err)
 		}
 
 		if mergedRecordCount(result) == 0 {
-			fmt.Printf("Nothing merged into %q: the store moved no records for the %d selected project(s).\n",
+			fmt.Printf("No se unió nada a %q: no había registros que mover. Proyectos elegidos: %d.\n",
 				result.Canonical, len(sources))
 			return
 		}
 
-		fmt.Printf("Done! Merged %d project(s) into %q:\n", len(result.SourcesMerged), result.Canonical)
-		fmt.Printf("  Observations: %d\n", result.ObservationsUpdated)
-		fmt.Printf("  Sessions:     %d\n", result.SessionsUpdated)
-		fmt.Printf("  Prompts:      %d\n", result.PromptsUpdated)
+		fmt.Printf("Listo. Proyectos unidos a %[2]q: %[1]d\n", len(result.SourcesMerged), result.Canonical)
+		fmt.Printf("  Memorias:  %d\n", result.ObservationsUpdated)
+		fmt.Printf("  Sesiones:  %d\n", result.SessionsUpdated)
+		fmt.Printf("  Mensajes:  %d\n", result.PromptsUpdated)
 		reportUnmergedSources(sources, result)
 		return
 	}
@@ -2426,11 +2426,11 @@ func cmdProjectsConsolidate(cfg store.Config) {
 	groups := groupSimilarProjects(projects)
 
 	if len(groups) == 0 {
-		fmt.Println("No similar project name groups found.")
+		fmt.Println("No hay grupos de nombres parecidos.")
 		return
 	}
 
-	fmt.Printf("Found %d group(s) of similar project names:\n\n", len(groups))
+	fmt.Printf("Grupos de nombres parecidos: %d\n\n", len(groups))
 
 	// Build stats map for obs counts
 	projectStatsMap := make(map[string]store.ProjectStats)
@@ -2439,7 +2439,7 @@ func cmdProjectsConsolidate(cfg store.Config) {
 	}
 
 	for i, g := range groups {
-		fmt.Printf("Group %d:\n", i+1)
+		fmt.Printf("Grupo %d:\n", i+1)
 		for j, name := range g.Names {
 			obs := 0
 			if ps, ok := projectStatsMap[name]; ok {
@@ -2449,39 +2449,39 @@ func cmdProjectsConsolidate(cfg store.Config) {
 			if name == g.Canonical {
 				marker = "→ "
 			}
-			fmt.Printf("  %s[%d] %-30s %3d obs\n", marker, j+1, name, obs)
+			fmt.Printf("  %s[%d] %-30s %3d memorias\n", marker, j+1, name, obs)
 		}
-		fmt.Printf("  Suggested canonical: %q (→)\n", g.Canonical)
+		fmt.Printf("  Nombre sugerido: %q (→)\n", g.Canonical)
 
 		if dryRun {
-			fmt.Printf("  [dry-run] Would merge into %q\n\n", g.Canonical)
+			fmt.Printf("  [simulación] Se uniría a %q\n\n", g.Canonical)
 			continue
 		}
 
-		fmt.Printf("\n  Options:\n")
-		fmt.Printf("    all     — merge everything into %q\n", g.Canonical)
-		fmt.Printf("    1,3,... — merge only selected numbers into %q\n", g.Canonical)
-		fmt.Printf("    rename  — choose a different canonical name\n")
-		fmt.Printf("    skip    — don't touch this group\n")
-		fmt.Printf("  Choice: ")
+		fmt.Printf("\n  Opciones:\n")
+		fmt.Printf("    todos      — une todo a %q\n", g.Canonical)
+		fmt.Printf("    1,3,...    — une a %q solo esos números\n", g.Canonical)
+		fmt.Printf("    renombrar  — elige otro nombre\n")
+		fmt.Printf("    saltar     — no toca este grupo\n")
+		fmt.Printf("  Tu elección: ")
 		var answer string
 		scanInputLine(&answer)
-		answer = strings.TrimSpace(strings.ToLower(answer))
+		answer = normalizeAnswer(answer)
 
 		if answer == "skip" || answer == "s" || answer == "n" || answer == "" {
-			fmt.Println("  Skipped.")
+			fmt.Println("  Omitido.")
 			fmt.Println()
 			continue
 		}
 
 		renameTarget := ""
 		if answer == "rename" || answer == "r" {
-			fmt.Printf("  Enter canonical name: ")
+			fmt.Printf("  Nombre nuevo: ")
 			var input string
 			scanInputLine(&input)
 			input = strings.TrimSpace(input)
 			if input == "" {
-				fmt.Println("  Empty input, skipping.")
+				fmt.Println("  Sin nombre; se omite.")
 				fmt.Println()
 				continue
 			}
@@ -2494,26 +2494,26 @@ func cmdProjectsConsolidate(cfg store.Config) {
 		plan := planGroupedProjectConsolidation(g, answer, renameTarget)
 		mergeCanonical, sources := plan.canonical, plan.sources
 		for _, part := range plan.invalidSelections {
-			fmt.Fprintf(os.Stderr, "  Invalid selection: %q (expected 1-%d)\n", part, len(g.Names))
+			fmt.Fprintf(os.Stderr, "  %q no es una opción (elige de 1 a %d)\n", part, len(g.Names))
 			fmt.Println()
 		}
 		if len(sources) == 0 {
-			fmt.Println("  Nothing to merge.")
+			fmt.Println("  No hay nada que unir.")
 			fmt.Println()
 			continue
 		}
 
 		result, err := s.MergeProjects(sources, mergeCanonical)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "  Error merging: %v\n", err)
+			fmt.Fprintf(os.Stderr, "  No se pudo unir: %v\n", err)
 			fmt.Println()
 			continue
 		}
 		if mergedRecordCount(result) == 0 {
-			fmt.Printf("  Nothing merged into %q: the store moved no records for the %d selected project(s).\n",
+			fmt.Printf("  No se unió nada a %q: no había registros que mover. Proyectos elegidos: %d.\n",
 				mergeCanonical, len(sources))
 		} else {
-			fmt.Printf("  Merged: %d obs, %d sessions, %d prompts\n",
+			fmt.Printf("  Unidos: memorias %d, sesiones %d, mensajes %d\n",
 				result.ObservationsUpdated, result.SessionsUpdated, result.PromptsUpdated)
 			reportUnmergedSources(sources, result)
 		}
@@ -2521,11 +2521,11 @@ func cmdProjectsConsolidate(cfg store.Config) {
 		if plan.renameTarget != "" && plan.renameTarget != mergeCanonical {
 			migrateResult, err := s.MigrateProject(mergeCanonical, plan.renameTarget)
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "  Error renaming %q → %q: %v\n", mergeCanonical, plan.renameTarget, err)
+				fmt.Fprintf(os.Stderr, "  No se pudo renombrar %q → %q: %v\n", mergeCanonical, plan.renameTarget, err)
 				fmt.Println()
 				continue
 			}
-			fmt.Printf("  Renamed %q → %q: %d obs, %d sessions, %d prompts\n",
+			fmt.Printf("  Renombrado %q → %q: memorias %d, sesiones %d, mensajes %d\n",
 				mergeCanonical, plan.renameTarget,
 				migrateResult.ObservationsUpdated, migrateResult.SessionsUpdated, migrateResult.PromptsUpdated)
 		}
@@ -2568,30 +2568,30 @@ func cmdProjectsPrune(cfg store.Config) {
 
 	if len(candidates) == 0 {
 		if pathsOnly {
-			fmt.Println("No path-named projects to prune.")
+			fmt.Println("No hay proyectos vacíos con nombre de ruta.")
 			return
 		}
-		fmt.Println("No empty projects to prune.")
+		fmt.Println("No hay proyectos vacíos.")
 		return
 	}
 
-	fmt.Printf("Found %d project(s) with 0 observations:\n\n", len(candidates))
+	fmt.Printf("Proyectos sin memorias: %d\n\n", len(candidates))
 	for i, ps := range candidates {
-		fmt.Printf("  [%d] %-30s %3d sessions  %3d prompts\n", i+1, ps.Name, ps.SessionCount, ps.PromptCount)
+		fmt.Printf("  [%d] %-30s %3d sesiones  %3d mensajes\n", i+1, ps.Name, ps.SessionCount, ps.PromptCount)
 	}
 
 	if dryRun {
-		fmt.Printf("\n[dry-run] Would prune %d project(s)\n", len(candidates))
+		fmt.Printf("\n[simulación] Proyectos que se quitarían: %d\n", len(candidates))
 		return
 	}
 
-	fmt.Printf("\nSelect which to prune (comma-separated numbers, 'all', or 'none'): ")
+	fmt.Printf("\n¿Cuáles quitas? (números separados por comas, «todos» o «ninguno»): ")
 	var answer string
 	scanInputLine(&answer)
-	answer = strings.TrimSpace(strings.ToLower(answer))
+	answer = normalizeAnswer(answer)
 
 	if answer == "none" || answer == "n" || answer == "" {
-		fmt.Println("Cancelled.")
+		fmt.Println("Cancelado.")
 		return
 	}
 
@@ -2603,7 +2603,7 @@ func cmdProjectsPrune(cfg store.Config) {
 			part = strings.TrimSpace(part)
 			idx := 0
 			if _, err := fmt.Sscanf(part, "%d", &idx); err != nil || idx < 1 || idx > len(candidates) {
-				fmt.Fprintf(os.Stderr, "Invalid selection: %q (expected 1-%d)\n", part, len(candidates))
+				fmt.Fprintf(os.Stderr, "%q no es una opción (elige de 1 a %d)\n", part, len(candidates))
 				return
 			}
 			selected = append(selected, candidates[idx-1])
@@ -2611,7 +2611,7 @@ func cmdProjectsPrune(cfg store.Config) {
 	}
 
 	if len(selected) == 0 {
-		fmt.Println("Nothing selected.")
+		fmt.Println("No elegiste nada.")
 		return
 	}
 
@@ -2621,7 +2621,7 @@ func cmdProjectsPrune(cfg store.Config) {
 	for _, ps := range selected {
 		result, err := storePruneProject(s, ps.Name)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error pruning %q: %v\n", ps.Name, err)
+			fmt.Fprintf(os.Stderr, "No se pudo quitar %q: %v\n", ps.Name, err)
 			continue
 		}
 		successful++
@@ -2629,7 +2629,7 @@ func cmdProjectsPrune(cfg store.Config) {
 		totalPrompts += result.PromptsDeleted
 	}
 
-	fmt.Printf("\nPruned %d project(s): %d sessions, %d prompts removed.\n", successful, totalSessions, totalPrompts)
+	fmt.Printf("\nProyectos quitados: %d (sesiones %d, mensajes %d)\n", successful, totalSessions, totalPrompts)
 }
 
 func cmdInit() {
@@ -2643,19 +2643,19 @@ func cmdInit() {
 		token := args[i]
 		switch {
 		case token == "-h" || token == "--help" || token == "help":
-			fmt.Println("usage: yiz-brain init [project_name] [--force]")
+			fmt.Println("uso: yiz-brain init [nombre] [--force]")
 			return
 		case token == "-f" || token == "--force":
 			force = true
 		case strings.HasPrefix(token, "-"):
-			fmt.Fprintf(os.Stderr, "yiz-brain: unknown flag: %s\n\nusage: yiz-brain init [project_name] [--force]\n", token)
+			fmt.Fprintf(os.Stderr, "yiz-brain: opción desconocida: %s\n\nuso: yiz-brain init [nombre] [--force]\n", token)
 			exitFunc(1)
 			return
 		default:
 			if projectName == "" {
 				projectName = token
 			} else {
-				fmt.Fprintf(os.Stderr, "yiz-brain: unexpected argument: %s\n\nusage: yiz-brain init [project_name] [--force]\n", token)
+				fmt.Fprintf(os.Stderr, "yiz-brain: no se esperaba: %s\n\nuso: yiz-brain init [nombre] [--force]\n", token)
 				exitFunc(1)
 				return
 			}
@@ -2664,7 +2664,7 @@ func cmdInit() {
 
 	cwd, err := os.Getwd()
 	if err != nil {
-		fatal(fmt.Errorf("get current directory: %w", err))
+		fatal(fmt.Errorf("ubicar la carpeta actual: %w", err))
 		return
 	}
 
@@ -2674,16 +2674,16 @@ func cmdInit() {
 
 	trimmed := strings.TrimSpace(projectName)
 	if trimmed == "" {
-		fatal(errors.New("project name is required"))
+		fatal(errors.New("falta el nombre del proyecto"))
 		return
 	}
 	if strings.ContainsAny(trimmed, `/\\`) {
-		fatal(errors.New("project name must be a name, not a path"))
+		fatal(errors.New("el proyecto necesita un nombre, no una ruta"))
 		return
 	}
 	for _, r := range trimmed {
 		if r < 0x20 || r == 0x7f {
-			fatal(errors.New("project name contains control characters"))
+			fatal(errors.New("el nombre del proyecto tiene caracteres que no se pueden usar"))
 			return
 		}
 	}
@@ -2703,7 +2703,25 @@ func cmdInit() {
 		return
 	}
 
-	fmt.Printf("Initialized yiz-brain project %q in .yiz-brain/config.json\n", trimmed)
+	fmt.Printf("Proyecto %q creado en .yiz-brain/config.json\n", trimmed)
+}
+
+// normalizeAnswer maps the Spanish answers that the questions offer to the words
+// that the commands have always read, which still work.
+func normalizeAnswer(answer string) string {
+	answer = strings.TrimSpace(strings.ToLower(answer))
+	for english, spanish := range map[string][]string{
+		"all":    {"todos", "todas"},
+		"none":   {"ninguno", "ninguna"},
+		"rename": {"renombrar"},
+		"skip":   {"saltar"},
+		"yes":    {"sí", "si"},
+	} {
+		if slices.Contains(spanish, answer) {
+			return english
+		}
+	}
+	return answer
 }
 
 func isPathLikeProjectName(name string) bool {
@@ -2794,7 +2812,7 @@ func cmdSetup(cfg store.Config) {
 		if slug != "claude-code" || mcpOnly || allowMemoryWrites || protocolFlag || extraBareSeen || unknownFlagSeen ||
 			(nativePrompt != "enable" && nativePrompt != "disable") ||
 			(windowsGuardSeen && (nativePrompt != "enable" || windowsGuard != "extended")) {
-			fatal(fmt.Errorf("usage: yiz-brain setup claude-code --native-windows-prompt=enable|disable [--windows-pretooluse=extended with enable]"))
+			fatal(fmt.Errorf("uso: yiz-brain setup claude-code --native-windows-prompt=enable|disable [--windows-pretooluse=extended, solo con enable]"))
 			return
 		}
 		if windowsGuardSeen {
@@ -2802,7 +2820,7 @@ func cmdSetup(cfg store.Config) {
 				fatal(err)
 				return
 			}
-			fmt.Println("Claude Code Windows native prompt hook and extended PreToolUse deadline enabled.")
+			fmt.Println("Claude Code en Windows: aviso nativo de mensajes y plazo ampliado de PreToolUse encendidos.")
 			return
 		}
 		if err := setupSetClaudeWindowsNativePrompt(nativePrompt == "enable"); err != nil {
@@ -2810,17 +2828,17 @@ func cmdSetup(cfg store.Config) {
 			return
 		}
 		if nativePrompt == "enable" {
-			fmt.Println("Claude Code Windows native prompt hook enabled.")
+			fmt.Println("Claude Code en Windows: aviso nativo de mensajes encendido.")
 		} else {
-			fmt.Println("Claude Code Windows native prompt hook disabled.")
+			fmt.Println("Claude Code en Windows: aviso nativo de mensajes apagado.")
 		}
 		return
 	case allowMemoryWrites && (!slugSeen || slug != "claude-code" || mcpOnly || extraBareSeen || unknownFlagSeen):
-		fatal(fmt.Errorf("--allow-memory-writes requires claude-code and cannot be combined with --mcp-only, unknown flags or extra arguments"))
+		fatal(fmt.Errorf("--allow-memory-writes solo sirve con claude-code, sin --mcp-only ni otras opciones"))
 		return
 	case mcpOnly:
 		if extraBareSeen || unknownFlagSeen || protocolFlag {
-			fatal(fmt.Errorf("--mcp-only cannot be combined with --protocol, unknown flags or extra arguments"))
+			fatal(fmt.Errorf("--mcp-only no se puede usar con --protocol ni con otras opciones"))
 			return
 		}
 		message, err := setupEnsureMCPOnly(slug)
@@ -2831,7 +2849,7 @@ func cmdSetup(cfg store.Config) {
 		fmt.Println(message)
 		return
 	case extraBareSeen:
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain setup [<agent>] [--protocol=slim|full]")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain setup [<agente>] [--protocol=slim|full]")
 		exitFunc(1)
 		return
 	case unknownFlagSeen:
@@ -2853,7 +2871,7 @@ func cmdSetup(cfg store.Config) {
 		}
 		if allowMemoryWrites {
 			if !result.MCPConfigured {
-				fatal(fmt.Errorf("--allow-memory-writes requires successful Claude Code MCP registration; no permissions added"))
+				fatal(fmt.Errorf("--allow-memory-writes necesita que Claude Code tenga registrado el MCP; no se agregaron permisos"))
 				return
 			}
 			if err := setupAddClaudeCodeMemoryWriteAllowlist(); err != nil {
@@ -2866,7 +2884,7 @@ func cmdSetup(cfg store.Config) {
 			applyProtocolMode(cfg, slug, mode)
 			warnIfClaudeCodeSlimUnverified(slug, mode)
 		}
-		fmt.Printf("✓ Installed %s plugin (%d files)\n", result.Agent, result.Files)
+		fmt.Printf("✓ %s quedó conectado (archivos: %d)\n", result.Agent, result.Files)
 		fmt.Printf("  → %s\n", result.Destination)
 		printPostInstallWithMemoryWrites(result, allowMemoryWrites)
 	default:
@@ -2886,28 +2904,28 @@ func cmdSetup(cfg store.Config) {
 func cmdSetupInteractive(cfg store.Config, mode string) {
 	agents := setupSupportedAgents()
 
-	fmt.Println("yiz-brain setup — Install agent plugin")
+	fmt.Println("yiz-brain setup: conecta la memoria a tu asistente")
 	fmt.Println()
-	fmt.Println("Which agent do you want to set up?")
+	fmt.Println("¿Qué asistente quieres conectar?")
 	fmt.Println()
 
 	for i, a := range agents {
 		fmt.Printf("  [%d] %s\n", i+1, a.Description)
-		fmt.Printf("      Install to: %s\n\n", a.InstallDir)
+		fmt.Printf("      Se instala en: %s\n\n", a.InstallDir)
 	}
 
-	fmt.Print("Enter choice (1-", len(agents), "): ")
+	fmt.Print("Elige una opción (1-", len(agents), "): ")
 	var input string
 	scanInputLine(&input)
 
 	choice, err := strconv.Atoi(strings.TrimSpace(input))
 	if err != nil || choice < 1 || choice > len(agents) {
-		fmt.Fprintln(os.Stderr, "Invalid choice.")
+		fmt.Fprintln(os.Stderr, "Esa opción no existe.")
 		exitFunc(1)
 	}
 
 	selected := agents[choice-1]
-	fmt.Printf("\nInstalling %s plugin...\n", selected.Name)
+	fmt.Printf("\nConectando %s...\n", selected.Name)
 
 	result, err := setupInstallAgent(selected.Name)
 	if err != nil {
@@ -2918,7 +2936,7 @@ func cmdSetupInteractive(cfg store.Config, mode string) {
 		warnIfClaudeCodeSlimUnverified(selected.Name, mode)
 	}
 
-	fmt.Printf("✓ Installed %s plugin (%d files)\n", result.Agent, result.Files)
+	fmt.Printf("✓ %s quedó conectado (archivos: %d)\n", result.Agent, result.Files)
 	fmt.Printf("  → %s\n", result.Destination)
 	printPostInstall(result)
 }
@@ -2927,34 +2945,30 @@ func cmdSetupInteractive(cfg store.Config, mode string) {
 // MUST contain the literal "--protocol" (Guarantee 1); it must never read
 // stdin (Guarantee 2 — safe under a detached/non-TTY stdin).
 func printSetupUsage() {
-	fmt.Println("usage: yiz-brain setup [<agent>] [--protocol=slim|full]")
+	fmt.Println("uso: yiz-brain setup [<agente>] [--protocol=slim|full]")
 	fmt.Println()
-	fmt.Println("Install an agent plugin (claude-code, opencode, codex, ...).")
-	fmt.Println("Claude Code: already-installed yiz-brain@yiz-brain is updated at user scope; update failures fail setup.")
-	fmt.Println("Without <agent>, shows an interactive menu.")
+	fmt.Println("Conecta la memoria a un asistente (claude-code, opencode, codex...).")
+	fmt.Println("Si Claude Code ya tiene el plugin yiz-brain@yiz-brain, lo actualiza; si eso falla, se detiene.")
+	fmt.Println("Sin <agente>, muestra un menú.")
 	fmt.Println()
-	fmt.Println("Flags:")
-	fmt.Println("  --protocol=<slim|full>  Set the session-start protocol verbosity for the")
-	fmt.Println("                          installed agent slug (default: full). Unknown or")
-	fmt.Println("                          missing values fall back to full with a warning.")
-	fmt.Println("                          slim currently only takes effect for claude-code,")
-	fmt.Println("                          and only with a clean tagged yiz-brain release >= 1.4.0.")
-	fmt.Println("                          Claude Code slim also requires yiz-brain plugin >= 0.1.1;")
-	fmt.Println("                          setup warns, but continues, when it cannot verify it.")
-	fmt.Println("  --allow-memory-writes  Claude Code only: explicitly allow the finite memory-write")
-	fmt.Println("                          tool set for both MCP prefixes, without reading stdin.")
-	fmt.Println("                          Bypasses prompts and auto-mode classification for these tools;")
-	fmt.Println("                          excludes mem_delete and mem_merge_projects. Session checks remain.")
-	fmt.Println("                          Cannot be combined with --mcp-only.")
-	fmt.Println("  --mcp-only              Register local stdio for claude-code, codex or opencode.")
-	fmt.Println("                          Fresh entries use core; existing selections are retained.")
+	fmt.Println("OPCIONES")
+	fmt.Println("  --protocol=<slim|full>  Cuánto texto recibe el asistente al iniciar la sesión (por defecto: full).")
+	fmt.Println("                          Otro valor se toma como full, con un aviso. slim solo funciona con")
+	fmt.Println("                          claude-code, una versión publicada de yiz-brain 1.4.0 o posterior y")
+	fmt.Println("                          el plugin 0.1.1 o posterior; si no se puede comprobar, avisa y sigue.")
+	fmt.Println("  --allow-memory-writes  Solo Claude Code: permite guardar memorias sin preguntarte cada vez.")
+	fmt.Println("                          Esas herramientas ya no piden permiso ni pasan por la revisión")
+	fmt.Println("                          automática. No incluye mem_delete ni mem_merge_projects, y la sesión")
+	fmt.Println("                          se sigue comprobando. No se puede usar con --mcp-only.")
+	fmt.Println("  --mcp-only              Solo registra el servidor MCP en claude-code, codex u opencode. Un registro")
+	fmt.Println("                          nuevo usa el perfil core; si ya elegiste otro, se conserva.")
 	fmt.Println("  --native-windows-prompt=enable|disable")
-	fmt.Println("                          Windows Claude Code only. Select the native prompt hook")
-	fmt.Println("                          or return to Bash in the managed user plugin.")
+	fmt.Println("                          Solo Claude Code en Windows: usa el aviso nativo de mensajes o")
+	fmt.Println("                          regresa al de Bash.")
 	fmt.Println("  --windows-pretooluse=extended")
-	fmt.Println("                          With --native-windows-prompt=enable, allow 10 seconds")
-	fmt.Println("                          for Claude and 7 seconds for yiz-brain session confirmation.")
-	fmt.Println("  --help, -h              Show this help and exit.")
+	fmt.Println("                          Con --native-windows-prompt=enable, da 10 segundos a Claude y 7 a")
+	fmt.Println("                          yiz-brain para confirmar la sesión.")
+	fmt.Println("  --help, -h              Muestra esta ayuda")
 }
 
 // resolveProtocolModeFlag normalizes a --protocol value to "slim" or "full".
@@ -2968,7 +2982,7 @@ func resolveProtocolModeFlag(raw string) string {
 	case setup.ProtocolModeFull:
 		return setup.ProtocolModeFull
 	default:
-		fmt.Fprintf(os.Stderr, "warning: unknown --protocol value %q, defaulting to full\n", raw)
+		fmt.Fprintf(os.Stderr, "aviso: --protocol no acepta %q; se usa full\n", raw)
 		return setup.ProtocolModeFull
 	}
 }
@@ -2979,7 +2993,7 @@ func resolveProtocolModeFlag(raw string) string {
 // write failure is reported as a non-fatal warning — it never fails setup.
 func applyProtocolMode(cfg store.Config, slug, mode string) {
 	if err := setup.WriteProtocolMode(cfg.DataDir, slug, mode); err != nil {
-		fmt.Fprintf(os.Stderr, "warning: could not persist protocol mode: %v\n", err)
+		fmt.Fprintf(os.Stderr, "aviso: no se pudo guardar el modo del protocolo: %v\n", err)
 	}
 
 	classification := classifyProtocolVersion(version)
@@ -2988,10 +3002,10 @@ func applyProtocolMode(cfg store.Config, slug, mode string) {
 	}
 
 	if classification == protocolVersionBelowFloor {
-		fmt.Fprintf(os.Stderr, "warning: slim will remain full: yiz-brain %q is below 1.4.0; install a clean tagged release at or above 1.4.0.\n", strings.TrimSpace(version))
+		fmt.Fprintf(os.Stderr, "aviso: slim seguirá como full: yiz-brain %q es anterior a la 1.4.0; instala una versión publicada 1.4.0 o posterior.\n", strings.TrimSpace(version))
 		return
 	}
-	fmt.Fprintf(os.Stderr, "warning: slim will remain full: yiz-brain %q is not a clean tagged release; install a clean tagged release at or above 1.4.0.\n", strings.TrimSpace(version))
+	fmt.Fprintf(os.Stderr, "aviso: slim seguirá como full: yiz-brain %q no es una versión publicada; instala una 1.4.0 o posterior.\n", strings.TrimSpace(version))
 }
 
 func warnIfClaudeCodeSlimUnverified(slug, mode string) {
@@ -2999,9 +3013,9 @@ func warnIfClaudeCodeSlimUnverified(slug, mode string) {
 		return
 	}
 	if err := setupVerifyClaudeCodeSlim(); err != nil {
-		fmt.Fprintf(os.Stderr, "warning: unable to verify the Claude Code yiz-brain plugin supports --protocol=slim (requires plugin 0.1.1+): %v\n", err)
-		fmt.Fprintln(os.Stderr, "  Update the plugin through your normal Claude Code plugin update path, then restart Claude Code.")
-		fmt.Fprintln(os.Stderr, "  Session-only plugins loaded with `claude --plugin-dir ...` cannot be detected by this check.")
+		fmt.Fprintf(os.Stderr, "aviso: no se pudo comprobar que el plugin de yiz-brain en Claude Code acepte --protocol=slim (requiere el plugin 0.1.1 o posterior): %v\n", err)
+		fmt.Fprintln(os.Stderr, "  Actualiza el plugin desde Claude Code, como siempre, y reinícialo.")
+		fmt.Fprintln(os.Stderr, "  Esta revisión no ve los plugins que se cargan solo para una sesión con `claude --plugin-dir ...`.")
 	}
 }
 
@@ -3014,7 +3028,7 @@ func warnIfClaudeCodeSlimUnverified(slug, mode string) {
 // line of stdout.
 func cmdProtocolMode(cfg store.Config) {
 	if len(os.Args) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain protocol-mode <slug>")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain protocol-mode <agente>")
 		exitFunc(1)
 		return
 	}
@@ -3090,54 +3104,54 @@ func printPostInstall(result *setup.Result) {
 func printPostInstallWithMemoryWrites(result *setup.Result, memoryWritesAllowed bool) {
 	switch result.Agent {
 	case "opencode":
-		fmt.Println("\nNext steps:")
+		fmt.Println("\nQué sigue:")
 		if result.MCPConfigured {
-			fmt.Println("  1. Configuration written: the OpenCode plugin and yiz-brain MCP registration.")
+			fmt.Println("  1. Se escribió la configuración: el plugin de OpenCode y el registro MCP de yiz-brain.")
 		} else {
-			fmt.Println("  1. Plugin written, but yiz-brain MCP registration needs the manual configuration shown above.")
+			fmt.Println("  1. Se escribió el plugin, pero falta registrar el MCP de yiz-brain a mano, como se indica arriba.")
 		}
-		fmt.Println("  2. Restart OpenCode, then run `opencode mcp list` to confirm that OpenCode reports yiz-brain connected.")
-		fmt.Println("  3. Start a new OpenCode agent session and confirm it can use an `yiz-brain_mem_*` tool before relying on yiz-brain.")
-		fmt.Println("     Setup and server connectivity checks cannot verify tool exposure in the active agent session.")
-		fmt.Println("  4. The plugin auto-starts the yiz-brain HTTP server when needed.")
+		fmt.Println("  2. Reinicia OpenCode y ejecuta `opencode mcp list` para confirmar que yiz-brain aparece conectado.")
+		fmt.Println("  3. Abre una sesión nueva en OpenCode y confirma que puede usar una herramienta `yiz-brain_mem_*`.")
+		fmt.Println("     La instalación no puede comprobar qué herramientas ve la sesión abierta.")
+		fmt.Println("  4. El plugin enciende el servidor de yiz-brain cuando hace falta.")
 		if result.TUIPluginEnabled {
-			fmt.Println("\nAlso enabled: opencode-subagent-statusline in tui.json — sub-agent activity in the sidebar/footer.")
+			fmt.Println("\nTambién se encendió opencode-subagent-statusline en tui.json: muestra la actividad de los subagentes.")
 		}
 	case "claude-code":
 		if memoryWritesAllowed {
-			fmt.Println("  Claude Code memory-write permissions added for both yiz-brain MCP prefixes.")
-			fmt.Println("  These tools bypass permission prompts and the auto-mode classifier; session checks still apply.")
-			fmt.Println("  mem_delete and mem_merge_projects were not added; existing permissions remain unchanged.")
+			fmt.Println("  Claude Code ya puede guardar memorias sin preguntarte, con los dos prefijos MCP de yiz-brain.")
+			fmt.Println("  Esas herramientas ya no piden permiso ni pasan por la revisión automática; la sesión se sigue comprobando.")
+			fmt.Println("  No se incluyeron mem_delete ni mem_merge_projects; tus demás permisos siguen igual.")
 		} else {
 			// Offer to add yiz-brain tools to the permissions allowlist
-			fmt.Printf("\nAdd yiz-brain tools to %s allowlist?\n", setup.ClaudeCodeSettingsPath())
-			fmt.Print("This prevents Claude Code from asking permission on every tool call.\n")
-			fmt.Print("Add to allowlist? (y/N): ")
+			fmt.Printf("\n¿Agrego las herramientas de yiz-brain a los permisos de %s?\n", setup.ClaudeCodeSettingsPath())
+			fmt.Print("Así Claude Code no te pide permiso cada vez que las usa.\n")
+			fmt.Print("¿Agregarlas? (s/N): ")
 			var answer string
 			// EOF or unreadable input leaves the default decision as no consent.
 			_, _ = scanInputLine(&answer)
-			answer = strings.TrimSpace(strings.ToLower(answer))
-			if answer == "y" || answer == "yes" {
+			answer = normalizeAnswer(answer)
+			if answer == "s" || answer == "y" || answer == "yes" {
 				if err := setupAddClaudeCodeAllowlist(); err != nil {
-					fmt.Fprintf(os.Stderr, "  warning: could not update allowlist: %v\n", err)
-					fmt.Fprintf(os.Stderr, "  You can add them manually to permissions.allow in %s\n", setup.ClaudeCodeSettingsPath())
+					fmt.Fprintf(os.Stderr, "  aviso: no se pudieron cambiar los permisos: %v\n", err)
+					fmt.Fprintf(os.Stderr, "  Puedes agregarlas a mano en permissions.allow de %s\n", setup.ClaudeCodeSettingsPath())
 				} else {
-					fmt.Println("  ✓ yiz-brain tools added to allowlist")
+					fmt.Println("  ✓ Herramientas de yiz-brain agregadas a los permisos")
 				}
 			} else {
-				fmt.Printf("  Skipped. You can add them later to permissions.allow in %s\n", setup.ClaudeCodeSettingsPath())
+				fmt.Printf("  Sin cambios. Puedes agregarlas después en permissions.allow de %s\n", setup.ClaudeCodeSettingsPath())
 			}
 		}
 
-		fmt.Println("\nNext steps:")
-		fmt.Println("  1. Restart Claude Code — the plugin is active immediately")
-		fmt.Println("  2. Verify with: claude plugin list")
+		fmt.Println("\nQué sigue:")
+		fmt.Println("  1. Reinicia Claude Code; el plugin ya está activo")
+		fmt.Println("  2. Compruébalo con: claude plugin list")
 		if result.MCPConfigured {
-			fmt.Printf("  3. Claude CLI registered the user MCP server in %s using an absolute binary path\n", setup.ClaudeCodeUserMCPPath())
-			fmt.Println("     If the binary moves, run: claude mcp remove yiz-brain --scope user")
-			fmt.Println("     Then re-run: yiz-brain setup claude-code")
+			fmt.Printf("  3. Claude registró el servidor MCP en %s con la ruta completa del programa\n", setup.ClaudeCodeUserMCPPath())
+			fmt.Println("     Si mueves el programa, ejecuta: claude mcp remove yiz-brain --scope user")
+			fmt.Println("     Y después: yiz-brain setup claude-code")
 		} else {
-			fmt.Println("  3. MCP configuration was not written. Re-run 'yiz-brain setup claude-code' after resolving the reported error.")
+			fmt.Println("  3. No se escribió la configuración MCP. Corrige el error de arriba y repite: yiz-brain setup claude-code")
 		}
 	default:
 		// Every other agent's "next steps" are declared as data in the registry,
@@ -3151,7 +3165,7 @@ func printNextSteps(steps []string) {
 	if len(steps) == 0 {
 		return
 	}
-	fmt.Println("\nNext steps:")
+	fmt.Println("\nQué sigue:")
 	for i, step := range steps {
 		fmt.Printf("  %d. %s\n", i+1, step)
 	}
@@ -3160,151 +3174,155 @@ func printNextSteps(steps []string) {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 func printUsage() {
-	fmt.Printf(`yiz-brain v%s — Persistent memory for AI coding agents
+	fmt.Printf(`yiz-brain v%s: la memoria de tus asistentes de programación
 
-Usage:
-  yiz-brain <command> [arguments]
+USO
+  yiz-brain <comando> [opciones]
 
-Commands:
-  serve [port]       Start HTTP API server (default: 7447)
-  serve --session-owned  Private ephemeral HTTP server; requires YIZ_BRAIN_TOKEN, stops on stdin EOF
-  run [-d] [-p PORT]  Start the HTTP API daemon; -d detaches to the background, records
-                     the pidfile under the data dir and prints PID and port; without -d it
-                     serves in the foreground exactly like serve
-  ps                 Report daemon status: running (pid N) on port P / not running / unreachable
-  stop               Stop the daemon tracked by the pidfile (graceful stop, then force)
-  logs [-f]          Print the daemon log; -f follows it (Ctrl+C to exit)
-  restart [-p PORT]  Stop the daemon if running, then start it detached again
-  mcp [--tools=PROFILE] [--project NAME] [--workspace=required]
-                     Start MCP server (stdio transport, for any AI agent)
-                        Profiles: agent (%d tools), admin (%d tools), all (default, %d)
-                       Core: --tools=core (6 tools) or YIZ_BRAIN_PROFILE=core for the host
-                       Combine: --tools=agent,admin or pick individual tools
-                       Example: yiz-brain mcp --tools=agent
-                       --project NAME  Set process-level default project (overrides cwd detection).
-                                       Also accepted as YIZ_BRAIN_PROJECT=NAME env var.
-                       --workspace=required  Every call names its folder or project; for programs
-                                       that share one server between projects.
-                       YIZ_BRAIN_MEM_SAVE_TIMING=1  Log mem_save stage timings to stderr (off by default).
-  tui                Launch interactive terminal UI
-  test [suite] [--quick] [--json]
-                     Run isolated local reliability and performance self-tests
-                       suites: reliability, performance (default: both)
-  migrate-copy --data-dir <absolute-source> --output-dir <new-absolute-destination> --confirm-quiescent --json
-                     Copy a stopped store completely and migrate only the copy
-  compatibility --data-dir <absolute-directory> --json
-                     Read-only offline store observation (JSON). It never opens, migrates or repairs
-                     the store, and never authorizes automatic opening
-  search <query>     Search memories [--type TYPE] [--project PROJECT|--all] [--scope SCOPE] [--org ORG] [--limit N] [--match all|any]
-  save <title> <msg> Save a memory  [--type TYPE] [--project PROJECT] [--scope SCOPE] [--org ORG]
-  delete <obs_id>    Delete an observation [--hard] (soft-delete by default; --hard removes permanently)
+TUS MEMORIAS
+  tui                Abre la memoria en pantalla
+  search <texto>     Busca memorias [--type TYPE] [--project PROJECT|--all] [--scope SCOPE] [--org ORG] [--limit N] [--match all|any]
+  save <título> <contenido>
+                     Guarda una memoria [--type TYPE] [--project PROJECT] [--scope SCOPE] [--org ORG]
+  context [proyecto] [--project PROJECT|--all] [--scope SCOPE] [--older-history]
+                     Muestra lo reciente de otras sesiones
+  timeline <id>      Muestra qué pasó antes y después de una memoria [--before N] [--after N] [--project PROJECT|--all]
+  stats [--project PROJECT|--all]
+                     Muestra tu memoria en números
+  delete <id> [--hard]
+                     Quita una memoria; se puede recuperar, salvo con --hard
   delete session <id>
-                     Delete a session by ID (session must have no observations)
-  delete prompt <id>
-                     Delete a prompt by ID (permanent)
-  delete project <name> [--hard]
-                     Cascade-delete a project: soft-deletes observations (or hard if --hard),
-                     removes prompts; with --hard also removes sessions
-  timeline <obs_id>  Show chronological context around an observation [--before N] [--after N] [--project PROJECT|--all]
-  conflicts <sub>   Inspect and manage memory conflict relations
+                     Borra una sesión que no tenga memorias
+  delete prompt <id> Borra un mensaje para siempre
+  delete project <nombre> [--hard]
+                     Quita las memorias de un proyecto y borra sus mensajes; con --hard borra
+                     todo para siempre, también las sesiones
+
+PROYECTOS
+  init [nombre]      Le pone nombre al proyecto de esta carpeta (.yiz-brain/config.json)
+                       --force, -f   Reemplaza el archivo si ya existe
+  projects list [--org ORG]
+                     Lista los proyectos con sus memorias, sesiones y mensajes
+  projects merge --from <origen> --to <destino> (--dry-run|--apply)
+                     Une dos nombres que solo cambian en mayúsculas, separadores o acentos
+  projects consolidate [--all] [--dry-run]
+                     Une nombres parecidos en uno solo
+                       --all      Busca en todos los proyectos
+                       --dry-run  Muestra qué se uniría, sin cambiar nada
+  projects prune [--dry-run] [--paths-only]
+                     Quita los proyectos que no tienen memorias
+                       --dry-run     Muestra cuáles, sin quitar nada
+                       --paths-only  Solo los que tienen / o \ en el nombre
+
+COPIAS Y TRASLADOS
+  export [archivo] [--project PROJECT|--all]
+                     Exporta memorias a JSON (por defecto: yiz-brain-export.json)
+  import <archivo>   Importa memorias de un archivo JSON
+  import-engram [--from <carpeta>] [--dry-run]
+                     Copia las memorias de Engram (por defecto: ~/.engram) sin modificarlo;
+                     se puede repetir
+  sync               Exporta las memorias nuevas a .yiz-brain/ para compartirlas con Git
+                       --import   Importa lo nuevo de .yiz-brain/
+                       --status   Muestra qué falta por importar
+                       --project  Solo un proyecto
+                       --all      Todos los proyectos
+  obsidian-export [--project PROJECT|--all]
+                     Exporta las memorias a una bóveda de Obsidian
+                       --vault         Carpeta de la bóveda (obligatoria)
+                       --project       Solo un proyecto; no se puede usar con --all
+                       --org           Solo una organización
+                       --all           Todos los proyectos
+                       --limit         No se acepta: la exportación debe ser completa
+                       --since         Solo lo posterior a esta fecha, por ejemplo 2026-01-01
+                       --force         Exporta todo otra vez
+                       --graph-config  Diseño del grafo: preserve|force|skip (por defecto: preserve)
+                       --watch         Sigue exportando hasta que presiones Ctrl+C
+                       --interval      Cada cuánto exporta --watch (por defecto: 10m, mínimo: 1m)
+  migrate-copy --data-dir <carpeta-de-origen> --output-dir <carpeta-nueva> --confirm-quiescent --json
+                     Copia una memoria detenida y actualiza solo la copia; pide rutas absolutas
+
+REVISIÓN
+  doctor             Revisa la memoria sin cambiar nada [--json] [--project P] [--check CODE]
+                       repair --project P --check CODE (--plan|--dry-run|--apply)
+                       repair solo escribe con --apply
+  conflicts <comando>
+                     Muestra y administra memorias que se contradicen
                        list     [--project P]  [--status S]  [--since RFC3339]  [--limit N]
-                       show     <relation_id>
+                       show     <id_relación>
                        stats    [--project P]
                        scan     [--project P]  [--since RFC3339]  [--limit N]  [--cursor ID]
                                 [--dry-run]  [--apply]  [--max-insert N]  [--semantic]  [--concurrency N]  [--timeout-per-call SECONDS]
                                 [--max-semantic N]  [--yes]
                        deferred [--status S]  [--limit N]  [--inspect SYNC_ID]  [--replay]
-  doctor             Run read-only operational diagnostics [--json] [--project P] [--check CODE]
-                       repair --project P --check CODE (--plan|--dry-run|--apply)
-                       repair mutates state: only --apply writes.
-  context [project] [--project PROJECT|--all] [--scope SCOPE] [--older-history]
-                     Show recent context from previous sessions
-  stats [--project PROJECT|--all]
-                     Show memory system statistics
-  export [file] [--project PROJECT|--all]
-                     Export memories to JSON (default: yiz-brain-export.json)
-  graph              Print memories and their links as JSON, without changing anything
-  antigravity-waiting <db>...
-                     Say which Antigravity conversations wait for you, without
-                     reading what they say (the yiz-ai panel uses it)
-  import <file>      Import memories from a JSON export file
-  import-engram [--from <dir>] [--dry-run]
-                     Copy the memories of an Engram install (default: ~/.engram) without
-                     modifying it; safe to run again
-  init [name]        Initialize a yiz-brain project (.yiz-brain/config.json) in current directory
-                       --force, -f   Overwrite existing .yiz-brain/config.json
-  hook resolve-hook-project
-                     Inspect the absolute cwd in hook JSON on stdin without HTTP, database or binding writes
-  projects list [--org ORG]
-                     List all projects with observation, session, and prompt counts
-  projects merge --from <source> --to <canonical> (--dry-run|--apply)
-                     Preview or apply a legacy case, separator or Unicode normalization variant merge
-  projects consolidate [--all] [--dry-run]
-                     Merge similar project names into one canonical name
-                       --all      Scan ALL projects for similar name groups
-                       --dry-run  Preview what would be merged (no changes)
-  projects prune [--dry-run] [--paths-only]
-                     Remove projects with no observations
-                       --dry-run     Preview projects without removing data
-                       --paths-only  Limit pruning to project names containing / or \
-  setup [agent]      Install/setup agent integration (opencode, claude-code,
+  test [grupo] [--quick] [--json]
+                     Prueba la memoria en tu equipo, aislada de tus datos
+                       grupos: reliability, performance (por defecto, los dos)
+  compatibility --data-dir <carpeta> --json
+                     Dice si esta versión puede abrir una memoria, sin abrirla ni cambiarla;
+                     pide una ruta absoluta
+
+CONEXIÓN CON TUS ASISTENTES
+  setup [agente]     Conecta la memoria a un asistente (opencode, claude-code,
                      gemini-cli, codex, antigravity-cli, windsurf, qwen, kiro,
                      cursor, vscode-copilot, kilocode, kimi, commandcode)
-  sync               Export new memories as compressed chunk to .yiz-brain/
-                         --import   Import new chunks from .yiz-brain/ into local DB
-                         --status   Show sync status
-                         --project  Filter export to a specific project
-                         --all      Export ALL projects (ignore directory-based filter)
-  obsidian-export [--project PROJECT|--all]
-                     Export memories to an Obsidian-compatible markdown vault
-                       --vault         Path to Obsidian vault root (required)
-                        --project       Filter export to a single project (optional; cannot combine with --all)
-                        --org           Filter export to a single org (optional)
-                        --all           Export every project
-                       --limit         Unsupported; rejected to protect complete reconciliation
-                       --since         Export only observations after this date, e.g. 2026-01-01 (optional)
-                       --force         Ignore incremental state, full re-export (optional)
-                       --graph-config  Graph layout mode: preserve|force|skip (default: preserve)
-                       --watch         Enable auto-sync mode (runs on interval until Ctrl+C)
-                       --interval      Sync interval for --watch mode (default: 10m, minimum: 1m)
+  mcp [--tools=PROFILE] [--project NAME] [--workspace=required]
+                     Enciende el servidor MCP que usan los asistentes
+                       Perfiles: agent (%d herramientas), admin (%d), all (por defecto, %d)
+                       --tools=core deja 6 herramientas; YIZ_BRAIN_PROFILE=core hace lo mismo
+                       Se combinan: --tools=agent,admin, o herramientas por su nombre
+                       Ejemplo: yiz-brain mcp --tools=agent
+                       --project NAME  Proyecto por defecto, en lugar del de la carpeta actual.
+                                       También sirve YIZ_BRAIN_PROJECT=NAME.
+                       --workspace=required  Cada consulta debe decir su carpeta o proyecto; es para
+                                       los programas que usan un solo servidor con varios proyectos.
+                       YIZ_BRAIN_MEM_SAVE_TIMING=1  Registra cuánto tarda mem_save (apagado por defecto).
+  serve [puerto]     Enciende la API HTTP (por defecto: 7447)
+  serve --session-owned
+                     Servidor HTTP privado y temporal; necesita YIZ_BRAIN_TOKEN y termina con
+                     el programa que lo abrió
+  run [-d] [-p PORT] Enciende el servicio; con -d queda en segundo plano y muestra su pid y su puerto
+  ps                 Dice si el servicio está encendido
+  stop               Apaga el servicio
+  logs [-f]          Muestra el registro del servicio; -f lo sigue (Ctrl+C para salir)
+  restart [-p PORT]  Reinicia el servicio en segundo plano
 
-  version            Print version
-  help               Show this help
+PARA OTROS PROGRAMAS
+  graph              Escribe en JSON las memorias y sus enlaces, sin cambiar nada
+  antigravity-waiting <db>...
+                     Dice qué conversaciones de Antigravity te esperan, sin leer lo que dicen;
+                     lo usa el panel de yiz-ai
+  hook resolve-hook-project
+                     Dice de qué proyecto es una carpeta, sin escribir nada
 
-Environment:
-  YIZ_BRAIN_DATA_DIR    yiz-brain CLI data directory. Empty or whitespace-only values use the
-                     platform default; nonblank values are used as provided (default: ~/.yiz-brain)
-  YIZ_BRAIN_PORT        Override HTTP server port (default: 7447)
-  YIZ_BRAIN_PROJECT     Process-level default project override, applied by every entry point
-                     with one precedence rule: explicit request project (yiz-brain save --project,
-                     an MCP tool project argument) > process override (yiz-brain mcp --project,
-                     then YIZ_BRAIN_PROJECT) > cwd detection.
-                     For "yiz-brain save": owns the observation when --project is omitted.
-                     For "yiz-brain mcp": sets DefaultProject, overriding cwd detection for all tools.
-  YIZ_BRAIN_HTTP_TOKEN  Optional Bearer auth for local HTTP server (yiz-brain serve).
-                     When set, the following routes require Authorization: Bearer <token>:
-                       DELETE /sessions/{id}, DELETE /observations/{id}, DELETE /prompts/{id},
-                       GET /export, POST /import
-                     POST /projects/rescue-ownership and deprecated alias POST /projects/migrate
-                       always require a configured token and matching Bearer credential; unset returns 503.
-                     Comparison is constant-time. Token is read per-request (no restart needed).
-                     Other routes remain open when unset (zero-config default).
-  YIZ_BRAIN_TIMEZONE    Timezone for timestamp display in the TUI.
-                     Accepts any IANA zone name (e.g. America/New_York, Europe/Berlin).
-                     Falls back to system local time when unset or invalid.
-  YIZ_BRAIN_URL         Explicit nonblank URL selects client-local project inspection in native
-                     Claude/Codex hooks, including loopback SSH tunnel URLs. Unset/blank
-                     retains server resolution over local port/socket defaults. Registered
-                     owners and server permission checks remain authoritative.
+  version            Muestra la versión
+  help               Muestra esta ayuda
+
+VARIABLES DE ENTORNO
+  YIZ_BRAIN_DATA_DIR    Carpeta de datos (por defecto: ~/.yiz-brain)
+  YIZ_BRAIN_PORT        Puerto del servidor HTTP (por defecto: 7447)
+  YIZ_BRAIN_PROJECT     Proyecto por defecto. Primero vale el que se indica en cada consulta o en
+                        yiz-brain save --project; luego yiz-brain mcp --project; después esta
+                        variable, y al final el de la carpeta actual.
+  YIZ_BRAIN_HTTP_TOKEN  Clave opcional del servidor HTTP local. Con ella, estas rutas piden
+                        Authorization: Bearer <token>:
+                          DELETE /sessions/{id}, DELETE /observations/{id}, DELETE /prompts/{id},
+                          GET /export, POST /import
+                        POST /projects/rescue-ownership y su nombre anterior, POST /projects/migrate,
+                        siempre la piden; sin una clave configurada responden 503. Se lee en cada
+                        consulta, así que no hace falta reiniciar. Sin ella, las demás rutas quedan abiertas.
+  YIZ_BRAIN_TIMEZONE    Zona horaria de las fechas en pantalla, por ejemplo America/Mexico_City.
+                        Si falta o no es válida, se usa la de tu equipo.
+  YIZ_BRAIN_URL         Dirección de un servidor en otro lugar, también por un túnel SSH. Con ella, los
+                        avisos de Claude y Codex revisan el proyecto en tu equipo; sin ella, lo hace
+                        el servidor local. Los permisos del servidor siguen mandando.
   YIZ_BRAIN_HOOK_SESSION_CONFIRMATION_TIMEOUT
-                     Total inspection/HTTP budget for Claude/Codex PreToolUse (default: 4s).
-                     Accepts a positive Go duration, e.g. 8s or 500ms; unset, blank,
-                     invalid, or nonpositive values use 4s. Increase the host hook timeout
-                     too, leaving time for process startup and verdict output.
-                     Does not change Codex prompt capture or bypass session confirmation.
-  YIZ_BRAIN_AGENT_CLI   LLM runner for conflicts scan --semantic (claude or opencode)
+                        Tiempo máximo del aviso PreToolUse de Claude y Codex (por defecto: 4s).
+                        Acepta valores como 8s o 500ms; si no es válido, se usan 4s. Si lo aumentas,
+                        aumenta también el límite del aviso en tu asistente. No cambia la captura de
+                        mensajes de Codex ni omite la confirmación de la sesión.
+  YIZ_BRAIN_AGENT_CLI   Modelo que usa conflicts scan --semantic (claude u opencode)
 
-MCP Configuration (add to your agent's config):
+CONFIGURACIÓN MCP (para la de tu asistente)
   {
     "mcp": {
       "yiz-brain": {
@@ -3386,10 +3404,10 @@ func migrateOrphanedDB(correctDir string) {
 		}
 
 		// Found an orphaned DB — migrate it.
-		log.Printf("[yiz-brain] found orphaned database at %s, migrating to %s", candidate, correctDB)
+		log.Printf("[yiz-brain] encontré una base de datos en %s y la paso a %s", candidate, correctDB)
 
 		if err := os.MkdirAll(correctDir, 0755); err != nil {
-			log.Printf("[yiz-brain] migration failed (create dir): %v", err)
+			log.Printf("[yiz-brain] no se pudo pasar (al crear la carpeta): %v", err)
 			return
 		}
 
@@ -3401,7 +3419,7 @@ func migrateOrphanedDB(correctDir string) {
 				continue
 			}
 			if renameErr := os.Rename(src, dst); renameErr != nil {
-				log.Printf("[yiz-brain] migration failed (move %s): %v", filepath.Base(src), renameErr)
+				log.Printf("[yiz-brain] no se pudo pasar (al mover %s): %v", filepath.Base(src), renameErr)
 				return
 			}
 		}
@@ -3413,7 +3431,7 @@ func migrateOrphanedDB(correctDir string) {
 			os.Remove(orphanDir)
 		}
 
-		log.Printf("[yiz-brain] migration complete — memories recovered")
+		log.Printf("[yiz-brain] listo: memorias recuperadas")
 		return
 	}
 }
@@ -3446,7 +3464,7 @@ func validateSyncPromptPrivacy(args []string) error {
 		}
 	}
 	if includePrompts && incompatible {
-		return fmt.Errorf("--include-prompts is only supported for local Git sync export; cannot combine with --import or --status")
+		return fmt.Errorf("--include-prompts solo sirve al exportar; no se puede usar con --import ni con --status")
 	}
 	return nil
 }
@@ -3488,7 +3506,7 @@ func cmdSync(cfg store.Config) {
 			if strings.HasPrefix(os.Args[i], "--project=") {
 				project = strings.TrimPrefix(os.Args[i], "--project=")
 				if strings.TrimSpace(project) == "" {
-					fatal(fmt.Errorf("--project requires a non-empty value"))
+					fatal(fmt.Errorf("--project necesita el nombre de un proyecto"))
 					return
 				}
 				projectProvided = true
@@ -3496,7 +3514,7 @@ func cmdSync(cfg store.Config) {
 		}
 	}
 	if doAll && projectProvided {
-		fatal(fmt.Errorf("--all and --project cannot be used together"))
+		fatal(fmt.Errorf("--all y --project no se pueden usar juntos"))
 		return
 	}
 
@@ -3524,10 +3542,10 @@ func cmdSync(cfg store.Config) {
 		if err != nil {
 			fatal(err)
 		}
-		fmt.Printf("Sync status:\n")
-		fmt.Printf("  Local chunks:    %d\n", local)
-		fmt.Printf("  Remote chunks:   %d\n", remote)
-		fmt.Printf("  Pending import:  %d\n", pending)
+		fmt.Printf("Sincronización:\n")
+		fmt.Printf("  Partes en tu equipo: %d\n", local)
+		fmt.Printf("  Partes compartidas:  %d\n", remote)
+		fmt.Printf("  Por importar:        %d\n", pending)
 		return
 	}
 
@@ -3538,20 +3556,20 @@ func cmdSync(cfg store.Config) {
 		}
 
 		if result.ChunksImported == 0 {
-			fmt.Println("No new chunks to import.")
+			fmt.Println("No hay nada nuevo que importar.")
 			if result.ChunksSkipped > 0 {
-				fmt.Printf("  (%d chunks already imported)\n", result.ChunksSkipped)
+				fmt.Printf("  (partes que ya estaban importadas: %d)\n", result.ChunksSkipped)
 			}
 			printImportRelationCounts(result)
 			return
 		}
 
-		fmt.Printf("Imported %d new chunk(s) from .yiz-brain/\n", result.ChunksImported)
-		fmt.Printf("  Sessions:     %d\n", result.SessionsImported)
-		fmt.Printf("  Observations: %d\n", result.ObservationsImported)
-		fmt.Printf("  Prompts:      %d\n", result.PromptsImported)
+		fmt.Printf("Partes nuevas importadas de .yiz-brain/: %d\n", result.ChunksImported)
+		fmt.Printf("  Sesiones:  %d\n", result.SessionsImported)
+		fmt.Printf("  Memorias:  %d\n", result.ObservationsImported)
+		fmt.Printf("  Mensajes:  %d\n", result.PromptsImported)
 		if result.ChunksSkipped > 0 {
-			fmt.Printf("  Skipped:      %d (already imported)\n", result.ChunksSkipped)
+			fmt.Printf("  Omitidas:  %d (ya importadas)\n", result.ChunksSkipped)
 		}
 		printImportRelationCounts(result)
 		return
@@ -3560,12 +3578,12 @@ func cmdSync(cfg store.Config) {
 	// Export: DB → new chunk
 	username := yizBrainsync.GetUsername()
 	if doAll {
-		fmt.Println("Exporting ALL memories (all projects)...")
+		fmt.Println("Exportando las memorias de todos los proyectos...")
 	} else {
-		fmt.Printf("Exporting memories for project %q...\n", project)
+		fmt.Printf("Exportando las memorias de %q...\n", project)
 	}
 	if !includePrompts {
-		fmt.Println("Prompts excluded from Git sync (use --include-prompts to intentionally share them).")
+		fmt.Println("No se incluyen tus mensajes; si quieres compartirlos, usa --include-prompts.")
 	}
 	var result *yizBrainsync.SyncResult
 	if includePrompts {
@@ -3579,34 +3597,34 @@ func cmdSync(cfg store.Config) {
 
 	if result.IsEmpty {
 		if doAll {
-			fmt.Println("Nothing new to sync — all memories already exported.")
+			fmt.Println("No hay nada nuevo: todas las memorias ya están exportadas.")
 		} else {
-			fmt.Printf("Nothing new to sync for project %q — all memories already exported.\n", project)
+			fmt.Printf("No hay nada nuevo de %q: todas sus memorias ya están exportadas.\n", project)
 		}
 		return
 	}
 
 	if result.ChunksExported > 1 {
-		fmt.Printf("Created %d chunks (last %s)\n", result.ChunksExported, result.ChunkID)
+		fmt.Printf("Partes creadas: %d (la última, %s)\n", result.ChunksExported, result.ChunkID)
 	} else {
-		fmt.Printf("Created chunk %s\n", result.ChunkID)
+		fmt.Printf("Parte creada: %s\n", result.ChunkID)
 	}
-	fmt.Printf("  Sessions:     %d\n", result.SessionsExported)
-	fmt.Printf("  Observations: %d\n", result.ObservationsExported)
-	fmt.Printf("  Prompts:      %d\n", result.PromptsExported)
+	fmt.Printf("  Sesiones:  %d\n", result.SessionsExported)
+	fmt.Printf("  Memorias:  %d\n", result.ObservationsExported)
+	fmt.Printf("  Mensajes:  %d\n", result.PromptsExported)
 	if result.MutationsExported > 0 {
-		fmt.Printf("  Mutations:    %d\n", result.MutationsExported)
+		fmt.Printf("  Cambios:   %d\n", result.MutationsExported)
 	}
 	fmt.Println()
-	fmt.Println("Warning: sessions, observations, and any included prompts may contain sensitive content.")
-	fmt.Println("Review .yiz-brain/ before sharing; committed content can remain permanently in Git history.")
-	fmt.Println("Excluding prompts later does not erase existing chunks or Git history.")
-	fmt.Println("Add to git:")
+	fmt.Println("Aviso: las sesiones, las memorias y los mensajes incluidos pueden tener información delicada.")
+	fmt.Println("Revisa .yiz-brain/ antes de compartirla: lo que entra a un commit puede quedarse para siempre en el historial de Git.")
+	fmt.Println("Quitar los mensajes después no borra las partes ya creadas ni el historial.")
+	fmt.Println("Para agregarla a Git:")
 	fmt.Printf("  git add .yiz-brain/ && git commit -m \"sync yiz-brain memories\"\n")
 }
 
 func printSyncUsage() {
-	fmt.Println("usage: yiz-brain sync [--import | --status] [--all] [--include-prompts] [--project PROJECT]")
-	fmt.Println("Local sync exports project-scoped chunks to .yiz-brain/; prompts are excluded by default, including with --all.")
-	fmt.Println("--include-prompts intentionally shares prompts in local Git export only; incompatible with --import and --status.")
+	fmt.Println("uso: yiz-brain sync [--import | --status] [--all] [--include-prompts] [--project PROJECT]")
+	fmt.Println("Exporta las memorias de un proyecto a .yiz-brain/. Tus mensajes no se incluyen, tampoco con --all.")
+	fmt.Println("--include-prompts sí los incluye al exportar; no se puede usar con --import ni con --status.")
 }

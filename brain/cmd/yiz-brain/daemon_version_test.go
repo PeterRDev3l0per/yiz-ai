@@ -35,7 +35,7 @@ func TestDaemonVersionStatus(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := daemonVersionStatus(tc.server, tc.installed)
-			if strings.Contains(out, "Restart pending") != tc.restart || strings.Contains(out, "comparison unavailable") != tc.unknown {
+			if strings.Contains(out, "Falta reiniciar") != tc.restart || strings.Contains(out, "No se pudieron comparar") != tc.unknown {
 				t.Fatalf("version result: %q", out)
 			}
 			if strings.Contains(out, "older") || strings.Contains(out, "newer") || strings.Contains(out, "FORGED") {
@@ -70,10 +70,10 @@ func TestPsVersionDiagnosticPreservesIdentityAndPidfile(t *testing.T) {
 			out := swapStdoutPrinter(t)
 			err := cmdPs(cfg, nil)
 			if token == "ours" {
-				if err != nil || !strings.Contains(out.String(), "Restart pending") || !strings.Contains(out.String(), "3.6.2") || !strings.Contains(out.String(), "3.0.0") {
+				if err != nil || !strings.Contains(out.String(), "Falta reiniciar") || !strings.Contains(out.String(), "3.6.2") || !strings.Contains(out.String(), "3.0.0") {
 					t.Fatalf("ps: %q %v", out.String(), err)
 				}
-			} else if err == nil || strings.Contains(out.String(), "Restart pending") {
+			} else if err == nil || strings.Contains(out.String(), "Falta reiniciar") {
 				t.Fatalf("version bypassed identity: %q %v", out.String(), err)
 			}
 			after, err := daemon.ReadPidfile(path)

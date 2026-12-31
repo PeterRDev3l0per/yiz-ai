@@ -113,7 +113,7 @@ func TestHomeProjectSelectionCLI(t *testing.T) {
 			cfg := testConfig(t)
 			stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdSave(cfg) })
 			if reject {
-				wantError := "yiz-brain: cannot save without an unambiguous project identity: explicit project required: use --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name; use --project <name>\n"
+				wantError := "yiz-brain: no se puede guardar sin saber de qué proyecto es: explicit project required: use --project, YIZ_BRAIN_PROJECT, or .yiz-brain/config.json project_name; usa --project <nombre>\n"
 				if recovered != exitCode(1) || stdout != "" || stderr != wantError {
 					t.Errorf("exit=%v stdout=%q stderr=%q", recovered, stdout, stderr)
 				}
@@ -122,7 +122,7 @@ func TestHomeProjectSelectionCLI(t *testing.T) {
 					t.Errorf("rejected save created SQLite/data: entries=%v err=%v", entries, err)
 				}
 			} else {
-				if recovered != nil || stdout != "Memory saved: #1 \"selection marker\" (manual)\n" || stderr != "" {
+				if recovered != nil || stdout != "Memoria guardada: #1 \"selection marker\" (manual)\n" || stderr != "" {
 					t.Fatalf("exit=%v stdout=%q stderr=%q", recovered, stdout, stderr)
 				}
 				s, err := store.New(cfg)

@@ -73,7 +73,7 @@ type deleteRoute struct {
 var deleteRoutes = []deleteRoute{
 	{
 		name:  "observation",
-		usage: "yiz-brain delete <observation_id> [--hard]",
+		usage: "yiz-brain delete <id_memoria> [--hard]",
 		seed: func(t *testing.T) (store.Config, []string, []rowCount) {
 			cfg := testConfig(t)
 			id := mustSeedObservation(t, cfg, "sess-strict-obs", "proj-strict-obs", "decision", "strict", "must survive", "project")
@@ -107,7 +107,7 @@ var deleteRoutes = []deleteRoute{
 	},
 	{
 		name:  "project",
-		usage: "yiz-brain delete project <name> [--hard]",
+		usage: "yiz-brain delete project <nombre> [--hard]",
 		seed: func(t *testing.T) (store.Config, []string, []rowCount) {
 			cfg := testConfig(t)
 			mustSeedObservation(t, cfg, "sess-strict-proj", "proj-strict-target", "decision", "strict", "must survive", "project")
@@ -155,7 +155,7 @@ func TestCmdDeleteRejectsTrailingArgs(t *testing.T) {
 						t.Errorf("expected stderr to name %q, got: %q", want, stderr)
 					}
 				}
-				if !strings.Contains(stderr, "usage: "+r.usage) {
+				if !strings.Contains(stderr, "uso: "+r.usage) {
 					t.Errorf("expected stderr to show usage %q, got: %q", "usage: "+r.usage, stderr)
 				}
 				if strings.Contains(stdout, "deleted") {
@@ -192,7 +192,7 @@ func TestCmdDeleteRejectsHelpTargets(t *testing.T) {
 		},
 		{
 			name:  "project",
-			usage: "yiz-brain delete project <name> [--hard]",
+			usage: "yiz-brain delete project <nombre> [--hard]",
 			seed: func(t *testing.T) (store.Config, []string, []rowCount) {
 				cfg := testConfig(t)
 				// Storage canonicalizes project names (-- collapses to -), so the
@@ -216,7 +216,7 @@ func TestCmdDeleteRejectsHelpTargets(t *testing.T) {
 			if len(*codes) == 0 || (*codes)[0] == 0 {
 				t.Fatalf("expected nonzero exit for help target %v; command ran anyway (stdout=%q stderr=%q)", target, stdout, stderr)
 			}
-			if !strings.Contains(stderr, "usage: "+tt.usage) {
+			if !strings.Contains(stderr, "uso: "+tt.usage) {
 				t.Errorf("expected stderr to show usage %q, got: %q", "usage: "+tt.usage, stderr)
 			}
 			if strings.Contains(stdout, "deleted") {
@@ -261,7 +261,7 @@ func TestCmdDeleteValidArgsUnchangedBehavior(t *testing.T) {
 					{"SELECT COUNT(*) FROM observations WHERE id = ?", id, 1},
 				}
 			},
-			wantStdout: "soft-deleted",
+			wantStdout: "se puede recuperar",
 		},
 		{
 			name: "observation hard delete",
@@ -272,7 +272,7 @@ func TestCmdDeleteValidArgsUnchangedBehavior(t *testing.T) {
 					{"SELECT COUNT(*) FROM observations WHERE id = ?", id, 0},
 				}
 			},
-			wantStdout: "hard-deleted",
+			wantStdout: "para siempre",
 		},
 		{
 			name: "session delete",
@@ -283,7 +283,7 @@ func TestCmdDeleteValidArgsUnchangedBehavior(t *testing.T) {
 					{"SELECT COUNT(*) FROM sessions WHERE id = ?", "sess-valid", 0},
 				}
 			},
-			wantStdout: "deleted",
+			wantStdout: "borrada",
 		},
 		{
 			name: "prompt delete",
@@ -294,7 +294,7 @@ func TestCmdDeleteValidArgsUnchangedBehavior(t *testing.T) {
 					{"SELECT COUNT(*) FROM user_prompts WHERE id = ?", id, 0},
 				}
 			},
-			wantStdout: "deleted",
+			wantStdout: "borrado",
 		},
 		{
 			name: "project soft delete",
@@ -306,7 +306,7 @@ func TestCmdDeleteValidArgsUnchangedBehavior(t *testing.T) {
 					{"SELECT COUNT(*) FROM observations WHERE project = ?", "proj-valid-softdel", 1},
 				}
 			},
-			wantStdout: "soft-deleted",
+			wantStdout: "se puede recuperar",
 		},
 		{
 			name: "project hard delete",
@@ -317,7 +317,7 @@ func TestCmdDeleteValidArgsUnchangedBehavior(t *testing.T) {
 					{"SELECT COUNT(*) FROM observations WHERE project = ?", "proj-valid-harddel", 0},
 				}
 			},
-			wantStdout: "hard-deleted",
+			wantStdout: "para siempre",
 		},
 	}
 	for _, tt := range tests {

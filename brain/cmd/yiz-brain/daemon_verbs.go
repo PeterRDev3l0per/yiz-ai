@@ -49,7 +49,7 @@ var stopDaemonProcessNow = stopDaemonProcess
 // as the yiz-brain daemon: the recorded identity does not answer on the
 // recorded port (the OS may have reused the pid after the daemon died).
 // Such a pid is never signaled.
-var errDaemonUnconfirmed = errors.New("daemon pid not confirmed")
+var errDaemonUnconfirmed = errors.New("no se confirmó el pid del servicio")
 
 // daemonIdentityConfirmed reports whether a live pidfile pid is confirmed as
 // OUR daemon before anything destructive happens (pid reuse guard): a
@@ -84,15 +84,15 @@ func defaultDaemonStatusProbe(port int) daemon.ProbeResult {
 // never deleted by this cleanup.
 func cmdPs(cfg store.Config, args []string) error {
 	if len(args) > 0 {
-		return fmt.Errorf("unknown ps argument: %s", args[0])
+		return fmt.Errorf("opción de ps desconocida: %s", args[0])
 	}
 	pidPath := daemon.PidfilePath(cfg.DataDir)
 	if _, err := os.Stat(pidPath); os.IsNotExist(err) {
 		if err := psListenerConflict(daemonStatusPort(daemon.PidRecord{})); err != nil {
 			return err
 		}
-		_, _ = stdoutPrinter("not running\n")
-		return fmt.Errorf("daemon is not running")
+		_, _ = stdoutPrinter("apagado\n")
+		return fmt.Errorf("el servicio está apagado")
 	}
 	startLock, err := daemon.AcquireStartLock(cfg.DataDir, runStartLockWait)
 	if err != nil {
@@ -105,8 +105,8 @@ func cmdPs(cfg store.Config, args []string) error {
 		if err := psListenerConflict(daemonStatusPort(daemon.PidRecord{})); err != nil {
 			return err
 		}
-		_, _ = stdoutPrinter("not running\n")
-		return fmt.Errorf("daemon is not running")
+		_, _ = stdoutPrinter("apagado\n")
+		return fmt.Errorf("el servicio está apagado")
 	case err != nil:
 		return err
 	}
@@ -117,21 +117,21 @@ func cmdPs(cfg store.Config, args []string) error {
 		if err := psListenerConflict(daemonStatusPort(record)); err != nil {
 			return err
 		}
-		_, _ = stdoutPrinter("not running\n")
-		return fmt.Errorf("daemon is not running")
+		_, _ = stdoutPrinter("apagado\n")
+		return fmt.Errorf("el servicio está apagado")
 	}
 	if record.Token == "" {
-		_, _ = stdoutPrinter("unmanaged legacy record (pid %d) on port %d; daemon identity unavailable\n", record.Pid, record.Port)
-		return fmt.Errorf("legacy daemon record has no start token; verify the process manually: %w", errDaemonUnconfirmed)
+		_, _ = stdoutPrinter("registro antiguo (pid %d) en el puerto %d; no se puede confirmar qué programa es\n", record.Pid, record.Port)
+		return fmt.Errorf("el registro antiguo no permite confirmar el proceso; revísalo a mano: %w", errDaemonUnconfirmed)
 	}
 	probe := daemonStatusProbe(record.Port)
 	if daemonIdentityConfirmed(record, probe) {
-		_, _ = stdoutPrinter("running (pid %d) on port %d\n", record.Pid, record.Port)
+		_, _ = stdoutPrinter("encendido (pid %d) en el puerto %d\n", record.Pid, record.Port)
 		_, _ = stdoutPrinter("%s", daemonVersionStatus(probe.Version, version))
 		return nil
 	}
-	_, _ = stdoutPrinter("unreachable (pid %d) on port %d\n", record.Pid, record.Port)
-	err = fmt.Errorf("daemon is not answering on port %d: %s", record.Port, listenerObservation(record.Port, probe))
+	_, _ = stdoutPrinter("no responde (pid %d) en el puerto %d\n", record.Pid, record.Port)
+	err = fmt.Errorf("el servicio no responde en el puerto %d: %s", record.Port, listenerObservation(record.Port, probe))
 	return withPsListenerVersions(err, probe)
 }
 
@@ -156,7 +156,7 @@ func withPsListenerVersions(err error, probe daemon.ProbeResult) error {
 // perform the destructive stop.
 func cmdStop(cfg store.Config, args []string) error {
 	if len(args) > 0 {
-		return fmt.Errorf("unknown stop argument: %s", args[0])
+		return fmt.Errorf("opción de stop desconocida: %s", args[0])
 	}
 	_, err := stopDaemon(cfg)
 	return err
@@ -192,7 +192,7 @@ func stopDaemon(cfg store.Config) (int, error) {
 		if err := listenerConflict(daemonStatusPort(daemon.PidRecord{})); err != nil {
 			return 0, err
 		}
-		return 0, fmt.Errorf("no daemon pidfile; nothing to stop")
+		return 0, fmt.Errorf("el servicio está apagado; no hay nada que detener")
 	}
 	if err != nil {
 		return 0, err
@@ -204,13 +204,13 @@ func stopDaemon(cfg store.Config) (int, error) {
 		if err := listenerConflict(daemonStatusPort(record)); err != nil {
 			return record.Pid, err
 		}
-		_, _ = stdoutPrinter("Removed stale pidfile (pid %d was not running)\n", record.Pid)
+		_, _ = stdoutPrinter("Se quitó un registro viejo (pid %d ya no existía)\n", record.Pid)
 		return record.Pid, nil
 	}
 	probe := daemonStatusProbe(record.Port)
 	if !daemonIdentityConfirmed(record, probe) {
 		// Never signal a pid we cannot confirm as this daemon.
-		return record.Pid, fmt.Errorf("pid %d is alive but not confirmed as the yiz-brain daemon on port %d; not signaling; verify the process and stop it manually only if it is the daemon, or remove %s only if the record is stale; listener observation: %s: %w", record.Pid, record.Port, pidPath, listenerObservation(record.Port, probe), errDaemonUnconfirmed)
+		return record.Pid, fmt.Errorf("pid %d existe, pero no se confirmó que sea el servicio de yiz-brain en el puerto %d, así que no se detuvo. Revisa el proceso y ciérralo a mano solo si es el servicio, o borra %s solo si el registro es viejo; en el puerto: %s: %w", record.Pid, record.Port, pidPath, listenerObservation(record.Port, probe), errDaemonUnconfirmed)
 	}
 	if err := stopDaemonProcessNow(record.Pid); err != nil {
 		// Keep the pidfile: the daemon may still be alive.
@@ -219,7 +219,7 @@ func stopDaemon(cfg store.Config) (int, error) {
 	if err := removePidfileIfUnchanged(pidPath, record); err != nil {
 		return record.Pid, err
 	}
-	_, _ = stdoutPrinter("Stopped yiz-brain daemon (pid %d)\n", record.Pid)
+	_, _ = stdoutPrinter("Servicio de yiz-brain detenido (pid %d)\n", record.Pid)
 	return record.Pid, nil
 }
 
@@ -255,20 +255,20 @@ func cmdLogs(cfg store.Config, args []string) error {
 		case "-f", "--follow":
 			follow = true
 		default:
-			return fmt.Errorf("unknown logs argument: %s", arg)
+			return fmt.Errorf("opción de logs desconocida: %s", arg)
 		}
 	}
 	path := daemon.LogPath(cfg.DataDir)
 	file, err := os.Open(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return fmt.Errorf("no daemon log yet at %s", path)
+			return fmt.Errorf("todavía no hay registro del servicio en %s", path)
 		}
-		return fmt.Errorf("open daemon log: %w", err)
+		return fmt.Errorf("abrir el registro del servicio: %w", err)
 	}
 	defer func() { _ = file.Close() }()
 	if _, err := io.Copy(os.Stdout, file); err != nil {
-		return fmt.Errorf("replay daemon log: %w", err)
+		return fmt.Errorf("leer el registro del servicio: %w", err)
 	}
 	if !follow {
 		return nil
@@ -309,7 +309,7 @@ func cmdRestart(cfg store.Config, args []string) error {
 	// the `run -d` guard: a configuration error must never take a healthy
 	// daemon down.
 	if socket := strings.TrimSpace(os.Getenv("YIZ_BRAIN_SOCKET")); socket != "" {
-		return fmt.Errorf("restart manages a TCP daemon; unset YIZ_BRAIN_SOCKET")
+		return fmt.Errorf("restart trabaja con un puerto; quita YIZ_BRAIN_SOCKET")
 	}
 	record, readErr := daemon.ReadPidfile(daemon.PidfilePath(cfg.DataDir))
 	// Resolve the port before stopping anything so a typo can never stop a
@@ -321,12 +321,12 @@ func cmdRestart(cfg store.Config, args []string) error {
 	if readErr == nil && daemon.ProcessAlive(record.Pid) {
 		if _, err := stopDaemon(cfg); err != nil {
 			if !errors.Is(err, errDaemonUnconfirmed) || record.Token == "" {
-				return fmt.Errorf("stop daemon for restart: %w", err)
+				return fmt.Errorf("detener el servicio para reiniciarlo: %w", err)
 			}
 			// A live pid that is not confirmed as ours is never signaled;
 			// restart proceeds and runDetached's admission clears the
 			// unmanaged pidfile before starting fresh.
-			_, _ = stdoutPrinter("Pid %d is alive but not confirmed as the daemon; not stopping it\n", record.Pid)
+			_, _ = stdoutPrinter("El pid %d existe, pero no se confirmó que sea el servicio; no se detiene\n", record.Pid)
 		}
 	}
 	// A stale pidfile left here is cleared by assertDaemonStartable inside
@@ -350,7 +350,7 @@ func resolveRestartPort(args []string, record daemon.PidRecord) (int, error) {
 			value := ""
 			if arg == "-p" {
 				if i+1 >= len(args) {
-					return 0, fmt.Errorf("-p requires a port")
+					return 0, fmt.Errorf("-p necesita un puerto")
 				}
 				i++
 				value = args[i]
@@ -359,12 +359,12 @@ func resolveRestartPort(args []string, record daemon.PidRecord) (int, error) {
 			}
 			n, err := strconv.ParseUint(value, 10, 16)
 			if err != nil || n == 0 {
-				return 0, fmt.Errorf("-p requires a port between 1 and 65535, got %q", value)
+				return 0, fmt.Errorf("-p necesita un puerto entre 1 y 65535, no %q", value)
 			}
 			port = int(n)
 			explicit = true
 		default:
-			return 0, fmt.Errorf("unknown restart argument: %s", arg)
+			return 0, fmt.Errorf("opción de restart desconocida: %s", arg)
 		}
 	}
 	if explicit {

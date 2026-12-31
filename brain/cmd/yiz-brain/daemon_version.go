@@ -22,12 +22,12 @@ func daemonVersionStatus(server, installed string) string {
 	if installed == "" {
 		installed = "unknown"
 	}
-	result := fmt.Sprintf("Versions: server %s; installed CLI %s\n", server, installed)
+	result := fmt.Sprintf("Versiones: servicio %s; programa instalado %s\n", server, installed)
 	if !known {
-		return result + "Version comparison unavailable.\n"
+		return result + "No se pudieron comparar.\n"
 	}
 	if server != installed {
-		result += "Restart pending: server and installed CLI versions differ. Restart the intended server manually using its existing supervisor; `yiz-brain restart` manages only the pidfile-tracked daemon.\n"
+		result += "Falta reiniciar: el servicio y el programa instalado son de versiones distintas. Reinícialo como lo encendiste; `yiz-brain restart` solo reinicia el que se encendió con `yiz-brain run -d`.\n"
 	}
 	return result
 }

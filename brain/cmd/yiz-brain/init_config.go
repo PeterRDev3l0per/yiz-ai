@@ -38,10 +38,10 @@ func ensureInitConfigDirectory(path string) error {
 		return fmt.Errorf("inspect .yiz-brain directory: %w", err)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf(".yiz-brain must be a real directory, not a symlink")
+		return fmt.Errorf(".yiz-brain debe ser una carpeta, no un enlace")
 	}
 	if !info.IsDir() {
-		return fmt.Errorf(".yiz-brain must be a directory")
+		return fmt.Errorf(".yiz-brain debe ser una carpeta")
 	}
 	return nil
 }
@@ -55,7 +55,7 @@ func rejectInitConfigSymlink(path string) error {
 		return fmt.Errorf("inspect .yiz-brain/config.json: %w", err)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf(".yiz-brain/config.json must not be a symlink")
+		return fmt.Errorf(".yiz-brain/config.json no puede ser un enlace")
 	}
 	return nil
 }
@@ -63,7 +63,7 @@ func rejectInitConfigSymlink(path string) error {
 func createInitConfig(path string, data []byte) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if errors.Is(err, os.ErrExist) {
-		return fmt.Errorf(".yiz-brain/config.json already exists (use --force to overwrite)")
+		return fmt.Errorf(".yiz-brain/config.json ya existe (usa --force para reemplazarlo)")
 	}
 	if err != nil {
 		return fmt.Errorf("write .yiz-brain/config.json: %w", err)

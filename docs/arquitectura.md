@@ -83,7 +83,7 @@ El instalador se revisa además con capturas de la terminal.
 
 - El trabajo va en una rama. `main` avanza solo con pruebas en verde y el visto bueno de quien mantiene el proyecto.
 - Los commits siguen Conventional Commits.
-- El código y lo que lee Claude van en inglés. El instalador y la documentación, en español.
+- El código y lo que lee Claude van en inglés, también las respuestas MCP y el JSON. El instalador, los comandos y la documentación, en español.
 
 ## Motor de los diagramas
 

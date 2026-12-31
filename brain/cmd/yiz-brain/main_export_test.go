@@ -38,7 +38,7 @@ func TestCmdExportReturnsOutputPath(t *testing.T) {
 			if gotPath != wantPath {
 				t.Fatalf("path=%q, want %q", gotPath, wantPath)
 			}
-			if !strings.Contains(stdout, "Exported to "+wantPath) {
+			if !strings.Contains(stdout, "Exportado a "+wantPath) {
 				t.Fatalf("missing success output: %q", stdout)
 			}
 			out, err := os.ReadFile(gotPath)
@@ -70,13 +70,13 @@ func TestCmdExportReturnsErrors(t *testing.T) {
 		context string
 		write   bool
 	}{
-		{name: "missing project value", args: []string{"--project"}, context: "--project requires a non-empty value"},
-		{name: "blank project value", args: []string{"--project", " "}, context: "--project requires a non-empty value"},
-		{name: "flag as project value", args: []string{"--project", "--all"}, context: "--project requires a non-empty value"},
+		{name: "missing project value", args: []string{"--project"}, context: "--project necesita el nombre de un proyecto"},
+		{name: "blank project value", args: []string{"--project", " "}, context: "--project necesita el nombre de un proyecto"},
+		{name: "flag as project value", args: []string{"--project", "--all"}, context: "--project necesita el nombre de un proyecto"},
 		{name: "store initialization", setup: func() {
 			storeNew = func(store.Config) (*store.Store, error) { return nil, sentinel }
 		}, want: sentinel},
-		{name: "project scope conflict", args: []string{"--all", "--project", "project"}, context: "--all and --project cannot be used together"},
+		{name: "project scope conflict", args: []string{"--all", "--project", "project"}, context: "--all y --project no se pueden usar juntos"},
 		{name: "export", setup: func() {
 			storeExport = func(*store.Store) (*store.ExportData, error) { return nil, sentinel }
 		}, want: sentinel},

@@ -30,7 +30,7 @@ func runCompatibility(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if invalid || !jsonFlag || dir == "" {
-		_, _ = fmt.Fprintln(stderr, "Usage: yiz-brain compatibility --data-dir <absolute-directory> --json")
+		_, _ = fmt.Fprintln(stderr, "Uso: yiz-brain compatibility --data-dir <carpeta> --json")
 		return 2
 	}
 	result, err := store.ProbeCompatibility(dir)
@@ -39,7 +39,7 @@ func runCompatibility(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if err := json.NewEncoder(stdout).Encode(result); err != nil {
-		_, _ = fmt.Fprintln(stderr, "compatibility: cannot encode result")
+		_, _ = fmt.Fprintln(stderr, "compatibility: no se pudo escribir el resultado")
 		return 2
 	}
 	return 0

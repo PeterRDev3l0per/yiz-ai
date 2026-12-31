@@ -23,9 +23,9 @@ func TestParseTestArgs(t *testing.T) {
 		{name: "default", wantSuite: selftest.SuiteAll},
 		{name: "performance quick JSON", args: []string{"performance", "--quick", "--json"}, wantSuite: selftest.SuitePerformance, wantQuick: true, wantJSON: true},
 		{name: "help", args: []string{"--help"}, wantSuite: selftest.SuiteAll, wantHelp: true},
-		{name: "unknown suite", args: []string{"load"}, wantErrMsg: "unknown test suite"},
-		{name: "multiple suites", args: []string{"reliability", "performance"}, wantErrMsg: "only one test suite"},
-		{name: "unknown flag", args: []string{"--keep"}, wantErrMsg: "unknown test flag"},
+		{name: "unknown suite", args: []string{"load"}, wantErrMsg: "grupo de pruebas desconocido"},
+		{name: "multiple suites", args: []string{"reliability", "performance"}, wantErrMsg: "un solo grupo de pruebas"},
+		{name: "unknown flag", args: []string{"--keep"}, wantErrMsg: "opción de test desconocida"},
 	}
 
 	for _, tc := range tests {
@@ -111,7 +111,7 @@ func TestCmdTestFailureAndUsageExitCodes(t *testing.T) {
 			t.Fatalf("invalid usage exit code = %d, want %d", code, testExitUsage)
 		}
 	})
-	if !strings.Contains(stderr, "unknown test flag") || !strings.Contains(stdout, "usage: yiz-brain test") {
+	if !strings.Contains(stderr, "opción de test desconocida") || !strings.Contains(stdout, "uso: yiz-brain test") {
 		t.Fatalf("invalid usage output = (%q, %q)", stdout, stderr)
 	}
 }
@@ -129,7 +129,7 @@ func TestCmdTestHelpDoesNotRunScenarios(t *testing.T) {
 			t.Fatalf("help exit code = %d", code)
 		}
 	})
-	if stderr != "" || !strings.Contains(stdout, "usage: yiz-brain test") {
+	if stderr != "" || !strings.Contains(stdout, "uso: yiz-brain test") {
 		t.Fatalf("help output = (%q, %q)", stdout, stderr)
 	}
 }

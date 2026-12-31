@@ -58,7 +58,7 @@ func TestObsidianLimitPreflightBeforeStartup(t *testing.T) {
 			})
 			withArgs(t, append([]string{"yiz-brain", "obsidian-export", "--vault", filepath.Join(root, "vault")}, tc.flags...)...)
 			stdout, stderr := captureOutput(t, main)
-			if stdout != "" || stderr != "error: --limit is not supported by obsidian-export; omit it to export all matching observations\n" {
+			if stdout != "" || stderr != "error: obsidian-export no acepta --limit; quítalo para exportar todo\n" {
 				t.Errorf("stdout=%q stderr=%q", stdout, stderr)
 			}
 			if fmt.Sprint(calls) != "[exit:1]" {

@@ -34,7 +34,7 @@ func cmdTest(args []string) int {
 	report := runSelfTest(options)
 	if jsonOutput {
 		if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
-			fmt.Fprintf(os.Stderr, "error: write JSON self-test report: %v\n", err)
+			fmt.Fprintf(os.Stderr, "error: escribir el resultado en JSON: %v\n", err)
 			return testExitFailure
 		}
 	} else {
@@ -62,10 +62,10 @@ func parseTestArgs(args []string) (selftest.Options, bool, bool, error) {
 			help = true
 		default:
 			if strings.HasPrefix(arg, "-") {
-				return selftest.Options{}, false, false, fmt.Errorf("unknown test flag %q", arg)
+				return selftest.Options{}, false, false, fmt.Errorf("opción de test desconocida %q", arg)
 			}
 			if suiteSeen {
-				return selftest.Options{}, false, false, fmt.Errorf("only one test suite may be selected")
+				return selftest.Options{}, false, false, fmt.Errorf("elige un solo grupo de pruebas")
 			}
 			suite := strings.ToLower(strings.TrimSpace(arg))
 			switch suite {
@@ -73,7 +73,7 @@ func parseTestArgs(args []string) (selftest.Options, bool, bool, error) {
 				options.Suite = suite
 				suiteSeen = true
 			default:
-				return selftest.Options{}, false, false, fmt.Errorf("unknown test suite %q", arg)
+				return selftest.Options{}, false, false, fmt.Errorf("grupo de pruebas desconocido %q", arg)
 			}
 		}
 	}
@@ -81,12 +81,12 @@ func parseTestArgs(args []string) (selftest.Options, bool, bool, error) {
 }
 
 func printTestUsage() {
-	fmt.Println("usage: yiz-brain test [reliability|performance] [--quick] [--json]")
+	fmt.Println("uso: yiz-brain test [reliability|performance] [--quick] [--json]")
 	fmt.Println()
-	fmt.Println("Run isolated local reliability and performance self-tests.")
-	fmt.Println("Without a suite, runs reliability and performance. --quick bounds the smoke run.")
-	fmt.Println("--json writes the stable yiz-brain-self-test/v1 report to stdout.")
-	fmt.Println("The test uses a fresh temporary directory and never reads configured data or cloud settings.")
+	fmt.Println("Prueba la memoria en tu equipo, aislada de tus datos.")
+	fmt.Println("Sin indicar un grupo, ejecuta reliability y performance. --quick hace una prueba corta.")
+	fmt.Println("--json escribe el resultado en el formato yiz-brain-self-test/v1.")
+	fmt.Println("Usa una carpeta temporal nueva y nunca lee tus datos.")
 }
 
 func printTestReport(report selftest.Report) {
@@ -94,7 +94,7 @@ func printTestReport(report selftest.Report) {
 	if report.Quick {
 		mode = "quick"
 	}
-	fmt.Printf("yiz-brain self-test (%s suite, %s mode)\n", report.Suite, mode)
+	fmt.Printf("Prueba de yiz-brain (grupo %s, modo %s)\n", report.Suite, mode)
 	for _, scenario := range report.Scenarios {
 		status := "PASS"
 		if !scenario.Passed {
@@ -102,7 +102,7 @@ func printTestReport(report selftest.Report) {
 		}
 		fmt.Printf("%s  %s/%s  %dms", status, scenario.Suite, scenario.Name, scenario.DurationMS)
 		if operations, ok := scenario.Metrics["operations"]; ok {
-			fmt.Printf("  %.0f operations", operations)
+			fmt.Printf("  %.0f operaciones", operations)
 		}
 		if throughput, ok := scenario.Metrics["throughput_ops_per_second"]; ok {
 			fmt.Printf("  %.1f ops/s", throughput)
@@ -116,5 +116,5 @@ func printTestReport(report selftest.Report) {
 	if !report.Passed {
 		status = "FAIL"
 	}
-	fmt.Printf("Result: %s (%dms)\n", status, report.DurationMS)
+	fmt.Printf("Resultado: %s (%dms)\n", status, report.DurationMS)
 }

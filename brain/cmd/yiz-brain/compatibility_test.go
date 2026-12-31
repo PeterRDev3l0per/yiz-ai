@@ -22,7 +22,7 @@ import (
 
 const (
 	compatibilityFixtureVersion = "fixture"
-	compatibilityUsage          = "Usage: yiz-brain compatibility --data-dir <absolute-directory> --json\n"
+	compatibilityUsage          = "Uso: yiz-brain compatibility --data-dir <carpeta> --json\n"
 	compatibilityUnsafe         = "compatibility: unsafe or invalid fixture metadata\n"
 	compatibilityInstanceID     = "0123456789abcdef0123456789abcdef"
 )
@@ -373,16 +373,16 @@ func TestCompatibilityEarlyDispatchPreservesCommands(t *testing.T) {
 		{name: "no_arguments", want: compatibilityRun{stdout: usage, exit: 1}},
 		{name: "help", args: []string{"help"}, want: compatibilityRun{stdout: usage}},
 		{name: "test_help", args: []string{"test", "--help"}, want: compatibilityRun{stdout: testUsage}},
-		{name: "test_unknown_flag", args: []string{"test", "--bogus"}, want: compatibilityRun{stdout: testUsage, stderr: "error: unknown test flag \"--bogus\"\n\n", exit: 1}},
-		{name: "export_help", args: []string{"export", "--help"}, want: compatibilityRun{stdout: "Usage: yiz-brain export [file.json] [--project NAME | --all]\n\nOptions:\n  --project NAME  Export one project (default: current project)\n  --all           Export every project\n  --help          Show this help\n"}},
-		{name: "import_help", args: []string{"import", "--help"}, want: compatibilityRun{stdout: "Usage: yiz-brain import <file.json>\n\nOptions:\n  --help          Show this help\n"}},
+		{name: "test_unknown_flag", args: []string{"test", "--bogus"}, want: compatibilityRun{stdout: testUsage, stderr: "error: opción de test desconocida \"--bogus\"\n\n", exit: 1}},
+		{name: "export_help", args: []string{"export", "--help"}, want: compatibilityRun{stdout: "Uso: yiz-brain export [archivo.json] [--project NOMBRE | --all]\n\nOpciones:\n  --project NOMBRE  Exporta un proyecto (por defecto, el actual)\n  --all             Exporta todos los proyectos\n  --help            Muestra esta ayuda\n"}},
+		{name: "import_help", args: []string{"import", "--help"}, want: compatibilityRun{stdout: "Uso: yiz-brain import <archivo.json>\n\nOpciones:\n  --help          Muestra esta ayuda\n"}},
 		{name: "serve_background_usage", args: []string{"serve-background"}, want: compatibilityRun{stderr: "yiz-brain: usage: yiz-brain serve-background LOG_PATH\n", exit: 1}},
 		{name: "compatibility_help_rejected", args: []string{"compatibility", "--help"}, want: compatibilityRun{stderr: compatibilityUsage, exit: 2}},
 	}
 	if runtime.GOOS != "windows" {
 		// Only non-Windows platforms reject before opening the log or starting a process.
 		logDir := t.TempDir()
-		tests = append(tests, dispatchCase{name: "serve_background_unsupported_platform", args: []string{"serve-background", filepath.Join(logDir, "serve.log")}, watched: []string{logDir}, want: compatibilityRun{stderr: "yiz-brain: background serve is supported only on Windows\n", exit: 1}})
+		tests = append(tests, dispatchCase{name: "serve_background_unsupported_platform", args: []string{"serve-background", filepath.Join(logDir, "serve.log")}, watched: []string{logDir}, want: compatibilityRun{stderr: "yiz-brain: serve en segundo plano solo existe en Windows\n", exit: 1}})
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -391,7 +391,7 @@ func TestCompatibilityEarlyDispatchPreservesCommands(t *testing.T) {
 			}
 		})
 	}
-	if !strings.Contains(usage, "compatibility --data-dir <absolute-directory> --json") || !strings.Contains(usage, "never opens, migrates or repairs") {
+	if !strings.Contains(usage, "compatibility --data-dir <carpeta> --json") || !strings.Contains(usage, "sin abrirla ni cambiarla") {
 		t.Fatalf("usage omits read-only compatibility command:\n%s", usage)
 	}
 }

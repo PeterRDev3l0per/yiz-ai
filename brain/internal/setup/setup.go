@@ -374,8 +374,8 @@ func installOpenCode() (*Result, error) {
 	if err := injectOpenCodeMCPFn(); err != nil {
 		// Non-fatal: plugin works, MCP just needs manual config
 		cmd := resolveYizBrainCommand()
-		fmt.Fprintf(os.Stderr, "warning: could not auto-register MCP server in opencode.json: %v\n", err)
-		fmt.Fprintf(os.Stderr, "  Add manually to your opencode.json under \"mcp\":\n")
+		fmt.Fprintf(os.Stderr, "aviso: no se pudo registrar el servidor MCP en opencode.json: %v\n", err)
+		fmt.Fprintf(os.Stderr, "  Agrégalo a mano en tu opencode.json, dentro de \"mcp\":\n")
 		fmt.Fprintf(os.Stderr, "  \"yiz-brain\": { \"type\": \"local\", \"command\": [%q, \"mcp\", \"--tools=agent\"], \"enabled\": true }\n", cmd)
 	} else {
 		files++
@@ -384,8 +384,8 @@ func installOpenCode() (*Result, error) {
 
 	tuiEnabled := false
 	if err := injectOpenCodeTUIPluginFn(); err != nil {
-		fmt.Fprintf(os.Stderr, "warning: could not enable subagent monitor in tui.json: %v\n", err)
-		fmt.Fprintf(os.Stderr, "  Add manually to your tui.json under \"plugin\": [%q]\n", openCodeSubagentStatuslinePlugin)
+		fmt.Fprintf(os.Stderr, "aviso: no se pudo encender la actividad de subagentes en tui.json: %v\n", err)
+		fmt.Fprintf(os.Stderr, "  Agrégalo a mano en tu tui.json, dentro de \"plugin\": [%q]\n", openCodeSubagentStatuslinePlugin)
 	} else {
 		files++
 		tuiEnabled = true
@@ -873,8 +873,8 @@ func installClaudeCode() (*Result, error) {
 	if err := writeClaudeCodeUserMCPFn(run); err != nil {
 		// Non-fatal: the plugin installs, but MCP tools remain unavailable until
 		// Claude can register the user-scope server.
-		fmt.Fprintf(os.Stderr, "warning: could not register Claude Code user MCP server (%s): %v\n", ClaudeCodeUserMCPPath(), err)
-		fmt.Fprintf(os.Stderr, "  The plugin is installed, but rerun `yiz-brain setup claude-code` after resolving this error to register MCP tools.\n")
+		fmt.Fprintf(os.Stderr, "aviso: no se pudo registrar el servidor MCP en Claude Code (%s): %v\n", ClaudeCodeUserMCPPath(), err)
+		fmt.Fprintf(os.Stderr, "  El plugin quedó instalado. Corrige el error y repite `yiz-brain setup claude-code` para registrar las herramientas.\n")
 	} else {
 		mcpConfigured = true
 	}

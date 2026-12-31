@@ -379,7 +379,7 @@ func TestCmdServeParsesPortAndErrors(t *testing.T) {
 		{name: "env port", envPort: "8123", wantPort: 8123},
 		{name: "arg overrides env", envPort: "8123", argPort: "9001", wantPort: 9001},
 		{name: "invalid env keeps default", envPort: "nope", wantPort: 7447},
-		{name: "invalid argument is rejected", envPort: "8123", argPort: "bad", wantPort: -1, wantFatal: true, wantError: "unknown serve argument"},
+		{name: "invalid argument is rejected", envPort: "8123", argPort: "bad", wantPort: -1, wantFatal: true, wantError: "opción de serve desconocida"},
 		{name: "start failure", wantPort: 7447, startErr: errors.New("listen failed"), wantFatal: true, wantError: "listen failed"},
 	}
 
@@ -459,7 +459,7 @@ func TestCmdServeGenerationChangeReturnsTerminalError(t *testing.T) {
 	if _, err := opened.Stats(); err == nil {
 		t.Fatal("store not closed before return")
 	}
-	const message = "[yiz-brain] database generation changed; stopping server; restart yiz-brain"
+	const message = "[yiz-brain] la base de datos cambió; el servidor se detiene. Vuelve a abrir yiz-brain"
 	if strings.Count(diagnostic.String(), message) != 1 || strings.Contains(diagnostic.String(), cfg.DataDir) {
 		t.Fatalf("unsafe or duplicate diagnostic: %q", diagnostic.String())
 	}
@@ -544,7 +544,7 @@ func TestCmdServeStickyGenerationWithoutNotification(t *testing.T) {
 				if reads != 1 {
 					t.Fatalf("accessor reads = %d, want 1", reads)
 				}
-				const message = "[yiz-brain] database generation changed; stopping server; restart yiz-brain"
+				const message = "[yiz-brain] la base de datos cambió; el servidor se detiene. Vuelve a abrir yiz-brain"
 				if strings.Count(diagnostic.String(), message) != count || strings.Contains(diagnostic.String(), "private") {
 					t.Fatalf("diagnostic = %q, want %d privacy-safe generation messages", diagnostic.String(), count)
 				}
@@ -600,7 +600,7 @@ func TestCmdServeResultShutdownGenerationPrecedence(t *testing.T) {
 			if !errors.Is(err, wantErr) {
 				t.Fatalf("terminal cause = %v, want %v", err, wantErr)
 			}
-			const message = "[yiz-brain] database generation changed; stopping server; restart yiz-brain"
+			const message = "[yiz-brain] la base de datos cambió; el servidor se detiene. Vuelve a abrir yiz-brain"
 			if strings.Count(diagnostic.String(), message) != wantDiagnostics {
 				t.Fatalf("diagnostic = %q, want count %d", diagnostic.String(), wantDiagnostics)
 			}
@@ -658,7 +658,7 @@ func TestCmdServeSignalShutdownGenerationPrecedence(t *testing.T) {
 			if generation {
 				wantDiagnostics = 1
 			}
-			const message = "[yiz-brain] database generation changed; stopping server; restart yiz-brain"
+			const message = "[yiz-brain] la base de datos cambió; el servidor se detiene. Vuelve a abrir yiz-brain"
 			if strings.Count(diagnostic.String(), message) != wantDiagnostics || strings.Contains(diagnostic.String(), cfg.DataDir) {
 				t.Fatalf("unsafe or duplicate diagnostic: %q", diagnostic.String())
 			}
@@ -756,7 +756,7 @@ func TestCmdSetupDirectAndInteractive(t *testing.T) {
 	if recovered != nil || errOut != "" {
 		t.Fatalf("direct setup should succeed, panic=%v stderr=%q", recovered, errOut)
 	}
-	if !strings.Contains(out, "Installed codex plugin") {
+	if !strings.Contains(out, "codex quedó conectado") {
 		t.Fatalf("unexpected direct setup output: %q", out)
 	}
 
@@ -780,7 +780,7 @@ func TestCmdSetupDirectAndInteractive(t *testing.T) {
 	if recovered != nil || errOut != "" {
 		t.Fatalf("interactive setup should succeed, panic=%v stderr=%q", recovered, errOut)
 	}
-	if !strings.Contains(out, "Installing opencode plugin") {
+	if !strings.Contains(out, "Conectando opencode") {
 		t.Fatalf("unexpected interactive setup output: %q", out)
 	}
 
@@ -791,7 +791,7 @@ func TestCmdSetupDirectAndInteractive(t *testing.T) {
 	}
 	withArgs(t, "yiz-brain", "setup")
 	_, errOut, recovered = captureOutputAndRecover(t, func() { cmdSetup(cfg) })
-	if _, ok := recovered.(exitCode); !ok || !strings.Contains(errOut, "Invalid choice") {
+	if _, ok := recovered.(exitCode); !ok || !strings.Contains(errOut, "Esa opción no existe") {
 		t.Fatalf("expected invalid choice exit, panic=%v stderr=%q", recovered, errOut)
 	}
 }
@@ -814,7 +814,7 @@ func TestCmdExportDefaultAndCmdImportErrors(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("export default should succeed, panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Exported to yiz-brain-export.json") {
+	if !strings.Contains(stdout, "Exportado a yiz-brain-export.json") {
 		t.Fatalf("unexpected default export output: %q", stdout)
 	}
 	if _, err := os.Stat(filepath.Join(workDir, "yiz-brain-export.json")); err != nil {
@@ -834,7 +834,7 @@ func TestCmdExportDefaultAndCmdImportErrors(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "import")
 	_, stderr, recovered = captureOutputAndRecover(t, func() { cmdImport(cfg) })
-	if _, ok := recovered.(exitCode); !ok || !strings.Contains(stderr, "usage: yiz-brain import") {
+	if _, ok := recovered.(exitCode); !ok || !strings.Contains(stderr, "uso: yiz-brain import") {
 		t.Fatalf("expected import usage exit, panic=%v stderr=%q", recovered, stderr)
 	}
 
@@ -966,11 +966,11 @@ func TestUsageAndValidationExits(t *testing.T) {
 		errSubstr  string
 		stderrOnly bool
 	}{
-		{name: "search usage", args: []string{"yiz-brain", "search"}, run: cmdSearch, errSubstr: "usage: yiz-brain search"},
-		{name: "search missing query", args: []string{"yiz-brain", "search", "--limit", "3"}, run: cmdSearch, errSubstr: "search query is required"},
-		{name: "save usage", args: []string{"yiz-brain", "save", "title"}, run: cmdSave, errSubstr: "usage: yiz-brain save"},
-		{name: "timeline usage", args: []string{"yiz-brain", "timeline"}, run: cmdTimeline, errSubstr: "usage: yiz-brain timeline"},
-		{name: "timeline invalid id", args: []string{"yiz-brain", "timeline", "abc"}, run: cmdTimeline, errSubstr: "invalid observation id"},
+		{name: "search usage", args: []string{"yiz-brain", "search"}, run: cmdSearch, errSubstr: "uso: yiz-brain search"},
+		{name: "search missing query", args: []string{"yiz-brain", "search", "--limit", "3"}, run: cmdSearch, errSubstr: "falta el texto que quieres buscar"},
+		{name: "save usage", args: []string{"yiz-brain", "save", "title"}, run: cmdSave, errSubstr: "uso: yiz-brain save"},
+		{name: "timeline usage", args: []string{"yiz-brain", "timeline"}, run: cmdTimeline, errSubstr: "uso: yiz-brain timeline"},
+		{name: "timeline invalid id", args: []string{"yiz-brain", "timeline", "abc"}, run: cmdTimeline, errSubstr: "no es el número de una memoria"},
 	}
 
 	for _, tc := range tests {
@@ -1051,7 +1051,7 @@ func TestCmdSyncAdditionalBranches(t *testing.T) {
 		if recovered != nil || stderr != "" {
 			t.Fatalf("expected clean run, panic=%v stderr=%q", recovered, stderr)
 		}
-		if !strings.Contains(stdout, "Exporting ALL memories") || !strings.Contains(stdout, "Nothing new to sync") {
+		if !strings.Contains(stdout, "Exportando las memorias de todos los proyectos") || !strings.Contains(stdout, "No hay nada nuevo") {
 			t.Fatalf("unexpected output: %q", stdout)
 		}
 	})
@@ -1143,7 +1143,7 @@ func TestCmdSyncRejectsCombinedProjectSelectorsBeforeStoreConstruction(t *testin
 			if _, ok := recovered.(exitCode); !ok {
 				t.Fatalf("expected combined selectors to exit, got %v", recovered)
 			}
-			if !strings.Contains(stderr, "--all and --project cannot be used together") {
+			if !strings.Contains(stderr, "--all y --project no se pueden usar juntos") {
 				t.Fatalf("combined selector error = %q", stderr)
 			}
 			if calledStoreNew {
@@ -1161,7 +1161,7 @@ func TestCmdSyncRejectsCombinedProjectSelectorsBeforeStoreConstruction(t *testin
 			withCwd(t, t.TempDir())
 			withArgs(t, args...)
 			stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdSync(testConfig(t)) })
-			if recovered != nil || stderr != "" || !strings.Contains(stdout, "Sync status:") {
+			if recovered != nil || stderr != "" || !strings.Contains(stdout, "Sincronización:") {
 				t.Fatalf("valid selector failed: stdout=%q stderr=%q panic=%v", stdout, stderr, recovered)
 			}
 		})
@@ -1203,8 +1203,8 @@ func TestCmdSearchAndSaveDanglingFlags(t *testing.T) {
 	if _, ok := recovered.(exitCode); !ok {
 		t.Fatalf("save with dangling flag panic = %v, want exitCode", recovered)
 	}
-	if !strings.Contains(stderr, "--type requires a value") {
-		t.Fatalf("save with dangling flag stderr = %q, want --type requires a value", stderr)
+	if !strings.Contains(stderr, "--type necesita un valor") {
+		t.Fatalf("save with dangling flag stderr = %q, want --type necesita un valor", stderr)
 	}
 	if _, err := os.Stat(filepath.Join(cfg.DataDir, "yiz-brain.db")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("save with dangling flag opened store or left state: %v", err)
@@ -1215,7 +1215,7 @@ func TestCmdSearchAndSaveDanglingFlags(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("valid save failed, panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Memory saved:") {
+	if !strings.Contains(stdout, "Memoria guardada:") {
 		t.Fatalf("unexpected valid save output: %q", stdout)
 	}
 
@@ -1224,7 +1224,7 @@ func TestCmdSearchAndSaveDanglingFlags(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("search with dangling flags failed, panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Found") {
+	if !strings.Contains(stdout, "Memorias encontradas") {
 		t.Fatalf("unexpected search output: %q", stdout)
 	}
 }
@@ -1277,7 +1277,7 @@ func TestCmdSetupHyphenArgFallsBackToInteractive(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("setup interactive fallback failed: panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Which agent do you want to set up?") || !strings.Contains(stdout, "Installing codex plugin") {
+	if !strings.Contains(stdout, "¿Qué asistente quieres conectar?") || !strings.Contains(stdout, "Conectando codex") {
 		t.Fatalf("unexpected setup output: %q", stdout)
 	}
 }
@@ -1292,7 +1292,7 @@ func TestCmdTimelineNoBeforeAfterSections(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("timeline failed: panic=%v stderr=%q", recovered, stderr)
 	}
-	if strings.Contains(stdout, "─── Before ───") || strings.Contains(stdout, "─── After ───") {
+	if strings.Contains(stdout, "─── Antes ───") || strings.Contains(stdout, "─── Después ───") {
 		t.Fatalf("unexpected before/after sections in output: %q", stdout)
 	}
 }
@@ -1304,7 +1304,7 @@ func TestCmdStatsNoProjectsYet(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("stats failed: panic=%v stderr=%q", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Projects:     none yet") {
+	if !strings.Contains(stdout, "Proyectos: ninguno todavía") {
 		t.Fatalf("expected empty projects output, got: %q", stdout)
 	}
 }
@@ -1329,7 +1329,7 @@ func TestCmdSyncImportEmptyAndMixedChunks(t *testing.T) {
 		if recovered != nil || stderr != "" {
 			t.Fatalf("empty import failed: panic=%v stderr=%q", recovered, stderr)
 		}
-		if !strings.Contains(stdout, "No new chunks to import") || strings.Contains(stdout, "already imported") {
+		if !strings.Contains(stdout, "No hay nada nuevo que importar") || strings.Contains(stdout, "ya importadas") {
 			t.Fatalf("unexpected empty import output: %q", stdout)
 		}
 	})
@@ -1358,7 +1358,7 @@ func TestCmdSyncImportEmptyAndMixedChunks(t *testing.T) {
 		if recovered != nil || stderr != "" {
 			t.Fatalf("mixed import failed: panic=%v stderr=%q", recovered, stderr)
 		}
-		if !strings.Contains(stdout, "Imported 1 new chunk(s)") || !strings.Contains(stdout, "Skipped:") {
+		if !strings.Contains(stdout, "Partes nuevas importadas de .yiz-brain/: 1") || !strings.Contains(stdout, "Omitidas:") {
 			t.Fatalf("unexpected mixed import output: %q", stdout)
 		}
 	})
@@ -1381,7 +1381,7 @@ func TestCmdSyncImportPrintsRelationCounts(t *testing.T) {
 	if recovered != nil || stderr != "" {
 		t.Fatalf("sync import failed: panic=%v stderr=%q", recovered, stderr)
 	}
-	for _, want := range []string{"No new chunks to import", "Relations replayed: 2", "Relations deferred: 3", "Relations dead:     4"} {
+	for _, want := range []string{"No hay nada nuevo que importar", "Relaciones aplicadas:   2", "Relaciones en espera:   3", "Relaciones descartadas: 4"} {
 		if !strings.Contains(stdout, want) {
 			t.Fatalf("expected output to contain %q, got %q", want, stdout)
 		}
@@ -1444,7 +1444,7 @@ func TestCommandErrorSeamsAndUncoveredBranches(t *testing.T) {
 		if recovered != nil || stderr != "" {
 			t.Fatalf("expected successful timeline render, panic=%v stderr=%q", recovered, stderr)
 		}
-		if !strings.Contains(stdout, "Session: proj") || !strings.Contains(stdout, "non-empty summary") {
+		if !strings.Contains(stdout, "Sesión: proj") || !strings.Contains(stdout, "non-empty summary") {
 			t.Fatalf("expected summary in timeline output, got: %q", stdout)
 		}
 	})
@@ -1511,7 +1511,7 @@ func TestCommandErrorSeamsAndUncoveredBranches(t *testing.T) {
 		if recovered != nil || stderr != "" {
 			t.Fatalf("sync with --project should succeed, panic=%v stderr=%q", recovered, stderr)
 		}
-		if !strings.Contains(stdout, `Exporting memories for project "explicit-proj"`) {
+		if !strings.Contains(stdout, `Exportando las memorias de "explicit-proj"`) {
 			t.Fatalf("expected explicit project output, got: %q", stdout)
 		}
 	})
@@ -1650,7 +1650,7 @@ func TestCmdSaveRejectsEmptyTitle(t *testing.T) {
 	if recovered != nil {
 		t.Fatalf("valid save exited: %v (stderr %q)", recovered, stderr)
 	}
-	if !strings.Contains(stdout, "Memory saved") {
+	if !strings.Contains(stdout, "Memoria guardada") {
 		t.Fatalf("expected a saved memory, got stdout %q stderr %q", stdout, stderr)
 	}
 }

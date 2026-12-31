@@ -9,20 +9,20 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
-const projectAliasUsage = "usage: yiz-brain projects alias set (--key <key>|--cwd <directory>) --project <project>\n       yiz-brain projects alias list\n       yiz-brain projects alias remove (--key <key>|--cwd <directory>)\n       yiz-brain projects alias resolve [--designation <name>] [--cwd <directory>]\n"
+const projectAliasUsage = "uso: yiz-brain projects alias set (--key <clave>|--cwd <carpeta>) --project <proyecto>\n       yiz-brain projects alias list\n       yiz-brain projects alias remove (--key <clave>|--cwd <carpeta>)\n       yiz-brain projects alias resolve [--designation <name>] [--cwd <directory>]\n"
 
 // Alias administration is local and future-only. Resolve previews derivation;
 // it must not enroll, initialize a Git binding, or change delivery state.
 func cmdProjectsAlias(cfg store.Config) {
 	if err := runProjectsAlias(cfg, os.Args[3:]); err != nil {
-		fmt.Fprintf(os.Stderr, "project alias: %s\n", err)
+		fmt.Fprintf(os.Stderr, "alias de proyecto: %s\n", err)
 		exitFunc(1)
 	}
 }
 
 func runProjectsAlias(cfg store.Config, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("expected set, list, remove, or resolve")
+		return fmt.Errorf("usa set, list, remove o resolve")
 	}
 	if args[0] == "--help" && len(args) == 1 {
 		fmt.Print(projectAliasUsage)
@@ -39,19 +39,19 @@ func runProjectsAlias(cfg store.Config, args []string) error {
 		allowed = map[string]bool{"--designation": true, "--cwd": true}
 	case "list":
 	default:
-		return fmt.Errorf("unknown command %q", action)
+		return fmt.Errorf("comando desconocido %q", action)
 	}
 	flags := map[string]string{}
 	for i := 1; i < len(args); i++ {
 		name := args[i]
 		if !allowed[name] {
-			return fmt.Errorf("unexpected argument %q", name)
+			return fmt.Errorf("no se esperaba %q", name)
 		}
 		if _, ok := flags[name]; ok {
-			return fmt.Errorf("duplicate flag %s", name)
+			return fmt.Errorf("opción repetida %s", name)
 		}
 		if i+1 == len(args) || len(args[i+1]) == 0 || (len(args[i+1]) >= 2 && args[i+1][:2] == "--") {
-			return fmt.Errorf("%s requires a value", name)
+			return fmt.Errorf("%s necesita un valor", name)
 		}
 		i++
 		flags[name] = args[i]
@@ -62,14 +62,14 @@ func runProjectsAlias(cfg store.Config, args []string) error {
 		_, hasKey := flags["--key"]
 		_, hasCWD := flags["--cwd"]
 		if hasKey == hasCWD {
-			return fmt.Errorf("exactly one of --key or --cwd is required")
+			return fmt.Errorf("indica --key o --cwd, solo uno")
 		}
 		if hasCWD {
 			kind = store.ProjectAliasKindCWD
 			key = flags["--cwd"]
 		}
 		if action == "set" && flags["--project"] == "" {
-			return fmt.Errorf("--project is required")
+			return fmt.Errorf("falta --project")
 		}
 	}
 	var candidate project.RoutingCandidate
@@ -103,16 +103,16 @@ func runProjectsAlias(cfg store.Config, args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Alias set: %s %s -> %s\n", alias.Kind, alias.Key, alias.Project)
+		fmt.Printf("Alias guardado: %s %s -> %s\n", alias.Kind, alias.Key, alias.Project)
 	case "remove":
 		removed, err := s.RemoveProjectAlias(kind, key)
 		if err != nil {
 			return err
 		}
 		if removed {
-			fmt.Println("Alias removed.")
+			fmt.Println("Alias quitado.")
 		} else {
-			fmt.Println("Alias not found.")
+			fmt.Println("Ese alias no existe.")
 		}
 	case "list":
 		aliases, err := s.ListProjectAliases()
@@ -120,7 +120,7 @@ func runProjectsAlias(cfg store.Config, args []string) error {
 			return err
 		}
 		if len(aliases) == 0 {
-			fmt.Println("No project aliases.")
+			fmt.Println("No hay alias de proyectos.")
 		}
 		for _, alias := range aliases {
 			fmt.Printf("%s\t%s\t%s\n", alias.Kind, alias.Key, alias.Project)

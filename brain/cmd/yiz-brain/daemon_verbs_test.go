@@ -123,10 +123,10 @@ func TestCmdPsStatuses(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		out := swapStdoutPrinter(t)
 		err := cmdPs(cfg, nil)
-		if err == nil || !strings.Contains(err.Error(), "daemon is not running") {
-			t.Fatalf("no-pidfile error = %v, want daemon is not running", err)
+		if err == nil || !strings.Contains(err.Error(), "el servicio está apagado") {
+			t.Fatalf("no-pidfile error = %v, want el servicio está apagado", err)
 		}
-		if !strings.Contains(out.String(), "not running") {
+		if !strings.Contains(out.String(), "apagado") {
 			t.Fatalf("no-pidfile output = %q, want not running", out.String())
 		}
 	})
@@ -139,10 +139,10 @@ func TestCmdPsStatuses(t *testing.T) {
 		}
 		out := swapStdoutPrinter(t)
 		err := cmdPs(cfg, nil)
-		if err == nil || !strings.Contains(err.Error(), "daemon is not running") {
-			t.Fatalf("stale-pidfile error = %v, want daemon is not running", err)
+		if err == nil || !strings.Contains(err.Error(), "el servicio está apagado") {
+			t.Fatalf("stale-pidfile error = %v, want el servicio está apagado", err)
 		}
-		if !strings.Contains(out.String(), "not running") {
+		if !strings.Contains(out.String(), "apagado") {
 			t.Fatalf("stale-pidfile output = %q, want not running", out.String())
 		}
 		if _, rerr := daemon.ReadPidfile(daemon.PidfilePath(cfg.DataDir)); !errors.Is(rerr, daemon.ErrNoPidfile) {
@@ -159,7 +159,7 @@ func TestCmdPsStatuses(t *testing.T) {
 		if err := cmdPs(cfg, nil); err != nil {
 			t.Fatalf("ps on running daemon: %v", err)
 		}
-		want := fmt.Sprintf("running (pid %d) on port 7600", os.Getpid())
+		want := fmt.Sprintf("encendido (pid %d) en el puerto 7600", os.Getpid())
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("running output = %q, want %q", out.String(), want)
 		}
@@ -175,10 +175,10 @@ func TestCmdPsStatuses(t *testing.T) {
 		swapDaemonStatusProbe(t, daemon.ProbeResult{Status: daemon.StatusNotRunning, Port: 7601})
 		out := swapStdoutPrinter(t)
 		err := cmdPs(cfg, nil)
-		if err == nil || !strings.Contains(err.Error(), "daemon is not answering on port 7601") {
+		if err == nil || !strings.Contains(err.Error(), "el servicio no responde en el puerto 7601") {
 			t.Fatalf("unreachable error = %v, want daemon is not answering on port 7601", err)
 		}
-		want := fmt.Sprintf("unreachable (pid %d) on port 7601", os.Getpid())
+		want := fmt.Sprintf("no responde (pid %d) en el puerto 7601", os.Getpid())
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("unreachable output = %q, want %q", out.String(), want)
 		}
@@ -186,8 +186,8 @@ func TestCmdPsStatuses(t *testing.T) {
 	t.Run("unknown argument is rejected", func(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		err := cmdPs(cfg, []string{"-x"})
-		if err == nil || !strings.Contains(err.Error(), "unknown ps argument: -x") {
-			t.Fatalf("unknown arg error = %v, want unknown ps argument: -x", err)
+		if err == nil || !strings.Contains(err.Error(), "opción de ps desconocida: -x") {
+			t.Fatalf("unknown arg error = %v, want opción de ps desconocida: -x", err)
 		}
 	})
 }
@@ -200,7 +200,7 @@ func TestCmdStopCases(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		out := swapStdoutPrinter(t)
 		err := cmdStop(cfg, nil)
-		if err == nil || !strings.Contains(err.Error(), "no daemon pidfile; nothing to stop") {
+		if err == nil || !strings.Contains(err.Error(), "el servicio está apagado; no hay nada que detener") {
 			t.Fatalf("no-pidfile stop error = %v, want nothing to stop", err)
 		}
 		if out.Len() != 0 {
@@ -218,7 +218,7 @@ func TestCmdStopCases(t *testing.T) {
 		if err := cmdStop(cfg, nil); err != nil {
 			t.Fatalf("stop with stale pidfile: %v", err)
 		}
-		want := fmt.Sprintf("Removed stale pidfile (pid %d was not running)", deadPid)
+		want := fmt.Sprintf("Se quitó un registro viejo (pid %d ya no existía)", deadPid)
 		if !strings.Contains(out.String(), want) {
 			t.Fatalf("stale stop output = %q, want %q", out.String(), want)
 		}
@@ -241,8 +241,8 @@ func TestCmdStopRejectsUnknownArgs(t *testing.T) {
 	out := swapStdoutPrinter(t)
 	for _, arg := range []string{"--help", "-h", "--bogus"} {
 		err := cmdStop(cfg, []string{arg})
-		if err == nil || !strings.Contains(err.Error(), "unknown stop argument: "+arg) {
-			t.Fatalf("stop %s error = %v, want unknown stop argument: %s", arg, err, arg)
+		if err == nil || !strings.Contains(err.Error(), "opción de stop desconocida: "+arg) {
+			t.Fatalf("stop %s error = %v, want opción de stop desconocida: %s", arg, err, arg)
 		}
 	}
 	if out.Len() != 0 {
@@ -260,7 +260,7 @@ func TestCmdLogsBasics(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		file, err := daemon.OpenLog(daemon.LogPath(cfg.DataDir))
 		if err != nil {
-			t.Fatalf("open daemon log: %v", err)
+			t.Fatalf("abrir el registro del servicio: %v", err)
 		}
 		if _, err := file.WriteString("daemon line one\ndaemon line two\n"); err != nil {
 			t.Fatalf("seed daemon log: %v", err)
@@ -280,7 +280,7 @@ func TestCmdLogsBasics(t *testing.T) {
 	t.Run("missing log is reported", func(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		err := cmdLogs(cfg, nil)
-		if err == nil || !strings.Contains(err.Error(), "no daemon log yet at ") {
+		if err == nil || !strings.Contains(err.Error(), "todavía no hay registro del servicio en ") {
 			t.Fatalf("missing log error = %v, want no daemon log yet at <path>", err)
 		}
 	})
@@ -288,7 +288,7 @@ func TestCmdLogsBasics(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		for _, arg := range []string{"-f", "--follow"} {
 			err := cmdLogs(cfg, []string{arg})
-			if err == nil || !strings.Contains(err.Error(), "no daemon log yet at ") {
+			if err == nil || !strings.Contains(err.Error(), "todavía no hay registro del servicio en ") {
 				t.Fatalf("logs %s error = %v, want the missing-log error after parsing", arg, err)
 			}
 		}
@@ -296,8 +296,8 @@ func TestCmdLogsBasics(t *testing.T) {
 	t.Run("unknown argument is rejected", func(t *testing.T) {
 		cfg := store.Config{DataDir: t.TempDir()}
 		err := cmdLogs(cfg, []string{"--bogus"})
-		if err == nil || !strings.Contains(err.Error(), "unknown logs argument: --bogus") {
-			t.Fatalf("unknown arg error = %v, want unknown logs argument: --bogus", err)
+		if err == nil || !strings.Contains(err.Error(), "opción de logs desconocida: --bogus") {
+			t.Fatalf("unknown arg error = %v, want opción de logs desconocida: --bogus", err)
 		}
 	})
 }
@@ -392,8 +392,8 @@ func TestCmdRestartPortResolution(t *testing.T) {
 		}
 	})
 	t.Run("unknown argument is rejected", func(t *testing.T) {
-		if _, err := resolveRestartPort([]string{"bogus"}, daemon.PidRecord{}); err == nil || !strings.Contains(err.Error(), "unknown restart argument: bogus") {
-			t.Fatalf("unknown arg error = %v, want unknown restart argument: bogus", err)
+		if _, err := resolveRestartPort([]string{"bogus"}, daemon.PidRecord{}); err == nil || !strings.Contains(err.Error(), "opción de restart desconocida: bogus") {
+			t.Fatalf("unknown arg error = %v, want opción de restart desconocida: bogus", err)
 		}
 	})
 }
@@ -473,7 +473,7 @@ func TestStopDaemonIdentityGate(t *testing.T) {
 		if _, rerr := daemon.ReadPidfile(daemon.PidfilePath(cfg.DataDir)); !errors.Is(rerr, daemon.ErrNoPidfile) {
 			t.Fatalf("pidfile survived confirmed stop: %v", rerr)
 		}
-		if !strings.Contains(out.String(), "Stopped yiz-brain daemon") {
+		if !strings.Contains(out.String(), "Servicio de yiz-brain detenido") {
 			t.Fatalf("confirmed stop output = %q, want Stopped yiz-brain daemon", out.String())
 		}
 	})
@@ -520,7 +520,7 @@ func TestStopDaemonPreservesReplacementPidfile(t *testing.T) {
 	if _, err := stopDaemon(cfg); err != nil {
 		t.Fatalf("stop with a replacement record: %v", err)
 	}
-	if !strings.Contains(out.String(), "Stopped yiz-brain daemon") {
+	if !strings.Contains(out.String(), "Servicio de yiz-brain detenido") {
 		t.Fatalf("stop output = %q, want Stopped yiz-brain daemon", out.String())
 	}
 	current, err := daemon.ReadPidfile(daemon.PidfilePath(cfg.DataDir))
@@ -571,7 +571,7 @@ func TestRemovePidfileIfUnchanged(t *testing.T) {
 func TestStopDaemonProcessRefusesOwnProcess(t *testing.T) {
 	t.Run("platform stop refuses the own pid", func(t *testing.T) {
 		err := stopDaemonProcess(os.Getpid())
-		if err == nil || !strings.Contains(err.Error(), "refusing to signal own process") {
+		if err == nil || !strings.Contains(err.Error(), "no se detiene a sí mismo") {
 			t.Fatalf("own-pid stop error = %v, want refusing to signal own process", err)
 		}
 	})
@@ -585,7 +585,7 @@ func TestStopDaemonProcessRefusesOwnProcess(t *testing.T) {
 		// No signal-seam swap: the real platform stop must refuse the own
 		// pid before any signaling, and the record must stay tracked.
 		_, err := stopDaemon(cfg)
-		if err == nil || !strings.Contains(err.Error(), "refusing to signal own process") {
+		if err == nil || !strings.Contains(err.Error(), "no se detiene a sí mismo") {
 			t.Fatalf("own-pid record stop error = %v, want the own-process refusal", err)
 		}
 		if _, rerr := daemon.ReadPidfile(daemon.PidfilePath(cfg.DataDir)); rerr != nil {
@@ -605,10 +605,10 @@ func TestCmdPsUnconfirmedDaemonReportsUnreachable(t *testing.T) {
 	swapDaemonStatusProbe(t, daemon.ProbeResult{Status: daemon.StatusRunning, Port: 7605, Token: "foreign"})
 	out := swapStdoutPrinter(t)
 	err := cmdPs(cfg, nil)
-	if err == nil || !strings.Contains(err.Error(), "daemon is not answering on port 7605") {
+	if err == nil || !strings.Contains(err.Error(), "el servicio no responde en el puerto 7605") {
 		t.Fatalf("unconfirmed ps error = %v, want not answering", err)
 	}
-	want := fmt.Sprintf("unreachable (pid %d) on port 7605", os.Getpid())
+	want := fmt.Sprintf("no responde (pid %d) en el puerto 7605", os.Getpid())
 	if !strings.Contains(out.String(), want) {
 		t.Fatalf("unconfirmed ps output = %q, want %q", out.String(), want)
 	}
@@ -627,7 +627,7 @@ func TestCmdRestartRefusesSocketBeforeStop(t *testing.T) {
 	signaled := swapStopDaemonProcess(t)
 	swapDaemonStatusProbe(t, daemon.ProbeResult{Status: daemon.StatusRunning, Port: 7604, Token: "ours"})
 	err := cmdRestart(cfg, nil)
-	if err == nil || !strings.Contains(err.Error(), "unset YIZ_BRAIN_SOCKET") {
+	if err == nil || !strings.Contains(err.Error(), "quita YIZ_BRAIN_SOCKET") {
 		t.Fatalf("restart with socket error = %v, want unset YIZ_BRAIN_SOCKET guidance", err)
 	}
 	if len(*signaled) != 0 {
@@ -662,7 +662,7 @@ func TestDaemonVerbLifecycle(t *testing.T) {
 	if err := cmdPs(cfg, nil); err != nil {
 		t.Fatalf("ps on live daemon: %v", err)
 	}
-	if !strings.Contains(out.String(), "running (pid") {
+	if !strings.Contains(out.String(), "encendido (pid") {
 		t.Fatalf("ps output = %q, want running (pid ...)", out.String())
 	}
 	// S5: stop terminates it and clears the pidfile.
@@ -670,7 +670,7 @@ func TestDaemonVerbLifecycle(t *testing.T) {
 	if err := cmdStop(cfg, nil); err != nil {
 		t.Fatalf("stop: %v", err)
 	}
-	if !strings.Contains(out.String(), "Stopped yiz-brain daemon") {
+	if !strings.Contains(out.String(), "Servicio de yiz-brain detenido") {
 		t.Fatalf("stop output = %q, want Stopped yiz-brain daemon", out.String())
 	}
 	if _, err := daemon.ReadPidfile(daemon.PidfilePath(dataDir)); !errors.Is(err, daemon.ErrNoPidfile) {
@@ -679,10 +679,10 @@ func TestDaemonVerbLifecycle(t *testing.T) {
 	// After the stop, ps reports not running as an error again.
 	out.Reset()
 	err := cmdPs(cfg, nil)
-	if err == nil || !strings.Contains(err.Error(), "daemon is not running") {
-		t.Fatalf("post-stop ps error = %v, want daemon is not running", err)
+	if err == nil || !strings.Contains(err.Error(), "el servicio está apagado") {
+		t.Fatalf("post-stop ps error = %v, want el servicio está apagado", err)
 	}
-	if !strings.Contains(out.String(), "not running") {
+	if !strings.Contains(out.String(), "apagado") {
 		t.Fatalf("post-stop ps output = %q, want not running", out.String())
 	}
 }
@@ -713,10 +713,10 @@ func TestCmdRestartLifecycle(t *testing.T) {
 	if restartErr != nil {
 		t.Fatalf("restart: %v", restartErr)
 	}
-	if !strings.Contains(output, "Stopped yiz-brain daemon") {
+	if !strings.Contains(output, "Servicio de yiz-brain detenido") {
 		t.Fatalf("restart output = %q, want the stop half to report Stopped yiz-brain daemon", output)
 	}
-	if !strings.Contains(output, "Started yiz-brain daemon") {
+	if !strings.Contains(output, "Servicio de yiz-brain encendido") {
 		t.Fatalf("restart output = %q, want the start half to report Started yiz-brain daemon", output)
 	}
 	second, err := daemon.ReadPidfile(daemon.PidfilePath(dataDir))
@@ -772,7 +772,7 @@ func TestCmdRestartProceedsWhenStopUnconfirmed(t *testing.T) {
 	if probe := defaultDaemonStatusProbe(foreignPort); probe.Status != daemon.StatusRunning || probe.Token != "foreign" {
 		t.Fatalf("restart disturbed the unconfirmed listener: %+v", probe)
 	}
-	if !strings.Contains(output, "Started yiz-brain daemon") {
+	if !strings.Contains(output, "Servicio de yiz-brain encendido") {
 		t.Fatalf("restart output = %q, want Started yiz-brain daemon", output)
 	}
 	record, err := daemon.ReadPidfile(daemon.PidfilePath(dataDir))

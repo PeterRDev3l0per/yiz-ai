@@ -33,7 +33,7 @@ func TestCmdConflictsScanModes(t *testing.T) {
 
 			stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
 			if tt.wantReject {
-				if recovered != exitCode(1) || stderr != "error: --dry-run and --apply are mutually exclusive\n" || stdout != "" {
+				if recovered != exitCode(1) || stderr != "error: --dry-run y --apply no se pueden usar juntos\n" || stdout != "" {
 					t.Errorf("expected mode rejection: stdout=%q stderr=%q exit=%v", stdout, stderr, recovered)
 				}
 			} else {
@@ -68,7 +68,7 @@ func TestCmdConflictsScanRejectsMixedModesBeforeStoreOpen(t *testing.T) {
 			stubExitWithPanic(t)
 
 			stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
-			if recovered != exitCode(1) || stderr != "error: --dry-run and --apply are mutually exclusive\n" || stdout != "" {
+			if recovered != exitCode(1) || stderr != "error: --dry-run y --apply no se pueden usar juntos\n" || stdout != "" {
 				t.Errorf("expected mode rejection: stdout=%q stderr=%q exit=%v", stdout, stderr, recovered)
 			}
 			if _, err := os.Stat(filepath.Join(cfg.DataDir, "yiz-brain.db")); !os.IsNotExist(err) {

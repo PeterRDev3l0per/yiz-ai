@@ -13,7 +13,7 @@ func TestCaptureProjectProvenanceCLISave(t *testing.T) {
 	withCwd(t, t.TempDir())
 	withArgs(t, "yiz-brain", "save", "Evidence title", "Evidence content", "--project", "example")
 	stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-	if stdout != "Memory saved: #1 \"Evidence title\" (manual)\n" || stderr != "" {
+	if stdout != "Memoria guardada: #1 \"Evidence title\" (manual)\n" || stderr != "" {
 		t.Fatalf("stdout=%q stderr=%q", stdout, stderr)
 	}
 	st, err := store.New(cfg)

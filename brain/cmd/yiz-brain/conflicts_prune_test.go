@@ -80,20 +80,20 @@ func TestCmdConflictsPruneDefaultIsDryRun(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("unexpected stderr: %q", stderr)
 	}
-	want := "Dead Row Prune (dry run)\n" +
+	want := "Limpieza de registros descartados (simulación)\n" +
 		"  max_age_days:  30\n" +
 		"  max_per_scope: 1000\n" +
 		"  would_evict:   2\n" +
 		"\n" +
-		"  By scope:\n" +
+		"  Por alcance:\n" +
 		"    target=(none) project=(none) by_age=1 by_cap=0\n" +
 		"    target=cloud project=proj-a by_age=1 by_cap=0\n" +
 		"\n" +
-		"  By reason:\n" +
+		"  Por motivo:\n" +
 		"    entity=relation reason_code=relation_dead age=30d+ count=1\n" +
 		"    entity=session reason_code=sync_session_identity_invalid age=30d+ count=1\n" +
 		"\n" +
-		"Dry run: nothing was deleted. Re-run with --apply to delete these rows.\n"
+		"Simulación: no se borró nada. Repite con --apply para borrarlos.\n"
 	if stdout != want {
 		t.Fatalf("stdout mismatch\n got: %q\nwant: %q", stdout, want)
 	}
@@ -111,16 +111,16 @@ func TestCmdConflictsPruneApplyDeletesSelectedDeadRows(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("unexpected stderr: %q", stderr)
 	}
-	want := "Dead Row Prune (applied)\n" +
+	want := "Limpieza de registros descartados (aplicada)\n" +
 		"  max_age_days:  30\n" +
 		"  max_per_scope: 2\n" +
 		"  evicted:       3\n" +
 		"\n" +
-		"  By scope:\n" +
+		"  Por alcance:\n" +
 		"    target=(none) project=(none) by_age=1 by_cap=0\n" +
 		"    target=cloud project=proj-a by_age=1 by_cap=1\n" +
 		"\n" +
-		"  By reason:\n" +
+		"  Por motivo:\n" +
 		"    entity=relation reason_code=relation_dead age=7-29d count=1\n" +
 		"    entity=relation reason_code=relation_dead age=30d+ count=1\n" +
 		"    entity=session reason_code=sync_session_identity_invalid age=30d+ count=1\n"
@@ -158,11 +158,11 @@ func TestCmdConflictsPruneReportsEmptyBacklog(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("unexpected stderr: %q", stderr)
 	}
-	want := "Dead Row Prune (applied)\n" +
+	want := "Limpieza de registros descartados (aplicada)\n" +
 		"  max_age_days:  30\n" +
 		"  max_per_scope: 1000\n" +
 		"  evicted:       0\n" +
-		"  Nothing to prune.\n"
+		"  No hay nada que quitar.\n"
 	if stdout != want {
 		t.Fatalf("stdout mismatch\n got: %q\nwant: %q", stdout, want)
 	}
@@ -176,7 +176,7 @@ func TestCmdConflictsPruneRejectsMixedModesBeforeStoreOpen(t *testing.T) {
 			stubExitWithPanic(t)
 
 			stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
-			if recovered != exitCode(1) || stderr != "error: --dry-run and --apply are mutually exclusive\n" || stdout != "" {
+			if recovered != exitCode(1) || stderr != "error: --dry-run y --apply no se pueden usar juntos\n" || stdout != "" {
 				t.Errorf("expected mode rejection: stdout=%q stderr=%q exit=%v", stdout, stderr, recovered)
 			}
 			if _, err := os.Stat(filepath.Join(cfg.DataDir, "yiz-brain.db")); !os.IsNotExist(err) {
@@ -191,11 +191,11 @@ func TestCmdConflictsPruneRejectsInvalidLimitsBeforeStoreOpen(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"--max-age-days", "abc"}, "error: --max-age-days must be a positive integer\n"},
-		{[]string{"--max-age-days", "0"}, "error: --max-age-days must be a positive integer\n"},
-		{[]string{"--max-age-days"}, "error: --max-age-days must be a positive integer\n"},
-		{[]string{"--max-per-scope", "-3"}, "error: --max-per-scope must be a positive integer\n"},
-		{[]string{"--max-per-scope", "1.5", "--apply"}, "error: --max-per-scope must be a positive integer\n"},
+		{[]string{"--max-age-days", "abc"}, "error: --max-age-days debe ser un número mayor que cero\n"},
+		{[]string{"--max-age-days", "0"}, "error: --max-age-days debe ser un número mayor que cero\n"},
+		{[]string{"--max-age-days"}, "error: --max-age-days debe ser un número mayor que cero\n"},
+		{[]string{"--max-per-scope", "-3"}, "error: --max-per-scope debe ser un número mayor que cero\n"},
+		{[]string{"--max-per-scope", "1.5", "--apply"}, "error: --max-per-scope debe ser un número mayor que cero\n"},
 	}
 	for _, tc := range cases {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
@@ -222,7 +222,7 @@ func TestCmdConflictsPruneInvalidLimitLeavesRowsUnchanged(t *testing.T) {
 	stubExitWithPanic(t)
 
 	_, stderr, recovered := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
-	if recovered != exitCode(1) || stderr != "error: --max-per-scope must be a positive integer\n" {
+	if recovered != exitCode(1) || stderr != "error: --max-per-scope debe ser un número mayor que cero\n" {
 		t.Fatalf("expected rejection: stderr=%q exit=%v", stderr, recovered)
 	}
 	if got := deferredRowIDsCLI(t, db); !reflect.DeepEqual(got, allPruneFixtureRows) {
@@ -249,7 +249,7 @@ func TestCmdConflictsPruneRejectsUnknownArguments(t *testing.T) {
 				withArgs(t, "yiz-brain", "conflicts", "prune", "--apply", arg)
 				stubExitWithPanic(t)
 				stdout, stderr, recovered := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
-				want := fmt.Sprintf("error: unknown prune argument: %s\n", arg)
+				want := fmt.Sprintf("error: opción de prune desconocida: %s\n", arg)
 				if recovered != exitCode(1) || stdout != "" || stderr != want {
 					t.Errorf("rejection: stdout=%q stderr=%q exit=%v, want stderr=%q exit=1", stdout, stderr, recovered, want)
 				}
@@ -270,15 +270,15 @@ func TestCmdConflictsPruneRejectsUnknownArguments(t *testing.T) {
 
 func TestCmdConflictsUsageListsPrune(t *testing.T) {
 	_, stderr := captureOutput(t, printConflictsUsage)
-	if !strings.Contains(stderr, "subcommands: list, show, stats, scan, deferred, prune\n") {
+	if !strings.Contains(stderr, "comandos: list, show, stats, scan, deferred, prune\n") {
 		t.Errorf("usage does not list prune: %q", stderr)
 	}
 	if !strings.Contains(stderr, "  prune      [--max-age-days N]  [--max-per-scope N]  [--dry-run]  [--apply]\n") {
 		t.Errorf("usage does not document prune flags: %q", stderr)
 	}
 	for _, line := range []string{
-		"Unknown arguments are rejected; use space-separated option values.",
-		"Potentially recoverable retry-cap relations are preserved.",
+		"No acepta opciones desconocidas; separa cada valor con un espacio.",
+		"Conserva las relaciones que todavía se podrían recuperar.",
 	} {
 		if !strings.Contains(stderr, line) {
 			t.Errorf("usage missing %q: %q", line, stderr)

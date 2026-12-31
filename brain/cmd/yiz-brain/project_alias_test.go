@@ -18,16 +18,16 @@ func TestProjectsAliasExistingListAndHelp(t *testing.T) {
 	cfg := testConfig(t)
 	withArgs(t, "yiz-brain", "projects")
 	out, stderr := captureOutput(t, func() { cmdProjects(cfg) })
-	if out != "No projects found.\n" || stderr != "" {
+	if out != "No hay proyectos.\n" || stderr != "" {
 		t.Fatalf("default list %q %q", out, stderr)
 	}
 	withArgs(t, "yiz-brain", "projects", "list")
 	out, stderr = captureOutput(t, func() { cmdProjects(cfg) })
-	if out != "No projects found.\n" || stderr != "" {
+	if out != "No hay proyectos.\n" || stderr != "" {
 		t.Fatalf("explicit list %q %q", out, stderr)
 	}
 	out, stderr = captureOutput(t, printProjectsUsage)
-	legacy := "usage: yiz-brain projects list\n       yiz-brain projects merge --from <source> --to <canonical> (--dry-run|--apply)\n       yiz-brain projects consolidate [--all] [--dry-run]\n       yiz-brain projects prune [--dry-run] [--paths-only]\n       yiz-brain projects rescue-ownership --project <name> [--session <id>]... [--observation <id>]... [--prompt <id>]...\n"
+	legacy := "uso: yiz-brain projects list\n       yiz-brain projects merge --from <origen> --to <destino> (--dry-run|--apply)\n       yiz-brain projects consolidate [--all] [--dry-run]\n       yiz-brain projects prune [--dry-run] [--paths-only]\n       yiz-brain projects rescue-ownership --project <nombre> [--session <id>]... [--observation <id>]... [--prompt <id>]...\n"
 	if out != "" || stderr != projectAliasUsage+legacy {
 		t.Fatalf("projects help %q %q", out, stderr)
 	}
@@ -43,7 +43,7 @@ func TestProjectsAliasCommandReachable(t *testing.T) {
 	withArgs(t, "yiz-brain", "projects", "alias", "list")
 	stubExitWithPanic(t)
 	out, stderr, recovered := captureOutputAndRecover(t, func() { cmdProjects(cfg) })
-	if recovered != nil || stderr != "" || out != "No project aliases.\n" {
+	if recovered != nil || stderr != "" || out != "No hay alias de proyectos.\n" {
 		t.Fatalf("stdout=%q stderr=%q exit=%v", out, stderr, recovered)
 	}
 }
@@ -55,28 +55,28 @@ func TestProjectsAliasRejectedFlags(t *testing.T) {
 		args    []string
 		message string
 	}{
-		{[]string{"set", "--key", "a", "--cwd", "b", "--project", "owner"}, "exactly one of --key or --cwd is required"},
-		{[]string{"set", "--key", "a"}, "--project is required"},
-		{[]string{"remove"}, "exactly one of --key or --cwd is required"},
-		{[]string{"list", "--project", "a"}, "unexpected argument \"--project\""},
-		{[]string{"resolve", "--git-root", "forged"}, "unexpected argument \"--git-root\""},
-		{[]string{"set", "--key", "a", "--key", "b", "--project", "owner"}, "duplicate flag --key"},
-		{[]string{"set", "--key"}, "--key requires a value"},
-		{[]string{"remove", "--cwd", ""}, "--cwd requires a value"},
-		{[]string{"list", "extra"}, "unexpected argument \"extra\""},
-		{[]string{"wat"}, "unknown command \"wat\""},
-		{nil, "expected set, list, remove, or resolve"},
+		{[]string{"set", "--key", "a", "--cwd", "b", "--project", "owner"}, "indica --key o --cwd, solo uno"},
+		{[]string{"set", "--key", "a"}, "falta --project"},
+		{[]string{"remove"}, "indica --key o --cwd, solo uno"},
+		{[]string{"list", "--project", "a"}, "no se esperaba \"--project\""},
+		{[]string{"resolve", "--git-root", "forged"}, "no se esperaba \"--git-root\""},
+		{[]string{"set", "--key", "a", "--key", "b", "--project", "owner"}, "opción repetida --key"},
+		{[]string{"set", "--key"}, "--key necesita un valor"},
+		{[]string{"remove", "--cwd", ""}, "--cwd necesita un valor"},
+		{[]string{"list", "extra"}, "no se esperaba \"extra\""},
+		{[]string{"wat"}, "comando desconocido \"wat\""},
+		{nil, "usa set, list, remove o resolve"},
 	} {
 		args := tc.args
 		withArgs(t, append([]string{"yiz-brain", "projects", "alias"}, args...)...)
 		out, stderr, recovered := captureOutputAndRecover(t, func() { cmdProjects(cfg) })
-		if recovered != exitCode(1) || out != "" || stderr != "project alias: "+tc.message+"\n" {
+		if recovered != exitCode(1) || out != "" || stderr != "alias de proyecto: "+tc.message+"\n" {
 			t.Fatalf("args=%v stdout=%q stderr=%q exit=%v", args, out, stderr, recovered)
 		}
 	}
 	withArgs(t, "yiz-brain", "projects", "alias", "list")
 	out, stderr, recovered := captureOutputAndRecover(t, func() { cmdProjects(cfg) })
-	if recovered != nil || stderr != "" || out != "No project aliases.\n" {
+	if recovered != nil || stderr != "" || out != "No hay alias de proyectos.\n" {
 		t.Fatalf("rejected input drift: %q %q %v", out, stderr, recovered)
 	}
 }
@@ -130,8 +130,8 @@ func TestProjectsAliasCRUDAndReadOnlyPreview(t *testing.T) {
 			t.Fatalf("%v stdout=%q want=%q stderr=%q exit=%v", args, out, want, stderr, recovered)
 		}
 	}
-	call("Alias set: key legacy -> owner\n", "set", "--key", "Legacy", "--project", "Owner")
-	call(fmt.Sprintf("Alias set: cwd %s -> owner\n", cwd), "set", "--cwd", filepath.Join(cwd, "."), "--project", "owner")
+	call("Alias guardado: key legacy -> owner\n", "set", "--key", "Legacy", "--project", "Owner")
+	call(fmt.Sprintf("Alias guardado: cwd %s -> owner\n", cwd), "set", "--cwd", filepath.Join(cwd, "."), "--project", "owner")
 	call(fmt.Sprintf("cwd\t%s\towner\nkey\tlegacy\towner\n", cwd), "list")
 	for _, args := range [][]string{
 		{"set", "--key", "legacy", "--project", "bad/name"},
@@ -141,7 +141,7 @@ func TestProjectsAliasCRUDAndReadOnlyPreview(t *testing.T) {
 	} {
 		withArgs(t, append([]string{"yiz-brain", "projects", "alias"}, args...)...)
 		out, stderr, exit := captureOutputAndRecover(t, func() { cmdProjects(cfg) })
-		if out != "" || stderr != "project alias: invalid project name: bad/name (project must be a name, not a path)\n" || exit != exitCode(1) {
+		if out != "" || stderr != "alias de proyecto: invalid project name: bad/name (project must be a name, not a path)\n" || exit != exitCode(1) {
 			t.Fatalf("invalid metadata: %v %q %q %v", args, out, stderr, exit)
 		}
 		call(fmt.Sprintf("cwd\t%s\towner\nkey\tlegacy\towner\n", cwd), "list")
@@ -188,11 +188,11 @@ func TestProjectsAliasCRUDAndReadOnlyPreview(t *testing.T) {
 		call(exact, args...)
 	}
 	preview("Legacy", "explicit_override", "legacy", "owner", false, true, "owner", "owner")
-	call(fmt.Sprintf("Alias set: cwd %s -> other\n", cwd), "set", "--cwd", cwd, "--project", "other")
+	call(fmt.Sprintf("Alias guardado: cwd %s -> other\n", cwd), "set", "--cwd", cwd, "--project", "other")
 	preview("Legacy", "explicit_override", "legacy", "", true, false, "owner", "other")
 	preview("unknown", "explicit_override", "unknown", "other", false, false, "", "other")
 	preview("", "unknown", "", "other", false, false, "", "other")
-	call("Alias removed.\n", "remove", "--cwd", cwd)
+	call("Alias quitado.\n", "remove", "--cwd", cwd)
 	preview("unknown", "explicit_override", "unknown", "unknown", false, false, "", "")
 	preview("owner", "explicit_override", "owner", "owner", false, true, "", "")
 	preview("", "unknown", "", "", false, false, "", "")
@@ -209,9 +209,9 @@ func TestProjectsAliasCRUDAndReadOnlyPreview(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(cwd, ".git", "yiz-brain-project-identity.json")); !os.IsNotExist(err) {
 		t.Fatalf("resolve wrote Git binding: %v", err)
 	}
-	call("Alias removed.\n", "remove", "--key", "legacy")
-	call("Alias not found.\n", "remove", "--key", "legacy")
-	call("No project aliases.\n", "list")
+	call("Alias quitado.\n", "remove", "--key", "legacy")
+	call("Ese alias no existe.\n", "remove", "--key", "legacy")
+	call("No hay alias de proyectos.\n", "list")
 	s, err = store.New(cfg)
 	if err != nil {
 		t.Fatal(err)

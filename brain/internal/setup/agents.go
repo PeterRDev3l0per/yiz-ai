@@ -33,9 +33,9 @@ func agentAdapters() []agentAdapter {
 			custom:      installGeminiCLI,
 			installDir:  geminiConfigPath,
 			postInstall: []string{
-				"Restart Gemini CLI so MCP config is reloaded",
-				"Verify ~/.gemini/settings.json includes mcpServers.yiz-brain",
-				"Verify ~/.gemini/system.md + ~/.gemini/.env exist for compaction recovery",
+				"Reinicia Gemini CLI para que lea la configuración MCP",
+				"Comprueba que ~/.gemini/settings.json tenga mcpServers.yiz-brain",
+				"Comprueba que existan ~/.gemini/system.md y ~/.gemini/.env: recuperan la memoria al compactar",
 			},
 		},
 		{
@@ -44,11 +44,11 @@ func agentAdapters() []agentAdapter {
 			custom:      installCodex,
 			installDir:  codexConfigPath,
 			postInstall: []string{
-				"Restart Codex so MCP config and plugin are reloaded",
-				"Verify ~/.codex/config.toml has [mcp_servers.yiz-brain]",
-				"Verify ~/.codex/config.toml does NOT set model_instructions_file or experimental_compact_prompt_file (they replace Codex's built-in prompt)",
-				"Verify plugin is installed with: codex plugin list",
-				"If codex CLI was absent during setup, install manually: codex plugin marketplace add PeterRDev3l0per/yiz-ai --ref main && codex plugin add yiz-brain@yiz-brain",
+				"Reinicia Codex para que lea la configuración MCP y el plugin",
+				"Comprueba que ~/.codex/config.toml tenga [mcp_servers.yiz-brain]",
+				"Comprueba que ~/.codex/config.toml NO tenga model_instructions_file ni experimental_compact_prompt_file: reemplazan las instrucciones de Codex",
+				"Comprueba el plugin con: codex plugin list",
+				"Si no tenías el programa codex, instálalo y ejecuta: codex plugin marketplace add PeterRDev3l0per/yiz-ai --ref main && codex plugin add yiz-brain@yiz-brain",
 			},
 		},
 		{
@@ -60,9 +60,9 @@ func agentAdapters() []agentAdapter {
 				{path: antigravityContextPath, style: markerBlock, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart Antigravity so the shared MCP config is reloaded",
-				"Verify ~/.gemini/config/mcp_config.json includes mcpServers.yiz-brain",
-				"Verify ~/.gemini/GEMINI.md has the yiz-brain Memory Protocol block",
+				"Reinicia Antigravity para que lea la configuración MCP",
+				"Comprueba que ~/.gemini/config/mcp_config.json tenga mcpServers.yiz-brain",
+				"Comprueba que ~/.gemini/GEMINI.md tenga el bloque yiz-brain Memory Protocol",
 			},
 		},
 		{
@@ -74,9 +74,9 @@ func agentAdapters() []agentAdapter {
 				{path: windsurfRulesPath, style: markerBlock, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart Windsurf so Cascade reloads MCP config",
-				"Verify ~/.codeium/windsurf/mcp_config.json includes mcpServers.yiz-brain",
-				"Verify ~/.codeium/windsurf/memories/global_rules.md has the Memory Protocol block",
+				"Reinicia Windsurf para que Cascade lea la configuración MCP",
+				"Comprueba que ~/.codeium/windsurf/mcp_config.json tenga mcpServers.yiz-brain",
+				"Comprueba que ~/.codeium/windsurf/memories/global_rules.md tenga el bloque Memory Protocol",
 			},
 		},
 		{
@@ -88,9 +88,9 @@ func agentAdapters() []agentAdapter {
 				{path: qwenContextPath, style: markerBlock, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart Qwen Code so MCP config is reloaded",
-				"Verify ~/.qwen/settings.json includes mcpServers.yiz-brain",
-				"Verify ~/.qwen/QWEN.md has the yiz-brain Memory Protocol block",
+				"Reinicia Qwen Code para que lea la configuración MCP",
+				"Comprueba que ~/.qwen/settings.json tenga mcpServers.yiz-brain",
+				"Comprueba que ~/.qwen/QWEN.md tenga el bloque yiz-brain Memory Protocol",
 			},
 		},
 		{
@@ -102,9 +102,9 @@ func agentAdapters() []agentAdapter {
 				{path: kiroSteeringPath, style: markerBlock, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart Kiro so MCP config is reloaded",
-				"Verify ~/.kiro/settings/mcp.json includes mcpServers.yiz-brain",
-				"Verify ~/.kiro/steering/yiz-brain.md has the Memory Protocol block",
+				"Reinicia Kiro para que lea la configuración MCP",
+				"Comprueba que ~/.kiro/settings/mcp.json tenga mcpServers.yiz-brain",
+				"Comprueba que ~/.kiro/steering/yiz-brain.md tenga el bloque Memory Protocol",
 			},
 		},
 		{
@@ -116,11 +116,11 @@ func agentAdapters() []agentAdapter {
 				{path: cursorMemoryProtocolPath, style: wholeFile, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart Cursor so MCP config is reloaded",
-				"Verify ~/.cursor/mcp.json includes mcpServers.yiz-brain",
-				"NOTE: Cursor does NOT read global rule files from the filesystem — .mdc files outside a project are silently ignored",
-				"Open ~/.cursor/yiz-brain-memory-protocol.md and copy its contents",
-				"In Cursor, open Settings → Rules → User Rules and paste the copied contents",
+				"Reinicia Cursor para que lea la configuración MCP",
+				"Comprueba que ~/.cursor/mcp.json tenga mcpServers.yiz-brain",
+				"NOTA: Cursor no lee reglas globales desde archivos; ignora los .mdc que están fuera de un proyecto",
+				"Abre ~/.cursor/yiz-brain-memory-protocol.md y copia su contenido",
+				"En Cursor, abre Settings → Rules → User Rules y pégalo",
 			},
 		},
 		{
@@ -132,9 +132,9 @@ func agentAdapters() []agentAdapter {
 				{path: vscodePromptPath, style: wholeFile, body: vscodeInstructionsBody()},
 			},
 			postInstall: []string{
-				"Restart VS Code so Copilot reloads MCP config",
-				"Verify <VS Code User>/mcp.json includes servers.yiz-brain",
-				"Verify <VS Code User>/prompts/yiz-brain.instructions.md exists",
+				"Reinicia VS Code para que Copilot lea la configuración MCP",
+				"Comprueba que <VS Code User>/mcp.json tenga servers.yiz-brain",
+				"Comprueba que exista <VS Code User>/prompts/yiz-brain.instructions.md",
 			},
 		},
 		{
@@ -146,9 +146,9 @@ func agentAdapters() []agentAdapter {
 				{path: kilocodeAgentsPath, style: markerBlock, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart Kilo Code so MCP config is reloaded",
-				"Verify ~/.config/kilo/opencode.json includes mcp.yiz-brain",
-				"Verify ~/.config/kilo/AGENTS.md has the Memory Protocol block",
+				"Reinicia Kilo Code para que lea la configuración MCP",
+				"Comprueba que ~/.config/kilo/opencode.json tenga mcp.yiz-brain",
+				"Comprueba que ~/.config/kilo/AGENTS.md tenga el bloque Memory Protocol",
 			},
 		},
 		{
@@ -160,9 +160,9 @@ func agentAdapters() []agentAdapter {
 				{path: commandcodeAgentsPath, style: markerBlock, body: memoryProtocolMarkdown},
 			},
 			postInstall: []string{
-				"Restart the CommandCode session so MCP config is reloaded",
-				"Verify ~/.commandcode/mcp.json includes mcpServers.yiz-brain",
-				"Verify ~/.commandcode/AGENTS.md has the Memory Protocol block",
+				"Reinicia la sesión de CommandCode para que lea la configuración MCP",
+				"Comprueba que ~/.commandcode/mcp.json tenga mcpServers.yiz-brain",
+				"Comprueba que ~/.commandcode/AGENTS.md tenga el bloque Memory Protocol",
 			},
 		},
 		{
@@ -177,9 +177,9 @@ func agentAdapters() []agentAdapter {
 			// absolute KIMI_CODE_HOME relocates both files, so a hardcoded
 			// ~/.kimi-code would send the user to files setup never wrote.
 			postInstall: []string{
-				"Restart Kimi Code so MCP config is reloaded",
-				fmt.Sprintf("Verify %s includes mcpServers.yiz-brain", kimiMCPPath()),
-				fmt.Sprintf("Verify %s has the Memory Protocol block", kimiAgentsPath()),
+				"Reinicia Kimi Code para que lea la configuración MCP",
+				fmt.Sprintf("Comprueba que %s tenga mcpServers.yiz-brain", kimiMCPPath()),
+				fmt.Sprintf("Comprueba que %s tenga el bloque Memory Protocol", kimiAgentsPath()),
 			},
 		},
 	}

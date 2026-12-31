@@ -95,7 +95,7 @@ func TestMCPHelpCountsMatchServedProfiles(t *testing.T) {
 			t.Fatalf("profile %s returned no tools: %s", profile, data)
 		}
 	}
-	want := fmt.Sprintf("Profiles: agent (%d tools), admin (%d tools), all (default, %d)", counts["agent"], counts["admin"], counts["all"])
+	want := fmt.Sprintf("Perfiles: agent (%d herramientas), admin (%d), all (por defecto, %d)", counts["agent"], counts["admin"], counts["all"])
 	if !strings.Contains(stdout, want) {
 		t.Fatalf("help must contain %q, got:\n%s", want, stdout)
 	}

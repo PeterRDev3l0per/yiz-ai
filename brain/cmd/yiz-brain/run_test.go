@@ -160,21 +160,21 @@ func TestParseRunArgs(t *testing.T) {
 	})
 	t.Run("unknown argument", func(t *testing.T) {
 		clearRunEnv(t)
-		if _, err := parseRunArgs([]string{"bogus"}); err == nil || !strings.Contains(err.Error(), "unknown run argument: bogus") {
+		if _, err := parseRunArgs([]string{"bogus"}); err == nil || !strings.Contains(err.Error(), "opción de run desconocida: bogus") {
 			t.Fatalf("unknown arg error = %v, want unknown run argument", err)
 		}
 	})
 	t.Run("port without value", func(t *testing.T) {
 		clearRunEnv(t)
-		if _, err := parseRunArgs([]string{"-p"}); err == nil || !strings.Contains(err.Error(), "-p requires a port") {
-			t.Fatalf("missing port error = %v, want -p requires a port", err)
+		if _, err := parseRunArgs([]string{"-p"}); err == nil || !strings.Contains(err.Error(), "-p necesita un puerto") {
+			t.Fatalf("missing port error = %v, want -p necesita un puerto", err)
 		}
 	})
 	t.Run("port out of range", func(t *testing.T) {
 		clearRunEnv(t)
 		for _, value := range []string{"abc", "0"} {
 			_, err := parseRunArgs([]string{"-p", value})
-			if err == nil || !strings.Contains(err.Error(), "between 1 and 65535") {
+			if err == nil || !strings.Contains(err.Error(), "entre 1 y 65535") {
 				t.Fatalf("-p %q error = %v, want range rejection", value, err)
 			}
 		}
@@ -193,7 +193,7 @@ func TestParseRunArgs(t *testing.T) {
 	t.Run("detach refuses YIZ_BRAIN_SOCKET", func(t *testing.T) {
 		clearRunEnv(t)
 		t.Setenv("YIZ_BRAIN_SOCKET", "/tmp/yiz-brain.sock")
-		if _, err := parseRunArgs([]string{"-d"}); err == nil || !strings.Contains(err.Error(), "unset YIZ_BRAIN_SOCKET") {
+		if _, err := parseRunArgs([]string{"-d"}); err == nil || !strings.Contains(err.Error(), "quita YIZ_BRAIN_SOCKET") {
 			t.Fatalf("detach + socket error = %v, want unset YIZ_BRAIN_SOCKET guidance", err)
 		}
 	})
@@ -207,7 +207,7 @@ func TestParseRunArgs(t *testing.T) {
 	t.Run("socket refuses explicit port in foreground", func(t *testing.T) {
 		clearRunEnv(t)
 		t.Setenv("YIZ_BRAIN_SOCKET", "/tmp/yiz-brain.sock")
-		if _, err := parseRunArgs([]string{"-p", "8123"}); err == nil || !strings.Contains(err.Error(), "cannot be combined") {
+		if _, err := parseRunArgs([]string{"-p", "8123"}); err == nil || !strings.Contains(err.Error(), "a la vez") {
 			t.Fatalf("socket + -p error = %v, want combination rejection", err)
 		}
 	})
@@ -266,7 +266,7 @@ func TestReadRunReadiness(t *testing.T) {
 func TestWriteRunReadiness(t *testing.T) {
 	dataDir := t.TempDir()
 	readyPath := filepath.Join(dataDir, runReadyName)
-	if err := writeRunReadiness(dataDir, readyPath, "start-token", &net.UnixAddr{Name: "ignored", Net: "unix"}); err == nil || !strings.Contains(err.Error(), "not TCP") {
+	if err := writeRunReadiness(dataDir, readyPath, "start-token", &net.UnixAddr{Name: "ignored", Net: "unix"}); err == nil || !strings.Contains(err.Error(), "no usa un puerto") {
 		t.Fatalf("unix listener error = %v, want non-TCP rejection", err)
 	}
 	if err := writeRunReadiness(dataDir, readyPath, "start-token", &net.TCPAddr{Port: 7447}); err != nil {
@@ -345,7 +345,7 @@ func TestRunDetachedLifecycle(t *testing.T) {
 
 	// S3: a second start against the live daemon refuses to double-start.
 	err = cmdRun(cfg, []string{"-d", "-p", strconv.Itoa(port)})
-	if err == nil || !strings.Contains(err.Error(), "already running (pid") {
+	if err == nil || !strings.Contains(err.Error(), "ya está encendido (pid") {
 		t.Fatalf("second start error = %v, want already running (pid N)", err)
 	}
 }
@@ -367,7 +367,7 @@ func TestRunDetachedPortConflict(t *testing.T) {
 	swapRunDaemonSeams(t, port)
 
 	err = cmdRun(cfg, []string{"-d", "-p", strconv.Itoa(port)})
-	if err == nil || !strings.Contains(err.Error(), "unknown listener") {
+	if err == nil || !strings.Contains(err.Error(), "un programa desconocido") {
 		t.Fatalf("port-conflict start error = %v, want a listener conflict before spawn", err)
 	}
 	// A failed start must not leave a live daemon behind.
@@ -423,7 +423,7 @@ func TestRunDetachedTimeoutTerminatesChild(t *testing.T) {
 	t.Cleanup(func() { runReadyTimeout = oldTimeout })
 
 	err := runDetached(cfg, serveOptions{port: 7602})
-	if err == nil || !strings.Contains(err.Error(), "daemon did not start") {
+	if err == nil || !strings.Contains(err.Error(), "el servicio no encendió") {
 		t.Fatalf("timeout start error = %v, want daemon did not start", err)
 	}
 	data, err := os.ReadFile(childPidFile)
@@ -458,7 +458,7 @@ func TestAssertDaemonStartableIdentity(t *testing.T) {
 		}
 		swapDaemonStatusProbe(t, daemon.ProbeResult{Status: daemon.StatusRunning, Port: 7606, Token: "ours"})
 		err := assertDaemonStartable(dataDir, 7606)
-		if err == nil || !strings.Contains(err.Error(), "already running (pid") {
+		if err == nil || !strings.Contains(err.Error(), "ya está encendido (pid") {
 			t.Fatalf("confirmed admission error = %v, want already running", err)
 		}
 		if _, rerr := daemon.ReadPidfile(daemon.PidfilePath(dataDir)); rerr != nil {
@@ -472,13 +472,13 @@ func TestAssertDaemonStartableIdentity(t *testing.T) {
 		}
 		swapDaemonStatusProbe(t, daemon.ProbeResult{Status: daemon.StatusRunning, Port: 7606, Token: "foreign"})
 		out := swapStdoutPrinter(t)
-		if err := assertDaemonStartable(dataDir, 7606); err == nil || !strings.Contains(err.Error(), "unknown listener") {
+		if err := assertDaemonStartable(dataDir, 7606); err == nil || !strings.Contains(err.Error(), "un programa desconocido") {
 			t.Fatalf("occupied unconfirmed admission: %v, want listener conflict", err)
 		}
 		if _, rerr := daemon.ReadPidfile(daemon.PidfilePath(dataDir)); !errors.Is(rerr, daemon.ErrNoPidfile) {
 			t.Fatalf("unconfirmed record survived admission: %v", rerr)
 		}
-		if !strings.Contains(out.String(), "Clearing unmanaged pidfile") {
+		if !strings.Contains(out.String(), "Se quita un registro que no es del servicio") {
 			t.Fatalf("unconfirmed admission output = %q, want a clearing note", out.String())
 		}
 	})
@@ -504,7 +504,7 @@ func TestAssertDaemonStartableIdentity(t *testing.T) {
 		swapDaemonStatusProbe(t, daemon.ProbeResult{Status: daemon.StatusUnreachable, Port: 7606})
 		out := swapStdoutPrinter(t)
 		err := assertDaemonStartable(dataDir, 7606)
-		if err == nil || !strings.Contains(err.Error(), "did not confirm the daemon") {
+		if err == nil || !strings.Contains(err.Error(), "no confirmó el servicio") {
 			t.Fatalf("unreachable admission error = %v, want the not-confirmed rejection", err)
 		}
 		if _, rerr := daemon.ReadPidfile(daemon.PidfilePath(dataDir)); rerr != nil {
@@ -597,7 +597,7 @@ func TestRunDetachedWaitsForStartLock(t *testing.T) {
 	t.Cleanup(func() { runStartLockWait = oldWait })
 
 	err = runDetached(cfg, serveOptions{port: 7607})
-	if err == nil || !strings.Contains(err.Error(), "another start is in progress") {
+	if err == nil || !strings.Contains(err.Error(), "ya se está encendiendo") {
 		t.Fatalf("locked start error = %v, want the held-lock failure", err)
 	}
 	if strings.Contains(err.Error(), "remove the file") {

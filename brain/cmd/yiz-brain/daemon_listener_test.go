@@ -63,9 +63,9 @@ func TestUnmanagedListenerDiagnostics(t *testing.T) {
 						t.Fatal("occupied listener must not be represented as a managed/stopped/startable daemon")
 					}
 					diagnostic := out.String() + err.Error()
-					want := "unmanaged yiz-brain listener"
+					want := "un yiz-brain que no abrió este servicio"
 					if service != "yiz-brain" {
-						want = "unknown listener"
+						want = "un programa desconocido"
 					}
 					if !strings.Contains(diagnostic, want) || !strings.Contains(diagnostic, strconv.Itoa(port)) {
 						t.Fatalf("diagnostic = %q, want %q and actual port", diagnostic, want)
@@ -74,17 +74,17 @@ func TestUnmanagedListenerDiagnostics(t *testing.T) {
 						t.Fatalf("ps made %d health requests, want one", probes.Load())
 					}
 					if verb == "ps" && service == "yiz-brain" {
-						if !strings.Contains(diagnostic, "server 0.1.0") ||
-							!strings.Contains(diagnostic, "installed CLI 3.7.2") {
+						if !strings.Contains(diagnostic, "servicio 0.1.0") ||
+							!strings.Contains(diagnostic, "programa instalado 3.7.2") {
 							t.Errorf("missing diagnostic-only versions: %q", diagnostic)
 						}
-					} else if strings.Contains(diagnostic, "server 0.1.0") {
+					} else if strings.Contains(diagnostic, "servicio 0.1.0") {
 						t.Errorf("unexpected version metadata: %q", diagnostic)
 					}
-					if runtime.GOOS == "windows" && !strings.Contains(diagnostic, fmt.Sprintf("observed owning pid %d", os.Getpid())) {
+					if runtime.GOOS == "windows" && !strings.Contains(diagnostic, fmt.Sprintf("pid %d", os.Getpid())) {
 						t.Fatalf("diagnostic omits actual fixture listener owner: %q", diagnostic)
 					}
-					if strings.Contains(diagnostic, "not running") || strings.Contains(diagnostic, "nothing to stop") {
+					if strings.Contains(diagnostic, "apagado") || strings.Contains(diagnostic, "nothing to stop") {
 						t.Fatalf("listener hidden by misleading status: %q", diagnostic)
 					}
 					if signals != 0 {
@@ -111,7 +111,7 @@ func TestPsOmitsInvalidUnmanagedListenerVersion(t *testing.T) {
 		t.Setenv("YIZ_BRAIN_PORT", strconv.Itoa(server.Listener.Addr().(*net.TCPAddr).Port))
 		err := cmdPs(store.Config{DataDir: t.TempDir()}, nil)
 		server.Close()
-		if err == nil || !strings.Contains(err.Error(), "unmanaged yiz-brain listener") || strings.Contains(err.Error(), "Versions:") {
+		if err == nil || !strings.Contains(err.Error(), "un yiz-brain que no abrió este servicio") || strings.Contains(err.Error(), "Versions:") {
 			t.Errorf("invalid observed release produced a version diagnostic: %v", err)
 		}
 	}
@@ -138,7 +138,7 @@ func TestRedirectCannotHideOccupiedListener(t *testing.T) {
 			case "run":
 				err = assertDaemonStartable(cfg.DataDir, port)
 			}
-			if err == nil || !strings.Contains(err.Error(), "unknown listener") {
+			if err == nil || !strings.Contains(err.Error(), "un programa desconocido") {
 				t.Fatalf("redirecting occupied port must remain unknown, got %v", err)
 			}
 		})

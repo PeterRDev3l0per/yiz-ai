@@ -46,11 +46,11 @@ func TestUnicodeProjectsCLIRepair(t *testing.T) {
 				t.Fatalf("dry-run exit=%d stderr=%q", code, stderr)
 			}
 			if command == "merge" {
-				want := fmt.Sprintf("[dry-run] Source %q -> target %q: observations 1, sessions 1, prompts 1. Sync identity changes: false. No changes made. Point-in-time preview; apply revalidates and counts may differ.\n", source, canonical)
+				want := fmt.Sprintf("[simulación] %q -> %q: memorias 1, sesiones 1, mensajes 1. Cambia la identidad de sincronización: false. No se cambió nada. Al aplicarlo se revisa otra vez y los números pueden variar.\n", source, canonical)
 				if stdout != want {
 					t.Fatalf("stdout = %q, want %q", stdout, want)
 				}
-			} else if !strings.Contains(stdout, `Suggested canonical: "café"`) || !strings.Contains(stdout, `[dry-run] Would merge into "café"`) {
+			} else if !strings.Contains(stdout, `Nombre sugerido: "café"`) || !strings.Contains(stdout, `[simulación] Se uniría a "café"`) {
 				t.Fatalf("Unicode group missing: %q", stdout)
 			}
 			after, err := s.Export()
@@ -72,9 +72,9 @@ func TestUnicodeProjectsCLIRepair(t *testing.T) {
 			if code != 0 || stderr != "" {
 				t.Fatalf("apply exit=%d stderr=%q", code, stderr)
 			}
-			want := "Merged: 1 obs, 1 sessions, 1 prompts"
+			want := "Unidos: memorias 1, sesiones 1, mensajes 1"
 			if command == "merge" {
-				want = fmt.Sprintf("Merged source %q into target %q: observations 1, sessions 1, prompts 1. Sync identity may also change.\n", source, canonical)
+				want = fmt.Sprintf("%q quedó unido a %q: memorias 1, sesiones 1, mensajes 1. También puede cambiar la identidad de sincronización.\n", source, canonical)
 			}
 			if !strings.Contains(stdout, want) {
 				t.Fatalf("apply report = %q, want %q", stdout, want)

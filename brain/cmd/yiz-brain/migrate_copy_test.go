@@ -170,16 +170,16 @@ func TestMigrateCopyProcess(t *testing.T) {
 		args    []string
 		message string
 	}{
-		{[]string{}, "required flag --data-dir"},
-		{[]string{"--data-dir"}, "missing value for --data-dir"},
-		{[]string{"--data-dir", src, "--output-dir", "relative"}, "--output-dir must be absolute"},
-		{[]string{"--data-dir", src, "--output-dir", filepath.Join(migrateCopyTemp(t), "copy"), "--json"}, "required flag --confirm-quiescent"},
-		{[]string{"--data-dir", src, "--data-dir", src}, "duplicate flag --data-dir"},
-		{[]string{"--data-dir", src, "--output-dir", filepath.Join(migrateCopyTemp(t), "copy"), "--confirm-quiescent", "--json", "--wat"}, "unknown flag --wat"},
-		{[]string{"--json", "--json"}, "duplicate flag --json"},
-		{[]string{"--confirm-quiescent", "--confirm-quiescent"}, "duplicate flag --confirm-quiescent"},
-		{[]string{"--output-dir", src, "--output-dir", src}, "duplicate flag --output-dir"},
-		{[]string{"--data-dir", src, "--output-dir", filepath.Join(migrateCopyTemp(t), "copy"), "--confirm-quiescent"}, "required flag --json"},
+		{[]string{}, "falta --data-dir"},
+		{[]string{"--data-dir"}, "falta el valor de --data-dir"},
+		{[]string{"--data-dir", src, "--output-dir", "relative"}, "--output-dir debe ser una ruta absoluta"},
+		{[]string{"--data-dir", src, "--output-dir", filepath.Join(migrateCopyTemp(t), "copy"), "--json"}, "falta --confirm-quiescent"},
+		{[]string{"--data-dir", src, "--data-dir", src}, "opción repetida --data-dir"},
+		{[]string{"--data-dir", src, "--output-dir", filepath.Join(migrateCopyTemp(t), "copy"), "--confirm-quiescent", "--json", "--wat"}, "opción desconocida --wat"},
+		{[]string{"--json", "--json"}, "opción repetida --json"},
+		{[]string{"--confirm-quiescent", "--confirm-quiescent"}, "opción repetida --confirm-quiescent"},
+		{[]string{"--output-dir", src, "--output-dir", src}, "opción repetida --output-dir"},
+		{[]string{"--data-dir", src, "--output-dir", filepath.Join(migrateCopyTemp(t), "copy"), "--confirm-quiescent"}, "falta --json"},
 	}
 	dbBefore, e := os.ReadFile(filepath.Join(src, "yiz-brain.db"))
 	if e != nil {

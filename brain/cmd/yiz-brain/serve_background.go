@@ -23,7 +23,7 @@ func launchServeBackgroundContext(ctx context.Context, executable, logPath strin
 		return err
 	}
 	if runtime.GOOS != "windows" {
-		return fmt.Errorf("background serve is supported only on Windows")
+		return fmt.Errorf("serve en segundo plano solo existe en Windows")
 	}
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 	if err != nil {

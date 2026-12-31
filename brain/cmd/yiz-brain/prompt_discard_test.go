@@ -187,7 +187,7 @@ func TestDoctorDiscardEmptyPromptPreview(t *testing.T) {
 		}
 		out, code = discardCLI(t, cfg, args...)
 		if code != 0 || !strings.Contains(out, "selected_seq: "+fmt.Sprint(seq)) ||
-			!strings.Contains(out, "NO REMOTE CONFIRMATION") || !strings.Contains(out, "sequences:") {
+			!strings.Contains(out, "SIN CONFIRMACIÓN REMOTA") || !strings.Contains(out, "sequences:") {
 			t.Fatalf("text=%s code=%d", out, code)
 		}
 		if after := discardCLIState(t, db); after != before {
@@ -401,8 +401,8 @@ func TestDoctorDiscardEmptyPromptBackupErrors(t *testing.T) {
 		"--apply", "--backup", retained, "--json")
 	r := discardCLIJSON(t, out)
 	if code != 1 || r["backup_path"] != retained ||
-		!strings.Contains(r["backup_path_meaning"].(string), "INTENDED") ||
-		!strings.Contains(r["backup_path_meaning"].(string), "not proof") {
+		!strings.Contains(r["backup_path_meaning"].(string), "destino previsto") ||
+		!strings.Contains(r["backup_path_meaning"].(string), "no prueba") {
 		t.Fatalf("retained path report: %s code=%d", out, code)
 	}
 	if _, err := os.Stat(retained); err != nil {

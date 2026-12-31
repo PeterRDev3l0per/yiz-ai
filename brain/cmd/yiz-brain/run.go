@@ -59,7 +59,7 @@ func parseRunArgs(args []string) (runOptions, error) {
 			value := ""
 			if arg == "-p" {
 				if i+1 >= len(args) {
-					return runOptions{}, fmt.Errorf("-p requires a port")
+					return runOptions{}, fmt.Errorf("-p necesita un puerto")
 				}
 				i++
 				value = args[i]
@@ -68,21 +68,21 @@ func parseRunArgs(args []string) (runOptions, error) {
 			}
 			n, err := strconv.ParseUint(value, 10, 16)
 			if err != nil || n == 0 {
-				return runOptions{}, fmt.Errorf("-p requires a port between 1 and 65535, got %q", value)
+				return runOptions{}, fmt.Errorf("-p necesita un puerto entre 1 y 65535, no %q", value)
 			}
 			options.port = int(n)
 			options.portExplicit = true
 		default:
-			return runOptions{}, fmt.Errorf("unknown run argument: %s", arg)
+			return runOptions{}, fmt.Errorf("opción de run desconocida: %s", arg)
 		}
 	}
 	socket := strings.TrimSpace(os.Getenv("YIZ_BRAIN_SOCKET"))
 	if socket != "" {
 		if options.detach {
-			return runOptions{}, fmt.Errorf("run -d manages a TCP daemon; unset YIZ_BRAIN_SOCKET")
+			return runOptions{}, fmt.Errorf("run -d trabaja con un puerto; quita YIZ_BRAIN_SOCKET")
 		}
 		if options.portExplicit {
-			return runOptions{}, fmt.Errorf("socket transport cannot be combined with an explicit TCP port")
+			return runOptions{}, fmt.Errorf("no se puede usar un socket y un puerto a la vez")
 		}
 	}
 	return options, nil
@@ -128,7 +128,7 @@ func assertDaemonStartable(dataDir string, port int) error {
 		return listenerConflict(port)
 	}
 	if record.Token == "" {
-		return fmt.Errorf("pid %d has a legacy record without a start token; record kept at %s; verify the process and stop it manually only if it is the daemon, or remove the record only if stale: %w", record.Pid, pidPath, errDaemonUnconfirmed)
+		return fmt.Errorf("pid %d tiene un registro antiguo que no permite confirmarlo; se conservó en %s. Revisa el proceso y ciérralo a mano solo si es el servicio, o borra el registro solo si es viejo: %w", record.Pid, pidPath, errDaemonUnconfirmed)
 	}
 	probePort := record.Port
 	if probePort == 0 {
@@ -136,7 +136,7 @@ func assertDaemonStartable(dataDir string, port int) error {
 	}
 	res := daemonStatusProbe(probePort)
 	if daemonIdentityConfirmed(record, res) {
-		return fmt.Errorf("already running (pid %d) on port %d; use `yiz-brain stop` before starting again", record.Pid, probePort)
+		return fmt.Errorf("ya está encendido (pid %d) en el puerto %d; usa `yiz-brain stop` antes de encenderlo otra vez", record.Pid, probePort)
 	}
 	if res.Status == daemon.StatusUnreachable {
 		// The port is bound but /health did not answer with the daemon
@@ -146,7 +146,7 @@ func assertDaemonStartable(dataDir string, port int) error {
 		// unmanage a live daemon. `yiz-brain stop` cannot recover this state
 		// either (it refuses to signal an unconfirmed pid), so the error
 		// names the manual resolution instead of pointing at it.
-		return fmt.Errorf("port %d is bound but /health did not confirm the daemon (pid %d may still be alive); record kept at %s; retry when it answers, or verify pid %d and stop it manually, or remove %s if the record is stale", probePort, record.Pid, pidPath, record.Pid, pidPath)
+		return fmt.Errorf("el puerto %d está ocupado, pero /health no confirmó el servicio (el pid %d puede seguir vivo); se conservó el registro en %s. Repite cuando responda, revisa el pid %d y ciérralo a mano, o borra %s si el registro es viejo", probePort, record.Pid, pidPath, record.Pid, pidPath)
 	}
 	// The pid is alive but the daemon identity does not answer: nothing owns
 	// the recorded port (not running) or a foreign daemon answered the
@@ -154,7 +154,7 @@ func assertDaemonStartable(dataDir string, port int) error {
 	// `yiz-brain stop` applies before any signal — so clear it and start fresh
 	// rather than reporting a phantom "already running". The requested port
 	// is checked independently after clearing the unconfirmed record.
-	_, _ = stdoutPrinter("Clearing unmanaged pidfile (pid %d not confirmed as the daemon on port %d)\n", record.Pid, probePort)
+	_, _ = stdoutPrinter("Se quita un registro que no es del servicio (pid %d, puerto %d)\n", record.Pid, probePort)
 	if err := daemon.RemovePidfile(pidPath); err != nil {
 		return err
 	}
@@ -166,7 +166,7 @@ func assertDaemonStartable(dataDir string, port int) error {
 func runDetached(cfg store.Config, serve serveOptions) error {
 	dataDir := cfg.DataDir
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
-		return fmt.Errorf("create data dir: %w", err)
+		return fmt.Errorf("crear la carpeta de datos: %w", err)
 	}
 	// Serialize concurrent starts per data directory: two `run -d` parents
 	// could otherwise both pass admission and overwrite each other's pidfile
@@ -187,7 +187,7 @@ func runDetached(cfg store.Config, serve serveOptions) error {
 	}
 	readyPath := filepath.Join(dataDir, runReadyName)
 	if err := os.Remove(readyPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("clear stale readiness file: %w", err)
+		return fmt.Errorf("quitar un archivo viejo de arranque: %w", err)
 	}
 	logPath := daemon.LogPath(dataDir)
 	logFile, err := daemon.OpenLog(logPath)
@@ -208,7 +208,7 @@ func runDetached(cfg store.Config, serve serveOptions) error {
 		report, err := readRunReadiness(readyPath, token)
 		if err == nil {
 			_ = os.Remove(readyPath)
-			fmt.Printf("Started yiz-brain daemon: pid %d on port %d\n", report.PID, report.Port)
+			fmt.Printf("Servicio de yiz-brain encendido: pid %d en el puerto %d\n", report.PID, report.Port)
 			return nil
 		}
 		if childExited(childPid) || !daemon.ProcessAlive(childPid) {
@@ -220,7 +220,7 @@ func runDetached(cfg store.Config, serve serveOptions) error {
 	// remove only this start's records) so a timed-out child can never
 	// survive as an orphan that later publishes itself as the daemon.
 	cleanupFailedStart(childPid, dataDir, readyPath, token)
-	return fmt.Errorf("daemon did not start; recent log lines from %s:\n%s", logPath, tailFile(logPath, 15))
+	return fmt.Errorf("el servicio no encendió; últimas líneas de %s:\n%s", logPath, tailFile(logPath, 15))
 }
 
 // spawnDaemonArgs builds the detached child command line: the child is a
@@ -266,7 +266,7 @@ func readRunReadiness(path, token string) (runReadiness, error) {
 		return runReadiness{}, err
 	}
 	if report.Token != token || report.PID <= 0 || report.Port <= 0 {
-		return runReadiness{}, fmt.Errorf("readiness record does not match this start")
+		return runReadiness{}, fmt.Errorf("la señal de arranque es de otro inicio")
 	}
 	return report, nil
 }
@@ -281,7 +281,7 @@ func writeRunReadiness(dataDir, readyPath, token string, addr net.Addr) error {
 		port = tcp.Port
 	}
 	if port <= 0 {
-		return fmt.Errorf("daemon listener is not TCP: %s", addr)
+		return fmt.Errorf("el servicio no usa un puerto: %s", addr)
 	}
 	if err := daemon.WritePidfile(daemon.PidfilePath(dataDir), daemon.PidRecord{Pid: os.Getpid(), Port: port, Token: token}); err != nil {
 		return err
@@ -322,7 +322,7 @@ func cleanupFailedStart(childPid int, dataDir, readyPath, token string) {
 func tailFile(path string, n int) string {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Sprintf("(no log available: %v)", err)
+		return fmt.Sprintf("(no hay registro: %v)", err)
 	}
 	lines := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
 	if len(lines) > n {

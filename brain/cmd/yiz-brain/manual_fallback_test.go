@@ -68,7 +68,7 @@ func TestCmdSaveAvoidsForeignManualSession(t *testing.T) {
 		t.Fatalf("saved=%v err=%v", saved, err)
 	}
 	for _, observation := range saved {
-		want := fmt.Sprintf("Memory saved: #%d %q (manual)\n", observation.ID, observation.Title)
+		want := fmt.Sprintf("Memoria guardada: #%d %q (manual)\n", observation.ID, observation.Title)
 		if outputs[observation.Title] != want || observation.Content != "New memory" {
 			t.Fatalf("saved output/content mismatch: output=%q observation=%v", outputs[observation.Title], observation)
 		}

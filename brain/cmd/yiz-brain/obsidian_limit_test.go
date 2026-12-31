@@ -38,7 +38,7 @@ func TestObsidianExportLimitPublicCLI(t *testing.T) {
 		}
 	}
 	args := []string{"obsidian-export", "--vault", vault, "--graph-config", "skip", "--all"}
-	expectedReport := "Obsidian export complete\n  Created: 5\n  Updated: 0\n  Deleted: 0\n  Skipped: 0\n  Hubs:    1\n"
+	expectedReport := "Exportación a Obsidian terminada\n  Creadas:      5\n  Actualizadas: 0\n  Borradas:     0\n  Sin cambios:  0\n  Índices:      1\n"
 	result := run(args...)
 	if result.exit != 0 || result.stdout != expectedReport || result.stderr != "" {
 		t.Fatalf("unlimited export: %+v", result)
@@ -60,7 +60,7 @@ func TestObsidianExportLimitPublicCLI(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			before := compatibilityTreeHash(t, root)
 			result := run(append(append([]string{}, args...), tc.flags...)...)
-			if result.exit != 1 || result.stdout != "" || result.stderr != "error: --limit is not supported by obsidian-export; omit it to export all matching observations\n" {
+			if result.exit != 1 || result.stdout != "" || result.stderr != "error: obsidian-export no acepta --limit; quítalo para exportar todo\n" {
 				t.Errorf("rejection: %+v", result)
 			}
 			if compatibilityTreeHash(t, root) != before {
@@ -70,13 +70,13 @@ func TestObsidianExportLimitPublicCLI(t *testing.T) {
 	}
 	t.Run("search limit is unchanged", func(t *testing.T) {
 		result := run("search", "content", "--project", "alpha", "--limit", "2")
-		if result.exit != 0 || result.stderr != "" || !strings.Contains(result.stdout, "2 memories") {
+		if result.exit != 0 || result.stderr != "" || !strings.Contains(result.stdout, "Memorias encontradas: 2") {
 			t.Fatalf("search limit: %+v", result)
 		}
 	})
 	t.Run("help describes rejection", func(t *testing.T) {
 		result := run("help")
-		if result.exit != 0 || result.stderr != "" || !strings.Contains(result.stdout, "--limit         Unsupported; rejected to protect complete reconciliation") {
+		if result.exit != 0 || result.stderr != "" || !strings.Contains(result.stdout, "--limit         No se acepta: la exportación debe ser completa") {
 			t.Fatalf("help: %+v", result)
 		}
 	})

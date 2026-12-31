@@ -33,27 +33,27 @@ func cmdConflicts(cfg store.Config) {
 	case "prune":
 		cmdConflictsPrune(cfg)
 	default:
-		fmt.Fprintf(os.Stderr, "unknown conflicts subcommand: %s\n", os.Args[2])
+		fmt.Fprintf(os.Stderr, "comando de conflicts desconocido: %s\n", os.Args[2])
 		printConflictsUsage()
 		exitFunc(1)
 	}
 }
 
 func printConflictsUsage() {
-	fmt.Fprintln(os.Stderr, "usage: yiz-brain conflicts <subcommand> [options]")
-	fmt.Fprintln(os.Stderr, "subcommands: list, show, stats, scan, deferred, prune")
+	fmt.Fprintln(os.Stderr, "uso: yiz-brain conflicts <comando> [opciones]")
+	fmt.Fprintln(os.Stderr, "comandos: list, show, stats, scan, deferred, prune")
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "  list       [--project P|--all]  [--status S]  [--since RFC3339]  [--limit N]")
 	fmt.Fprintln(os.Stderr, "  show       <relation_id>")
 	fmt.Fprintln(os.Stderr, "  stats      [--project P|--all]")
-	fmt.Fprintln(os.Stderr, "             list/stats omit known cross-project pending pairs; show retains evidence.")
+	fmt.Fprintln(os.Stderr, "             list y stats omiten los pares pendientes entre proyectos distintos; show conserva la evidencia.")
 	fmt.Fprintln(os.Stderr, "  scan       [--project P|--all]  [--since RFC3339]  [--limit N]  [--cursor ID]  [--dry-run]  [--apply]  [--max-insert N]")
 	fmt.Fprintln(os.Stderr, "             [--semantic]  [--concurrency N]  [--timeout-per-call SECONDS]")
 	fmt.Fprintln(os.Stderr, "             [--max-semantic N]  [--yes]")
 	fmt.Fprintln(os.Stderr, "  deferred   [--status S]  [--limit N]  [--inspect SYNC_ID]  [--replay]")
 	fmt.Fprintln(os.Stderr, "  prune      [--max-age-days N]  [--max-per-scope N]  [--dry-run]  [--apply]")
-	fmt.Fprintln(os.Stderr, "             Unknown arguments are rejected; use space-separated option values.")
-	fmt.Fprintln(os.Stderr, "             Potentially recoverable retry-cap relations are preserved.")
+	fmt.Fprintln(os.Stderr, "             No acepta opciones desconocidas; separa cada valor con un espacio.")
+	fmt.Fprintln(os.Stderr, "             Conserva las relaciones que todavía se podrían recuperar.")
 }
 
 func resolveConflictsProject(s *store.Store, explicit string, all bool) string {
@@ -107,7 +107,7 @@ func cmdConflictsList(cfg store.Config) {
 	if sinceFlag != "" {
 		t, err := time.Parse(time.RFC3339, sinceFlag)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "error: --since must be RFC3339 format: %v\n", err)
+			fmt.Fprintf(os.Stderr, "error: --since debe tener el formato RFC3339: %v\n", err)
 			exitFunc(1)
 			return
 		}
@@ -115,7 +115,7 @@ func cmdConflictsList(cfg store.Config) {
 	}
 
 	if limit > 500 {
-		fmt.Fprintln(os.Stderr, "error: --limit cannot exceed 500")
+		fmt.Fprintln(os.Stderr, "error: --limit no puede pasar de 500")
 		exitFunc(1)
 		return
 	}
@@ -149,11 +149,11 @@ func cmdConflictsList(cfg store.Config) {
 		return
 	}
 
-	fmt.Printf("Conflicts List (project: %s)\n", proj)
-	fmt.Printf("  Total:  %d\n", total)
-	fmt.Printf("  Showing: %d\n", len(items))
+	fmt.Printf("Conflictos entre memorias (proyecto: %s)\n", proj)
+	fmt.Printf("  Total:     %d\n", total)
+	fmt.Printf("  Se muestran: %d\n", len(items))
 	if len(items) == 0 {
-		fmt.Println("  No relations found.")
+		fmt.Println("  No hay relaciones.")
 		return
 	}
 	fmt.Println()
@@ -173,7 +173,7 @@ func cmdConflictsList(cfg store.Config) {
 
 func cmdConflictsShow(cfg store.Config) {
 	if len(os.Args) < 4 {
-		fmt.Fprintln(os.Stderr, "usage: yiz-brain conflicts show <relation_id>")
+		fmt.Fprintln(os.Stderr, "uso: yiz-brain conflicts show <id_relación>")
 		exitFunc(1)
 		return
 	}
@@ -181,7 +181,7 @@ func cmdConflictsShow(cfg store.Config) {
 	idStr := strings.TrimSpace(os.Args[3])
 	relID, err := strconv.ParseInt(idStr, 10, 64)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: relation_id must be an integer: %v\n", err)
+		fmt.Fprintf(os.Stderr, "error: el id de la relación debe ser un número: %v\n", err)
 		exitFunc(1)
 		return
 	}
@@ -210,12 +210,12 @@ func cmdConflictsShow(cfg store.Config) {
 	}
 
 	if found == nil {
-		fmt.Fprintf(os.Stderr, "error: relation %d not found\n", relID)
+		fmt.Fprintf(os.Stderr, "error: no existe la relación %d\n", relID)
 		exitFunc(1)
 		return
 	}
 
-	fmt.Printf("Conflict Detail\n")
+	fmt.Printf("Detalle del conflicto\n")
 	fmt.Printf("  relation_id:     %d\n", found.ID)
 	fmt.Printf("  sync_id:         %s\n", found.SyncID)
 	fmt.Printf("  relation:        %s\n", found.Relation)
@@ -263,13 +263,13 @@ func cmdConflictsStats(cfg store.Config) {
 		return
 	}
 
-	fmt.Printf("Conflicts Stats (project: %s)\n", proj)
+	fmt.Printf("Resumen de conflictos (proyecto: %s)\n", proj)
 	fmt.Println()
 
 	if len(stats.ByJudgmentStatus) == 0 {
-		fmt.Println("  No relations found.")
+		fmt.Println("  No hay relaciones.")
 	} else {
-		fmt.Println("  By judgment_status:")
+		fmt.Println("  Por judgment_status:")
 		// Print in a stable order: pending, accepted, rejected, orphaned, then
 		// others. Orphaned gets an explicit label so the audited disposition is
 		// visible deterministically when > 0.
@@ -287,15 +287,15 @@ func cmdConflictsStats(cfg store.Config) {
 
 	if len(stats.ByRelation) > 0 {
 		fmt.Println()
-		fmt.Println("  By relation type:")
+		fmt.Println("  Por tipo de relación:")
 		for rel, n := range stats.ByRelation {
 			fmt.Printf("    %-20s %d\n", rel+":", n)
 		}
 	}
 
 	fmt.Println()
-	fmt.Printf("  Deferred:    %d\n", stats.DeferredCount)
-	fmt.Printf("  Dead:        %d\n", stats.DeadCount)
+	fmt.Printf("  En espera:   %d\n", stats.DeferredCount)
+	fmt.Printf("  Descartadas: %d\n", stats.DeadCount)
 }
 
 // ─── scan ─────────────────────────────────────────────────────────────────────
@@ -345,13 +345,13 @@ func cmdConflictsScan(cfg store.Config) {
 			}
 		case "--limit":
 			if i+1 >= len(args) {
-				fmt.Fprintln(os.Stderr, "error: --limit requires a value")
+				fmt.Fprintln(os.Stderr, "error: --limit necesita un valor")
 				exitFunc(1)
 				return
 			}
 			value, err := strconv.Atoi(args[i+1])
 			if err != nil || value < 1 || value > store.DefaultScanLimit {
-				fmt.Fprintf(os.Stderr, "error: --limit must be between 1 and %d\n", store.DefaultScanLimit)
+				fmt.Fprintf(os.Stderr, "error: --limit debe estar entre 1 y %d\n", store.DefaultScanLimit)
 				exitFunc(1)
 				return
 			}
@@ -359,13 +359,13 @@ func cmdConflictsScan(cfg store.Config) {
 			i++
 		case "--cursor":
 			if i+1 >= len(args) {
-				fmt.Fprintln(os.Stderr, "error: --cursor requires a value")
+				fmt.Fprintln(os.Stderr, "error: --cursor necesita un valor")
 				exitFunc(1)
 				return
 			}
 			value, err := strconv.ParseInt(args[i+1], 10, 64)
 			if err != nil || value < 0 {
-				fmt.Fprintln(os.Stderr, "error: --cursor must be a non-negative observation ID")
+				fmt.Fprintln(os.Stderr, "error: --cursor debe ser el número de una memoria")
 				exitFunc(1)
 				return
 			}
@@ -401,14 +401,14 @@ func cmdConflictsScan(cfg store.Config) {
 
 	// Explicit mutex enforcement
 	if dryRunFlag && apply {
-		fmt.Fprintln(os.Stderr, "error: --dry-run and --apply are mutually exclusive")
+		fmt.Fprintln(os.Stderr, "error: --dry-run y --apply no se pueden usar juntos")
 		exitFunc(1)
 		return
 	}
 
 	// Concurrency range validation (1–20).
 	if concurrency < 1 || concurrency > 20 {
-		fmt.Fprintf(os.Stderr, "error: --concurrency must be between 1 and 20; got %d\n", concurrency)
+		fmt.Fprintf(os.Stderr, "error: --concurrency debe estar entre 1 y 20, no %d\n", concurrency)
 		exitFunc(1)
 		return
 	}
@@ -417,7 +417,7 @@ func cmdConflictsScan(cfg store.Config) {
 	if sinceFlag != "" {
 		t, err := time.Parse(time.RFC3339, sinceFlag)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "error: --since must be RFC3339 format: %v\n", err)
+			fmt.Fprintf(os.Stderr, "error: --since debe tener el formato RFC3339: %v\n", err)
 			exitFunc(1)
 			return
 		}
@@ -452,14 +452,14 @@ func cmdConflictsScan(cfg store.Config) {
 		// Cost estimate and confirmation prompt (skipped on --yes).
 		if !yesFlag {
 			inToks, outToks := llm.EstimateScanCost(maxSemantic)
-			fmt.Printf("Semantic scan will make up to %d LLM calls (~%d input tokens, ~%d output tokens).\n",
+			fmt.Printf("La revisión semántica hará hasta %d consultas al modelo (~%d tokens de entrada y ~%d de salida).\n",
 				maxSemantic, inToks, outToks)
-			fmt.Println("Subscription users: counts against your quota.")
-			fmt.Print("Continue? [y/N] ")
+			fmt.Println("Si usas una suscripción, cuenta para tu límite.")
+			fmt.Print("¿Continuar? [s/N] ")
 			var answer string
 			fmt.Scanln(&answer) //nolint:errcheck
-			if strings.ToLower(strings.TrimSpace(answer)) != "y" {
-				fmt.Println("Aborted.")
+			if answer = normalizeAnswer(answer); answer != "s" && answer != "y" && answer != "yes" {
+				fmt.Println("Cancelado.")
 				return
 			}
 		}
@@ -490,7 +490,7 @@ func cmdConflictsScan(cfg store.Config) {
 		return
 	}
 
-	fmt.Printf("Conflicts Scan (project: %s)\n", proj)
+	fmt.Printf("Búsqueda de conflictos (proyecto: %s)\n", proj)
 	fmt.Printf("  inspected:        %d\n", result.Inspected)
 	fmt.Printf("  ranked_queries:   %d\n", result.RankedQueries)
 	fmt.Printf("  candidates_found: %d\n", result.CandidatesFound)
@@ -508,9 +508,9 @@ func cmdConflictsScan(cfg store.Config) {
 
 	if result.Capped {
 		if semantic {
-			fmt.Printf("WARNING: max-semantic cap of %d reached — this page has no continuation; re-run with --cursor %d and a higher cap.\n", maxSemantic, cursor)
+			fmt.Printf("AVISO: se llegó al límite de max-semantic (%d) y esta página quedó a medias; repite con --cursor %d y un límite mayor.\n", maxSemantic, cursor)
 		} else {
-			fmt.Printf("WARNING: max-insert cap of %d reached — this page has no continuation; re-run with --cursor %d and a higher cap.\n", maxInsert, cursor)
+			fmt.Printf("AVISO: se llegó al límite de max-insert (%d) y esta página quedó a medias; repite con --cursor %d y un límite mayor.\n", maxInsert, cursor)
 		}
 	}
 }
@@ -550,7 +550,7 @@ func cmdConflictsDeferred(cfg store.Config) {
 
 	// Mutex: --inspect and --replay cannot be combined.
 	if inspectFlag != "" && replay {
-		fmt.Fprintln(os.Stderr, "error: --inspect and --replay are mutually exclusive")
+		fmt.Fprintln(os.Stderr, "error: --inspect y --replay no se pueden usar juntos")
 		exitFunc(1)
 		return
 	}
@@ -568,7 +568,7 @@ func cmdConflictsDeferred(cfg store.Config) {
 			fatal(err)
 			return
 		}
-		fmt.Printf("Deferred Replay\n")
+		fmt.Printf("Reintento de lo que estaba en espera\n")
 		fmt.Printf("  retried:   %d\n", result.Retried)
 		fmt.Printf("  succeeded: %d\n", result.Succeeded)
 		fmt.Printf("  failed:    %d\n", result.Failed)
@@ -584,7 +584,7 @@ func cmdConflictsDeferred(cfg store.Config) {
 			exitFunc(1)
 			return
 		}
-		fmt.Printf("Deferred Row\n")
+		fmt.Printf("Registro en espera\n")
 		fmt.Printf("  sync_id:          %s\n", row.SyncID)
 		fmt.Printf("  entity:           %s\n", row.Entity)
 		// A quarantined row is keyed on the discarded mutation's own material, so
@@ -617,10 +617,10 @@ func cmdConflictsDeferred(cfg store.Config) {
 		return
 	}
 
-	fmt.Printf("Deferred Queue\n")
-	fmt.Printf("  Showing: %d\n", len(rows))
+	fmt.Printf("Registros en espera\n")
+	fmt.Printf("  Se muestran: %d\n", len(rows))
 	if len(rows) == 0 {
-		fmt.Println("  Queue is empty.")
+		fmt.Println("  No hay nada en espera.")
 		return
 	}
 	fmt.Println()
@@ -677,19 +677,19 @@ func cmdConflictsPrune(cfg store.Config) {
 		case "--apply":
 			apply = true
 		default:
-			fmt.Fprintf(os.Stderr, "error: unknown prune argument: %s\n", args[i])
+			fmt.Fprintf(os.Stderr, "error: opción de prune desconocida: %s\n", args[i])
 			exitFunc(1)
 			return
 		}
 	}
 
 	if invalid != "" {
-		fmt.Fprintf(os.Stderr, "error: %s must be a positive integer\n", invalid)
+		fmt.Fprintf(os.Stderr, "error: %s debe ser un número mayor que cero\n", invalid)
 		exitFunc(1)
 		return
 	}
 	if dryRunFlag && apply {
-		fmt.Fprintln(os.Stderr, "error: --dry-run and --apply are mutually exclusive")
+		fmt.Fprintln(os.Stderr, "error: --dry-run y --apply no se pueden usar juntos")
 		exitFunc(1)
 		return
 	}
@@ -712,9 +712,9 @@ func cmdConflictsPrune(cfg store.Config) {
 	}
 
 	if apply {
-		fmt.Printf("Dead Row Prune (applied)\n")
+		fmt.Printf("Limpieza de registros descartados (aplicada)\n")
 	} else {
-		fmt.Printf("Dead Row Prune (dry run)\n")
+		fmt.Printf("Limpieza de registros descartados (simulación)\n")
 	}
 	fmt.Printf("  max_age_days:  %d\n", maxAgeDays)
 	fmt.Printf("  max_per_scope: %d\n", maxPerScope)
@@ -724,7 +724,7 @@ func cmdConflictsPrune(cfg store.Config) {
 		fmt.Printf("  would_evict:   %d\n", result.Total)
 	}
 	if result.Total == 0 {
-		fmt.Println("  Nothing to prune.")
+		fmt.Println("  No hay nada que quitar.")
 		return
 	}
 
@@ -735,17 +735,17 @@ func cmdConflictsPrune(cfg store.Config) {
 		return v
 	}
 	fmt.Println()
-	fmt.Println("  By scope:")
+	fmt.Println("  Por alcance:")
 	for _, scope := range result.Scopes {
 		fmt.Printf("    target=%s project=%s by_age=%d by_cap=%d\n", orNone(scope.TargetKey), orNone(scope.Project), scope.ByAge, scope.ByCap)
 	}
 	fmt.Println()
-	fmt.Println("  By reason:")
+	fmt.Println("  Por motivo:")
 	for _, reason := range result.Reasons {
 		fmt.Printf("    entity=%s reason_code=%s age=%s count=%d\n", orNone(reason.Entity), orNone(reason.ReasonCode), reason.AgeBucket, reason.Count)
 	}
 	if !apply {
 		fmt.Println()
-		fmt.Println("Dry run: nothing was deleted. Re-run with --apply to delete these rows.")
+		fmt.Println("Simulación: no se borró nada. Repite con --apply para borrarlos.")
 	}
 }

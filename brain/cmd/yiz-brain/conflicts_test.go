@@ -185,7 +185,7 @@ func TestCmdConflictsList_ExcludesNotConflict(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "conflicts", "list", "--project", "alpha")
 	stdout, stderr := captureOutput(t, func() { cmdConflicts(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "Total:  0") || strings.Contains(stdout, "not_conflict") {
+	if stderr != "" || !strings.Contains(stdout, "Total:     0") || strings.Contains(stdout, "not_conflict") {
 		t.Fatalf("conflicts list must exclude not_conflict: stdout=%q stderr=%q", stdout, stderr)
 	}
 }
@@ -225,12 +225,12 @@ func TestCmdConflictsSelectorsUseCurrentAndExplicitAll(t *testing.T) {
 
 	withArgs(t, "yiz-brain", "conflicts", "list")
 	current, stderr := captureOutput(t, func() { cmdConflicts(cfg) })
-	if stderr != "" || !strings.Contains(current, "project: alpha") || strings.Contains(current, "project: beta") {
+	if stderr != "" || !strings.Contains(current, "proyecto: alpha") || strings.Contains(current, "proyecto: beta") {
 		t.Fatalf("current conflicts list must be alpha-only: stdout=%q stderr=%q", current, stderr)
 	}
 	withArgs(t, "yiz-brain", "conflicts", "list", "--all")
 	all, stderr := captureOutput(t, func() { cmdConflicts(cfg) })
-	if stderr != "" || !strings.Contains(all, "Total:  2") {
+	if stderr != "" || !strings.Contains(all, "Total:     2") {
 		t.Fatalf("all conflicts list must include both relations: stdout=%q stderr=%q", all, stderr)
 	}
 
@@ -320,7 +320,7 @@ func TestCmdConflictsScan_PageContract(t *testing.T) {
 	stubExitWithPanic(t)
 	withArgs(t, "yiz-brain", "conflicts", "scan", "--project", "scan-page", "--limit", "0")
 	_, stderr, recovered := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
-	if recovered == nil || !strings.Contains(stderr, "--limit must be between") {
+	if recovered == nil || !strings.Contains(stderr, "--limit debe estar entre") {
 		t.Fatalf("invalid limit stderr = %q, panic = %v", stderr, recovered)
 	}
 
@@ -492,7 +492,7 @@ func TestCmdConflictsShow_NotFound(t *testing.T) {
 	stubExitWithPanic(t)
 	stdout, stderr, _ := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
 	combined := stdout + stderr
-	if !strings.Contains(strings.ToLower(combined), "not found") {
+	if !strings.Contains(strings.ToLower(combined), "no existe") {
 		t.Errorf("expected 'not found' in output; got: %q", combined)
 	}
 }
@@ -537,7 +537,7 @@ func TestCmdMain_ConflictsWired(t *testing.T) {
 	withArgs(t, "yiz-brain", "conflicts")
 	stubExitWithPanic(t)
 	_, stderr, _ := captureOutputAndRecover(t, func() { main() })
-	if strings.Contains(stderr, "unknown command: conflicts") {
+	if strings.Contains(stderr, "comando desconocido: conflicts") {
 		t.Errorf("conflicts not wired in main switch; stderr: %q", stderr)
 	}
 }
@@ -636,7 +636,7 @@ func TestG1_ConflictsShow_Lifecycle(t *testing.T) {
 	stubExitWithPanic(t)
 	outMiss, errMiss, _ := captureOutputAndRecover(t, func() { cmdConflicts(cfg) })
 	combined := outMiss + errMiss
-	if !strings.Contains(strings.ToLower(combined), "not found") {
+	if !strings.Contains(strings.ToLower(combined), "no existe") {
 		t.Errorf("show missing: expected 'not found'; got stdout=%q stderr=%q", outMiss, errMiss)
 	}
 }
@@ -911,7 +911,7 @@ func TestCmdConflictsStats_PrintsOrphanedLabelInStableOrder(t *testing.T) {
 		lines := strings.Split(stdout, "\n")
 		start := -1
 		for i, line := range lines {
-			if strings.TrimSpace(line) == "By judgment_status:" {
+			if strings.TrimSpace(line) == "Por judgment_status:" {
 				start = i + 1
 				break
 			}

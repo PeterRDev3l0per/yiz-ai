@@ -6,7 +6,7 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [x] Persona 100% mexicana: que Claude te hable como mexicano, solo en la conversación.
 - [ ] Tus preferencias aparte: que tus reglas, tus skills y lo que se sabe de cada proyecto vivan separados del núcleo, en archivos que sirvan con cualquier modelo o programa y nunca se pierdan al actualizar.
 - [x] Guardia propio de yiz-ai: antes de cada commit corre las pruebas del proyecto y busca contraseñas. Sin IA, sin tokens y siempre con el mismo resultado; se activa por proyecto. Ocupa el lugar de GGA.
-- [ ] Mensajes que siguen en inglés: pasar a español lo que falta en yiz-ai y yiz-brain.
+- [x] Mensajes que siguen en inglés: los comandos de yiz-ai y yiz-brain hablan en español. Sigue en inglés lo que leen los programas: MCP, JSON, nombres de campos y errores internos.
 - [ ] Hojas heredadas de gentle-ai: decidir si se quitan del repositorio las tareas viejas que no son tuyas.
 - [x] Documentos al día en el núcleo: la regla y la skill que revisa todos los documentos llegan a cualquier proyecto trabajado con yiz-ai.
 - [x] Diagramas propios: que yiz-ai explique un producto con diagramas de arquitectura, flujos, datos y negocio, con su marca, sin telemetría y con pocos tokens. Parte de Archify 3.5.0.

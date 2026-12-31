@@ -20,7 +20,7 @@ func stopDaemonProcess(pid int) error {
 		// daemon is a detached child. Refuse before signaling so a corrupt
 		// or test-written pidfile can never make yiz-brain kill itself; the
 		// caller keeps the record and reports it as unmanaged.
-		return fmt.Errorf("refusing to signal own process (pid %d)", pid)
+		return fmt.Errorf("no se detiene a sí mismo (pid %d)", pid)
 	}
 	process, err := os.FindProcess(pid)
 	if err != nil {
@@ -38,7 +38,7 @@ func stopDaemonProcess(pid int) error {
 	if awaitDaemonExit(pid, stopKillGrace) {
 		return nil
 	}
-	return fmt.Errorf("daemon (pid %d) did not exit after SIGKILL", pid)
+	return fmt.Errorf("el servicio (pid %d) no terminó, ni siquiera a la fuerza", pid)
 }
 
 // awaitDaemonExit polls until the daemon pid is gone or the timeout expires,

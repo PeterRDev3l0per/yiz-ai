@@ -92,7 +92,7 @@ func TestCmdSyncPromptPrivacyMainValidPrecedence(t *testing.T) {
 			}
 			if tc.help {
 				stdout, stderr, recovered = captureOutputAndRecover(t, func() { cmdSync(store.Config{DataDir: dir}) })
-				if recovered != nil || stderr != "" || !strings.Contains(stdout, "usage: yiz-brain sync") {
+				if recovered != nil || stderr != "" || !strings.Contains(stdout, "uso: yiz-brain sync") {
 					t.Fatalf("help stdout=%q stderr=%q panic=%v", stdout, stderr, recovered)
 				}
 			}
@@ -100,7 +100,7 @@ func TestCmdSyncPromptPrivacyMainValidPrecedence(t *testing.T) {
 	}
 }
 
-const promptPrivacyError = "yiz-brain: --include-prompts is only supported for local Git sync export; cannot combine with --import or --status\n"
+const promptPrivacyError = "yiz-brain: --include-prompts solo sirve al exportar; no se puede usar con --import ni con --status\n"
 
 func TestCmdSyncPromptPrivacyDefaultNotice(t *testing.T) {
 	for _, args := range [][]string{{"yiz-brain", "sync"}, {"yiz-brain", "sync", "--all"}, {"yiz-brain", "sync", "--project", "privacy"}} {
@@ -110,7 +110,7 @@ func TestCmdSyncPromptPrivacyDefaultNotice(t *testing.T) {
 			t.Setenv("YIZ_BRAIN_PROJECT", "privacy")
 			withArgs(t, args...)
 			stdout, stderr := captureOutput(t, func() { cmdSync(testConfig(t)) })
-			if stderr != "" || !strings.Contains(stdout, "Prompts excluded") || !strings.Contains(stdout, "Nothing new to sync") {
+			if stderr != "" || !strings.Contains(stdout, "No se incluyen tus mensajes") || !strings.Contains(stdout, "No hay nada nuevo") {
 				t.Fatalf("stdout=%q stderr=%q", stdout, stderr)
 			}
 		})
@@ -152,7 +152,7 @@ func TestCmdSyncPromptPrivacyRejectBeforeStore(t *testing.T) {
 func TestCmdSyncPromptPrivacyHelp(t *testing.T) {
 	withArgs(t, "yiz-brain", "sync", "--help")
 	stdout, stderr := captureOutput(t, printSyncUsage)
-	for _, want := range []string{"--include-prompts", "excluded"} {
+	for _, want := range []string{"--include-prompts", "no se incluyen"} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help missing %q: %s", want, stdout)
 		}
@@ -170,21 +170,21 @@ func TestCmdSyncPromptPrivacyOptInAndWarning(t *testing.T) {
 	mustSeedPrompt(t, cfg, "privacy-session", "privacy")
 	withArgs(t, "yiz-brain", "sync", "--project", "privacy")
 	stdout, stderr := captureOutput(t, func() { cmdSync(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "  Prompts:      0") {
+	if stderr != "" || !strings.Contains(stdout, "  Mensajes:  0") {
 		t.Fatalf("default stdout=%q stderr=%q", stdout, stderr)
 	}
-	warning, instruction := strings.Index(stdout, "Warning:"), strings.Index(stdout, "Add to git:")
-	if warning < 0 || instruction < warning || !strings.Contains(stdout, "permanently in Git history") {
+	warning, instruction := strings.Index(stdout, "Aviso:"), strings.Index(stdout, "Para agregarla a Git:")
+	if warning < 0 || instruction < warning || !strings.Contains(stdout, "para siempre en el historial de Git") {
 		t.Fatalf("missing warning before instruction: %q", stdout)
 	}
 	withArgs(t, "yiz-brain", "sync", "--project", "privacy", "--include-prompts")
 	stdout, stderr = captureOutput(t, func() { cmdSync(cfg) })
-	if stderr != "" || strings.Contains(stdout, "Prompts excluded") || !strings.Contains(stdout, "  Prompts:      1") {
+	if stderr != "" || strings.Contains(stdout, "No se incluyen tus mensajes") || !strings.Contains(stdout, "  Mensajes:  1") {
 		t.Fatalf("opt-in stdout=%q stderr=%q", stdout, stderr)
 	}
 	withArgs(t, "yiz-brain", "sync", "--project", "privacy", "--include-prompts")
 	stdout, stderr = captureOutput(t, func() { cmdSync(cfg) })
-	if stderr != "" || !strings.Contains(stdout, "Nothing new to sync") {
+	if stderr != "" || !strings.Contains(stdout, "No hay nada nuevo") {
 		t.Fatalf("repeated opt-in stdout=%q stderr=%q", stdout, stderr)
 	}
 }

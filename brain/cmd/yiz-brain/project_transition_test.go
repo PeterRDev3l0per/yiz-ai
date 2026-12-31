@@ -91,7 +91,7 @@ func TestCLISaveWarnsOnceBeforeImplicitProjectCollision(t *testing.T) {
 		withCwd(t, dir)
 		withArgs(t, append([]string{"yiz-brain", "save", title, "fixture content"}, flags...)...)
 		stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-		if !strings.Contains(stdout, "Memory saved:") {
+		if !strings.Contains(stdout, "Memoria guardada:") {
 			t.Fatalf("save %q failed: %s %s", title, stdout, stderr)
 		}
 		return stderr
@@ -143,7 +143,7 @@ func TestCLISaveWarnsOnceBeforeImplicitProjectCollision(t *testing.T) {
 		withCwd(t, first)
 		withArgs(t, "yiz-brain", "save", "advisory unavailable", "fixture content")
 		stdout, stderr := captureOutput(t, func() { cmdSave(cfg) })
-		if !strings.Contains(stdout, "Memory saved:") || stderr != "" {
+		if !strings.Contains(stdout, "Memoria guardada:") || stderr != "" {
 			t.Fatalf("expected an ordinary save, got stdout=%q stderr=%q", stdout, stderr)
 		}
 	})

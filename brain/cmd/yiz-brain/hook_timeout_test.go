@@ -160,11 +160,11 @@ func TestHookSessionConfirmationTimeoutHelp(t *testing.T) {
 	}
 	for _, want := range []string{
 		"YIZ_BRAIN_HOOK_SESSION_CONFIRMATION_TIMEOUT",
-		"Claude/Codex PreToolUse (default: 4s)",
-		"positive Go duration, e.g. 8s or 500ms",
-		"invalid, or nonpositive values use 4s",
-		"Increase the host hook timeout",
-		"Does not change Codex prompt capture or bypass session confirmation",
+		"PreToolUse de Claude y Codex (por defecto: 4s)",
+		"Acepta valores como 8s o 500ms",
+		"si no es válido, se usan 4s",
+		"aumenta también el límite del aviso",
+		"No cambia la captura de",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("help missing %q", want)

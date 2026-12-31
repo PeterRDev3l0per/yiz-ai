@@ -203,7 +203,7 @@ func configureClaudeJob(job windows.Handle, draining bool) error {
 
 func drainClaudeJob(job windows.Handle, root windows.ProcessInformation) {
 	slow := time.AfterFunc(5*time.Second, func() {
-		fmt.Fprintln(os.Stderr, "Windows is still stopping Claude. Setup will hold the profile lock until process cleanup finishes.")
+		fmt.Fprintln(os.Stderr, "Windows todavía está cerrando Claude. La instalación espera a que termine.")
 	})
 	defer slow.Stop()
 

@@ -11,7 +11,7 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
 
-const discardPromptUsage = "usage: yiz-brain doctor discard-empty-prompt --project PROJECT --seq SEQ [--dry-run|--apply --backup PATH] [--json]"
+const discardPromptUsage = "uso: yiz-brain doctor discard-empty-prompt --project PROJECT --seq SEQ [--dry-run|--apply --backup PATH] [--json]"
 
 // This public report deliberately excludes the Store-bound private snapshot.
 type discardPromptReport struct {
@@ -49,12 +49,12 @@ func writeDiscardPromptReport(report discardPromptReport, jsonOut bool) {
 		report.SyncID, report.SessionID, report.SourceInboxID, report.Sequences,
 		report.PlannedEffects, report.Tombstone, report.DeleteQueued, report.DeleteSeq)
 	if report.BackupPath != "" {
-		_, _ = fmt.Fprintf(os.Stdout, "backup_path: %s (%s)\n", report.BackupPath, report.BackupPathMeaning)
+		_, _ = fmt.Fprintf(os.Stdout, "respaldo: %s (%s)\n", report.BackupPath, report.BackupPathMeaning)
 	}
 	if report.Blocker != nil {
-		_, _ = fmt.Fprintf(os.Stdout, "blocker: %s: %s\n", report.Blocker.Code, report.Blocker.Detail)
+		_, _ = fmt.Fprintf(os.Stdout, "impedimento: %s: %s\n", report.Blocker.Code, report.Blocker.Detail)
 	}
-	_, _ = fmt.Fprintln(os.Stdout, "NO REMOTE CONFIRMATION: older in-flight sends or other devices may write afterward.")
+	_, _ = fmt.Fprintln(os.Stdout, "SIN CONFIRMACIÓN REMOTA: otro equipo o un envío anterior todavía pueden escribirlo.")
 }
 
 func cmdDoctorDiscardEmptyPrompt(cfg store.Config) {
@@ -103,7 +103,7 @@ func cmdDoctorDiscardEmptyPrompt(cfg store.Config) {
 			dry = true
 		case "--project", "--seq", "--backup":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "--") {
-				emit(fmt.Errorf("%s requires a value", arg))
+				emit(fmt.Errorf("%s necesita un valor", arg))
 				return
 			}
 			i++
@@ -116,7 +116,7 @@ func cmdDoctorDiscardEmptyPrompt(cfg store.Config) {
 				backup = args[i]
 			}
 		default:
-			emit(fmt.Errorf("unknown argument %q", arg))
+			emit(fmt.Errorf("opción desconocida %q", arg))
 			return
 		}
 	}
@@ -125,15 +125,15 @@ func cmdDoctorDiscardEmptyPrompt(cfg store.Config) {
 	seq, err := strconv.ParseInt(seqText, 10, 64)
 	report.SelectedSeq = seq
 	if strings.TrimSpace(project) == "" || err != nil || seq <= 0 {
-		emit(fmt.Errorf("explicit project and positive int64 --seq required"))
+		emit(fmt.Errorf("faltan --project y --seq con un número mayor que cero"))
 		return
 	}
 	if apply && dry {
-		emit(fmt.Errorf("--apply and --dry-run are mutually exclusive"))
+		emit(fmt.Errorf("--apply y --dry-run no se pueden usar juntos"))
 		return
 	}
 	if (apply && strings.TrimSpace(backup) == "") || (!apply && seen["--backup"]) {
-		emit(fmt.Errorf("--backup is required with --apply and forbidden without it"))
+		emit(fmt.Errorf("--backup es obligatorio con --apply y no se usa sin él"))
 		return
 	}
 
@@ -173,7 +173,7 @@ func cmdDoctorDiscardEmptyPrompt(cfg store.Config) {
 		if applyErr != nil {
 			report.Status = "error"
 			if result.BackupPath != "" {
-				report.BackupPathMeaning = "INTENDED destination; may contain a backup or empty reservation; not proof of a valid backup"
+				report.BackupPathMeaning = "destino previsto; puede estar vacío y no prueba que haya un respaldo"
 			}
 			emit(applyErr)
 			return
@@ -183,7 +183,7 @@ func cmdDoctorDiscardEmptyPrompt(cfg store.Config) {
 		report.DeleteSeq = result.DeleteSeq
 		report.Tombstone = true
 		report.DeleteQueued = true
-		report.BackupPathMeaning = "successful backup"
+		report.BackupPathMeaning = "respaldo hecho"
 	}
 	emit(nil)
 }

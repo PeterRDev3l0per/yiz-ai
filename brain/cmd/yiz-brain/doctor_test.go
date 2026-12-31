@@ -107,7 +107,7 @@ func TestDoctorMultiClientTextAndJSON(t *testing.T) {
 	}
 	withArgs(t, "yiz-brain", "doctor")
 	text, stderr := captureOutput(t, func() { cmdDoctor(cfg) })
-	if stderr != "" || !strings.Contains(text, "warnings=1") {
+	if stderr != "" || !strings.Contains(text, "avisos=1") {
 		t.Fatalf("text=%q stderr=%q", text, stderr)
 	}
 	for _, slug := range []string{"windsurf", "qwen"} {
@@ -143,7 +143,7 @@ func TestDoctorMCPInspectionErrorIsReported(t *testing.T) {
 	}
 	withArgs(t, "yiz-brain", "doctor")
 	text, stderr := captureOutput(t, func() { cmdDoctor(cfg) })
-	if stderr != "" || !strings.Contains(text, "errors=1") || !strings.Contains(text, "mcp_inspection_error") {
+	if stderr != "" || !strings.Contains(text, "errores=1") || !strings.Contains(text, "mcp_inspection_error") {
 		t.Fatalf("text=%q stderr=%q", text, stderr)
 	}
 	withArgs(t, "yiz-brain", "doctor", "--json", "--check", "session_project_directory_mismatch")
@@ -290,11 +290,11 @@ func TestCmdDoctorRepairValidation(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "missing mode", args: []string{"yiz-brain", "doctor", "repair", "--project", "sias-app", "--check", "session_project_directory_mismatch"}, want: "exactly one of --plan, --dry-run, or --apply is required"},
-		{name: "multiple modes", args: []string{"yiz-brain", "doctor", "repair", "--project", "sias-app", "--check", "session_project_directory_mismatch", "--plan", "--apply"}, want: "exactly one of --plan, --dry-run, or --apply is required"},
-		{name: "multiple sync mutation modes", args: []string{"yiz-brain", "doctor", "repair", "--check", "sync_mutation_required_fields", "--dry-run", "--apply"}, want: "exactly one of --plan, --dry-run, or --apply is required"},
-		{name: "missing project", args: []string{"yiz-brain", "doctor", "repair", "--check", "session_project_directory_mismatch", "--plan"}, want: "--project is required"},
-		{name: "unsupported check", args: []string{"yiz-brain", "doctor", "repair", "--project", "sias-app", "--check", "not_real", "--plan"}, want: "unsupported repair check"},
+		{name: "missing mode", args: []string{"yiz-brain", "doctor", "repair", "--project", "sias-app", "--check", "session_project_directory_mismatch"}, want: "indica --plan, --dry-run o --apply, solo uno"},
+		{name: "multiple modes", args: []string{"yiz-brain", "doctor", "repair", "--project", "sias-app", "--check", "session_project_directory_mismatch", "--plan", "--apply"}, want: "indica --plan, --dry-run o --apply, solo uno"},
+		{name: "multiple sync mutation modes", args: []string{"yiz-brain", "doctor", "repair", "--check", "sync_mutation_required_fields", "--dry-run", "--apply"}, want: "indica --plan, --dry-run o --apply, solo uno"},
+		{name: "missing project", args: []string{"yiz-brain", "doctor", "repair", "--check", "session_project_directory_mismatch", "--plan"}, want: "falta --project"},
+		{name: "unsupported check", args: []string{"yiz-brain", "doctor", "repair", "--project", "sias-app", "--check", "not_real", "--plan"}, want: "no hay reparación para"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -329,7 +329,7 @@ func TestCmdDoctorRepairClassificationMatrixAndDispatchInvariant(t *testing.T) {
 			diagnosticOnly = append(diagnosticOnly, code)
 		}
 	}
-	wantDiagnosticOnly := "diagnostic-only checks with no repair: " + strings.Join(diagnosticOnly, ", ")
+	wantDiagnosticOnly := "revisiones que solo informan, sin reparación: " + strings.Join(diagnosticOnly, ", ")
 
 	withArgs(t, "yiz-brain", "doctor", "--help")
 	usage, usageErr := captureOutput(t, func() { cmdDoctor(cfg) })
@@ -385,9 +385,9 @@ func TestCmdDoctorRepairClassificationMatrixAndDispatchInvariant(t *testing.T) {
 			t.Cleanup(func() { exitFunc = oldExit })
 			withArgs(t, "yiz-brain", "doctor", "repair", "--project", "yiz-brain", "--check", code, "--plan")
 			stdout, stderr := captureOutput(t, func() { cmdDoctor(cfg) })
-			want := code + " is a diagnostic-only check with no repair"
+			want := code + " solo informa y no tiene reparación"
 			continuation := "yiz-brain doctor --check " + code
-			if !exited || !strings.Contains(stderr, want) || !strings.Contains(stderr, continuation) || !strings.Contains(stdout, "usage: yiz-brain doctor") {
+			if !exited || !strings.Contains(stderr, want) || !strings.Contains(stderr, continuation) || !strings.Contains(stdout, "uso: yiz-brain doctor") {
 				t.Fatalf("code=%q exited=%v stdout=%q stderr=%q want=%q continuation=%q", code, exited, stdout, stderr, want, continuation)
 			}
 		})
@@ -400,7 +400,7 @@ func TestCmdDoctorRepairClassificationMatrixAndDispatchInvariant(t *testing.T) {
 		t.Cleanup(func() { exitFunc = oldExit })
 		withArgs(t, "yiz-brain", "doctor", "repair", "--project", "yiz-brain", "--check", "not_real", "--plan")
 		stdout, stderr := captureOutput(t, func() { cmdDoctor(cfg) })
-		if !exited || !strings.Contains(stderr, "unsupported repair check not_real") || strings.Contains(stderr, "yiz-brain doctor --check not_real") || !strings.Contains(stdout, "usage: yiz-brain doctor") {
+		if !exited || !strings.Contains(stderr, "no hay reparación para not_real") || strings.Contains(stderr, "yiz-brain doctor --check not_real") || !strings.Contains(stdout, "uso: yiz-brain doctor") {
 			t.Fatalf("exited=%v stdout=%q stderr=%q", exited, stdout, stderr)
 		}
 	})
@@ -786,7 +786,7 @@ func TestCmdDoctorRepairInvalidSessionIdentityRejectsIrrelevantFlags(t *testing.
 			t.Cleanup(func() { exitFunc = old })
 			withArgs(t, "yiz-brain", "doctor", "repair", "--project", "alpha", "--check", "orphaned_observation_session", "--plan", flag, "value")
 			_, stderr := captureOutput(t, func() { cmdDoctor(cfg) })
-			if !exited || !strings.Contains(stderr, "identity flags require") {
+			if !exited || !strings.Contains(stderr, "solo sirven con --check invalid_session_identity") {
 				t.Fatalf("stderr=%q exited=%v", stderr, exited)
 			}
 		})
@@ -981,7 +981,7 @@ func TestCmdDoctorTextOutput(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("stderr=%q", stderr)
 	}
-	if !strings.Contains(stdout, "yiz-brain Doctor: ok") || !strings.Contains(stdout, "manual_session_name_project_mismatch") {
+	if !strings.Contains(stdout, "Revisión de yiz-brain: ok") || !strings.Contains(stdout, "manual_session_name_project_mismatch") {
 		t.Fatalf("stdout=%q", stdout)
 	}
 }
@@ -1592,7 +1592,7 @@ func TestPrintDoctorUsageDocumentsOptionalRequiredFieldsProject(t *testing.T) {
 	if stderr != "" {
 		t.Fatalf("stderr=%q", stderr)
 	}
-	if !strings.Contains(stdout, "doctor repair [--project PROJECT] --check sync_mutation_required_fields") || !strings.Contains(stdout, "optionally scopes title repair, supersession, quarantine, and source-title repair") || !strings.Contains(stdout, "--project is required for every repair check except sync_mutation_required_fields") {
+	if !strings.Contains(stdout, "doctor repair [--project PROJECT] --check sync_mutation_required_fields") || !strings.Contains(stdout, "es opcional y limita la reparación a ese proyecto") || !strings.Contains(stdout, "--project es obligatorio en todas las reparaciones, excepto sync_mutation_required_fields") {
 		t.Fatalf("usage=%q", stdout)
 	}
 }
@@ -1604,9 +1604,9 @@ func TestPrintDoctorUsageMarksProjectOptionalOnlyForSyncMutationRepair(t *testin
 		t.Fatalf("stderr=%q", stderr)
 	}
 	wantLines := []string{
-		"usage: yiz-brain doctor [--json] [--project PROJECT] [--check CODE]",
+		"uso: yiz-brain doctor [--json] [--project PROJECT] [--check CODE]",
 		"       yiz-brain doctor repair --project PROJECT --check CODE (--plan|--dry-run|--apply)",
-		"       yiz-brain doctor repair [--project PROJECT] --check sync_mutation_required_fields [--plan|--dry-run|--apply] (default: --dry-run)",
+		"       yiz-brain doctor repair [--project PROJECT] --check sync_mutation_required_fields [--plan|--dry-run|--apply] (por defecto: --dry-run)",
 	}
 	for _, line := range wantLines {
 		if !strings.Contains(stdout, line+"\n") {

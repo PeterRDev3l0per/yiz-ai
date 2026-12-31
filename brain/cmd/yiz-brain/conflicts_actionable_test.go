@@ -36,7 +36,7 @@ func TestConflictsActionable(t *testing.T) {
 	}
 	withArgs(t, "yiz-brain", "conflicts", "list", "--all")
 	out, stderr := captureOutput(t, func() { cmdConflicts(cfg) })
-	if stderr != "" || !strings.Contains(out, "Total:  2") {
+	if stderr != "" || !strings.Contains(out, "Total:     2") {
 		t.Fatalf("list: %q %q", out, stderr)
 	}
 	withArgs(t, "yiz-brain", "conflicts", "show", strconv.FormatInt(id, 10))

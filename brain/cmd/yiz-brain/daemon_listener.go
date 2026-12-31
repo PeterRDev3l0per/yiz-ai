@@ -17,15 +17,15 @@ func listenerConflictForProbe(port int, probe daemon.ProbeResult) error {
 	if probe.Status == daemon.StatusNotRunning {
 		return nil
 	}
-	kind := "unknown listener"
+	kind := "un programa desconocido"
 	if probe.Status == daemon.StatusRunning && probe.Service == "yiz-brain" {
-		kind = "unmanaged yiz-brain listener"
+		kind = "un yiz-brain que no abrió este servicio"
 	}
-	owner := "owning PID unavailable"
+	owner := "pid desconocido"
 	if pid := daemon.ListenerOwnerPID(port); pid > 0 {
-		owner = fmt.Sprintf("observed owning pid %d", pid)
+		owner = fmt.Sprintf("pid %d", pid)
 	}
-	return fmt.Errorf("%s on port %d (%s); not managed by this pidfile; not signaling or adopting it; verify the owner locally and stop it manually if appropriate", kind, port, owner)
+	return fmt.Errorf("%s usa el puerto %d (%s); no se toca. Revisa qué programa es y ciérralo a mano si corresponde", kind, port, owner)
 }
 
 func daemonStatusPort(record daemon.PidRecord) int {
@@ -37,5 +37,5 @@ func listenerObservation(port int, probe daemon.ProbeResult) string {
 	if err := listenerConflictForProbe(port, probe); err != nil {
 		return err.Error()
 	}
-	return fmt.Sprintf("no listener answered on port %d", port)
+	return fmt.Sprintf("nadie respondió en el puerto %d", port)
 }
