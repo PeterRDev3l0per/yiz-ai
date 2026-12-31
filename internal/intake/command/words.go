@@ -51,6 +51,8 @@ var (
 		"sed": {true, []string{"l", "line-length"}, []string{"e", "f", "expression", "file"}},
 		"awk": {true, []string{"F", "v", "field-separator", "assign"}, []string{"f", "file"}},
 	}
+	// copiers would leave a file open to anyone under another name.
+	copiers = []string{"cp", "mv", "ln", "scp", "rsync"}
 )
 
 // operands returns the files among the words that follow a command, and
@@ -135,6 +137,12 @@ func Files(line string) []File {
 		if form, ok := fileSyntax[name]; ok {
 			files, inPlace := form.operands(name, real[1:])
 			add(name == "tee" || inPlace, files...)
+		}
+		if slices.Contains(copiers, name) {
+			files, _ := plain.operands(name, real[1:])
+			for i, file := range files {
+				add(name == "mv" || i == len(files)-1, file)
+			}
 		}
 	})
 	return all

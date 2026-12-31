@@ -48,7 +48,8 @@ type hookInput struct {
 		Command string `json:"command"`
 	} `json:"tool_input"`
 	// Call is set only by Antigravity.
-	Call *toolCall `json:"toolCall"`
+	Call       *toolCall `json:"toolCall"`
+	Workspaces []string  `json:"workspacePaths"`
 }
 
 const onlyOwnerApproves = "Solo el dueño aprueba extensiones: esto registra su sí."
@@ -61,7 +62,7 @@ func runReviewHook(home string, stdin io.Reader, stdout io.Writer) error {
 		return fmt.Errorf("leer lo que mandó el asistente: %w. Este comando lo usan Claude Code y Antigravity; para revisar algo tú: yiz-ai revisar <origen>", err)
 	}
 	if input.Call != nil {
-		return answerAntigravity(home, input.Dir, *input.Call, stdout)
+		return answerAntigravity(home, input, stdout)
 	}
 	if input.Event != "PreToolUse" {
 		return announceExtensions(home, stdout)

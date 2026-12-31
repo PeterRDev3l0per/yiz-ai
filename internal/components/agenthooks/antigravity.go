@@ -17,6 +17,10 @@ const AntigravityHookName = "yiz-ai"
 // antigravityReviewCommand asks the user when the review cannot run, because
 // Antigravity lets a command pass after a hook that fails. An app opened from
 // the desktop may not know the folders where yiz-ai is installed.
+// AntigravityTools are the tools that the review reads, with the names of its
+// older and newer models.
+const AntigravityTools = "run_command|read_file|view_file|view_file_outline|view_code_item|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content"
+
 func antigravityReviewCommand(platform string) string {
 	if platform == "windows" {
 		// cmd keeps the error after an echo, and Antigravity ignores the answer of
@@ -48,7 +52,7 @@ func installAntigravityReview(path, platform string) (Result, error) {
 		return Result{}, fmt.Errorf("parse hook settings %q: %w", path, err)
 	}
 	entry := map[string]any{"PreToolUse": []any{map[string]any{
-		"matcher": "run_command|read_file|write_file|edit_file",
+		"matcher": AntigravityTools,
 		"hooks":   []any{map[string]any{"type": "command", "command": antigravityReviewCommand(platform), "timeout": 120}},
 	}}}
 	if old, ok := root[AntigravityHookName].(map[string]any); ok {

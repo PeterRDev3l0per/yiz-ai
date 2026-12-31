@@ -16,7 +16,7 @@ import (
 
 func TestClaudeOrdinaryOwnershipProbeFallback(t *testing.T) {
 	const probe = "plugin marketplace list --json"
-	add := "plugin marketplace add " + testMarketplaceDir()
+	const add = "plugin marketplace add "
 	const install = "plugin install yiz-brain"
 	for _, tc := range []struct {
 		name        string
@@ -76,6 +76,14 @@ func TestClaudeOrdinaryOwnershipProbeFallback(t *testing.T) {
 			}
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("setup error %v, want %v", err, tc.wantErr)
+			}
+			// The folder is inside the home of this case.
+			for _, want := range [][]string{tc.wantBounded, tc.wantLegacy} {
+				for i := range want {
+					if want[i] == add {
+						want[i] += testMarketplaceDir()
+					}
+				}
 			}
 			if !reflect.DeepEqual(bounded, tc.wantBounded) || !reflect.DeepEqual(legacy, tc.wantLegacy) {
 				t.Fatalf("bounded commands %v and legacy commands %v, want %v and %v",

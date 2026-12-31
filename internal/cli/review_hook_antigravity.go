@@ -18,6 +18,9 @@ import (
 // toolCall is what Antigravity is about to run.
 // https://antigravity.google/docs/hooks
 type toolCall struct {
+	// ID is missing in the versions that refuse a call when the answer has no
+	// decision.
+	ID   any            `json:"id"`
 	Name string         `json:"name"`
 	Args map[string]any `json:"args"`
 }
@@ -25,36 +28,82 @@ type toolCall struct {
 // Antigravity has no list of rules that a program can write for its app, so
 // the hook enforces the ones of Claude Code there, for the app and the CLI.
 const (
-	antigravityAsk = "ask"
+	antigravityAllow = "allow"
+	antigravityAsk   = "ask"
 	// antigravityForce prompts even for a command that the owner always allows.
 	antigravityForce = "force_ask"
 	antigravityDeny  = "deny"
 )
 
+// antigravityFiles are the tools that open one file, and whether they change
+// it. Each has two names, because Antigravity still runs some models with the
+// older tools.
+var antigravityFiles = map[string]bool{
+	"read_file": false, "view_file": false, "view_file_outline": false, "view_code_item": false,
+	"write_file": true, "edit_file": true, "write_to_file": true, "replace_file_content": true,
+	"multi_replace_file_content": true,
+}
+
 const protectedReason = "yiz-ai protege este archivo porque guarda secretos o sus aprobaciones. Pide al dueño que lo vea o lo cambie él."
 
-func answerAntigravity(home, dir string, call toolCall, stdout io.Writer) error {
+func answerAntigravity(home string, input hookInput, stdout io.Writer) error {
+	call, dir := *input.Call, input.Dir
+	if len(input.Workspaces) > 0 {
+		dir = input.Workspaces[0]
+	}
+	if own, _ := call.Args["Cwd"].(string); own != "" {
+		dir = absolute(home, dir, own)
+	}
 	answer := map[string]string{}
-	if decision, reason := judgeAntigravity(home, dir, call); decision != "" {
+	decision, reason := judgeAntigravity(home, dir, call)
+	if decision == "" && call.ID == nil {
+		decision, reason = noObjection(home, dir, input), "yiz-ai no encontró nada que objetar."
+	}
+	if decision != "" {
 		answer = map[string]string{"decision": decision, "reason": reason}
 	}
 	return json.NewEncoder(stdout).Encode(answer)
 }
 
+// noObjection is the answer for the versions that need one. Only a file of the
+// project goes on without asking, because "allow" may skip their own question.
+func noObjection(home, dir string, input hookInput) string {
+	if _, ok := antigravityFiles[input.Call.Name]; !ok {
+		return antigravityAsk
+	}
+	file := followLinks(absolute(home, dir, plainPath(input.Call.file())))
+	for _, workspace := range input.Workspaces {
+		inside, err := filepath.Rel(followLinks(workspace), file)
+		if err == nil && filepath.IsLocal(inside) {
+			return antigravityAllow
+		}
+	}
+	return antigravityAsk
+}
+
+func (c toolCall) file() string {
+	for _, name := range []string{"Path", "AbsolutePath", "TargetFile", "File"} {
+		if file, _ := c.Args[name].(string); file != "" {
+			return file
+		}
+	}
+	return ""
+}
+
 func judgeAntigravity(home, dir string, call toolCall) (decision, reason string) {
-	switch call.Name {
-	case "run_command":
+	if call.Name == "run_command" {
 		line, _ := call.Args["CommandLine"].(string)
 		if line == "" {
 			return antigravityForce, "yiz-ai no pudo leer la orden, así que nadie la ha revisado."
 		}
 		return judgeAntigravityCommand(home, dir, line)
-	case "read_file", "write_file", "edit_file":
-		file, _ := call.Args["Path"].(string)
+	}
+	if write, ok := antigravityFiles[call.Name]; ok {
+		file := call.file()
 		if file == "" {
 			return antigravityForce, "yiz-ai no pudo leer qué archivo es, así que nadie lo ha revisado."
 		}
-		if protectedFile(home, dir, file, call.Name != "read_file") {
+		if protectedFile(home, dir, file, write) {
 			return antigravityDeny, protectedReason
 		}
 	}
@@ -138,14 +187,19 @@ func judgeShell(home, dir, line string) (decision, reason string) {
 	return "", ""
 }
 
-// protectedFile checks the path as written and where its links lead.
-func protectedFile(home, dir, file string, write bool) bool {
+func plainPath(file string) string {
 	if address, err := url.Parse(file); err == nil && address.Scheme == "file" {
 		file = address.Path
 		if onWindows {
 			file = strings.TrimPrefix(file, "/")
 		}
 	}
+	return file
+}
+
+// protectedFile checks the path as written and where its links lead.
+func protectedFile(home, dir, file string, write bool) bool {
+	file = plainPath(file)
 	var paths []string
 	for _, one := range withMatches(absolute(home, dir, file)) {
 		paths = append(paths, one, followLinks(one))

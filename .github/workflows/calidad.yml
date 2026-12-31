@@ -63,10 +63,11 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: Pruebas
         run: scripts/ci.sh pruebas ${{ matrix.modulo }}
-      - name: Diagnóstico temporal
-        if: always() && matrix.sistema == 'windows-latest' && matrix.modulo == 'yiz-brain'
+      # Git Bash gives its programs the right to open locked files.
+      - name: Archivos bloqueados, sin Git Bash
+        if: matrix.sistema == 'windows-latest' && matrix.modulo == 'yiz-brain'
         shell: pwsh
-        run: cd brain; go test -run "SharingViolation|GenerationStatMetadata" ./internal/identityfile ./internal/store
+        run: cd brain; go test -v -run "SharingViolation|GenerationStatMetadata" ./internal/identityfile ./internal/store
 
   recorrido:
     name: Instalar y usar en ${{ matrix.sistema }}

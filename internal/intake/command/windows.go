@@ -69,14 +69,16 @@ type windowsReader struct {
 var (
 	windowsShells = []string{"powershell", "pwsh", "cmd"}
 	// keywords can come before a command.
-	keywords    = []string{"return", "throw", "if", "elseif", "else", "while", "until", "do", "try", "catch", "finally", "foreach", "for", "switch", "process", "begin", "end", "call", "!", "-not", "=", "."}
-	fileReaders = []string{"get-content", "gc", "type", "cat", "more", "import-csv", "ipcsv", "import-clixml", "format-hex", "fhx", "select-string", "sls", "findstr"}
-	fileWriters = []string{"set-content", "sc", "add-content", "ac", "clear-content", "clc", "out-file", "tee-object", "tee", "new-item", "ni", "export-csv", "epcsv"}
-	deleters    = []string{"remove-item", "ri", "rm", "rd", "rmdir", "del", "erase"}
-	movers      = []string{"set-location", "sl", "cd", "chdir", "pushd", "push-location"}
-	fetchers    = []string{"invoke-restmethod", "irm", "invoke-webrequest", "iwr", "start-bitstransfer", "curl", "wget", "certutil", "bitsadmin"}
-	wipers      = []string{"format-volume", "clear-disk", "initialize-disk", "remove-partition", "diskpart"}
-	starters    = []string{"start-process", "saps", "start"}
+	keywords      = []string{"return", "throw", "if", "elseif", "else", "while", "until", "do", "try", "catch", "finally", "foreach", "for", "switch", "process", "begin", "end", "call", "!", "-not", "=", "."}
+	fileReaders   = []string{"get-content", "gc", "type", "cat", "more", "import-csv", "ipcsv", "import-clixml", "format-hex", "fhx", "select-string", "sls", "findstr"}
+	fileWriters   = []string{"set-content", "sc", "add-content", "ac", "clear-content", "clc", "out-file", "tee-object", "tee", "new-item", "ni", "export-csv", "epcsv"}
+	windowsCopies = []string{"copy-item", "copy", "cp", "cpi", "xcopy", "robocopy"}
+	windowsMoves  = []string{"move-item", "move", "mv", "mi", "rename-item", "ren", "rni"}
+	deleters      = []string{"remove-item", "ri", "rm", "rd", "rmdir", "del", "erase"}
+	movers        = []string{"set-location", "sl", "cd", "chdir", "pushd", "push-location"}
+	fetchers      = []string{"invoke-restmethod", "irm", "invoke-webrequest", "iwr", "start-bitstransfer", "curl", "wget", "certutil", "bitsadmin"}
+	wipers        = []string{"format-volume", "clear-disk", "initialize-disk", "remove-partition", "diskpart"}
+	starters      = []string{"start-process", "saps", "start"}
 	// openers run the file they receive.
 	openers = append([]string{"python", "python3", "py", "node", "msiexec", "bash", "sh", "wscript", "cscript", "rundll32", "import-module", "ipmo", "invoke-item", "ii", "explorer"}, windowsShells...)
 	// valued are the parameters whose value is not a file.
@@ -541,6 +543,12 @@ func (r *windowsReader) run(words []windowsWord, called bool, depth int) []strin
 		return operands
 	case slices.Contains(fileWriters, name):
 		r.files("tee", r.piped(fileOperands(name, args)))
+		return operands
+	case slices.Contains(windowsCopies, name):
+		r.files("cp", append(slices.Clone(r.before), operands...))
+		return operands
+	case slices.Contains(windowsMoves, name):
+		r.files("mv", append(slices.Clone(r.before), operands...))
 		return operands
 	case slices.Contains(deleters, name):
 		recursive := slices.ContainsFunc(args, func(arg windowsWord) bool {

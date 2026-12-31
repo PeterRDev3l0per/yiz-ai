@@ -265,9 +265,11 @@ Recibe el mismo método, tus reglas y skills de `~/yiz`, la memoria, Context7, C
 **Seguridad.** Antes de cada comando y de abrir o cambiar un archivo, un programa sin IA:
 
 - Revisa lo que se va a instalar, igual que en Claude Code.
-- Bloquea saltarse el guardia, y leer o cambiar archivos `.env`, llaves y credenciales con sus herramientas o con comandos comunes como `cat`, `sed` o `>`. Un programa que los abra por su cuenta no se detiene.
+- Bloquea saltarse el guardia, y leer o cambiar archivos `.env`, llaves y credenciales con sus herramientas o con comandos comunes como `cat`, `cp`, `mv`, `sed` o `>`. Un programa que los abra por su cuenta no se detiene.
 - Pregunta siempre antes de apagar una protección o aprobar una extensión, aunque hayas elegido «permitir siempre».
 - Pregunta antes de publicar, borrar o instalar, salvo lo que ya permitiste siempre.
+
+Usa la versión más reciente de Antigravity. Las anteriores, como la 2.19, exigen una respuesta para cada orden, así que ahí se te pregunta por cada comando que no hayas permitido siempre.
 
 Si ese programa falla, Antigravity te pregunta en lugar de dejar pasar. Hay un límite: si tarda más de dos minutos, Antigravity sigue adelante; yiz-ai contesta antes de eso. El hook se ve en Antigravity con `/hooks` y puedes apagarlo; yiz-ai respeta esa decisión.
 

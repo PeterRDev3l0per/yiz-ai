@@ -185,15 +185,9 @@ func TestGenerationStatAliasesAndLongPath(t *testing.T) {
 	if !os.SameFile(baseline, got) {
 		t.Fatal("long path identity differs")
 	}
-	wd, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	relative, err := filepath.Rel(wd, path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err = statFile(relative)
+	// The temporary folder may be on another drive.
+	t.Chdir(filepath.Dir(path))
+	got, err = statFile(filepath.Base(path))
 	if err != nil {
 		t.Fatal(err)
 	}

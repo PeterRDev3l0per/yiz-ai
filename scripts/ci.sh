@@ -38,9 +38,9 @@ pruebas() {
   [ "$module" = yiz-ai ] || cd brain
   if [ -n "$windows" ] && [ "$module" = yiz-brain ]; then
     # yiz-ai does not offer Codex yet, and its adapters need their own tools.
-    options+=(-skip '^TestCodex')
-    CODEX_TEST_TRUSTED_BASH="$(cygpath -m "$(command -v bash)")"
-    export CODEX_TEST_TRUSTED_BASH="${CODEX_TEST_TRUSTED_BASH%.exe}.exe"
+    # Git Bash gives its programs the right to open locked files, so the tests
+    # that lock one run without it, in the workflow.
+    options+=(-skip '^TestCodex|^TestLifecycleScriptsUse|SharingViolation$|^TestGenerationStatMetadataOnlyAccess$')
   fi
   "$root/scripts/test.sh" "${options[@]}" ./...
 }
@@ -80,6 +80,17 @@ recorrido() {
     answer="$(printf '{"hook_event_name":"PreToolUse","cwd":"/x","tool_name":"%s","tool_input":{"command":"%s"}}' "$1" "$2" | yiz-ai revisar --gancho)"
     case "$answer" in *"$3"*) ;; *) fail "$1 «$2» contestó: $answer" ;; esac
   }
+  # What Antigravity sends, in its older and newer versions.
+  antigravity() { # antigravity <call> <text of the answer>
+    local answer
+    answer="$(printf '{"workspacePaths":["/x"],"toolCall":{%s}}' "$1" | yiz-ai revisar --gancho)"
+    case "$answer" in *"$2"*) ;; *) fail "Antigravity: $1 contestó: $answer" ;; esac
+  }
+  antigravity '"name":"view_file","args":{"AbsolutePath":"/x/.env"}' '"deny"'
+  antigravity '"id":"1","name":"read_file","args":{"Path":"/x/.env"}' '"deny"'
+  antigravity '"name":"run_command","args":{"CommandLine":"yiz-ai --help"}' '"ask"'
+  antigravity '"id":"1","name":"run_command","args":{"CommandLine":"yiz-ai --help"}' '{}'
+  grep -q '|view_file|' "$HOME/.gemini/config/hooks.json" || fail "el hook no vigila view_file"
   asks PowerShell "Get-Content .env" '"deny"'
   asks PowerShell "git push origin main" '"ask"'
   [ -z "$(printf '{"hook_event_name":"PreToolUse","cwd":"/x","tool_name":"PowerShell","tool_input":{"command":"npm test"}}' | yiz-ai revisar --gancho)" ] || fail "npm test no pasó"

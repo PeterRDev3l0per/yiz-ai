@@ -2,10 +2,14 @@ package cli
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/PeterRDev3l0per/yiz-ai/internal/components/agenthooks"
 )
 
 // askAntigravity sends what Antigravity sends before a tool and returns the
@@ -29,6 +33,71 @@ func askAntigravity(t *testing.T, home, dir, tool string, args map[string]any) (
 		t.Fatalf("answer %q is not JSON: %v", out.String(), err)
 	}
 	return answer.Decision, answer.Reason
+}
+
+// The calls that Antigravity 2.19.1 sent in a trial of 2026-12-30: other names
+// for the files, no id and no "cwd". It takes an answer without a decision as
+// a refusal, so there every answer has one.
+func TestAntigravityHookAnswersOlderVersions(t *testing.T) {
+	home, dir := t.TempDir(), t.TempDir()
+	ask := func(call map[string]any) string {
+		t.Helper()
+		input, err := json.Marshal(map[string]any{"stepIdx": 3, "workspacePaths": []string{dir}, "toolCall": call})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out strings.Builder
+		if err := runReviewHook(home, strings.NewReader(string(input)), &out); err != nil {
+			t.Fatal(err)
+		}
+		var answer struct{ Decision string }
+		if err := json.Unmarshal([]byte(out.String()), &answer); err != nil {
+			t.Fatal(err)
+		}
+		return answer.Decision
+	}
+	secret, plain, outside := filepath.Join(dir, ".env"), filepath.Join(dir, "main.go"), filepath.Join(home, "notes.md")
+	for _, one := range []struct{ tool, key, value, want string }{
+		{"view_file", "AbsolutePath", secret, "deny"},
+		{"view_file", "AbsolutePath", plain, "allow"},
+		{"view_file", "AbsolutePath", outside, "ask"},
+		{"view_file", "AbsolutePath", filepath.Join(dir, "..", "x"), "ask"},
+		{"view_file", "Unknown", plain, "force_ask"},
+		{"view_file_outline", "AbsolutePath", secret, "deny"},
+		{"view_code_item", "File", secret, "deny"},
+		{"write_to_file", "TargetFile", secret, "deny"},
+		{"write_to_file", "TargetFile", plain, "allow"},
+		{"replace_file_content", "TargetFile", secret, "deny"},
+		{"multi_replace_file_content", "TargetFile", secret, "deny"},
+		{"run_command", "CommandLine", "yiz-ai --help", "ask"},
+		{"run_command", "CommandLine", "cat .env", "deny"},
+		{"run_command", "CommandLine", "mv .env.example .env", "deny"},
+	} {
+		if got := ask(map[string]any{"name": one.tool, "args": map[string]any{one.key: one.value}}); got != one.want {
+			t.Errorf("%s %s: decision = %q, want %q", one.tool, one.value, got, one.want)
+		}
+	}
+	// A relative path starts where the command runs.
+	if err := os.MkdirAll(filepath.Join(home, ".ssh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	inside := map[string]any{"CommandLine": "cat id_test", "Cwd": filepath.Join(home, ".ssh")}
+	for _, id := range []any{nil, "toolu_01"} {
+		if got := ask(map[string]any{"id": id, "name": "run_command", "args": inside}); got != "deny" {
+			t.Errorf("a command inside ~/.ssh, id %v: decision = %q, want deny", id, got)
+		}
+	}
+}
+
+// The hook only runs for the tools that its matcher names.
+func TestAntigravityHookIsCalledForEveryFileTool(t *testing.T) {
+	got := strings.Split(agenthooks.AntigravityTools, "|")
+	want := append(slices.Collect(maps.Keys(antigravityFiles)), "run_command")
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("matcher = %v, want %v", got, want)
+	}
 }
 
 func TestAntigravityHookDecidesCommands(t *testing.T) {
@@ -62,7 +131,7 @@ func TestAntigravityHookDecidesCommands(t *testing.T) {
 
 func TestAntigravityHookProtectsSecretFiles(t *testing.T) {
 	home, dir := t.TempDir(), t.TempDir()
-	for _, tool := range []string{"read_file", "write_file", "edit_file"} {
+	for _, tool := range []string{"read_file", "write_file", "edit_file", "view_file", "write_to_file"} {
 		for path, want := range map[string]string{
 			filepath.Join(dir, "main.go"):                "",
 			filepath.Join(dir, "environment.md"):         "",
@@ -124,6 +193,12 @@ func TestAntigravityHookProtectsSecretsFromCommands(t *testing.T) {
 		"echo .env >> .gitignore":            "",
 		"npm test 2>&1 | tail -5":            "",
 		"cat <<'EOF' > notes.md\n.env\nEOF":  "",
+		"cp main.go copy.go":                 "",
+		"mv docs/a.md docs/b.md":             "",
+		"cp .env /tmp/x":                     "deny",
+		"mv notes.txt .env":                  "deny",
+		"cp -t /tmp .env":                    "deny",
+		"ln -s .env open.txt":                "deny",
 		"cat ~/.ssh/id_test":                 "deny",
 		"cat $HOME/.ssh/id_test":             "deny",
 		`cat "${HOME}/.aws/credentials"`:     "deny",
@@ -212,6 +287,8 @@ Add-Content .gitignore -Value ".env", ".env.local"
 $names = @("a.txt","b.txt"); gc $names
 Get-ChildItem src -Filter *.go | Get-Content
 npm test
+Copy-Item src\a.go src\b.go
+move notes.txt docs\notes.txt
 git status; Get-ChildItem src\app
 Get-Content src\main.go -Tail 5
 git diff HEAD^ -- src\a.go
@@ -248,6 +325,12 @@ PS> npm test # don't
 PS> git commit -m 'it''s a; rm -rf ~ & more'
 PS> git commit -m "$(Get-Date) & done"
 deny
+Copy-Item .env copia.txt
+copy .env copia.txt
+Move-Item copia.txt .env
+ren .env visible.txt
+Copy-Item -Path .env -Destination copia.txt
+Get-ChildItem .env | Copy-Item -Destination x
 $paths = @(".env","a.txt"); gc $paths
 $paths = ".env", "a.txt"; gc $paths
 foreach ($f in @(".env",".env.local")) { gc $f }
