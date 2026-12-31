@@ -88,7 +88,7 @@ Lo que corre está en `.yiz-ai/guardia.json`, dentro del proyecto:
 
 `dir`, `files` y `fix` son opcionales. Para una llave de ejemplo suelta, agrega `guardia:permitir` en su línea.
 
-El guardia tiene límites. Una persona puede saltarlo con `--no-verify`. Claude y OpenCode tienen bloqueada la forma usual de ese comando y preguntan antes de apagar el guardia. No reconoce una contraseña hecha de palabras comunes, ni una sin comillas dentro de un archivo de código, y no lee archivos binarios. Si un secreto ya salió, cámbialo en el servicio: borrarlo no basta.
+El guardia tiene límites. Una persona puede saltarlo con `--no-verify`. Claude tiene bloqueada la forma usual de ese comando y pregunta antes de apagar el guardia. No reconoce una contraseña hecha de palabras comunes, ni una sin comillas dentro de un archivo de código, y no lee archivos binarios. Si un secreto ya salió, cámbialo en el servicio: borrarlo no basta.
 
 ## Revisar antes de instalar
 
@@ -123,7 +123,7 @@ La respuesta cabe en unas 15 líneas, con archivo y línea:
 
 `PASA` no es una garantía: reconoce formas conocidas de peligro, no todas. La respuesta dice también lo que no pudo revisar.
 
-Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude y OpenCode te preguntan antes de usar este comando. Algo con un enlace que sale de su carpeta no se puede aprobar.
+Si decides instalar algo, registra su huella con `yiz-ai revisar aprobar <huella>`. Para aprobar algo que no pasó hay que añadir `--aun-asi`. Claude te pregunta antes de usar este comando. Algo con un enlace que sale de su carpeta no se puede aprobar.
 
 Una carpeta clonada con git se revisa igual que la descarga: lo que git escribe por su cuenta en `.git` no cuenta como cambio si tiene el formato de git y ningún archivo de la extensión usa git. En otro caso, todo cuenta.
 

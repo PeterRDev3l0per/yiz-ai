@@ -57,3 +57,4 @@ Test runner: `go test ./...` with an isolated HOME and a system-only PATH. The o
 - **L22 Evidence**: on the release branch 57 packages of yiz-ai pass. Rehearsal on a copy of the owner's configuration with Claude Code 2.1.358: move, install, import and `claude mcp list` (yiz-brain connected) all worked.
 - **L23 Not run**: the Docker end-to-end suite and the dead-code ratchet.
 - **L24 Next**: panel, Mexican persona, ODD/SDD suggester, preferences layer, remaining English messages.
+- **L25 Owner, 2026-12-30, changes S4**: "No solo lod el hacerl ocompatible con opencode y los demas queda fuera del backlog, eso no lo haremos, solo será para claude y antigravity". yiz-ai is offered only for Claude Code and Antigravity. The dormant code of OpenCode, Gemini and Codex stays until the owner decides otherwise.

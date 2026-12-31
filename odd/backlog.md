@@ -17,4 +17,3 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [ ] Antigravity en vivo en el panel: ver sus proyectos y tareas, si trabaja o está en pausa, y cuándo te pide permiso. Sin tokens. Ya está hecho; falta probarlo con Antigravity abierto.
 - [x] Distinguir las neuronas de la memoria: que se vea de qué proyecto es cada una. Color por proyecto y foco al señalar.
 - [ ] Claude Code en Windows: probarlo en una computadora real. Hasta ahora solo se probó sin él abierto.
-- [ ] OpenCode y Codex: ofrecerlos en el instalador. Codex ya se instala en un ensayo, pero yiz-ai le reemplaza sus instrucciones y no revisa sus comandos ni lo muestra en el panel. OpenCode pide antes un paquete de npm.

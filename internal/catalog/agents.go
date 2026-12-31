@@ -27,9 +27,8 @@ var mvpAgents = []Agent{
 	{ID: model.AgentOpenCode, Name: "OpenCode", Tier: model.TierFull, ConfigPath: "~/.config/opencode"},
 }
 
-// offeredAgents are the agents yiz-ai offers today. The rest keep their code
-// and tests; adding an ID here shows it in the installer. odd/backlog.md says
-// what each one still lacks.
+// offeredAgents are the agents yiz-ai offers. The owner decided to stay with
+// these two; the rest keep their code and tests, turned off.
 var offeredAgents = []model.AgentID{model.AgentClaudeCode, model.AgentAntigravity}
 
 // OfferedAgents returns the agents the menus show and the commands use when

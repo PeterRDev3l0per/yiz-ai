@@ -91,7 +91,7 @@ Antes de cada cambio se guarda un respaldo en `~/.yiz-ai/backups`.
 
 ## Estado
 
-Esta versión trabaja con Claude Code y Antigravity. El panel muestra las sesiones de los dos. La barra de estado y los temas son solo de Claude Code. El código de OpenCode, Gemini CLI y Codex se conserva, pero todavía no se ofrece.
+Esta versión trabaja con Claude Code y Antigravity. El panel muestra las sesiones de los dos. La barra de estado y los temas son solo de Claude Code. No se ofrecen otros asistentes.
 
 ## Documentación
 
