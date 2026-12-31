@@ -17,7 +17,7 @@ Panel: Windows
 - [x] T2 (S3) PowerShell in the review of Claude Code, and Windows commands and paths in the one of Antigravity.
 - [x] T3 (S4) Links without administrator rights.
 - [x] T4 (S2) The guard finds the shell of Git and Python.
-- [ ] T5 (S1) Trial on a real Windows.
+- [x] T5 (S1) Trial on a real Windows, with Antigravity.
 
 ## Log
 
@@ -33,3 +33,4 @@ Panel: Windows
 - **L10 Pending when this was written**: T5. `wine` has no Git Bash, PowerShell, Claude Code or Antigravity, so the installer script ran on Linux with those programs simulated.
 - **L11 Real Windows (2026-12-30)**: GitHub runs every push there. Installing, reviewing commands, the memory and uninstalling pass; what it found is in `quality.md`. T5 still needs Claude Code and Antigravity on a computer with Windows.
 - **L12 Real trial with Antigravity on Windows (2026-12-30, the owner)**: the program works there. Two faults of the panel, both reproduced by `TestPanelStaysWithoutWindows` with the old code: it had no console, so Windows opened a visible one for each `git` it runs, and it ended with the command that started it, because the assistant closes the job of the command. Now it has a console without a window and leaves that job; where the job forbids it, the command says so. Not measured: which of the two cases Antigravity is.
+- **L13 Second real trial with Antigravity on Windows (2026-12-30, the owner)**: the memory went to its project and the panel showed it by itself, the windows no longer blink, and reading or copying `.env` is refused. The page still did not open from Antigravity, although the command said so without warning that it was tied: the browser was started by the command and belonged to its job. On Windows the panel now opens its own page (`/api/open`), and `TestPanelStaysWithoutWindows` shows that a browser of the command ends with the job while one of the panel stays. Not measured: this last correction inside Antigravity, and Claude Code on Windows.

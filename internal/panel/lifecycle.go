@@ -218,7 +218,9 @@ func stop(home string) error {
 }
 
 // ask sends an order to the running panel with the key of this home folder.
-func ask(home, path string) (string, error) {
+func ask(home, path string) (string, error) { return askWith(client, home, path) }
+
+func askWith(client *http.Client, home, path string) (string, error) {
 	key, err := accessKey(home)
 	if err != nil {
 		return "", err
@@ -248,4 +250,32 @@ func URL(home string) (string, error) {
 		return "", err
 	}
 	return Address() + "/entrar?p=" + pass, nil
+}
+
+// Open shows the panel in the browser. On Windows the panel opens it by itself:
+// a browser started here belongs to the job of this command, and an assistant
+// closes them together.
+func Open(home string) (url string, opened bool, err error) {
+	if runtime.GOOS == "windows" {
+		patient := &http.Client{Timeout: 5 * time.Second, CheckRedirect: client.CheckRedirect}
+		if _, err := askWith(patient, home, "/api/open"); err == nil {
+			return "", true, nil
+		}
+	}
+	if url, err = URL(home); err != nil {
+		return "", false, err
+	}
+	return url, browse(url), nil
+}
+
+// browse is replaced in tests.
+var browse = func(url string) bool {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", url).Run() == nil
+	case "windows":
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Run() == nil
+	}
+	screen := os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
+	return screen && exec.Command("xdg-open", url).Run() == nil
 }

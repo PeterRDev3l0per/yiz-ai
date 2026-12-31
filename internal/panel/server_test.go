@@ -217,3 +217,34 @@ func TestSessionsReviveThePanel(t *testing.T) {
 		t.Fatal("another copy of yiz-ai touched the panel")
 	}
 }
+
+// The owner's second trial on Windows: the command said that the panel was
+// open, but the browser had ended with the command.
+func TestThePanelOpensItsOwnPage(t *testing.T) {
+	s := newServer(t.TempDir(), "1", "clave", 7717, func() {})
+	old := browse
+	t.Cleanup(func() { browse = old })
+	var opened string
+	works := true
+	browse = func(url string) bool { opened = url; return works }
+	order := func(key string) int {
+		request := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7717/api/open", nil)
+		request.Header.Set("X-Yiz-Ai-Key", key)
+		answer := httptest.NewRecorder()
+		s.handler().ServeHTTP(answer, request)
+		return answer.Code
+	}
+	if code := order("otra"); code != http.StatusForbidden || opened != "" {
+		t.Fatalf("without the key: %d, opened %q", code, opened)
+	}
+	if code := order("clave"); code != http.StatusOK {
+		t.Fatalf("code = %d", code)
+	}
+	pass, ok := strings.CutPrefix(opened, "http://yiz-ai.localhost:7717/entrar?p=")
+	if !ok || !s.spend(pass) {
+		t.Fatalf("opened %q, which does not enter", opened)
+	}
+	if works = false; order("clave") != http.StatusInternalServerError {
+		t.Fatal("a browser that did not open was reported as open")
+	}
+}

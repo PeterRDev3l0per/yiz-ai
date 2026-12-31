@@ -140,12 +140,11 @@ func (s *server) handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write(data)
 	})
-	private.HandleFunc("POST /api/pass", func(w http.ResponseWriter, _ *http.Request) {
-		pass := secret()
-		s.mu.Lock()
-		s.passes[pass] = time.Now().Add(passLife)
-		s.mu.Unlock()
-		fmt.Fprint(w, pass)
+	private.HandleFunc("POST /api/pass", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, s.newPass()) })
+	private.HandleFunc("POST /api/open", func(w http.ResponseWriter, _ *http.Request) {
+		if !browse(fmt.Sprintf("http://%s:%d/entrar?p=%s", Host, s.port, s.newPass())) {
+			http.Error(w, "no se pudo abrir el navegador", http.StatusInternalServerError)
+		}
 	})
 	private.HandleFunc("POST /api/quit", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -187,6 +186,14 @@ func (s *server) handler() http.Handler {
 		}
 		private.ServeHTTP(w, r)
 	})
+}
+
+func (s *server) newPass() string {
+	pass := secret()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.passes[pass] = time.Now().Add(passLife)
+	return pass
 }
 
 // spend accepts a pass once. The address with the pass stays in the history of

@@ -43,10 +43,18 @@ func TestMain(m *testing.M) {
 			time.Sleep(20 * time.Millisecond)
 		}
 		tied, err := startDetached(func() *exec.Cmd { return again("panel") })
+		own := again("browser")
+		_ = own.Start()
+		note("own", strconv.Itoa(own.Process.Pid))
 		note("started", fmt.Sprint(tied, " ", err))
 	case "panel":
 		_ = again("child").Run()
+		browser := again("browser")
+		_ = browser.Start()
+		note("browser", strconv.Itoa(browser.Process.Pid))
 		note("panel", strconv.Itoa(os.Getpid()))
+		time.Sleep(20 * time.Second)
+	case "browser":
 		time.Sleep(20 * time.Second)
 	case "child": // The same as git: a console program.
 		window, _, _ := windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleWindow").Call()
@@ -114,20 +122,31 @@ func TestPanelStaysWithoutWindows(t *testing.T) {
 			if visible := waitFor(t, folder, "child"); visible != "false" {
 				t.Error("a program of the panel opened a window")
 			}
-			pid, err := strconv.Atoi(waitFor(t, folder, "panel"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() {
-				if left, err := os.FindProcess(pid); err == nil {
-					_ = left.Kill()
+			number := func(name string) int {
+				pid, err := strconv.Atoi(waitFor(t, folder, name))
+				if err != nil {
+					t.Fatal(err)
 				}
-			})
+				t.Cleanup(func() {
+					if left, err := os.FindProcess(pid); err == nil {
+						_ = left.Kill()
+					}
+				})
+				return pid
+			}
+			pid, browser, own := number("panel"), number("browser"), number("own")
 			_ = cmd.Wait()
 			windows.CloseHandle(job)
 			time.Sleep(time.Second)
 			if alive := pidAlive(pid); alive == tied {
 				t.Errorf("alive = %v and tied = %v: the owner is told the opposite", alive, tied)
+			}
+			// Why the panel, and not the command, opens the page.
+			if pidAlive(own) {
+				t.Error("a browser of the command outlived its job: Open can be simpler")
+			}
+			if alive := pidAlive(browser); alive == tied {
+				t.Errorf("the browser of the panel: alive = %v, tied = %v", alive, tied)
 			}
 			if want := limit&windows.JOB_OBJECT_LIMIT_BREAKAWAY_OK == 0; tied != want {
 				t.Errorf("tied = %v, want %v", tied, want)

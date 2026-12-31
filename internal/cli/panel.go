@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"syscall"
 	"time"
 
@@ -67,17 +65,19 @@ func RunPanel(args []string, version string, stdout io.Writer) error {
 	if !waitForPanel(version) {
 		return errors.New("el panel no arrancó. Revisa: yiz-ai panel serve")
 	}
-	url, err := panel.URL(home)
-	if err != nil {
-		return err
-	}
 	switch action {
 	case "on":
 		_, err = fmt.Fprintln(stdout, "El panel está encendido. Ábrelo con: yiz-ai panel")
 	case "url":
+		url, failed := panel.URL(home)
+		if failed != nil {
+			return failed
+		}
 		_, err = fmt.Fprintln(stdout, url)
 	default:
-		if !openBrowser(url) {
+		if url, opened, failed := panel.Open(home); failed != nil {
+			return failed
+		} else if !opened {
 			_, err = fmt.Fprintf(stdout, "Abre esta dirección en tu navegador:\n%s\n", url)
 		} else {
 			_, err = fmt.Fprintf(stdout, "Panel abierto. Guárdalo en favoritos: %s\n", panel.Address())
@@ -141,15 +141,4 @@ func waitForPanel(version string) bool {
 		time.Sleep(100 * time.Millisecond)
 	}
 	return false
-}
-
-func openBrowser(url string) bool {
-	switch runtime.GOOS {
-	case "darwin":
-		return exec.Command("open", url).Run() == nil
-	case "windows":
-		return exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Run() == nil
-	}
-	screen := os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
-	return screen && exec.Command("xdg-open", url).Run() == nil
 }
