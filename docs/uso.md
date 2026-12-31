@@ -277,7 +277,7 @@ La barra de estado, los temas y las sesiones del panel son solo de Claude Code.
 
 ## Windows
 
-El soporte de Windows está en prueba: en una simulación funcionan la instalación, la memoria, la revisión de comandos y la desinstalación. Falta probarlo en una computadora real.
+El soporte de Windows está en prueba. Cada cambio se instala, se usa y se desinstala en un Windows de GitHub, con la memoria y la revisión de comandos. Falta probarlo ahí con Claude Code y Antigravity abiertos.
 
 1. Instala [Git para Windows](https://git-scm.com/download/win), [Go](https://go.dev/dl/) y tu asistente.
 2. Abre **Git Bash**, la terminal que viene con Git, y sigue ahí la [instalación](../README.md#instalación). Actualizar y desinstalar también se hacen en Git Bash.
