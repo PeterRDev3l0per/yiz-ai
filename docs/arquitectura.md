@@ -63,7 +63,7 @@ testdata/          Resultados esperados de las pruebas
 
 ## Agentes que se ofrecen
 
-`internal/catalog/agents.go` tiene la lista `offeredAgents`. Hoy incluye Claude Code y Antigravity. El código y las pruebas de OpenCode, Gemini CLI y Codex se conservan; para ofrecer uno basta agregarlo a esa lista.
+`internal/catalog/agents.go` tiene la lista `offeredAgents`. Hoy incluye Claude Code y Antigravity. El código y las pruebas de OpenCode, Gemini CLI y Codex se conservan; para que el instalador muestre uno se agrega a esa lista. Lo que le falta a cada uno está en `odd/backlog.md`.
 
 ## Pruebas
 

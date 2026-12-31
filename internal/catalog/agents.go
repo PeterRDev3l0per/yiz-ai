@@ -28,7 +28,8 @@ var mvpAgents = []Agent{
 }
 
 // offeredAgents are the agents yiz-ai offers today. The rest keep their code
-// and tests; adding an ID here is all it takes to offer it.
+// and tests; adding an ID here shows it in the installer. odd/backlog.md says
+// what each one still lacks.
 var offeredAgents = []model.AgentID{model.AgentClaudeCode, model.AgentAntigravity}
 
 // OfferedAgents returns the agents the menus show and the commands use when

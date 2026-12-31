@@ -3,7 +3,6 @@ package brain
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,101 +18,6 @@ import (
 	"github.com/PeterRDev3l0per/yiz-ai/internal/agents/opencode"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/model"
 )
-
-// ─── #1635 Antigravity prevalidation and write accounting tests ─────────────
-
-var errAntigravityWriteFault = errors.New("injected antigravity write fault")
-
-// failAntigravityWrite routes every Antigravity write through the real writer
-// on real disk, except writes whose path ends in suffix: when land is true the
-// real bytes still land and only the returned result carries the fault; when
-// land is false the real writer is never called, simulating a failure before
-// any replacement.
-// antigravityGlobalMCPSuffix locates the shared agy MCP config under the
-// ~/.gemini/config root, where third-party servers and legacy managed yiz-brain
-// duplicates live.
-var antigravityGlobalMCPSuffix = filepath.Join(".gemini", "config", "mcp_config.json")
-
-// ─── #1635 UNIT2 Antigravity plugin before-image and recovery tests ──────────
-
-var errAntigravityRemoveFault = errors.New("injected antigravity remove fault")
-
-// seedAntigravityGlobalManagedDuplicate writes the shared global Antigravity
-// MCP config (context7 + managed yiz-brain duplicate); returns path and bytes.
-func seedAntigravityGlobalManagedDuplicate(t *testing.T, home string) (string, string) {
-	t.Helper()
-	globalPath := filepath.Join(home, antigravityGlobalMCPSuffix)
-	if err := os.MkdirAll(filepath.Dir(globalPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(globalPath), err)
-	}
-	global := `{
-  "mcpServers": {
-    "context7": {"command": "npx", "args": ["-y", "@upstash/context7-mcp"]},
-    "yiz-brain": {"command": "/usr/local/bin/yiz-brain", "args": ["mcp"]}
-  }
-}
-`
-	if err := os.WriteFile(globalPath, []byte(global), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", globalPath, err)
-	}
-	return globalPath, global
-}
-
-// assertAntigravityLandedFiles asserts mutations reported iff want is non-empty, exactly want, in order.
-func assertAntigravityLandedFiles(t *testing.T, result InjectionResult, want []string) {
-	t.Helper()
-	if result.Changed != (len(want) > 0) {
-		t.Fatalf("result.Changed = %v, want %v (mutations %v)", result.Changed, len(want) > 0, want)
-	}
-	if len(result.Files) != len(want) {
-		t.Fatalf("result.Files = %v, want %v", result.Files, want)
-	}
-	for i, path := range want {
-		if result.Files[i] != path {
-			t.Fatalf("result.Files[%d] = %q, want %q (all: %v)", i, result.Files[i], path, result.Files)
-		}
-	}
-}
-
-// assertAntigravityFaults asserts the injection failed and preserved every error identity in wants.
-func assertAntigravityFaults(t *testing.T, err error, wants ...error) {
-	t.Helper()
-	if err == nil {
-		t.Fatal("Inject(antigravity) succeeded; want an injected fault")
-	}
-	for _, want := range wants {
-		if !errors.Is(err, want) {
-			t.Fatalf("error = %v, want errors.Is(err, %v)", err, want)
-		}
-	}
-}
-
-// readAntigravityFile reads a fixture or result file, failing on IO errors.
-func readAntigravityFile(t *testing.T, path string) []byte {
-	t.Helper()
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("ReadFile(%q) error = %v", path, err)
-	}
-	return raw
-}
-
-// seedAntigravitySoleEntry writes a sole managed-entry global config; returns dir, path, bytes.
-func seedAntigravitySoleEntry(t *testing.T, home string) (string, string, string) {
-	t.Helper()
-	cliDir := filepath.Join(home, ".gemini", "antigravity-cli")
-	mcpPath := filepath.Join(home, antigravityGlobalMCPSuffix)
-	if err := os.MkdirAll(filepath.Dir(mcpPath), 0o755); err != nil {
-		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(mcpPath), err)
-	}
-	sole := `{"mcpServers":{"yiz-brain":{"command":"/usr/local/bin/yiz-brain","args":["mcp"]}}}` + "\n"
-	if err := os.WriteFile(mcpPath, []byte(sole), 0o644); err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", mcpPath, err)
-	}
-	return cliDir, mcpPath, sole
-}
-
-// ─── #1635 A: concurrency drift guards on classify and rollback ─────────────
 
 func TestBrainSelectedSettingsRefuseNestedCommentsAndLockedMode(t *testing.T) {
 
