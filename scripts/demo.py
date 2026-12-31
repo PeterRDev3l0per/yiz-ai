@@ -118,7 +118,7 @@ def antigravity(project, steps, ask=""):
     """El aviso que Antigravity deja para el panel."""
     at = datetime.now(timezone.utc).isoformat()
     write(HOME / ".yiz-ai/panel/antigravity/cierre.json", json.dumps({
-        "folder": str(HOME / "Proyectos" / project), "state": "trabaja", "ask": ask, "steps": steps[::-1], "since": at, "at": at}))
+        "app": "antigravity", "folder": str(HOME / "Proyectos" / project), "state": "trabaja", "ask": ask, "steps": steps[::-1], "since": at, "at": at}))
 
 
 def usage(five, week):

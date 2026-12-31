@@ -105,6 +105,25 @@ func TestAntigravityMovesItsProject(t *testing.T) {
 	}
 }
 
+// Only the desktop app answers to its link, and the link carries nothing: no
+// text, no conversation and no order.
+func TestLinkBringsTheAntigravityAppForward(t *testing.T) {
+	for folder, want := range map[string]string{
+		"antigravity":     "antigravity://",
+		"antigravity-cli": "",
+		"antigravity-ide": "",
+	} {
+		h := newAgyHome(t)
+		h.event.Transcript = filepath.Join(h.home, ".gemini", folder, "brain", talk, "transcript.jsonl")
+		h.turn(t, true)
+		h.tool(t, "run_command", map[string]any{"CommandLine": "rm x"}, "Esto borra archivos.")
+		snap := h.look()
+		if len(snap.Sessions) != 1 || snap.Sessions[0].State != Waiting || snap.Sessions[0].Link != want {
+			t.Errorf("%s = %+v, want it waiting with the link %q", folder, snap.Sessions, want)
+		}
+	}
+}
+
 func TestAntigravityWaitsForItsOwner(t *testing.T) {
 	h := newAgyHome(t)
 	db := filepath.Join(h.home, ".gemini", "antigravity", "conversations", talk+".db")

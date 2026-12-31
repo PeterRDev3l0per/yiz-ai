@@ -3,6 +3,7 @@
 Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; ninguna empieza sola.
 
 - [x] Botones del panel: «Responder» abre en claude.ai la sesión que te espera y «Empezar» copia la frase de la tarea. El panel sigue sin poder dar órdenes.
+- [ ] Botón «Abrir Antigravity» en el panel: trae su ventana al frente cuando te espera, sin dar órdenes. «Ver la sesión» ahora se llama «Ver detalles». Ya está hecho; falta probarlo en el escritorio.
 - [x] Persona 100% mexicana: que Claude te hable como mexicano, solo en la conversación.
 - [x] Tus preferencias aparte: que tus reglas, tus skills y lo que se sabe de cada proyecto vivan separados del núcleo, en archivos que sirvan con cualquier modelo o programa y nunca se pierdan al actualizar.
 - [x] Guardia propio de yiz-ai: antes de cada commit corre las pruebas del proyecto y busca contraseñas. Sin IA, sin tokens y siempre con el mismo resultado; se activa por proyecto. Ocupa el lugar de GGA.

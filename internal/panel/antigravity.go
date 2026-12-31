@@ -45,6 +45,11 @@ const (
 	genericAsk  = "Te pide permiso para seguir."
 )
 
+// antigravityLinks brings the desktop app forward, where the owner answers. The
+// address has no route on purpose: "open?prompt=" would hand it a text, and the
+// panel gives no orders. The terminal and the editor do not answer to it.
+var antigravityLinks = map[string]string{"antigravity": "antigravity://"}
+
 var antigravityApp = regexp.MustCompile(`[\\/]\.gemini[\\/](antigravity[a-z-]*)[\\/]brain[\\/]`)
 
 func noticePath(home, id string) string { return filepath.Join(dir(home), "antigravity", id+".json") }
@@ -157,7 +162,7 @@ func (c *collector) antigravity(now time.Time, touch func(root string, at time.T
 	var found []Session
 	perProject := map[string]int{}
 	for id, n := range notices {
-		s := Session{ID: id, App: antigravityName, Project: c.root(n.Folder), Name: antigravityName, State: n.State, Alive: true,
+		s := Session{ID: id, App: antigravityName, Project: c.root(n.Folder), Name: antigravityName, State: n.State, Alive: true, Link: antigravityLinks[n.App],
 			Since: n.Since, Branch: c.branch(n.Folder, now), Model: modelName(n.Model), Steps: n.Steps}
 		if s.State == Working {
 			waiting, known := waits[database(id, n)]

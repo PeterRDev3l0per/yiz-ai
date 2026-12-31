@@ -11,8 +11,8 @@ Panel: Panel en tiempo real
 - **S4 Lifecycle.** "si me agrada esa idea": one local process that starts after install and at login, every session silently checks and revives it, it never opens tabs, it stays on.
 - **S5 Board.** "limpieando de forma inteligente el tablero": done cards stay 24 hours and then move to a searchable history per project; a card is done only with evidence; a session that waits or dies moves its card to "Te toca a ti"; clean-up of the backlog is only suggested; nothing is deleted.
 - **S6 Local and private.** Loopback only, readable only by the owner's user, no external requests.
-- **S7 Read-only.** This delivery changes nothing on the machine. The buttons "Responder" and "Empezar" (S8) keep it so.
-- **S8 Buttons that give no orders.** "sí, apruebo, agrega los botones Responder y Empezar" (L10). "Responder" opens in claude.ai the session that waits; "Empezar" copies the phrase of a backlog task.
+- **S7 Read-only.** This delivery changes nothing on the machine. The buttons of S8 keep it so.
+- **S8 Buttons that give no orders.** "sí, apruebo, agrega los botones Responder y Empezar" (L10). "Responder" opens in claude.ai the session that waits; "Empezar" copies the phrase of a backlog task. "Abrir Antigravity" brings its app forward, and "Ver detalles" shows the session on the same page (L11).
 
 ## Tasks
 
@@ -22,6 +22,9 @@ Panel: Panel en tiempo real
 - [x] P4 (S1, S3, S5) The page, verified against the sketch with real screenshots. Inline.
 - [x] P5 (S4) Installer, uninstaller and doctor know the panel. Inline.
 - [x] P6 (S7, S8) Buttons "Responder" and "Empezar". Inline. Same commit as this line.
+- [x] P7 (S7, S8) Button "Abrir Antigravity" and the name "Ver detalles". Inline. Same commit as this line.
+- [ ] P8 (S8) The owner's trial of "Abrir Antigravity" on his desktop.
+- [ ] P9 After P8 and before `main`: record again `docs/img/panel.webp` and review the video and its cover; they still show the name "Ver la sesión".
 
 ## Log
 
@@ -35,3 +38,5 @@ Panel: Panel en tiempo real
 - **L8 Owner (2026-12-29, verbatim)**: "veo cada que una tarea se mueve de estado como que la vusta del tablero se buggea; cambia el color o cuerpo de las cajas de cada estado y asi como que luego se vuelve full transparente." Cause: the scene draws the glass of the columns and kept pointing to the elements that a repaint had replaced (5 of 6 lost). Every repaint now hands it the new ones: 0 lost in 235 frames while a card moved.
 - **L9 Owner (2026-12-30, verbatim)**: "el aspecto visual de las neuronas en la memoria del panel a veces es dificil distinguirlas, hasta de que proyecto son, eso es po rel color blanco , entonces busca la forma de obscurecer las demas como haciendo foco en unas o agregar un poco de color para dsitinguir entre cada una, ya sea colores acorde la paleta o algo similar. MUESTRAME como quedaría el diseño de ese front antes de que lo implementes". He saw a mock-up with three designs and chose "con color y foco": blue, gold and violet, the colours of tempered steel, one per project, and what is not pointed at goes dark. The branches without memories are fainter. A project keeps its place, and with it its colour, in each browser. Checked on the real page at 1440x860 and 1440x900, 61 frames per second on this machine. Pointing also works from the buttons of the projects. The pictures of the README are new.
 - **L10 Buttons (2026-12-30)**: approving inside the panel would let a local page authorize commands, to repeat what Claude Code already has: Remote Control forwards permission prompts and questions to claude.ai. The owner has it on for every session, and each one leaves its address in `bridgeSessionId` of `~/.claude/sessions/*.json`. He approved the way without orders: "sí, apruebo, agrega los botones Responder y Empezar". The field is not documented: only the exact form `session_…` is accepted, and without it the button is absent. Antigravity has no known address, so it keeps the notice.
+- **L11 Antigravity (2026-12-31, owner, verbatim)**: "solo cuando pide mpermiso en el panel me sale el boton de "ver la sesion" pero segun yo no me lleva a ningun lado." It opened the details beside it, and its name promised another thing. The installed app (2.43.1) registers `antigravity://`, and its handler shows and focuses its window before reading the address. "sí, apruebo, agrega el botón Abrir Antigravity". The address has no route, since `open?prompt=` carries a text, and it is only offered for sessions of the desktop app. Seen in a headless browser at 1440 and 390 wide. There, a real press leaves the page without answering more presses; a page with nothing but that link does the same, so it comes from the browser, probably its own question before opening an app. Not tried: a real desktop, Windows.
+- **L12 Real permission (2026-12-31)**: a session of Claude Code asked to delete an empty file; the panel showed it one second later with "Responder", the owner answered in claude.ai through that button, and the panel went back to work one second after Claude Code.
