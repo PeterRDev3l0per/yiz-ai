@@ -26,7 +26,7 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - [x] P5 (S1-S9) Rehearsal with the real program in a throwaway home; full suite; independent check of S1/S4/S8 (Risk: item 1, the owner's own files).
 - [x] P6 Stage 2: move the owner's rules and skills to `~/yiz`, byte for byte. Inline.
 - [x] P8 Tell every assistant where the rules live and how to change them (`guide.md`). Inline.
-- [ ] P7 Stage 3: clean the SDD and gentle-ai texts by groups, showing each one before and after. Inline.
+- [x] P7 Stage 3: clean the SDD and gentle-ai texts by groups, showing each one before and after. Inline.
 
 ## Log
 
@@ -48,4 +48,4 @@ The approved design is `odd/design/preferencias.md`; the user-facing strings are
 - **L16 Stage 3, groups 1 and 2 (2026-12-30)**, each approved by the owner: the SDD rules moved to `~/yiz/archivo` or were rewritten for ODD (`2b46b44`, `d281936` in `~/yiz`). 14 rules remain, 23.5 KB.
 - **L17 Stage 3, group 4 (2026-12-30)**. Owner: "sí, apruebo, archiva esas dos y adapta las otras cuatro", and after seeing the changes "sí, guárdalos en ~/yiz y mueve el ayudante al archivo". `model-audit` and `project-knowledge-base` are archived with two shared texts that only they used. `sdd-qa-auto-test` is now `qa-auto-test`, instead of archived as the design proposed, and its helper agent is archived. 12 skills remain (`ce5c304` in `~/yiz`). `yiz-ai preferencias` reports everything connected.
 - **L18 Documents (2026-12-30)**. Owner: "eso siempre se tiene que hacer, es parte de mantener al día cada proyecto que es tocado o modificado por LLMs". Rule 04 is now non-negotiable and has no short version (`6b9c93b` in `~/yiz`).
-- **Next**: group 3, the loose mentions of gentle-ai and SDD in rules 06 and 12 to 17, with the owner's OK.
+- **L19 Stage 3, group 3 (2026-12-30)**. Owner: "sí, apruebo la limpieza de las 7 reglas, aplícala". Rules 06 and 12 to 17 no longer mention gentle-ai, SDD phases or the old persona (`3cee263` in `~/yiz`); verbatim quotes and past cases stay. `yiz-ai preferencias` reports everything connected. The feature is closed.
