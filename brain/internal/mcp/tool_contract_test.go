@@ -589,21 +589,23 @@ func removeApprovedCurrentProjectDelta(live map[string]mcpToolSchema) error {
 
 // Issue #2211 adds only these optional per-call workspace strings.
 func removeApprovedPromptWorkspaceDelta(live map[string]mcpToolSchema) error {
-	tool, ok := live["mem_save_prompt"]
-	if !ok {
-		return fmt.Errorf("mem_save_prompt is missing")
-	}
-	for _, prop := range []string{"directory", "cwd"} {
-		field, ok := tool.Properties[prop]
-		if !ok || !slices.Equal(field.Types, []string{"string"}) || len(field.Properties) != 0 || len(field.Required) != 0 || field.Items != nil || len(field.Enum) != 0 || !field.Additional {
-			return fmt.Errorf("mem_save_prompt %s must retain optional string schema: %#v", prop, field)
+	for _, name := range []string{"mem_save_prompt", "mem_save", "mem_session_summary", "mem_capture_passive"} {
+		tool, ok := live[name]
+		if !ok {
+			return fmt.Errorf("%s is missing", name)
 		}
-		if slices.Contains(tool.Required, prop) {
-			return fmt.Errorf("mem_save_prompt %s must be optional", prop)
+		for _, prop := range []string{"directory", "cwd"} {
+			field, ok := tool.Properties[prop]
+			if !ok || !slices.Equal(field.Types, []string{"string"}) || len(field.Properties) != 0 || len(field.Required) != 0 || field.Items != nil || len(field.Enum) != 0 || !field.Additional {
+				return fmt.Errorf("%s %s must retain optional string schema: %#v", name, prop, field)
+			}
+			if slices.Contains(tool.Required, prop) {
+				return fmt.Errorf("%s %s must be optional", name, prop)
+			}
+			delete(tool.Properties, prop)
 		}
-		delete(tool.Properties, prop)
+		live[name] = tool
 	}
-	live["mem_save_prompt"] = tool
 	return nil
 }
 

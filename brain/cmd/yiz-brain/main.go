@@ -702,7 +702,7 @@ func cmdMCP(cfg store.Config) {
 		log.Printf("[mcp] WARNING: parent-lifetime job setup unavailable: %v", err)
 	}
 
-	toolsFilter := ""
+	toolsFilter, requireWorkspace := "", false
 	// The --project flag below is the explicit process argument of the shared
 	// override rule; project.ProcessOverride supplies the YIZ_BRAIN_PROJECT step.
 	projectOverride, _ := project.ProcessOverride("")
@@ -712,6 +712,8 @@ func cmdMCP(cfg store.Config) {
 		} else if os.Args[i] == "--tools" && i+1 < len(os.Args) {
 			toolsFilter = os.Args[i+1]
 			i++
+		} else if os.Args[i] == "--workspace=required" {
+			requireWorkspace = true
 		} else if strings.HasPrefix(os.Args[i], "--project=") {
 			projectOverride = strings.TrimSpace(strings.TrimPrefix(os.Args[i], "--project="))
 			if projectOverride == "" {
@@ -735,7 +737,7 @@ func cmdMCP(cfg store.Config) {
 	}
 	defer s.Close()
 
-	mcpCfg := mcp.MCPConfig{DefaultProject: projectOverride, Version: version}
+	mcpCfg := mcp.MCPConfig{DefaultProject: projectOverride, RequireWorkspace: requireWorkspace, Version: version}
 	// Setup uses agent. A host-wide core selection also covers its plugin hooks.
 	if os.Getenv("YIZ_BRAIN_PROFILE") == "core" && (toolsFilter == "" || toolsFilter == "agent") {
 		toolsFilter = "core"
@@ -3171,7 +3173,7 @@ Commands:
   stop               Stop the daemon tracked by the pidfile (graceful stop, then force)
   logs [-f]          Print the daemon log; -f follows it (Ctrl+C to exit)
   restart [-p PORT]  Stop the daemon if running, then start it detached again
-  mcp [--tools=PROFILE] [--project NAME]
+  mcp [--tools=PROFILE] [--project NAME] [--workspace=required]
                      Start MCP server (stdio transport, for any AI agent)
                         Profiles: agent (%d tools), admin (%d tools), all (default, %d)
                        Core: --tools=core (6 tools) or YIZ_BRAIN_PROFILE=core for the host
@@ -3179,6 +3181,8 @@ Commands:
                        Example: yiz-brain mcp --tools=agent
                        --project NAME  Set process-level default project (overrides cwd detection).
                                        Also accepted as YIZ_BRAIN_PROJECT=NAME env var.
+                       --workspace=required  Every call names its folder or project; for programs
+                                       that share one server between projects.
                        YIZ_BRAIN_MEM_SAVE_TIMING=1  Log mem_save stage timings to stderr (off by default).
   tui                Launch interactive terminal UI
   test [suite] [--quick] [--json]

@@ -108,6 +108,20 @@ recorrido() {
   echo "== Memoria"
   yiz-brain save "Prueba" "La memoria abre" --project prueba
   yiz-brain search abre --project prueba | grep -q "La memoria abre" || fail "la memoria no encontró lo guardado"
+  # Antigravity starts one server for every project, in a folder of its own.
+  mkdir -p "$scratch/app" "$scratch/proyecto-nuevo"
+  local folder="$scratch/proyecto-nuevo"
+  if command -v cygpath > /dev/null; then folder="$(cygpath -m "$folder")"; fi
+  remember() { # remember <arguments>
+    { printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+      '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+      "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"mem_save\",\"arguments\":{\"title\":\"Prueba\",\"content\":\"Proyecto de prueba\"$1}}}"
+      sleep 2; } | (cd "$scratch/app" && yiz-brain mcp --tools=agent --workspace=required)
+  }
+  grep -q -- "--workspace=required" "$HOME/.gemini/config/mcp_config.json" || fail "Antigravity guardaría memorias en otro proyecto"
+  remember "" | grep -q "workspace_required" || fail "la memoria adivinó el proyecto"
+  remember ",\"directory\":\"$folder\"" > "$scratch/remember.txt"
+  yiz-brain graph | grep -q '"project":"proyecto-nuevo"' || { cat "$scratch/remember.txt"; fail "la memoria no quedó en el proyecto abierto"; }
   yiz-ai doctor > "$scratch/doctor.txt" 2>&1 || true
   grep -q "yiz-brain MCP (stdio) respondió" "$scratch/doctor.txt" || { cat "$scratch/doctor.txt"; fail "el doctor no pudo hablar con la memoria"; }
 

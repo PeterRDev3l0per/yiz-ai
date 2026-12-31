@@ -262,6 +262,8 @@ Recibe el mismo método, tus reglas y skills de `~/yiz`, la memoria, Context7, C
 
 **Instrucciones.** Antigravity solo mantiene cargada una parte de las reglas globales, así que yiz-ai las acomoda por importancia: primero la seguridad y tus reglas; después, mientras quepan, la persona, el método, la memoria y CodeGraph. Lo que no cabe se lee cuando hace falta. Por eso, entre más pesen tus reglas, menos queda cargado de lo demás. `yiz-ai preferencias` te dice cuánto pesan.
 
+**Memoria.** Antigravity usa un solo servidor de memoria para todos tus proyectos. Por eso cada guardado dice en qué carpeta estás; si no lo dice, yiz-brain lo rechaza y explica cómo corregirlo, en lugar de guardarlo en otro proyecto.
+
 **Seguridad.** Antes de cada comando y de abrir o cambiar un archivo, un programa sin IA:
 
 - Revisa lo que se va a instalar, igual que en Claude Code.
@@ -288,7 +290,7 @@ Después puedes usar `yiz-ai` desde cualquier terminal. Lo que cambia respecto a
 - **Comandos.** La revisión también entiende PowerShell y `cmd`: `Get-Content .env` se bloquea igual que `cat .env`.
 - **Enlaces.** Tus skills de `~/yiz` se conectan sin permisos de administrador. Los archivos de `_shared/` sí necesitan el modo de desarrollador, en Configuración, Sistema, Para desarrolladores. Si hace falta, `yiz-ai sync` te lo dice.
 - **Guardia.** Usa el `sh` que viene con Git y, para las pruebas de Python, `python`.
-- **Panel.** Lo enciende la primera sesión de Claude Code, no el inicio de Windows.
+- **Panel.** Lo enciende la primera sesión de Claude Code, no el inicio de Windows. Si tu asistente cierra lo que enciende, `yiz-ai panel` te avisa: ejecútalo tú en PowerShell.
 
 ## La barra de Claude Code
 

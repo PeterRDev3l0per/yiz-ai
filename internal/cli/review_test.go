@@ -148,6 +148,7 @@ func TestInstalledExtensionsUntilTheOwnerDecides(t *testing.T) {
 		t.Skip(err)
 	}
 	write(".claude.json", `{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp","--tools=agent"]}}}`)
+	write(".gemini/config/mcp_config.json", `{"mcpServers":{"yiz-brain":{"command":"yiz-brain","args":["mcp","--tools=agent","--workspace=required"]}}}`)
 	if result := checkExtensions(home); result != nil {
 		t.Fatalf("what yiz-ai ships and the owner's skills count as unknown: %+v", result)
 	}

@@ -59,7 +59,9 @@ func RunPanel(args []string, version string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := panel.Enable(home, program, version); err != nil {
+	err = panel.Enable(home, program, version)
+	tied := errors.Is(err, panel.ErrTied)
+	if err != nil && !tied {
 		return err
 	}
 	if !waitForPanel(version) {
@@ -81,6 +83,9 @@ func RunPanel(args []string, version string, stdout io.Writer) error {
 			_, err = fmt.Fprintf(stdout, "Panel abierto. Guárdalo en favoritos: %s\n", panel.Address())
 		}
 	}
+	if err == nil && tied {
+		_, err = fmt.Fprintln(stdout, "Ojo: el programa que ejecutó este comando puede cerrar el panel al terminar. Si no abre, ejecuta tú en PowerShell: yiz-ai panel")
+	}
 	return err
 }
 
@@ -94,7 +99,10 @@ var StartPanel = func(home, version string) error {
 	if err != nil {
 		return err
 	}
-	return panel.EnableByDefault(home, program, version)
+	if err := panel.EnableByDefault(home, program, version); !errors.Is(err, panel.ErrTied) {
+		return err
+	}
+	return nil
 }
 
 // RemovePanelIfUnused takes the panel away once no agent uses yiz-ai.

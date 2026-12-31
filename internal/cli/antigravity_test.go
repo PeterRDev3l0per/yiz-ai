@@ -67,7 +67,8 @@ func TestAntigravityLifecycle(t *testing.T) {
 		t.Error("the rules of the owner or the security ones are not always loaded")
 	}
 	servers := readString(t, filepath.Join(config, "mcp_config.json"))
-	for _, want := range []string{`"my-own"`, `"mine"`, `"yiz-brain"`} {
+	// Antigravity starts one memory server for every project.
+	for _, want := range []string{`"my-own"`, `"mine"`, `"yiz-brain"`, `"--workspace=required"`} {
 		if !strings.Contains(servers, want) {
 			t.Errorf("mcp_config.json has no %s: %s", want, servers)
 		}

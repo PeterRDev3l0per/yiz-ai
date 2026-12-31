@@ -64,11 +64,16 @@ func brainOverlayJSON(agentID model.AgentID, cmd string) []byte {
 			},
 		}
 	} else {
+		args := []string{"mcp", "--tools=agent"}
+		if agentID == model.AgentAntigravity {
+			// It starts one server for every project, outside of them.
+			args = append(args, "--workspace=required")
+		}
 		cfg = map[string]any{
 			"mcpServers": map[string]any{
 				"yiz-brain": map[string]any{
 					"command": cmd,
-					"args":    []string{"mcp", "--tools=agent"},
+					"args":    args,
 				},
 			},
 		}

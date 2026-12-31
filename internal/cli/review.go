@@ -286,6 +286,9 @@ func shippedServer(name string, entry map[string]any) bool {
 	}
 	command, _ := entry["command"].(string)
 	args, _ := entry["args"].([]any)
+	if last := len(args) - 1; name == "yiz-brain" && last >= 0 && args[last] == "--workspace=required" {
+		args = args[:last] // As yiz-ai configures it in Antigravity.
+	}
 	if len(shipped) != len(args)+1 {
 		return false
 	}

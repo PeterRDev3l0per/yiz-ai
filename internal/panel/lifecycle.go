@@ -30,15 +30,21 @@ var (
 			return err
 		}
 		defer out.Close()
-		cmd := exec.Command(program, "panel", "serve")
-		cmd.Stdout, cmd.Stderr = out, out
-		detach(cmd)
-		if err := cmd.Start(); err != nil {
-			return err
+		tied, err := startDetached(func() *exec.Cmd {
+			cmd := exec.Command(program, "panel", "serve")
+			cmd.Stdout, cmd.Stderr = out, out
+			return cmd
+		})
+		if err == nil && tied {
+			return ErrTied
 		}
-		return cmd.Process.Release()
+		return err
 	}
 )
+
+// ErrTied means that the panel started, but the program that ran the command
+// may close it when the command ends.
+var ErrTied = errors.New("el panel puede cerrarse al terminar este comando")
 
 func onPath(home string) string { return filepath.Join(dir(home), "on") }
 

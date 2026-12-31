@@ -60,6 +60,10 @@ type MCPConfig struct {
 	// auto-resolution; per-call project arguments remain separately validated.
 	DefaultProject string
 
+	// RequireWorkspace is for programs that share one server between projects:
+	// a call must name its folder or project instead of taking the server's.
+	RequireWorkspace bool
+
 	// BM25Floor preserves the deprecated minimum-rank override used by
 	// FindCandidates during conflict candidate detection. Raw FTS5 BM25 ranks
 	// are negative; smaller (more negative) ranks are better matches. This legacy
@@ -464,12 +468,14 @@ func newServerWithActivity(s *store.Store, cfg MCPConfig, allowlist map[string]b
 	if version == "" {
 		version = "dev"
 	}
-	srv := server.NewMCPServer(
-		"yiz-brain",
-		version,
+	options := []server.ServerOption{
 		server.WithToolCapabilities(true),
 		server.WithInstructions(buildServerInstructions(allowlist)),
-	)
+	}
+	if cfg.RequireWorkspace {
+		options = append(options, server.WithToolHandlerMiddleware(requireWorkspace))
+	}
+	srv := server.NewMCPServer("yiz-brain", version, options...)
 
 	registerTools(srv, s, cfg, allowlist, activity)
 	return srv
@@ -565,6 +571,7 @@ func registerToolsWithQueue(srv *server.MCPServer, s *store.Store, cfg MCPConfig
 	if shouldRegister("mem_save", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_save",
+				withWorkspaceArguments(),
 				mcp.WithTitleAnnotation("Save Memory"),
 				mcp.WithReadOnlyHintAnnotation(false),
 				mcp.WithDestructiveHintAnnotation(false),
@@ -636,7 +643,7 @@ Examples:
 					mcp.Description("Automatically capture the current user prompt when available. Omission defaults to true; false skips capture for automated saves. If present, must be a boolean; other values return capture_prompt must be a boolean before project resolution or writes."),
 				),
 			),
-			queuedWriteHandler(writeQueue, handleSave(s, cfg, activity)),
+			queuedWriteHandler(writeQueue, inWorkspace(s, cfg, handleSave(s, cfg, activity))),
 		)
 	}
 
@@ -934,6 +941,7 @@ Examples:
 	if shouldRegister("mem_session_summary", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_session_summary",
+				withWorkspaceArguments(),
 				mcp.WithTitleAnnotation("Save Session Summary"),
 				mcp.WithReadOnlyHintAnnotation(false),
 				mcp.WithDestructiveHintAnnotation(false),
@@ -989,7 +997,7 @@ GUIDELINES:
 					mcp.Description("Short-lived token returned by an ambiguous_project error. Required with project_choice_reason=user_selected_after_ambiguous_project."),
 				),
 			),
-			queuedWriteHandler(writeQueue, handleSessionSummary(s, cfg, activity)),
+			queuedWriteHandler(writeQueue, inWorkspace(s, cfg, handleSessionSummary(s, cfg, activity))),
 		)
 	}
 
@@ -1047,6 +1055,7 @@ GUIDELINES:
 	if shouldRegister("mem_capture_passive", allowlist) {
 		srv.AddTool(
 			mcp.NewTool("mem_capture_passive",
+				withWorkspaceArguments(),
 				mcp.WithDeferLoading(true),
 				mcp.WithTitleAnnotation("Capture Learnings"),
 				mcp.WithReadOnlyHintAnnotation(false),
@@ -1069,7 +1078,7 @@ Duplicates are automatically detected and skipped — safe to call multiple time
 					mcp.Description("Source identifier (e.g. 'subagent-stop', 'session-end')"),
 				),
 			),
-			queuedWriteHandler(writeQueue, handleCapturePassive(s, cfg, activity)),
+			queuedWriteHandler(writeQueue, inWorkspace(s, cfg, handleCapturePassive(s, cfg, activity))),
 		)
 	}
 
@@ -1715,7 +1724,7 @@ func handleSaveWithSessionGuidance(s *store.Store, cfg MCPConfig, activity *Sess
 		// .yiz-brain/config.json org field for cwd, independent of how the project
 		// name itself was resolved (#776).
 		if strings.TrimSpace(org) == "" {
-			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
+			if cwd := callDirectory(cfg, req); cwd != "" {
 				// InspectProject: the lookup only wants the org label and must
 				// not publish an implicit identity binding (#1596).
 				if cfgResult := s.InspectProject(cwd); cfgResult.Org != "" {
@@ -2608,7 +2617,7 @@ func handleSessionSummary(s *store.Store, cfg MCPConfig, activity *SessionActivi
 		// the same as handleSave (#776) — mem_session_summary has no explicit
 		// org argument, so config inheritance is the only source.
 		var org string
-		if cwd, cwdErr := os.Getwd(); cwdErr == nil {
+		if cwd := callDirectory(cfg, req); cwd != "" {
 			// InspectProject: the lookup only wants the org label and must
 			// not publish an implicit identity binding (#1596).
 			if cfgResult := s.InspectProject(cwd); cfgResult.Org != "" {
@@ -3813,7 +3822,7 @@ func writeProjectErrorResult(activity *SessionActivity, sessionID string, res pr
 	var unknownProjectErr *unknownProjectError
 	if errors.As(err, &unknownProjectErr) {
 		return errorWithMeta("unknown_project",
-			fmt.Sprintf("Project %q is not backed by known context. Use an existing project, a matching session, repo .yiz-brain/config.json, or ambiguous-project recovery.", unknownProjectErr.Name),
+			fmt.Sprintf("Project %q is not backed by known context. Use an existing project, a matching session, repo .yiz-brain/config.json, or ambiguous-project recovery. To save the first memory of a new project, retry with directory set to the absolute path of its folder.", unknownProjectErr.Name),
 			unknownProjectErr.AvailableProjects,
 		)
 	}
