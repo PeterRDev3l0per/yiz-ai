@@ -20,7 +20,7 @@ Panel: Diagramas propios
 - [x] T3 (S5, S6) `yiz-ai diagrama`, with tests. Inline. Commit `4c070bfb8`.
 - [x] T4 (S5, S6) Core skill `diagrams`. Inline. Same commit as this line.
 - [x] T5 (S1) Guide, list of pieces and real diagrams of yiz-ai. Inline. Same commit as this line.
-- [ ] T6 (S4, S5, S6, S7) `yiz-ai diagrama codigo`: `yiz-brain code-map` reads the index, Go fills in the page, star map and tree. Inline. Built in the same commit as this line; it waits for the owner's approval of the look.
+- [x] T6 (S4, S5, S6, S7) `yiz-ai diagrama codigo`: `yiz-brain code-map` reads the index, Go fills in the page, star map and tree. Inline. Commit `e64005f4d`; look approved by the owner (L14).
 
 ## Log
 
@@ -37,3 +37,4 @@ Panel: Diagramas propios
 - **L11 Decisions in scope**: the module of Archify is not copied (18 MB, one language per run). Its two layouts are written again, with WebGL instead of three.js, and the facts come from CodeGraph under the rule of L8, extended to other languages: an import, a relative path, or the same package in Java, Kotlin, C# and Scala. The length of a function takes the place of its complexity, which CodeGraph does not measure. No Node is needed.
 - **L12 Measured on this repository**: 682 files, 7,283 functions, 2,286 connections and 1,379 pairs left out because only a name matched; drawn in 0.5 s, one page of 426 KB. Used in a headless browser with a real mouse, in both views and at the width of a phone: 0 errors, 0 requests to the network, 2.5 ms per frame of the map. Projects in Python, TypeScript, Java and Kotlin were read too.
 - **L13 Check on GitHub (2026-12-30)**: run 52903290236 of the branch, at `230df67b2`, passed all but one test on Windows. `TestRunCatalogCommandCancelsOverflowingChild` allowed 1 s, the start of a program that was just built included, and that computer took 1.17 s. The branch does not touch that code. The test now waits up to 10 s, against a deadline of 30 s. The map of the code has not been tried on Windows yet.
+- **L14 Owner, 2026-12-30, approves the look**: "sí, me gustan así, sigamos con lo que resta del backlog".
