@@ -14,21 +14,30 @@ import (
 // AntigravityHookName is the only entry of hooks.json that yiz-ai owns.
 const AntigravityHookName = "yiz-ai"
 
-// antigravityReviewCommand asks the user when the review cannot run, because
-// Antigravity lets a command pass after a hook that fails. An app opened from
-// the desktop may not know the folders where yiz-ai is installed.
 // AntigravityTools are the tools that the review reads, with the names of its
 // older and newer models.
 const AntigravityTools = "run_command|read_file|view_file|view_file_outline|view_code_item|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content"
 
+// antigravityReviewCommand asks the user when the review cannot run, because
+// Antigravity lets a command pass after a hook that fails. An app opened from
+// the desktop may not know the folders where yiz-ai is installed.
 func antigravityReviewCommand(platform string) string {
+	return antigravityCommand(platform, ReviewCommand, `{"decision":"force_ask","reason":"yiz-ai no pudo revisar esto."}`)
+}
+
+// antigravityNotice tells the panel that a turn goes on or ended. It has
+// nothing to answer.
+func antigravityNotice(platform, state string) []any {
+	return []any{map[string]any{"type": "command", "command": antigravityCommand(platform, "yiz-ai panel aviso "+state, "{}"), "timeout": 5}}
+}
+
+func antigravityCommand(platform, command, otherwise string) string {
 	if platform == "windows" {
 		// cmd keeps the error after an echo, and Antigravity ignores the answer of
 		// a hook that ends with one.
-		return ReviewCommand + ` || (echo {"decision":"force_ask","reason":"yiz-ai no pudo revisar esto."}& exit 0)`
+		return command + ` || (echo ` + otherwise + `& exit 0)`
 	}
-	return `PATH="$PATH:$HOME/.local/bin:$HOME/go/bin:/usr/local/bin:/opt/homebrew/bin" ` + ReviewCommand +
-		` || echo '{"decision":"force_ask","reason":"yiz-ai no pudo revisar esto."}'`
+	return `PATH="$PATH:$HOME/.local/bin:$HOME/go/bin:/usr/local/bin:/opt/homebrew/bin" ` + command + ` || echo '` + otherwise + `'`
 }
 
 // installAntigravityReview writes the entry of yiz-ai. An entry that the user
@@ -54,7 +63,10 @@ func installAntigravityReview(path, platform string) (Result, error) {
 	entry := map[string]any{"PreToolUse": []any{map[string]any{
 		"matcher": AntigravityTools,
 		"hooks":   []any{map[string]any{"type": "command", "command": antigravityReviewCommand(platform), "timeout": 120}},
-	}}}
+	}},
+		"PreInvocation": antigravityNotice(platform, "trabaja"),
+		"Stop":          antigravityNotice(platform, "pausa"),
+	}
 	if old, ok := root[AntigravityHookName].(map[string]any); ok {
 		if enabled, ok := old["enabled"]; ok {
 			entry["enabled"] = enabled

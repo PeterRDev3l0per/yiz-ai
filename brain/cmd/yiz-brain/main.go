@@ -418,6 +418,8 @@ func main() {
 		cmdImportEngram(cfg)
 	case "graph":
 		cmdGraph(cfg)
+	case "antigravity-waiting":
+		cmdAntigravityWaiting()
 	case "sync":
 		cmdSync(cfg)
 	case "obsidian-export":
@@ -3222,6 +3224,9 @@ Commands:
   export [file] [--project PROJECT|--all]
                      Export memories to JSON (default: yiz-brain-export.json)
   graph              Print memories and their links as JSON, without changing anything
+  antigravity-waiting <db>...
+                     Say which Antigravity conversations wait for you, without
+                     reading what they say (the yiz-ai panel uses it)
   import <file>      Import memories from a JSON export file
   import-engram [--from <dir>] [--dry-run]
                      Copy the memories of an Engram install (default: ~/.engram) without

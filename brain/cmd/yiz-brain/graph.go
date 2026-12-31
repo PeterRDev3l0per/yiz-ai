@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/brain/internal/store"
 )
@@ -39,6 +40,17 @@ func cmdGraph(cfg store.Config) {
 	}
 }
 
+// openReadOnly never changes, migrates or creates the database.
+func openReadOnly(path string, patience time.Duration) (*sql.DB, error) {
+	// A leading slash keeps the drive of Windows in the path, not the authority.
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	dsn := url.URL{Scheme: "file", Path: path, RawQuery: fmt.Sprintf("mode=ro&_pragma=busy_timeout(%d)", patience.Milliseconds())}
+	return sql.Open("sqlite", dsn.String())
+}
+
 // writeGraph opens the database read-only: drawing the memory never changes,
 // migrates or creates it.
 func writeGraph(ctx context.Context, path string, out io.Writer) error {
@@ -48,13 +60,7 @@ func writeGraph(ctx context.Context, path string, out io.Writer) error {
 		}
 		return err
 	}
-	// A leading slash keeps the drive of Windows in the path, not the authority.
-	path = filepath.ToSlash(path)
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	dsn := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro&_pragma=busy_timeout(3000)"}
-	db, err := sql.Open("sqlite", dsn.String())
+	db, err := openReadOnly(path, 3*time.Second)
 	if err != nil {
 		return err
 	}

@@ -122,6 +122,21 @@ recorrido() {
   remember "" | grep -q "workspace_required" || fail "la memoria adivinó el proyecto"
   remember ",\"directory\":\"$folder\"" > "$scratch/remember.txt"
   yiz-brain graph | grep -q '"project":"proyecto-nuevo"' || { cat "$scratch/remember.txt"; fail "la memoria no quedó en el proyecto abierto"; }
+
+  echo "== Antigravity en el panel"
+  grep -q "yiz-ai panel aviso trabaja" "$HOME/.gemini/config/hooks.json" || fail "Antigravity no le avisa al panel"
+  mkdir -p "$HOME/.yiz-ai/panel"
+  [ -e "$HOME/.yiz-ai/panel/on" ] || : > "$HOME/.yiz-ai/panel/on"
+  notice() { # notice <trabaja|pausa>
+    local answer
+    answer="$(printf '{"conversationId":"ci-1","workspacePaths":["%s"],"modelName":"auto"}' "$folder" | yiz-ai panel aviso "$1" | tr -d '\r')"
+    [ "$answer" = "{}" ] || fail "el aviso contestó: $answer"
+    grep -q "\"state\":\"$1\"" "$HOME/.yiz-ai/panel/antigravity/ci-1.json" || fail "el panel no supo que Antigravity $1"
+  }
+  notice trabaja
+  notice pausa
+  [ "$(printf roto | yiz-ai panel aviso trabaja | tr -d '\r')" = "{}" ] || fail "un aviso roto detuvo a Antigravity"
+  [ "$(yiz-brain antigravity-waiting "$scratch/no-existe.db" | tr -d '\r')" = "{}" ] || fail "yiz-brain inventó un estado de Antigravity"
   yiz-ai doctor > "$scratch/doctor.txt" 2>&1 || true
   grep -q "yiz-brain MCP (stdio) respondió" "$scratch/doctor.txt" || { cat "$scratch/doctor.txt"; fail "el doctor no pudo hablar con la memoria"; }
 

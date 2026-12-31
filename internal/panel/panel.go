@@ -1,5 +1,5 @@
 // Package panel serves a local page with the live state of the owner's work:
-// Claude Code sessions, projects, their tasks, subscription usage and the
+// sessions of Claude Code and Antigravity, projects, their tasks, subscription usage and the
 // memories of yiz-brain. It only reads files that are already on the machine.
 package panel
 
@@ -48,6 +48,7 @@ const (
 type Session struct {
 	ID         string    `json:"id"`
 	Project    string    `json:"project"`
+	App        string    `json:"app,omitempty"` // empty for Claude Code
 	Name       string    `json:"name"`
 	State      string    `json:"state"`
 	Alive      bool      `json:"alive"`
@@ -57,7 +58,7 @@ type Session struct {
 	Branch     string    `json:"branch,omitempty"`
 	Model      string    `json:"model,omitempty"`
 	Tokens     int       `json:"tokens"`
-	Context    float64   `json:"context"` // percentage of the way to the next compaction
+	Context    float64   `json:"context"` // percentage of the way to the next compaction; Antigravity does not tell
 	Steps      []string  `json:"steps"`   // newest first
 	Card       string    `json:"card,omitempty"`
 }

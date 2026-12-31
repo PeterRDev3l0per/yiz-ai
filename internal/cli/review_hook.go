@@ -50,6 +50,9 @@ type hookInput struct {
 	// Call is set only by Antigravity.
 	Call       *toolCall `json:"toolCall"`
 	Workspaces []string  `json:"workspacePaths"`
+	ID         string    `json:"conversationId"`
+	Transcript string    `json:"transcriptPath"`
+	Model      string    `json:"modelName"`
 }
 
 const onlyOwnerApproves = "Solo el dueño aprueba extensiones: esto registra su sí."

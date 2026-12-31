@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -23,6 +24,9 @@ func RunPanel(args []string, version string, stdout io.Writer) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
+	}
+	if len(args) == 2 && args[0] == "aviso" {
+		return noteAntigravityTurn(home, args[1], os.Stdin, stdout)
 	}
 	action := "open"
 	if len(args) > 1 {
@@ -86,6 +90,17 @@ func RunPanel(args []string, version string, stdout io.Writer) error {
 	if err == nil && tied {
 		_, err = fmt.Fprintln(stdout, "Ojo: el programa que ejecutó este comando puede cerrar el panel al terminar. Si no abre, ejecuta tú en PowerShell: yiz-ai panel")
 	}
+	return err
+}
+
+// noteAntigravityTurn is run by the hooks of Antigravity, which wait for the
+// answer. A notice that cannot be saved never stops it.
+func noteAntigravityTurn(home, state string, stdin io.Reader, stdout io.Writer) error {
+	var event panel.AntigravityEvent
+	if json.NewDecoder(io.LimitReader(stdin, 16<<20)).Decode(&event) == nil {
+		_ = panel.SaveAntigravityTurn(home, event, state == "trabaja", time.Now())
+	}
+	_, err := fmt.Fprintln(stdout, "{}")
 	return err
 }
 

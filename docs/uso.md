@@ -275,7 +275,18 @@ Usa la versión más reciente de Antigravity. Las anteriores, como la 2.19, exig
 
 Si ese programa falla, Antigravity te pregunta en lugar de dejar pasar. Hay un límite: si tarda más de dos minutos, Antigravity sigue adelante; yiz-ai contesta antes de eso. El hook se ve en Antigravity con `/hooks` y puedes apagarlo; yiz-ai respeta esa decisión.
 
-La barra de estado, los temas y las sesiones del panel son solo de Claude Code.
+**Panel.** Tus sesiones de Antigravity salen en el [panel](#panel-en-vivo) junto a las de Claude Code, sin gastar tokens:
+
+| Se ve | No se ve |
+| --- | --- |
+| Tus proyectos y sus tareas, que se mueven solas | Lo que te pregunta en el chat |
+| Si cada sesión trabaja, te espera o está en pausa | Qué tan lleno está su contexto |
+| Sus últimos pasos, sin las órdenes ni el contenido | Los límites de tu plan |
+| Cuándo te pide permiso y, si pregunta yiz-ai, por qué | Lo que hiciste antes de instalar yiz-ai |
+
+Antigravity le avisa al panel al empezar y terminar cada turno, y antes de cada comando o archivo. Para saber si ya contestaste, el panel solo lee el estado de cada paso, un número que Antigravity guarda en tu disco; nunca lo que dice la conversación. Si una versión nueva cambia ese dato, el panel sigue con los avisos, y una pregunta que ya contestaste puede tardar en quitarse. Una sesión sale del panel al cerrar Antigravity o después de tres horas en pausa.
+
+La barra de estado y los temas son solo de Claude Code.
 
 ## Windows
 
@@ -307,7 +318,7 @@ Los datos los entrega Claude Code; la barra no gasta tokens. Si la terminal es a
 
 ## Panel en vivo
 
-El panel es una página en tu propia máquina. Muestra lo que pasa en tus sesiones de Claude Code y se actualiza solo. Es de consulta: contestas y apruebas en la terminal de cada sesión.
+El panel es una página en tu propia máquina. Muestra lo que pasa en tus sesiones de Claude Code y [Antigravity](#antigravity), y se actualiza solo. Es de consulta: contestas y apruebas en cada sesión.
 
 ```bash
 yiz-ai panel          # lo abre en tu navegador
@@ -316,7 +327,7 @@ yiz-ai panel on
 yiz-ai panel status
 ```
 
-- **En vivo:** el uso de tu suscripción, lo que espera tu respuesta, el avance de cada proyecto y el contexto de cada sesión.
+- **En vivo:** el uso de tu suscripción, lo que espera tu respuesta, el avance de cada proyecto y el contexto de cada sesión. La suscripción y el contexto son de Claude Code.
 - **Tablero:** tus tareas en Backlog, En curso, Te toca a ti y Listo. Las tarjetas se mueven solas.
 - **Memoria:** lo que guarda yiz-brain, con sus conexiones y un buscador.
 
@@ -330,7 +341,7 @@ De dónde salen las tarjetas de un proyecto:
 
 Si el repositorio tiene varias copias de trabajo, el backlog es el que cambió más recientemente, y una hoja que borraste no regresa desde una copia vieja. Si una idea del backlog ya tiene su hoja con el mismo título, ves una sola tarjeta. Lo terminado se queda un día en el tablero y luego pasa al historial. También pasan ahí las tarjetas abiertas que llevan 30 días sin moverse. El panel nunca borra ni cambia tus archivos.
 
-Salen todos los proyectos donde has usado Claude Code y los que tienen memorias, aunque sean de hace mucho. En Memoria, elige uno y la neurona te muestra las suyas.
+Salen todos los proyectos donde has usado Claude Code y los que tienen memorias, aunque sean de hace mucho. Los de Antigravity salen durante 30 días desde su última actividad. En Memoria, elige uno y la neurona te muestra las suyas.
 
 El instalador lo enciende y arranca con tu sesión de Linux; en otros sistemas lo enciende la primera sesión de Claude Code. Solo trabaja mientras la página está abierta, no gasta tokens y no envía nada fuera de tu máquina. Para entrar, `yiz-ai panel` crea un pase que sirve una sola vez.
 

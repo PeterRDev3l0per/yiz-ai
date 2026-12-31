@@ -9,10 +9,12 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/PeterRDev3l0per/yiz-ai/internal/components/permissions"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/intake"
 	"github.com/PeterRDev3l0per/yiz-ai/internal/intake/command"
+	"github.com/PeterRDev3l0per/yiz-ai/internal/panel"
 )
 
 // toolCall is what Antigravity is about to run.
@@ -56,13 +58,24 @@ func answerAntigravity(home string, input hookInput, stdout io.Writer) error {
 	}
 	answer := map[string]string{}
 	decision, reason := judgeAntigravity(home, dir, call)
+	ask := reason
 	if decision == "" && call.ID == nil {
 		decision, reason = noObjection(home, dir, input), "yiz-ai no encontró nada que objetar."
+		ask = "Te pide permiso para seguir."
 	}
 	if decision != "" {
 		answer = map[string]string{"decision": decision, "reason": reason}
 	}
-	return json.NewEncoder(stdout).Encode(answer)
+	if err := json.NewEncoder(stdout).Encode(answer); err != nil {
+		return err
+	}
+	// The panel never changes the answer, not even when it fails.
+	if decision != antigravityAsk && decision != antigravityForce {
+		ask = ""
+	}
+	_ = panel.SaveAntigravityTool(home, panel.AntigravityEvent{ID: input.ID, Folders: input.Workspaces, Transcript: input.Transcript, Model: input.Model},
+		call.Name, call.Args, ask, time.Now())
+	return nil
 }
 
 // noObjection is the answer for the versions that need one. Only a file of the

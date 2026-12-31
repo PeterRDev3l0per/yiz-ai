@@ -20,14 +20,16 @@ type collector struct {
 	now     func() time.Time
 	alive   func(pid int) bool
 	graph   func() ([]byte, error)
+	waits   func(paths []string) map[string]bool
 
-	tails   map[string]cached[tail]
-	roots   map[string]string
-	boards  map[string]cached[[]Card]
-	dates   dates
-	memory  []byte
-	memRev  int
-	memMark string
+	tails    map[string]cached[tail]
+	roots    map[string]string
+	boards   map[string]cached[[]Card]
+	branches map[string]cached[string]
+	dates    dates
+	memory   []byte
+	memRev   int
+	memMark  string
 }
 
 type cached[T any] struct {
@@ -45,8 +47,8 @@ const (
 )
 
 func newCollector(home, version string) *collector {
-	return &collector{home: home, version: version, now: time.Now, alive: pidAlive, graph: readGraph,
-		tails: map[string]cached[tail]{}, roots: map[string]string{}, boards: map[string]cached[[]Card]{}, dates: dates{}}
+	return &collector{home: home, version: version, now: time.Now, alive: pidAlive, graph: readGraph, waits: readWaits,
+		tails: map[string]cached[tail]{}, roots: map[string]string{}, boards: map[string]cached[[]Card]{}, branches: map[string]cached[string]{}, dates: dates{}}
 }
 
 // liveSession is the file Claude Code keeps while a session is open.
@@ -168,6 +170,7 @@ func (c *collector) snapshot() Snapshot {
 			Background: l.Kind == "bg", Branch: t.Branch, Model: modelName(t.Model), Tokens: t.Tokens, Context: min(100, 100*float64(t.Tokens)/float64(window(t.Model))), Steps: t.Steps})
 		touch(c.root(l.Cwd), time.UnixMilli(l.Since))
 	}
+	snap.Sessions = append(snap.Sessions, c.antigravity(now, touch)...)
 	slices.SortFunc(snap.Sessions, func(a, b Session) int { return strings.Compare(a.ID, b.ID) })
 	for i := range snap.Sessions {
 		if snap.Sessions[i].Steps == nil {
@@ -407,15 +410,19 @@ func (c *collector) refreshMemory() {
 	}
 }
 
-// readGraph asks yiz-brain, preferring the one installed next to this program.
 func readGraph() ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return brain(ctx, "graph").Output()
+}
+
+// brain runs yiz-brain, preferring the one installed next to this program.
+func brain(ctx context.Context, args ...string) *exec.Cmd {
 	name := "yiz-brain"
 	if self, err := os.Executable(); err == nil {
 		if near, err := exec.LookPath(filepath.Join(filepath.Dir(self), name)); err == nil {
 			name = near
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-	defer cancel()
-	return exec.CommandContext(ctx, name, "graph").Output()
+	return exec.CommandContext(ctx, name, args...)
 }

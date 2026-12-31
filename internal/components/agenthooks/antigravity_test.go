@@ -28,7 +28,7 @@ func TestAntigravityReviewKeepsOtherHooks(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	mine := `{"mine":{"Stop":[{"command":"echo hi"}]},"yiz-ai":{"enabled":false,"Stop":[]}}`
+	mine := `{"mine":{"Stop":[{"command":"echo hi"}]},"yiz-ai":{"enabled":false,"PostToolUse":[]}}`
 	if err := os.WriteFile(path, []byte(mine), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -43,8 +43,13 @@ func TestAntigravityReviewKeepsOtherHooks(t *testing.T) {
 	if entry["enabled"] != false {
 		t.Error("a hook that the user turned off came back on")
 	}
-	if entry["Stop"] != nil {
+	if entry["PostToolUse"] != nil {
 		t.Error("the old events stayed")
+	}
+	for _, event := range []string{"PreInvocation", "Stop"} { // these take the handlers directly
+		if list, _ := entry[event].([]any); len(list) != 1 || list[0].(map[string]any)["command"] == nil {
+			t.Errorf("%s = %v, want one handler", event, entry[event])
+		}
 	}
 	if result, err := installAntigravityReview(path, "linux"); err != nil || result.Changed {
 		t.Errorf("second install = %+v, %v, want no change", result, err)

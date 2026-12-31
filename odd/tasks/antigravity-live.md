@@ -10,12 +10,15 @@ Objective: the panel shows the projects, tasks and sessions of Antigravity as it
 - **S4 Permission.** While Antigravity asks the owner, the session waits for them, and stops waiting when they answer. When the question is of yiz-ai, it says why.
 - **S5 Cost.** No AI and no tokens. A notice never stops or slows Antigravity in a way that is felt, and one that fails lets it go on.
 - **S6 Nothing else changes.** The review keeps its decisions, an entry the owner turned off stays off, and uninstalling leaves nothing.
+- **S7 No conflicts.** "robustesamoslo lo mas que se pueda, tampoco nos metamos en problemas ni causemos conflictos en windows,linux con antigravity, solo hasta donde podamos hacerlo". The files of Antigravity are only read, for an instant and only while a session works; if one is busy, missing or different, the panel goes on with the notices.
+- **S8 Say what is seen.** "hacer ese disclaimer de que si se peude ver y que no pra que l usuario lo vea, claro unicamente cuando use antigravity". The page tells what it shows of Antigravity and what it does not, only when there are sessions of Antigravity.
 
 ## Tasks
 
-- [ ] T1 (S3, S4, S5) Notices: what the hook leaves for the panel at each moment. Inline.
-- [ ] T2 (S2, S3, S4) The panel reads them. Inline.
-- [ ] T3 (S5, S6) Installer, help, documents and the walk of `scripts/ci.sh`. Inline.
+- [x] T1 (S3, S4, S5) Notices: what the hook leaves for the panel at each moment. Inline.
+- [x] T2 (S2, S3, S4, S7) The panel reads them, and the state of a pending step. Inline.
+- [x] T2b (S8) The note on the page. Inline.
+- [x] T3 (S5, S6) Installer, help, documents and the walk of `scripts/ci.sh`. Inline.
 - [ ] T4 (S2, S3, S4) Look at the real page, and the owner's trial. Inline.
 
 ## Log
@@ -26,3 +29,6 @@ Objective: the panel shows the projects, tasks and sessions of Antigravity as it
 - **L4 Request (2026-12-30, owner, verbatim)**: "y como podemos robustecer esos limites? y de igual forma pasan para claude?" Claude Code has none of them: it leaves the state, the question and the process of each session in `~/.claude/sessions`.
 - **L5 What Antigravity 2.43.1 leaves on disk**: `conversations/<id>.db` has a row per step with a numeric `status` (its program names one of them WAITING), and `conversation_summaries.db` the state of each conversation. The process that runs the hook ends with the app. So the end of a question, the questions of Antigravity itself and a closed app may all be seen. Pending measure: whether the row is written while it waits. These files are not documented, so the notices stay as the base and a file that cannot be read only takes the extra detail away.
 - **L6 Measured (2026-12-30, Antigravity 2.43.1 on Linux, the owner)**: with a look every 0.3 seconds, the step of `rm prueba.txt` had status 9 from 20:32:34 to 20:32:38, while the owner decided, and 3 afterwards. Others seen: 2 while a tool runs, 8 while the model writes, 3 done, 7 error. The conversation goes from RUNNING to IDLE at the end of each turn. So a question and its answer are seen at once. Not measured: a question of Antigravity itself, the same on Windows, and closing the app.
+- **L7 Request (2026-12-30, owner, verbatim)**: "si pues robustesamoslo lo mas que se pueda, tampoco nos metamos en problemas ni causemos conflictos en windows,linux con antigravity, solo hasta donde podamos hacerlo, sin embargo hacer ese disclaimer de que si se peude ver y que no pra que l usuario lo vea, claro unicamente cuando use antigravity." Added S7 and S8.
+- **L8 Built (2026-12-30)**: `PreInvocation` and `Stop` run `yiz-ai panel aviso`, and the review leaves its notice after answering. The panel keeps them in `~/.yiz-ai/panel/antigravity`, only while it is on. `yiz-brain antigravity-waiting` reads the state of the last steps, so no dependency was added. The words of each step are the short summary that Antigravity writes for its own page, or the name of the file.
+- **L9 Measured with the real programs in an isolated home, on Linux**: ten notices took 9 to 13 ms each; a look of the panel with one session, 13 to 33 ms. With a step in state 9 the session waits with the reason of yiz-ai, with state 2 it works, and once its process ends the session goes and the project stays. The page was rendered at 1440x860. Not measured: Antigravity itself running these notices, on Linux or Windows, and versions before 2.43.
