@@ -14,5 +14,5 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [x] Antigravity: ofrecerlo en el instalador, con las mismas reglas, memoria y revisiones que Claude Code.
 - [x] Skills con el mismo nombre: al instalar, no reemplazar una skill tuya en la carpeta del asistente que se llame igual que una de yiz-ai.
 - [x] Windows: instalar yiz-ai y usarlo con Antigravity en una computadora real.
-- [ ] Antigravity en vivo en el panel: ver sus proyectos y tareas, si trabaja o está en pausa, y cuándo te pide permiso. Sin tokens. Ya está hecho; falta probarlo con Antigravity abierto.
+- [x] Antigravity en vivo en el panel: ver sus proyectos y tareas, si trabaja o está en pausa, y cuándo te pide permiso. Sin tokens. Probado en Linux con Antigravity abierto.
 - [x] Distinguir las neuronas de la memoria: que se vea de qué proyecto es cada una. Color por proyecto y foco al señalar.

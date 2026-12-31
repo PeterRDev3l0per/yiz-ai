@@ -21,7 +21,7 @@ Panel: Antigravity en vivo en el panel
 - [x] T2b (S8) The note on the page. Inline.
 - [x] T3 (S5, S6) Installer, help, documents and the walk of `scripts/ci.sh`. Inline.
 - [x] T4 (S2, S3, S4) Look at the real page. Inline.
-- [ ] T5 (S2, S3, S4) The owner's trial with Antigravity, on Linux and on Windows.
+- [x] T5 (S2, S3, S4) The owner's trial with Antigravity, on Linux. On Windows he cannot try it for now; there it has only the tests of GitHub.
 
 ## Log
 
@@ -36,3 +36,4 @@ Panel: Antigravity en vivo en el panel
 - **L9 Measured with the real programs in an isolated home, on Linux**: ten notices took 9 to 13 ms each; a look of the panel with one session, 13 to 33 ms. With a step in state 9 the session waits with the reason of yiz-ai, with state 2 it works, and once its process ends the session goes and the project stays. The page was rendered at 1440x860. Not measured: Antigravity itself running these notices, on Linux or Windows, and versions before 2.43.
 - **L10 The page (2026-12-30)**: seen with the invented data of `scripts/demo.py`, which now include a session of Antigravity: it works, asks and its card goes to "Te toca a ti". The owner asked to push the branch "para que se pruebe en windows" and will install it from `main`: "instalare desde la rama main ya que haya quedado el releease final".
 - **L11 Documents reviewed for 0.4.0**: README, the guides in `docs/` and their pictures and video, the README of yiz-brain, AGENTS.md, the backlog and the sheets with open tasks. Corrected: README, `uso.md`, `piezas.md`, the pictures, the video, the backlog and the sheets of the panel and of the automatic checks. The repository has no database, API or server documents of its own.
+- **L12 Owner's trial on Linux (2026-12-30)**: with 0.4.0 installed, he asked Antigravity for something that needs permission and watched the panel: "ya lo probé en antigravity, sí mostró los tres cambios" (working, waiting for him, and no longer waiting once he answered). T5 is closed for Linux; on Windows nobody has watched it live.
