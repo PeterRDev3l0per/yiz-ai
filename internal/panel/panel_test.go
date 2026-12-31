@@ -253,7 +253,7 @@ func TestSnapshotOfAHome(t *testing.T) {
 	project := filepath.Join(home, "work", "tienda")
 	put(t, filepath.Join(project, "odd/tasks/cobro.md"), "- [x] T1 uno\n- [ ] T2 dos\n")
 	put(t, filepath.Join(home, ".claude/settings.json"), `{"autoCompactWindow":400000}`)
-	put(t, filepath.Join(home, ".claude/sessions/10.json"), `{"pid":10,"sessionId":"viva","cwd":`+quoted(project)+`,"name":"cobros","status":"busy","statusUpdatedAt":1798545600000}`)
+	put(t, filepath.Join(home, ".claude/sessions/10.json"), `{"pid":10,"sessionId":"viva","cwd":`+quoted(project)+`,"name":"cobros","status":"busy","statusUpdatedAt":1798545600000,"bridgeSessionId":"session_01Ab"}`)
 	put(t, filepath.Join(home, ".claude/sessions/11.json"), `{"pid":11,"sessionId":"cortada","cwd":`+quoted(project)+`,"name":"b","status":"busy","statusUpdatedAt":1798545600000}`)
 	put(t, filepath.Join(home, ".claude/sessions/12.json"), `{"pid":12,"sessionId":"cerrada","cwd":`+quoted(project)+`,"name":"c","status":"idle","statusUpdatedAt":1798545600000}`)
 	put(t, filepath.Join(home, ".claude/projects", notInFolder.ReplaceAllString(project, "-"), "viva.jsonl"),
@@ -276,6 +276,9 @@ func TestSnapshotOfAHome(t *testing.T) {
 		t.Fatalf("sessions = %+v", snap.Sessions)
 	}
 	dead, live := snap.Sessions[0], snap.Sessions[1]
+	if live.Link != "https://claude.ai/code/session_01Ab" || dead.Link != "" {
+		t.Errorf("links = %q and %q", live.Link, dead.Link)
+	}
 	if live.State != Working || live.Context != 25 || live.Model != "Opus 5.6" || live.Project != project {
 		t.Fatalf("live = %+v", live)
 	}
@@ -294,6 +297,24 @@ func TestSnapshotOfAHome(t *testing.T) {
 	slices.Sort(titles)
 	if !slices.Equal(titles, []string{"Cobro", "Otra"}) {
 		t.Fatalf("cards = %q, want one per piece of work", titles)
+	}
+}
+
+func TestLinkOnlyLeadsToTheSessionInClaude(t *testing.T) {
+	for id, want := range map[string]string{
+		"session_01Ab":            "https://claude.ai/code/session_01Ab",
+		"":                        "",
+		"cse_01Ab":                "",
+		"session_":                "",
+		"session_1/../../logout":  "",
+		"session_1?x=1":           "",
+		"session_1\nsession_2":    "",
+		"javascript:alert(1)":     "",
+		"session_1\" onclick=\"x": "",
+	} {
+		if got := (liveSession{Bridge: id}).link(); got != want {
+			t.Errorf("link of %q = %q, want %q", id, got, want)
+		}
 	}
 }
 

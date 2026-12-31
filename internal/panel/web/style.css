@@ -7,6 +7,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 small,.s{font-size:13.5px;color:var(--soft);font-weight:500}.code{font-family:var(--mono);font-size:13px;font-weight:400}
 .g{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .btn{min-height:42px;padding:0 17px;border:1px solid var(--mid);border-radius:var(--leaf);font-weight:700;text-align:center;white-space:nowrap}
+a.btn{display:inline-grid;align-items:center;color:inherit;text-decoration:none}
 .btn:hover{background:var(--ink);border-color:var(--ink);color:#000}
 .shine{color:#08090b;background:radial-gradient(340px 190px at var(--mx,24%) var(--my,0%),#fff,#fff0 72%),linear-gradient(158deg,var(--s2),var(--s3) 52%,var(--s2) 78%,var(--s3));box-shadow:inset 0 1px #fff,inset 0 -1px #0006}
 .shine small{color:#1b2530}.btn.shine{border:0}.btn.shine:hover{background:#fff;color:#000}

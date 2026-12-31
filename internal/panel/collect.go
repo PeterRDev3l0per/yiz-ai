@@ -61,6 +61,19 @@ type liveSession struct {
 	Status    string `json:"status"`
 	Since     int64  `json:"statusUpdatedAt"`
 	JobID     string `json:"jobId"`
+	Bridge    string `json:"bridgeSessionId"` // only while Remote Control is on
+}
+
+var bridgeID = regexp.MustCompile(`^session_[A-Za-z0-9]+$`)
+
+// link is the page of claude.ai where the owner answers this session. The panel
+// only sends them there, so it never holds a way to approve anything. Claude
+// Code does not document the field: without it there is no button.
+func (l liveSession) link() string {
+	if !bridgeID.MatchString(l.Bridge) {
+		return ""
+	}
+	return "https://claude.ai/code/" + l.Bridge
 }
 
 // job is what a background session says about itself.
@@ -115,7 +128,7 @@ func (c *collector) snapshot() Snapshot {
 		}
 		open[l.SessionID] = true
 		t := c.tail(l.Cwd, l.SessionID)
-		s := Session{ID: l.SessionID, Project: c.root(l.Cwd), Name: l.Name, State: Idle, Alive: true, Since: time.UnixMilli(l.Since),
+		s := Session{ID: l.SessionID, Project: c.root(l.Cwd), Name: l.Name, State: Idle, Alive: true, Link: l.link(), Since: time.UnixMilli(l.Since),
 			Background: l.Kind == "bg", Branch: t.Branch, Model: modelName(t.Model), Tokens: t.Tokens, Steps: t.Steps}
 		if s.Name == "" {
 			s.Name = filepath.Base(l.Cwd)

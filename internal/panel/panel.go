@@ -53,6 +53,7 @@ type Session struct {
 	State      string    `json:"state"`
 	Alive      bool      `json:"alive"`
 	Ask        string    `json:"ask,omitempty"`
+	Link       string    `json:"link,omitempty"` // where the owner answers, when Remote Control is on
 	Since      time.Time `json:"since"`
 	Background bool      `json:"background"`
 	Branch     string    `json:"branch,omitempty"`

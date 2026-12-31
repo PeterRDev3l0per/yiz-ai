@@ -334,7 +334,7 @@ Los datos los entrega Claude Code; la barra no gasta tokens. Si la terminal es a
 
 ## Panel en vivo
 
-El panel es una página en tu propia máquina. Muestra lo que pasa en tus sesiones de Claude Code y [Antigravity](#antigravity), y se actualiza solo. Es de consulta: contestas y apruebas en cada sesión.
+El panel es una página en tu propia máquina. Muestra lo que pasa en tus sesiones de Claude Code y [Antigravity](#antigravity), y se actualiza solo. Es de consulta: no puede dar órdenes, y te lleva a donde sí puedes darlas.
 
 ```bash
 yiz-ai panel          # lo abre en tu navegador
@@ -346,6 +346,11 @@ yiz-ai panel status
 - **En vivo:** el uso de tu suscripción, lo que espera tu respuesta, el avance de cada proyecto y el contexto de cada sesión. La suscripción y el contexto son de Claude Code.
 - **Tablero:** tus tareas en Backlog, En curso, Te toca a ti y Listo. Las tarjetas se mueven solas.
 - **Memoria:** lo que guarda yiz-brain, con sus conexiones y un buscador.
+
+Dos botones te ahorran pasos:
+
+- **Responder** abre en claude.ai la sesión de Claude Code que te espera, y ahí apruebas o contestas. Aparece si la sesión tiene encendido [Remote Control](https://code.claude.com/docs/en/remote-control), que pide una suscripción y pasa por los servidores de Anthropic. Para encenderlo siempre, usa `/config` en Claude Code. En Antigravity no aparece: contesta en su ventana.
+- **Empezar**, en una tarea del Backlog, copia la frase para pedírsela a tu asistente.
 
 La neurona muestra tres proyectos, cada uno con su color. Señala un proyecto o una memoria y lo demás se oscurece. La forma de cada punto dice qué guarda: decisión, regla, hallazgo, patrón o contexto. Un proyecto conserva su color en ese navegador mientras siga entre los tres.
 
