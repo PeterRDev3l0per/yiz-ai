@@ -8,14 +8,14 @@ Configura Claude Code y Google Antigravity para que trabajen con método, recuer
 
 ## Tu trabajo, en vivo
 
-`yiz-ai panel` abre una página local que se actualiza sola: qué hace cada sesión de Claude Code, cuáles te esperan, el avance de cada proyecto y cuánto llevas de tu suscripción.
+`yiz-ai panel` abre una página local que se actualiza sola: qué hace cada sesión de Claude Code y de [Antigravity](docs/uso.md#antigravity), cuáles te esperan, el avance de cada proyecto y cuánto llevas de tu suscripción de Claude.
 
 ![El panel mientras una sesión termina una tarea y guarda una memoria](docs/img/panel.webp)
 
 | Tablero | Memoria |
 | --- | --- |
 | ![Tablero con las tareas en Backlog, En curso, Te toca a ti y Listo](docs/img/tablero.jpg) | ![Memorias conectadas, con una abierta](docs/img/memorias.jpg) |
-| Las tarjetas se mueven solas conforme avanza el trabajo. | Decisiones y hallazgos de todos tus proyectos, con buscador. |
+| Las tarjetas se mueven solas conforme avanza el trabajo. | Decisiones y hallazgos de todos tus proyectos, con un color para cada uno y buscador. |
 
 La barra de Claude Code te da lo esencial sin salir de la conversación:
 

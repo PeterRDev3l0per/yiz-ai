@@ -16,7 +16,7 @@ Panel: Revisión automática
 - [x] T2 (S2) Settings of the repository: CodeQL, Dependabot alerts, secret scanning with push protection, read-only Actions, and `main` without deletion or rewriting.
 - [x] T3 (S1) Green on Linux and on a real Windows.
 - [x] T4 (S2) `main` requires "Calidad aprobada".
-- [ ] T5 (S3) Version 0.3.0: tag, and the draft that `publicar.yml` prepares.
+- [x] T5 (S3) Version 0.3.0: tag `v0.3.0` (`1aa392edc`), and the draft that `publicar.yml` prepares (run 52888377811, second attempt).
 
 ## Log
 
@@ -30,4 +30,4 @@ Panel: Revisión automática
 - **L8 Third run (52873332432, `8638ddaee`, 2026-12-30)**: every job passed, Windows included. `main` now requires "Calidad aprobada" from GitHub Actions (ruleset 30931654), so a commit reaches it only after passing on its branch.
 - **L9 The owner's trials (2026-12-30)**: Antigravity on Linux and on Windows. What they found is in `antigravity.md` and `windows.md`, corrected on this branch; run 52881892706 (`8c740aebc`) passed every job.
 - **L10 Documents reviewed for 0.3.0**: README, the guides in `docs/`, the README of yiz-brain, AGENTS.md, the backlog and the sheets with open tasks. Corrected: README, `uso.md`, the README of yiz-brain, the backlog, `guard.md` (G7 was done) and `windows.md`. The repository has no database, API or server documents of its own.
-- **L11 Clocks too tight (2026-12-30)**: with the same commit `1aa392edc` that had passed every job, two tests failed on a busy Windows: one refused a source in 5.1 s and allowed 5 (run 52888377811), and one write of yiz-brain took more than 15 s (run 52888374001). Both now allow more time; what they check has not changed. The failed job of the release was repeated on the same tag.
+- **L11 Clocks too tight (2026-12-30)**: with the same commit `1aa392edc` that had passed every job, two tests failed on a busy Windows: one refused a source in 5.1 s and allowed 5 (run 52888377811), and one write of yiz-brain took more than 15 s (run 52888374001). Both now allow more time; what they check has not changed. The failed job of the release was repeated on the same tag and passed. The three packages match `SHA256SUMS`, and those of Linux answer 0.3.0.
