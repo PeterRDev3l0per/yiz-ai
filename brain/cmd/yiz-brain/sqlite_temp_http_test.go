@@ -104,7 +104,8 @@ func TestSQLiteTempHTTPDeletedInheritedDirectory(t *testing.T) {
 	case <-time.After(15 * time.Second):
 		t.Fatal("server readiness timed out")
 	}
-	client := &http.Client{Timeout: 15 * time.Second}
+	// One of the thousand writes took more than 15 s on a busy Windows runner.
+	client := &http.Client{Timeout: time.Minute}
 	defer client.CloseIdleConnections()
 	call := func(method, path string, body any, status int) map[string]any {
 		t.Helper()

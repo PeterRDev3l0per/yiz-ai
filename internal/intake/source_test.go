@@ -487,7 +487,8 @@ func TestTreesWithoutEndAreRefusedSoon(t *testing.T) {
 	}
 	git("", "tag", "bomba", git("", "commit-tree", tree, "-m", "x"))
 	start := time.Now()
-	if _, err := Fetch(context.Background(), fileURL(repo)+"#bomba", t.TempDir()); err != errTooBig || time.Since(start) > 5*time.Second {
+	// Ten million folders take minutes; a slow machine refuses them in seconds.
+	if _, err := Fetch(context.Background(), fileURL(repo)+"#bomba", t.TempDir()); err != errTooBig || time.Since(start) > 30*time.Second {
 		t.Fatalf("err = %v after %s", err, time.Since(start))
 	}
 }

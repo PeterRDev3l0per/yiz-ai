@@ -124,8 +124,8 @@ function place(g){const w=innerWidth,h=$('sky').clientHeight,mem=view==='memoria
   const W=e._w*(k?1:1.08),H=e._h*(k?1:1.08),g=p[3]+3,cx=Math.max(L0+4,Math.min(R0-W,p[0]-W/2)),S=[[cx,p[1]+g],[cx,p[1]-g-H],[p[0]+g,p[1]-H/2],[p[0]-g-W,p[1]-H/2]];let at=-1;for(const j of[e._s||0,0,1,2,3]){const[x,y]=S[j];if(x>=L0&&x+W<=R0&&y>=T0-10&&y+H<=(dk?h-4:B0)&&!used.some(q=>x<q[0]+q[2]&&x+W>q[0]&&y<q[1]+q[3]&&y+H>q[1])){at=j;break}}
   if(at<0&&k===0)at=0;on=at>=0;if(on){e._s=at;const[x,y]=S[at];used.push([x,y,W,H]);e.style.width=W+'px';e.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;e.className='ml p'+M[i].p+(k?k===1?' nb':hot>=0?' dim':'':' hot')+(pj>=0&&pj!==M[i].p?' far':'')}}e.hidden=!on})}
 /* pointing at a project puts it in focus */
-const aimAt=p=>{if(sky&&sky.near!==p){sky.near=p;sky.kick()}},tagOf=e=>+(e.target.closest('button')?.dataset.p??-1);
-$('tags').onpointerover=e=>aimAt(tagOf(e));$('tags').addEventListener('focusin',e=>aimAt(tagOf(e)));$('tags').onpointerout=()=>aimAt(-1);$('tags').addEventListener('focusout',()=>aimAt(-1));
+const aimAt=p=>{if(sky&&sky.near!==p){sky.near=p;sky.kick()}},tagOf=e=>{const d=e.target.closest('button')?.dataset||{};return d.p?+d.p:d.f?hub(d.f):-1};
+for(const el of[$('tags'),$('mproj')]){for(const k of['pointerover','focusin'])el.addEventListener(k,e=>aimAt(tagOf(e)));for(const k of['pointerout','focusout'])el.addEventListener(k,()=>aimAt(-1))}
 $('live').onpointerover=e=>aimAt(hub(e.target.closest('.proj')?.querySelector('[data-p]').dataset.p));$('live').onpointerleave=()=>aimAt(-1);
 $('tags').onclick=e=>{const b=e.target.closest('button');if(!b)return;mf=HUBS[+b.dataset.p];sel=0;fit(.45);sky?.wave(+b.dataset.p,.8);if(view==='memoria')shelf();else go('memoria')};
 /* hands on it: drag turns, shift or the arrows button moves, wheel and pinch come closer where you point */

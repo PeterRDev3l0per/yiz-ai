@@ -38,3 +38,9 @@ func TestSkillPickerCanonicalRowsAndActions(t *testing.T) {
 		t.Fatal("small viewport did not follow Back with a scroll hint")
 	}
 }
+
+func TestStepOfPreferencesHasAName(t *testing.T) {
+	if got := StepLabel("preferences"); got != "Tus reglas y skills" {
+		t.Errorf("StepLabel = %q", got)
+	}
+}

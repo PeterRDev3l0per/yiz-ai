@@ -114,6 +114,13 @@ def session(number, sid, project, name, branch, status, tokens, steps, ask="", m
         "message": {"model": "claude-opus-5-6", "usage": {"input_tokens": tokens}, "content": blocks}}) + "\n")
 
 
+def antigravity(project, steps, ask=""):
+    """El aviso que Antigravity deja para el panel."""
+    at = datetime.now(timezone.utc).isoformat()
+    write(HOME / ".yiz-ai/panel/antigravity/cierre.json", json.dumps({
+        "folder": str(HOME / "Proyectos" / project), "state": "trabaja", "ask": ask, "steps": steps[::-1], "since": at, "at": at}))
+
+
 def usage(five, week):
     write(HOME / ".yiz-ai/panel/status/cobros.json", json.dumps({
         "model": "Opus 5.6", "tokens": 186000, "context": 46.5, "at": NOW.isoformat(), "usage": {
@@ -141,8 +148,8 @@ def create():
             ["Lee el contrato de la terminal", "Escribe la prueba de devoluciones", "Corre las pruebas de cobro"])
     session(2, "salon", "reservas", "salon", "feature/lista-de-espera", "idle", 92000,
             ["Compara dos formas de avisar", "Prueba el aviso por mensaje"], "¿Cuánto tiempo le damos al cliente para confirmar: 5 o 10 minutos?", 4)
-    session(3, "cierre", "facturas", "cierre", "feature/cierre-mensual", "busy", 327000,
-            ["Revisa los totales de noviembre", "Arma el archivo para contabilidad"], minutes=2)
+    subprocess.run(["git", "init", "-q", "-b", "feature/cierre-mensual", HOME / "Proyectos/facturas"], check=True)
+    antigravity("facturas", ["Revisa los totales de noviembre", "Arma el archivo para contabilidad"])
     write(HOME / ".claude/settings.json", json.dumps({"autoCompactWindow": 400000}))
     write(HOME / ".yiz-ai/state.json", json.dumps({"installed_agents": ["claude-code"]}))
     usage(38, 21)
@@ -172,8 +179,7 @@ def advance():
     save("cafeteria", "decision", "Una devolución parcial conserva el recibo original")
     time.sleep(3)
     sheet("facturas", "cierre-mensual", 4)
-    session(3, "cierre", "facturas", "cierre", "feature/cierre-mensual", "idle", 331000,
-            ["Arma el archivo para contabilidad", "Compara contra el cierre manual"], "El cierre ya cuadra. ¿Lo dejo programado para el día 1?", 0)
+    antigravity("facturas", ["Arma el archivo para contabilidad", "Limpia el cierre de prueba"], "Esto borra archivos.")
     usage(39, 21)
 
 
