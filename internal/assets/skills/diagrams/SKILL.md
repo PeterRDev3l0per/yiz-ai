@@ -4,7 +4,7 @@ description: "Draw how a project works. Trigger: diagram, architecture, end-to-e
 license: MIT
 metadata:
   author: yiz-ai
-  version: "1.0"
+  version: "1.1"
 ---
 
 You write a small JSON file with the facts and `yiz-ai diagrama` draws it: places, arrows, colors and brand are computed, without network. Never write SVG, HTML, Mermaid or coordinates by hand.
@@ -23,6 +23,7 @@ You write a small JSON file with the facts and `yiz-ai diagrama` draws it: place
 | What is inside what? | `tree` |
 | What happened or will happen, and when? | `timeline` |
 | How long does each step take? | `waterfall` |
+| How does the whole code connect? What breaks if this changes? | none: run `yiz-ai diagrama codigo` |
 
 One diagram answers one question. To explain a whole product make a set, and no more than the reader needs: high-level architecture, the main end-to-end flow, the data, and one detailed architecture for each part that deserves it. Tell the user which ones you will make before you start.
 
@@ -34,8 +35,12 @@ One diagram answers one question. To explain a whole product make a set, and no 
 4. Run `yiz-ai diagrama docs/diagramas/<name>.json`. Add `--svg` when a document will show the image. An error names the place and its correction: fix that and repeat.
 5. Check each name and arrow against its source once more, and look at the image when you can. Then tell the user where the page is: it opens in any browser, can be edited and exports PNG and SVG.
 
+## The code of a project
+
+`yiz-ai diagrama codigo [folder]` needs no JSON: it reads the index of CodeGraph and writes `docs/diagramas/codigo.html`, with a star map and a 3D tree. Never write or correct that page by hand. If the index is missing, the error gives the command that creates it. It leaves out tests and connections that only match by name, so a missing curve does not prove that something is unused: search the code before you say so.
+
 ## Rules
 
 - Commit the JSON with the code and correct it when the system changes: it is the document. The page and the images come from it.
 - No passwords, keys, internal addresses or personal data in a diagram.
-- Without `yiz-ai diagrama` or Node, say so instead of drawing by hand.
+- Without `yiz-ai diagrama`, or without Node for the diagrams that need it, say so instead of drawing by hand.

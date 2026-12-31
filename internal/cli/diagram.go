@@ -15,9 +15,11 @@ import (
 
 const diagramUsage = `uso: yiz-ai diagrama <archivo.json> [salida.html] [--svg]
      yiz-ai diagrama guia [tipo]
+     yiz-ai diagrama codigo [carpeta] [salida.html]
 
 Dibuja la página del diagrama, sin internet. Con --svg deja también la imagen en claro y en oscuro.
-La guía de cada tipo trae un ejemplo pequeño y sus reglas.`
+La guía de cada tipo trae un ejemplo pequeño y sus reglas.
+Con codigo dibuja solo cómo se conecta el código del proyecto, en un mapa y en un árbol 3D.`
 
 // RunDiagram draws a diagram from its file, or explains how to write one.
 func RunDiagram(args []string, stdout io.Writer) error {
@@ -29,7 +31,14 @@ func RunDiagram(args []string, stdout io.Writer) error {
 		return nil
 	case len(rest) > 0 && (rest[0] == "guia" || rest[0] == "guía") && len(rest) < 3 && !images:
 		return diagramGuide(rest[1:], stdout)
-	case len(rest) == 0 || len(rest) > 2 || slices.ContainsFunc(rest, func(arg string) bool { return strings.HasPrefix(arg, "-") }):
+	case slices.ContainsFunc(rest, func(arg string) bool { return strings.HasPrefix(arg, "-") }):
+		return errors.New(diagramUsage)
+	case len(rest) > 0 && (rest[0] == "codigo" || rest[0] == "código"):
+		if images || len(rest) > 3 {
+			return errors.New(diagramUsage)
+		}
+		return diagramCode(rest[1:], stdout)
+	case len(rest) == 0 || len(rest) > 2:
 		return errors.New(diagramUsage)
 	}
 	input := rest[0]

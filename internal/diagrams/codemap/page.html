@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="yiz-ai">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:">
+<title>Código de {{project}}</title>
+<!-- The star map and the tree follow the Atlas of Archify Code Analysis, Copyright (c) 2026 theshyfan, with contributions by tt-a1i, MIT licence:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. -->
+<style>{{css}}</style>
+</head>
+<body>
+<header>
+ <h1><span class="yiz-mark" role="img" aria-label="yiz-ai"></span><span>Código de {{project}}</span></h1>
+ <div class="views" role="group" aria-label="Vista"><button data-view="star" aria-pressed="true">Mapa de estrellas</button><button data-view="tree" aria-pressed="false">Árbol 3D</button></div>
+ <label class="find"><input id="q" type="search" placeholder="Busca una carpeta, un archivo o una función" aria-label="Buscar en el código" autocomplete="off" spellcheck="false"><ul id="hits" hidden></ul></label>
+</header>
+<main>
+ <section id="stage"><canvas id="star" tabindex="0" role="img" aria-label="Mapa de estrellas: las partes del proyecto forman un círculo y cada curva une un archivo con otro que usa. El panel dice lo mismo con texto."></canvas><canvas id="tree" tabindex="0" role="img" aria-label="Árbol 3D: el tronco es la parte que más usan las demás y cada rama crece hacia lo que usa. El panel dice lo mismo con texto." hidden></canvas><div id="names" aria-hidden="true"></div><p id="tip" hidden></p><p id="key"></p><div id="cam" role="group" aria-label="Mover la vista"><button data-cam="in" aria-label="Acercar">+</button><button data-cam="out" aria-label="Alejar">−</button><button data-cam="fit">Centrar</button><button data-cam="png">PNG</button></div></section>
+ <aside id="side" aria-live="polite"></aside>
+</main>
+<footer><b>yiz-ai</b> Hecho en tu equipo, sin conexión a internet.</footer>
+<script type="application/json" id="data">{{data}}</script>
+<script>{{js}}</script>
+</body>
+</html>

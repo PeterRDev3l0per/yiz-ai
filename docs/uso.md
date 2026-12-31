@@ -25,7 +25,7 @@ Usa agentes de apoyo solo cuando hacen falta: para explorar mucho código, para 
 | `yiz-ai preferencias` | Muestra tus reglas y skills de `~/yiz` y lo que falte corregir. |
 | `yiz-ai guardia` | Revisa los cambios antes de cada commit y cada push, en los proyectos donde lo enciendas. |
 | `yiz-ai revisar` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. |
-| `yiz-ai diagrama` | Dibuja un diagrama del proyecto, sin internet. |
+| `yiz-ai diagrama` | Dibuja un diagrama del proyecto, o cómo se conecta su código, sin internet. |
 | `yiz-ai compact` | Muestra o cambia cuándo se compacta la conversación. |
 | `yiz-ai restore` | Regresa a un respaldo. |
 | `yiz-ai uninstall` | Quita lo que instaló yiz-ai. |
@@ -204,7 +204,23 @@ yiz-ai diagrama docs/diagramas/x.json --svg   # también la imagen, en claro y e
 
 La página es un solo archivo que abre en cualquier navegador. Desde ella puedes buscar una parte, seguir sus conexiones, corregir un texto, mover una tarjeta y exportar en PNG, JPEG, WebP, SVG o Excalidraw. Lo que corrijas en la página no cambia el archivo `.json`, que es el que se guarda con el código y se vuelve a dibujar cuando el sistema cambia.
 
-Necesita [Node](https://nodejs.org) 18 o posterior. El motor se copia a `~/.yiz-ai/diagramas` la primera vez. Comprueba que el diagrama esté bien formado y sea legible, no que diga la verdad: la skill le pide a tu asistente dibujar solo lo que vio, y a ti te toca darle una mirada.
+Estos diagramas necesitan [Node](https://nodejs.org) 18 o posterior. El motor se copia a `~/.yiz-ai/diagramas` la primera vez. Comprueba que el diagrama esté bien formado y sea legible, no que diga la verdad: la skill le pide a tu asistente dibujar solo lo que vio, y a ti te toca darle una mirada.
+
+### El código, en un mapa y en un árbol 3D
+
+```bash
+yiz-ai diagrama codigo                  # este proyecto, en docs/diagramas/codigo.html
+yiz-ai diagrama codigo ~/tienda mapa.html   # otra carpeta y otro archivo
+```
+
+Lee el índice de CodeGraph y dibuja todo el proyecto en una sola página, sin IA, sin internet y sin Node. Si falta el índice, el mensaje te da el comando que lo crea.
+
+- **Mapa de estrellas**: cada arco es una parte del proyecto, cada rayo una función y cada curva une un archivo con otro que usa.
+- **Árbol 3D**: el tronco es la parte que más usan las demás. Mientras más arriba está una rama, más cosas necesita para funcionar.
+
+Elige una parte, un archivo o una función para ver quién lo usa y qué revisar si lo cambias. El panel de la página señala también lo que se usa en círculo y las funciones de 100 líneas o más.
+
+Solo dibuja conexiones comprobadas: un `import`, o dos archivos del mismo paquete. CodeGraph supone otras por el nombre; esas no se dibujan, y la página dice cuántas son. Por eso, que falte una curva no prueba que algo ya no se use. Las pruebas quedan fuera.
 
 ## Instalar sin menús
 

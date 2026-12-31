@@ -23,4 +23,8 @@ Origin: [Archify](https://github.com/tt-a1i/archify) 3.5.0, commit `4e9bcf344738
 - `dibujar.mjs`: the only entry. It draws, checks the page and explains failures in a few lines.
 - `renderers/shared/defaults.mjs`: fills in what the author would only repeat, such as the version, the language and the height of each message.
 
+**Apart from this copy**
+
+- `../codemap` draws the code of a project. It is written for yiz-ai: only the layouts of the star map and of the tree follow the code analysis module of Archify (MIT, `../codemap/LICENSE`). The facts come from CodeGraph and it needs neither Node nor three.js.
+
 **To bring a newer version**: repeat the first commit with the files of that version, apply these changes again and run `go test ./internal/diagrams`.

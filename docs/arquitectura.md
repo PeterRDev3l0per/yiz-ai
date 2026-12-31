@@ -52,7 +52,7 @@ internal/
   doctor/          Diagnóstico y sus remedios
   guard/           Guardia de commits y push
   intake/          Revisor de extensiones
-  diagrams/        Diagramas: guías y motor de dibujo (Node)
+  diagrams/        Diagramas: guías, motor de dibujo (Node) y mapa del código
   panel/           Panel en vivo
 scripts/           Compilar, instalar y probar
 .github/workflows/ Revisión automática y publicación
@@ -88,6 +88,8 @@ El instalador se revisa además con capturas de la terminal.
 ## Motor de los diagramas
 
 `internal/diagrams/engine` es una copia recortada de [Archify](https://github.com/tt-a1i/archify) 3.5.0 (Apache-2.0). [CHANGES.md](../internal/diagrams/engine/CHANGES.md) dice qué se quitó, qué cambió y cómo traer una versión nueva. Una prueba dibuja el ejemplo de cada guía y otra confirma que el motor no abra conexiones. Sin Node, las pruebas que dibujan se saltan.
+
+`internal/diagrams/codemap` es la página de `yiz-ai diagrama codigo` y no usa ese motor. `yiz-brain code-map` lee el índice de CodeGraph sin cambiarlo, porque yiz-brain ya trae SQLite, y `internal/diagrams/codemap.go` agrupa los archivos en 60 partes como máximo y llena la página. El 3D es WebGL escrito aquí, sin bibliotecas.
 
 ## Relación con Gentle AI
 

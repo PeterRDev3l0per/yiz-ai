@@ -1,6 +1,7 @@
 // Package diagrams draws the diagrams that explain a project. The engine is a
 // trimmed copy of Archify that runs on Node, without network; see
-// engine/CHANGES.md for its origin and licence.
+// engine/CHANGES.md for its origin and licence. The map of the code, in codemap,
+// is a page that Go fills in.
 package diagrams
 
 import (

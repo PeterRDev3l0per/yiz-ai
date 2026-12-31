@@ -11,7 +11,7 @@ Panel: Diagramas propios
 - **S4 Brand.** Name, logo and Acero colors of yiz-ai, in Spanish by default. Licence and authorship credits stay, as the licence demands.
 - **S5 Few tokens.** "hacer nuestra version mas optimizada para el ahorro de tokens sin perder el objetivo ni calidad el resultoad": a short skill, a guide of one type at a time, and errors that say how to correct the file.
 - **S6 Any project.** "hacerlo parte del ecosistema de yiz-ai para que pueda usarlo en cualquier proyecto": a command of yiz-ai and a core skill.
-- **S7 Code map and 3D.** Discarded by the owner (L9). The original words were: "USar modelado 3d, graficacion de grafos de lal conexion del codigo".
+- **S7 Code map and 3D.** "USar modelado 3d, graficacion de grafos de lal conexion del codigo". It is the Code Analysis of Archify, "donde se mira en el repo coo hace un depdency star map y un 3d model of the same run", as one more diagram and for any project. The panel and its neurons are not touched (L9, L10).
 
 ## Tasks
 
@@ -20,6 +20,7 @@ Panel: Diagramas propios
 - [x] T3 (S5, S6) `yiz-ai diagrama`, with tests. Inline. Commit `4c070bfb8`.
 - [x] T4 (S5, S6) Core skill `diagrams`. Inline. Same commit as this line.
 - [x] T5 (S1) Guide, list of pieces and real diagrams of yiz-ai. Inline. Same commit as this line.
+- [ ] T6 (S4, S5, S6, S7) `yiz-ai diagrama codigo`: `yiz-brain code-map` reads the index, Go fills in the page, star map and tree. Inline. Built in the same commit as this line; it waits for the owner's approval of the look.
 
 ## Log
 
@@ -32,3 +33,6 @@ Panel: Diagramas propios
 - **L7 Risk**: item 5 (delivery): the program needs Node only for `yiz-ai diagrama`; without it, the command says so and nothing else changes.
 - **L8 Code map, mockup (2026-12-30)**: the owner asked to go on with the map, and CodeGraph is its source. Measured on this repository, only 10,348 of the 18,876 connections between files that are not tests are backed by an import (or by sharing a Go package); CodeGraph guesses the rest by name, such as a `push` of a list taken for a function called `push`. The map must draw only the backed ones and count an import as a connection. With that rule: 103 folders, 677 files, 7,374 functions and 317 connections between folders, 39 KB, read in 0.2 s. yiz-brain would read the index, since it already carries SQLite.
 - **L9 Owner, 2026-12-30, discards S7 and T6**: the owner approved the mockup and soon after said "no espera ese diseño de 3d no me gusto, al las neuronas del panel ya no le movamos nada. ESas ya estaba bien hace rato como las dejamos en la uotima version, descarta ese rquerimiento". Nothing of the map was built and the panel has no change. The neurons of the memory stay as they are in 0.4.0.
+- **L10 Owner, 2026-12-30, reopens S7 as a diagram**: "cuando dije lo del 3d del codigo era para incorporar en la version de archify de yiz-ai esa skill que tiene para diagramar y constuir un visual del código digamos mas entendible, creo se llama Code analysis donde se mira en el repo coo hace un depdency star map y un 3d model of the same run, y eso tenerlo para cualquier pryecto ayuda ,mucho no? puedes integrarlo y ver como se vería el del yiz-ai". What L9 discarded was a view of the panel with spheres.
+- **L11 Decisions in scope**: the module of Archify is not copied (18 MB, one language per run). Its two layouts are written again, with WebGL instead of three.js, and the facts come from CodeGraph under the rule of L8, extended to other languages: an import, a relative path, or the same package in Java, Kotlin, C# and Scala. The length of a function takes the place of its complexity, which CodeGraph does not measure. No Node is needed.
+- **L12 Measured on this repository**: 682 files, 7,283 functions, 2,286 connections and 1,379 pairs left out because only a name matched; drawn in 0.5 s, one page of 426 KB. Used in a headless browser with a real mouse, in both views and at the width of a phone: 0 errors, 0 requests to the network, 2.5 ms per frame of the map. Projects in Python, TypeScript, Java and Kotlin were read too.

@@ -10,6 +10,7 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [x] Hojas heredadas de gentle-ai: se quitó la única que quedaba, notas ajenas de un arreglo que ya no está en el código.
 - [x] Documentos al día en el núcleo: la regla y la skill que revisa todos los documentos llegan a cualquier proyecto trabajado con yiz-ai.
 - [x] Diagramas propios: que yiz-ai explique un producto con diagramas de arquitectura, flujos, datos y negocio, con su marca, sin telemetría y con pocos tokens. Parte de Archify 3.5.0.
+- [ ] Mapa del código en los diagramas: ver cualquier proyecto como mapa de estrellas y como árbol 3D, sin tokens. Ya está hecho; falta tu visto bueno.
 - [x] Antigravity: ofrecerlo en el instalador, con las mismas reglas, memoria y revisiones que Claude Code.
 - [x] Skills con el mismo nombre: al instalar, no reemplazar una skill tuya en la carpeta del asistente que se llame igual que una de yiz-ai.
 - [x] Windows: instalar yiz-ai y usarlo con Antigravity en una computadora real.

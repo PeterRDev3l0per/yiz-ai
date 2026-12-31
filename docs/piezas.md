@@ -31,7 +31,7 @@ También viene el [revisor de extensiones](uso.md#revisar-antes-de-instalar), `y
 | --- | --- |
 | `judgment-day` | Dos jueces revisan el mismo cambio sin ver la opinión del otro. |
 | `artifact-catchup` | Pone al día todos los documentos del proyecto antes de entregar. |
-| `diagrams` | Dibuja la arquitectura, los flujos y los datos del proyecto con [`yiz-ai diagrama`](uso.md#diagramas). |
+| `diagrams` | Dibuja la arquitectura, los flujos, los datos y el código del proyecto con [`yiz-ai diagrama`](uso.md#diagramas). |
 | `work-unit-commits` | Divide el trabajo en commits que se entienden solos. |
 | `branch-pr` | Prepara ramas y pull requests. |
 | `chained-pr` | Parte un cambio grande en varios pull requests. |

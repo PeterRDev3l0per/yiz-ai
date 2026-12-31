@@ -37,6 +37,8 @@ COMANDOS
                Dibuja un diagrama del proyecto, sin internet
   diagrama guia [tipo]
                Muestra los tipos de diagrama, o cómo se escribe uno
+  diagrama codigo [carpeta] [salida.html]
+               Dibuja cómo se conecta el código, en un mapa y en un árbol 3D
   codegraph init --cwd <proyecto>
                Crea el mapa del código de un proyecto
   skill-registry refresh [--force] [--quiet] [--no-gitignore] [--cwd <proyecto>]

@@ -23,7 +23,7 @@ La barra de Claude Code te da lo esencial sin salir de la conversación:
 
 ## Explica tu producto con diagramas
 
-Pide «explícame la arquitectura» o «dibuja el flujo de una compra» y tu asistente lo dibuja: arquitectura, procesos de negocio, secuencias, tablas y seis tipos más. Se hacen en tu equipo, sin internet, y se exportan a PNG o SVG. [Cómo se usan](docs/uso.md#diagramas).
+Pide «explícame la arquitectura» o «dibuja el flujo de una compra» y tu asistente lo dibuja: arquitectura, procesos de negocio, secuencias, tablas y seis tipos más. Con `yiz-ai diagrama codigo` ves cómo se conecta todo tu código, en un mapa de estrellas y en un árbol 3D. Se hacen en tu equipo y sin internet. [Cómo se usan](docs/uso.md#diagramas).
 
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/diagramas/yiz-ai-light.svg"><img src="docs/diagramas/yiz-ai-dark.svg" alt="yiz-ai por dentro, dibujado con yiz-ai" width="100%"></picture>
 
@@ -81,6 +81,7 @@ Con `--dry-run` ves el plan completo y no se escribe nada.
 | `yiz-ai panel` | Abre tu panel en vivo. |
 | `yiz-ai revisar <origen>` | Dice si una skill, un plugin o un paquete es seguro antes de instalarlo. Sin IA. En Claude Code y Antigravity se usa solo. |
 | `yiz-ai diagrama <archivo>` | Dibuja un diagrama del proyecto, sin internet. |
+| `yiz-ai diagrama codigo` | Dibuja cómo se conecta el código del proyecto. Sin IA. |
 | `yiz-ai guardia on` | Revisa cada commit y cada push de ese proyecto: contraseñas y pruebas. Sin IA. |
 | `yiz-ai sync` | Vuelve a aplicar tu configuración. |
 | `yiz-ai doctor` | Revisa que todo esté en su lugar. |
@@ -105,4 +106,4 @@ Esta versión trabaja con Claude Code y Antigravity. El panel muestra las sesion
 
 yiz-ai está basado en [Gentle AI](https://github.com/Gentleman-Programming/gentle-ai) 5.4.0, de Gentleman Programming. No es un producto oficial de ese proyecto ni tiene su respaldo.
 
-Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). La memoria, `yiz-brain`, está basada en Engram de Alan Buscaglia (MIT). Los diagramas usan una copia modificada de [Archify](https://github.com/tt-a1i/archify), de tt-a1i y Cocoon AI ([Apache-2.0](internal/diagrams/engine/LICENSE)). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).
+Licencia [MIT](LICENSE). Conserva los derechos de autor de Gentleman Programming y de quienes [contribuyeron a Gentle AI](CONTRIBUTORS.md). La memoria, `yiz-brain`, está basada en Engram de Alan Buscaglia (MIT). Los diagramas usan una copia modificada de [Archify](https://github.com/tt-a1i/archify), de tt-a1i y Cocoon AI ([Apache-2.0](internal/diagrams/engine/LICENSE)), y el mapa del código sigue el diseño de su análisis de código, de theshyfan ([MIT](internal/diagrams/codemap/LICENSE)). Gentle AI y Engram son marcas de Alan Buscaglia; consulta la [política de marcas](TRADEMARKS.md).

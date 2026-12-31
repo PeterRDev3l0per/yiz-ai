@@ -420,6 +420,8 @@ func main() {
 		cmdGraph(cfg)
 	case "antigravity-waiting":
 		cmdAntigravityWaiting()
+	case "code-map":
+		cmdCodeMap()
 	case "sync":
 		cmdSync(cfg)
 	case "obsidian-export":
@@ -3291,6 +3293,8 @@ PARA OTROS PROGRAMAS
   antigravity-waiting <db>...
                      Dice qué conversaciones de Antigravity te esperan, sin leer lo que dicen;
                      lo usa el panel de yiz-ai
+  code-map <carpeta> Escribe en JSON los archivos, las funciones y las conexiones que hay en el
+                     índice de CodeGraph, sin cambiarlo; lo usa yiz-ai diagrama codigo
   hook resolve-hook-project
                      Dice de qué proyecto es una carpeta, sin escribir nada
 
