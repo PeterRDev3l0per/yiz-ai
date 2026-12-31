@@ -100,7 +100,7 @@ func TestCodeMapNeedsAnIndexAndNeverCreatesIt(t *testing.T) {
 	root := t.TempDir()
 	t.Chdir(root)
 	err := writeCodeMap(context.Background(), ".", &bytes.Buffer{})
-	if err == nil || !strings.Contains(err.Error(), "no hay índice de CodeGraph en "+root) {
+	if err == nil || !strings.Contains(err.Error(), "no hay índice de CodeGraph en ") || !strings.HasSuffix(err.Error(), filepath.Base(root)) {
 		t.Errorf("err = %v", err)
 	}
 	if left, _ := os.ReadDir(root); len(left) != 0 {

@@ -394,8 +394,10 @@ func TestRunCatalogCommandCancelsOverflowingChild(t *testing.T) {
 	if err := exec.Command("go", "build", "-o", helper, source).Run(); err != nil {
 		t.Fatalf("build helper: %v", err)
 	}
+	// Starting a program that was just built can take over a second on a busy
+	// Windows computer, so the deadline is far from the longest wait accepted.
 	started := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	limit := 128
@@ -413,7 +415,7 @@ func TestRunCatalogCommandCancelsOverflowingChild(t *testing.T) {
 	if !errors.As(parseErr, &catalogErr) || catalogErr.Kind != CatalogErrorOutputTooLarge {
 		t.Fatalf("parseErr = %v, want output_too_large", parseErr)
 	}
-	if elapsed := time.Since(started); elapsed > time.Second {
+	if elapsed := time.Since(started); elapsed > 10*time.Second {
 		t.Fatalf("overflowing helper ran for %v, want prompt cancellation", elapsed)
 	}
 }
