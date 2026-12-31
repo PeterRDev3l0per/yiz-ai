@@ -38,7 +38,7 @@ func TestInjectNeverWritesThroughALinkedSkill(t *testing.T) {
 	if _, err := os.Stat(SkillPathForAgent(home, adapter, model.SkillGoTesting)); err != nil {
 		t.Errorf("the other skill must still be installed: %v", err)
 	}
-	paths, err := DirectoryPaths(adapter.SkillsDir(home), Unlinked(adapter.SkillsDir(home), []model.SkillID{model.SkillCreator}), "")
+	paths, err := DirectoryPaths(adapter.SkillsDir(home), Writable(adapter.SkillsDir(home), []model.SkillID{model.SkillCreator}), "")
 	if err != nil || len(paths) != 0 {
 		t.Errorf("a linked skill must not enter backups: %v, %v", paths, err)
 	}

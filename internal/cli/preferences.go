@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -99,6 +100,23 @@ func (s ownersFolderStep) Run() error {
 		paths = append(paths, target.Paths()...)
 	}
 	return guard.Verify(paths)
+}
+
+// reportKeptSkills tells the owner which of their skills stayed in place of the
+// one that yiz-ai ships. When ~/yiz has it too, preferencesStep reports it.
+func (s *runtimeState) reportKeptSkills(homeDir string, kept []string) {
+	if s == nil {
+		return
+	}
+	for _, path := range kept {
+		dir := filepath.Dir(path)
+		name := filepath.Base(dir)
+		if _, err := os.Stat(filepath.Join(preferences.Dir(homeDir), "skills", name)); err == nil {
+			continue
+		}
+		problem := preferences.Problem{What: "Conservé tu skill «" + name + "», que se llama igual que una de yiz-ai", Fix: "Si prefieres la de yiz-ai, cambia el nombre de " + dir + " y ejecuta: yiz-ai sync"}
+		s.nativeAgentActions = append(s.nativeAgentActions, problem.String())
+	}
 }
 
 func appendTo(list *[]string, path string) {

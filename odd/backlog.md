@@ -12,7 +12,7 @@ Ideas aprobadas que esperan turno. El panel las muestra en la columna Backlog; n
 - [x] Diagramas propios: que yiz-ai explique un producto con diagramas de arquitectura, flujos, datos y negocio, con su marca, sin telemetría y con pocos tokens. Parte de Archify 3.5.0.
 - [ ] Mapa del código y vista 3D: ver cómo se conectan los archivos y las funciones de un proyecto. Falta elegir de dónde salen los datos.
 - [x] Antigravity: ofrecerlo en el instalador, con las mismas reglas, memoria y revisiones que Claude Code.
-- [ ] Skills con el mismo nombre: al instalar, no reemplazar una skill tuya en la carpeta del asistente que se llame igual que una de yiz-ai. Hoy se guarda un respaldo.
+- [x] Skills con el mismo nombre: al instalar, no reemplazar una skill tuya en la carpeta del asistente que se llame igual que una de yiz-ai.
 - [x] Windows: instalar yiz-ai y usarlo con Antigravity en una computadora real.
 - [ ] Antigravity en vivo en el panel: ver sus proyectos y tareas, si trabaja o está en pausa, y cuándo te pide permiso. Sin tokens.
 - [x] Distinguir las neuronas de la memoria: que se vea de qué proyecto es cada una. Color por proyecto y foco al señalar.

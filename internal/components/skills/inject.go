@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -22,13 +23,43 @@ func IsSDDSkill(id model.SkillID) bool {
 	return strings.HasPrefix(string(id), "sdd-")
 }
 
-// Unlinked leaves out the skills whose folder in skillDir is a link. It belongs
-// to whoever made the link, such as the owner's ~/yiz: installing must never
-// write through it.
-func Unlinked(skillDir string, skillIDs []model.SkillID) []model.SkillID {
+// Writable leaves out the skills whose folder in skillDir is not yiz-ai's: a
+// link, or a skill of the owner that has the same name.
+func Writable(skillDir string, skillIDs []model.SkillID) []model.SkillID {
 	return slices.DeleteFunc(slices.Clone(skillIDs), func(id model.SkillID) bool {
-		return IsLinked(filepath.Join(skillDir, string(id)))
+		dir := filepath.Join(skillDir, string(id))
+		return IsLinked(dir) || IsOwners(dir)
 	})
+}
+
+// IsOwners reports whether a folder named like a shipped skill holds one of the
+// owner. Every version of a shipped skill names the same author, so any other
+// author, or none, means that somebody else wrote it.
+func IsOwners(dir string) bool {
+	there, err := os.ReadFile(filepath.Join(dir, "SKILL.md"))
+	if err != nil || strings.TrimSpace(string(there)) == "" {
+		return false
+	}
+	shipped, err := assets.Read("skills/" + filepath.Base(dir) + "/SKILL.md")
+	return err == nil && author(string(there)) != author(shipped)
+}
+
+// author returns the author that the header of a SKILL.md names.
+func author(text string) string {
+	lines := strings.Split(text, "\n")
+	if strings.TrimSpace(lines[0]) != "---" {
+		return ""
+	}
+	for _, line := range lines[1:] {
+		line = strings.TrimSpace(line)
+		if line == "---" {
+			break
+		}
+		if value, ok := strings.CutPrefix(line, "author:"); ok {
+			return strings.Trim(strings.TrimSpace(value), `"'`)
+		}
+	}
+	return ""
 }
 
 // IsLinked reports whether path is itself a link.
@@ -38,6 +69,7 @@ type InjectionResult struct {
 	Changed bool
 	Files   []string
 	Skipped []model.SkillID
+	Kept    []string // The owner's skills that share a name with a shipped one.
 }
 
 // InjectWithCapability writes retained skill files for the given capability.
@@ -55,9 +87,14 @@ func InjectWithCapability(homeDir string, adapter agents.Adapter, skillIDs []mod
 			return InjectionResult{}, err
 		}
 	}
-	result, err := InjectDirectoryWithCapability(skillDir, Unlinked(skillDir, skillIDs), capability)
+	result, err := InjectDirectoryWithCapability(skillDir, Writable(skillDir, skillIDs), capability)
 	if err != nil {
 		return InjectionResult{}, err
+	}
+	for _, id := range skillIDs {
+		if dir := filepath.Join(skillDir, string(id)); !IsLinked(dir) && IsOwners(dir) {
+			result.Kept = append(result.Kept, filepath.Join(dir, "SKILL.md"))
+		}
 	}
 	support, err := injectSupportFiles(homeDir, adapter, skillDir, skillIDs)
 	if err != nil {

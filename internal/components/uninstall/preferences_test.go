@@ -44,6 +44,8 @@ func TestCompleteUninstallDisconnectsPreferencesWithoutTouchingThem(t *testing.T
 	if err := os.Symlink(filepath.Join(home, "otro"), foreign); err != nil {
 		t.Fatal(err)
 	}
+	sameName := filepath.Join(skillDir, "branch-pr", "SKILL.md")
+	put(sameName, "la mía, fuera de ~/yiz")
 	if _, err := preferences.Connect(home, []preferences.Target{{Prompt: prompt, Skills: skillDir, Imports: true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -56,6 +58,9 @@ func TestCompleteUninstallDisconnectsPreferencesWithoutTouchingThem(t *testing.T
 		if got, err := os.ReadFile(filepath.Join(home, "yiz", name)); err != nil || string(got) != want {
 			t.Errorf("%s = %q, %v; want %q", name, got, err, want)
 		}
+	}
+	if got, err := os.ReadFile(sameName); err != nil || string(got) != "la mía, fuera de ~/yiz" {
+		t.Errorf("the owner's skill with a shipped name = %q, %v", got, err)
 	}
 	if left := preferences.Links(home, skillDir); len(left) != 0 {
 		t.Errorf("links left: %v", left)

@@ -84,7 +84,7 @@ func compatibilitySkillsRefreshable(homeDir string, selection model.Selection) (
 }
 
 func compatibilitySkillFiles(skillDir string, components []model.ComponentID, selection model.Selection) ([]string, error) {
-	files, err := compatibilitySkillPaths(skillDir, components, selection)
+	files, err := compatibilitySkillPaths(skillDir, components, compatibilitySkillIDs(skillDir, selection))
 	if err != nil {
 		return nil, err
 	}
@@ -94,12 +94,22 @@ func compatibilitySkillFiles(skillDir string, components []model.ComponentID, se
 	return files, nil
 }
 
+// compatibilitySkillIDs leaves out the owner's skills that share a name with a
+// shipped one. Links stay in the list, so the refresh still refuses them.
+func compatibilitySkillIDs(skillDir string, selection model.Selection) []model.SkillID {
+	return slices.DeleteFunc(slices.Clone(selectedSkillIDs(selection)), func(id model.SkillID) bool {
+		dir := filepath.Join(skillDir, string(id))
+		file, err := os.Lstat(filepath.Join(dir, "SKILL.md"))
+		return err == nil && file.Mode().IsRegular() && !skills.IsLinked(dir) && skills.IsOwners(dir)
+	})
+}
+
 // compatibilitySkillPaths lists the paths that the embedded asset injectors
 // will target without inspecting the destination filesystem.
-func compatibilitySkillPaths(skillDir string, components []model.ComponentID, selection model.Selection) ([]string, error) {
+func compatibilitySkillPaths(skillDir string, components []model.ComponentID, skillIDs []model.SkillID) ([]string, error) {
 	paths := map[string]struct{}{}
 	if slices.Contains(components, model.ComponentSkills) {
-		prospective, err := skills.DirectoryPaths(skillDir, selectedSkillIDs(selection), "")
+		prospective, err := skills.DirectoryPaths(skillDir, skillIDs, "")
 		if err != nil {
 			return nil, fmt.Errorf("enumerate compatibility skills: %w", err)
 		}
@@ -189,9 +199,8 @@ func (s compatibilitySkillsRefreshStep) Run() error {
 
 	var changed []string
 	if slices.Contains(s.components, model.ComponentSkills) {
-		skillIDs := selectedSkillIDs(s.selection)
-		if len(skillIDs) > 0 {
-			result, injectErr := skills.InjectDirectoryWithWriter(skillDir, skillIDs, writer.Write)
+		if len(selectedSkillIDs(s.selection)) > 0 {
+			result, injectErr := skills.InjectDirectoryWithWriter(skillDir, compatibilitySkillIDs(skillDir, s.selection), writer.Write)
 			if injectErr != nil {
 				return fmt.Errorf("refresh compatibility skills: %w", injectErr)
 			}

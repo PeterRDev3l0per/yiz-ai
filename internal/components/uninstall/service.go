@@ -1099,7 +1099,7 @@ func skillDirOperations(skillDir string) ([]operation, []string, error) {
 			continue
 		}
 		dirPath := filepath.Join(skillDir, entry.Name())
-		if skills.IsLinked(dirPath) {
+		if skills.IsLinked(dirPath) || skills.IsOwners(dirPath) {
 			continue // Not installed by yiz-ai; the owner's links are removed apart.
 		}
 		targets = append(targets, dirPath)

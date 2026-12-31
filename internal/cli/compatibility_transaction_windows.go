@@ -49,6 +49,7 @@ type windowsCompatibilityRefreshTransaction struct {
 	writer     *windowsCompatibilityDirectoryWriter
 	components []model.ComponentID
 	selection  model.Selection
+	skillIDs   []model.SkillID
 	paths      []string
 	snapshots  map[string]windowsCompatibilitySnapshot
 	changed    []string
@@ -81,7 +82,8 @@ func newCompatibilityRefreshTransaction(homeDir string, components []model.Compo
 		}
 	}()
 
-	paths, err := compatibilitySkillPaths(skillDir, components, selection)
+	skillIDs := compatibilitySkillIDs(skillDir, selection)
+	paths, err := compatibilitySkillPaths(skillDir, components, skillIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -90,6 +92,7 @@ func newCompatibilityRefreshTransaction(homeDir string, components []model.Compo
 		writer:     writer,
 		components: components,
 		selection:  selection,
+		skillIDs:   skillIDs,
 		paths:      paths,
 		snapshots:  make(map[string]windowsCompatibilitySnapshot, len(paths)),
 	}
@@ -127,9 +130,8 @@ func (t *windowsCompatibilityRefreshTransaction) Run() (runErr error) {
 
 	notifyWindowsCompatibilityTransaction(compatibilityBeforeWrite)
 	if slicesContainsComponent(t.components, model.ComponentSkills) {
-		skillIDs := selectedSkillIDs(t.selection)
-		if len(skillIDs) > 0 {
-			result, err := skills.InjectDirectoryWithWriter(t.writer.root, skillIDs, t.writer.Write)
+		if len(selectedSkillIDs(t.selection)) > 0 {
+			result, err := skills.InjectDirectoryWithWriter(t.writer.root, t.skillIDs, t.writer.Write)
 			if err != nil {
 				return fmt.Errorf("refresh compatibility skills: %w", err)
 			}

@@ -49,7 +49,7 @@ yiz-ai preferencias iniciar
 
 Lo que edites vale desde la siguiente sesión. Si agregas, renombras o quitas algo, ejecuta `yiz-ai sync`. Guarda tus cambios con git: yiz-ai no hace commits por ti.
 
-Si una skill tuya se llama igual que una de yiz-ai, se usa la tuya. En `_shared/` es al revés, porque las skills de yiz-ai dependen de esos archivos.
+Si una skill tuya se llama igual que una de yiz-ai, se usa la tuya, también si la tienes en la carpeta de tu asistente y no en `~/yiz`. yiz-ai reconoce las suyas por el autor que declaran: si adaptas una de las suyas, cámbiale el autor o guárdala en `~/yiz/skills` para que una actualización no la reemplace. En `_shared/` es al revés, porque las skills de yiz-ai dependen de esos archivos.
 
 Pídeselo a tu asistente con tus palabras, por ejemplo «de ahora en adelante quiero…». yiz-ai le indica dónde guardar cada regla o skill, cómo conectarla y que registre el cambio en el git local de `~/yiz`, sin subirlo a ningún lado. La instrucción es la misma para cualquier programa o modelo.
 
@@ -258,7 +258,7 @@ yiz-ai sync
 
 yiz-ai configura la app y su CLI, `agy`, que comparten `~/.gemini/config`. Instala Antigravity [desde Google](https://antigravity.google/download), márcalo en `yiz-ai install` y reinícialo.
 
-Recibe el mismo método, tus reglas y skills de `~/yiz`, la memoria, Context7, CodeGraph y los agentes de Judgment Day. Lo que ya tenías se conserva: permisos, reglas, hooks y servidores MCP. La excepción es una skill con el mismo nombre que una de yiz-ai: se reemplaza, con respaldo; guarda la tuya en `~/yiz/skills` y se usará esa. Se instala para todo tu equipo, no por proyecto.
+Recibe el mismo método, tus reglas y skills de `~/yiz`, la memoria, Context7, CodeGraph y los agentes de Judgment Day. Lo que ya tenías se conserva: permisos, reglas, hooks, servidores MCP y skills. Se instala para todo tu equipo, no por proyecto.
 
 **Instrucciones.** Antigravity solo mantiene cargada una parte de las reglas globales, así que yiz-ai las acomoda por importancia: primero la seguridad y tus reglas; después, mientras quepan, la persona, el método, la memoria y CodeGraph. Lo que no cabe se lee cuando hace falta. Por eso, entre más pesen tus reglas, menos queda cargado de lo demás. `yiz-ai preferencias` te dice cuánto pesan.
 

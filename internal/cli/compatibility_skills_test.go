@@ -30,12 +30,16 @@ func temporaryUserHome(t *testing.T) string {
 	return home
 }
 
+// staleCopy is an old version of a shipped skill: the author is what tells it
+// apart from a skill of the owner.
+const staleCopy = "---\nmetadata:\n  author: gentleman-programming\n---\nstale"
+
 func writeStale(t *testing.T, path string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("stale"), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(staleCopy), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -52,13 +56,13 @@ func TestCompatibilitySkillsRefreshRetainsOrdinarySkillsWithoutSDD(t *testing.T)
 	if err := step.Run(); err != nil {
 		t.Fatal(err)
 	}
-	if content, err := os.ReadFile(ordinary); err != nil || string(content) == "stale" {
+	if content, err := os.ReadFile(ordinary); err != nil || string(content) == staleCopy {
 		t.Fatalf("ordinary skill not refreshed: %v", err)
 	}
-	if content, err := os.ReadFile(legacy); err != nil || string(content) != "stale" {
+	if content, err := os.ReadFile(legacy); err != nil || string(content) != staleCopy {
 		t.Fatalf("legacy skill changed: %q, %v", content, err)
 	}
-	paths, err := compatibilitySkillPaths(skillsDir, selection.Components, selection)
+	paths, err := compatibilitySkillPaths(skillsDir, selection.Components, selection.Skills)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +119,7 @@ func TestRunSyncDryRunMatchesZeroAgentCompatibilityRefresh(t *testing.T) {
 	}
 	result, err := RunSyncWithSelection(home, model.Selection{Components: []model.ComponentID{model.ComponentSkills}, Skills: []model.SkillID{model.SkillGoTesting}})
 	content, readErr := os.ReadFile(path)
-	if err != nil || readErr != nil || string(content) == "stale" || result.NoOp {
+	if err != nil || readErr != nil || string(content) == staleCopy || result.NoOp {
 		t.Fatalf("compatibility skill was not refreshed without agents; no-op=%t, sync=%v, read=%v", result.NoOp, err, readErr)
 	}
 }
@@ -190,7 +194,7 @@ func TestCompatibilitySkillsRefreshRequiresPhysicalDirectory(t *testing.T) {
 			if err := step.Run(); err != nil {
 				t.Fatal(err)
 			}
-			if content, err := os.ReadFile(path); err != nil || string(content) != "stale" {
+			if content, err := os.ReadFile(path); err != nil || string(content) != staleCopy {
 				t.Fatalf("symlink target changed without backup: %v", err)
 			}
 		})
@@ -442,7 +446,7 @@ func TestCompatibilityRefreshIgnoresUnrelatedCustomSkillErrors(t *testing.T) {
 		t.Fatalf("Run() error = %v, want unrelated custom skill ignored", err)
 	}
 	content, err := os.ReadFile(customPath)
-	if err != nil || string(content) != "stale" {
+	if err != nil || string(content) != staleCopy {
 		t.Fatalf("unrelated custom skill mutated: content=%q error=%v", content, err)
 	}
 }
@@ -470,7 +474,7 @@ func TestCompatibilityRefreshRejectsNonRegularFinalDestinationWithoutMutation(t 
 	}
 	for _, path := range []string{marker, staleReference} {
 		content, readErr := os.ReadFile(path)
-		if readErr != nil || string(content) != "stale" {
+		if readErr != nil || string(content) != staleCopy {
 			t.Fatalf("compatibility refusal mutated %q: content=%q error=%v", path, content, readErr)
 		}
 	}
@@ -617,7 +621,7 @@ func TestCompatibilityRefreshRollbackRemovesNewFilesAfterDuplicateBackup(t *test
 	plan.Apply = append(plan.Apply, failingCompatibilityStep{})
 	result := pipeline.NewOrchestrator(pipeline.DefaultRollbackPolicy()).Execute(plan)
 	content, readErr := os.ReadFile(existing)
-	if result.Err == nil || readErr != nil || string(content) != "stale" {
+	if result.Err == nil || readErr != nil || string(content) != staleCopy {
 		t.Fatalf("rollback did not restore existing file: result=%v content=%q err=%v", result.Err, content, readErr)
 	}
 	if _, err := os.Stat(created); !os.IsNotExist(err) {

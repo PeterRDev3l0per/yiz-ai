@@ -2168,9 +2168,11 @@ func (s componentApplyStep) Run() error {
 		}
 		for _, adapter := range adapters {
 			targetDir := componentInjectionDirScoped(s.homeDir, s.workspaceDir, s.scope, adapter)
-			if _, err := skills.Inject(targetDir, adapter, skillIDs); err != nil {
+			result, err := skills.Inject(targetDir, adapter, skillIDs)
+			if err != nil {
 				return fmt.Errorf("inject skills for %q: %w", adapter.Agent(), err)
 			}
+			s.state.reportKeptSkills(s.homeDir, result.Kept)
 		}
 		return nil
 	case model.ComponentTheme:
@@ -2482,7 +2484,7 @@ func adapterSkillBackupTargets(homeDir, workspaceDir string, scope InstallScope,
 			continue
 		}
 		if slices.Contains(selection.Components, model.ComponentSkills) {
-			ordinary, err := skills.DirectoryPaths(skillDir, skills.Unlinked(skillDir, selectedSkillIDs(selection)), "")
+			ordinary, err := skills.DirectoryPaths(skillDir, skills.Writable(skillDir, selectedSkillIDs(selection)), "")
 			if err != nil {
 				return nil, fmt.Errorf("enumerate %s skill backup targets: %w", adapter.Agent(), err)
 			}
@@ -2632,7 +2634,7 @@ func componentPathsWithWorkspaceScoped(homeDir, workspaceDir string, scope Insta
 				paths = append(paths, filepath.Join(adapter.GlobalConfigDir(homeDir), "hooks.json"))
 			}
 		case model.ComponentSkills:
-			for _, skillID := range skills.Unlinked(adapter.SkillsDir(targetDir), selectedSkillIDs(selection)) {
+			for _, skillID := range skills.Writable(adapter.SkillsDir(targetDir), selectedSkillIDs(selection)) {
 				if skills.IsSDDSkill(skillID) {
 					continue
 				}
