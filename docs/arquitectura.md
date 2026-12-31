@@ -113,11 +113,11 @@ En la configuración del repositorio, además:
 - **CodeQL** busca fallas de seguridad en el código.
 - **Dependabot** avisa cuando una dependencia tiene una falla conocida. Solo avisa: no abre pull requests.
 - **La búsqueda de secretos** de GitHub rechaza un push que traiga una llave conocida.
-- **`main`** no se puede borrar ni reescribir.
+- **`main`** no se puede borrar ni reescribir, y solo recibe commits que ya pasaron todas las revisiones en su rama.
 - **Actions** solo acepta piezas de este repositorio y de GitHub, fijas en una versión exacta, y con permiso de solo lectura.
 
 ## Publicar una versión
 
-1. Cambia `VERSION`, pasa el cambio a `main` y sube la etiqueta `v` más ese número.
+1. Cambia `VERSION` en una rama, espera a que pasen las revisiones, pasa el cambio a `main` y sube la etiqueta `v` más ese número.
 2. GitHub repite todas las revisiones y comprueba que la etiqueta coincida con `VERSION` y esté en `main`.
 3. Si todo pasa, compila los programas de Linux y Windows con sus huellas SHA-256 y prepara un **borrador**. Solo el dueño lo publica.

@@ -14,8 +14,8 @@ Panel: Revisión automática
 
 - [x] T1 (S1, S4) `scripts/ci.sh` and the workflow `calidad.yml`.
 - [x] T2 (S2) Settings of the repository: CodeQL, Dependabot alerts, secret scanning with push protection, read-only Actions, and `main` without deletion or rewriting.
-- [ ] T3 (S1) Green on Linux and on a real Windows.
-- [ ] T4 (S2) `main` requires "Calidad aprobada".
+- [x] T3 (S1) Green on Linux and on a real Windows.
+- [x] T4 (S2) `main` requires "Calidad aprobada".
 - [ ] T5 (S3) Version 0.3.0: tag, and the draft that `publicar.yml` prepares.
 
 ## Log
@@ -27,3 +27,4 @@ Panel: Revisión automática
 - **L5 CodeQL, 23 alerts read one by one**: none is a flaw that can be used here. Links of a diagram only accept an `.html` file of the same folder; the expression that can be slow reads diagrams drawn on the same computer, and drawing stops after two minutes; the cookie without `Secure` belongs to a panel that only answers on 127.0.0.1; the paths of yiz-brain come from a service that only listens on 127.0.0.1, where asking for a key is optional; and the rest are sizes and an expression that searches, not one that validates. They stay open until the owner decides.
 - **L6 Left out on purpose**: the tests of the Codex adapters do not run on Windows, because yiz-ai does not offer Codex yet.
 - **L7 Second run (52870122471)**: everything passed except five tests of yiz-brain on Windows, all of them of their surroundings: Git Bash gives its programs the right to open locked files, so the tests that lock one run in PowerShell; the project and the temporary folder are on different drives; one expected the home of another case; and one belongs to Codex.
+- **L8 Third run (52873332432, `8638ddaee`, 2026-12-30)**: every job passed, Windows included. `main` now requires "Calidad aprobada" from GitHub Actions (ruleset 30931654), so a commit reaches it only after passing on its branch.
